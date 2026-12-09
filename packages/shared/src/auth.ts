@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { bdPhoneSchema, idSchema } from './common.js';
 import { roleSchema, userStatusSchema } from './enums.js';
+import { uploadKeySchema } from './uploads.js';
 
 /** bcrypt only uses the first 72 bytes, so longer passwords are refused. */
 export const PASSWORD_MIN_LENGTH = 6;
@@ -105,12 +106,9 @@ export type MeResponse = AuthUser;
 export const updateMeBodySchema = z
   .object({
     name: nameSchema.optional(),
-    avatarKey: z
-      .string()
-      .min(1)
-      .max(255)
+    avatarKey: uploadKeySchema
       .optional()
-      .meta({ description: 'Storage key returned by POST /uploads/presign.' }),
+      .meta({ description: 'AVATAR key returned by POST /uploads/presign.' }),
   })
   .refine((body) => body.name !== undefined || body.avatarKey !== undefined, {
     message: 'অন্তত একটা তথ্য দিন',

@@ -135,7 +135,7 @@ Do not write code. Do not sign up or contact any provider.
 
 খরচের কারণে OTP বাদ দেওয়া হয়েছে, তাই এখন `lib/sms` লাগবে না।
 
-### Prompt M8 — আপলোড আর R2-এর নিয়ম (Phase D-র আগে)
+### Prompt M8 — আপলোড আর R2-এর নিয়ম (Phase D-র আগে) ✅ করা হয়েছে
 
 ```
 Read AGENTS.md, IMPLEMENTATION_PLAN.md Phase D and the security checklist.

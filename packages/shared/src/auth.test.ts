@@ -116,8 +116,14 @@ describe('refreshBodySchema', () => {
 
 describe('updateMeBodySchema', () => {
   it('accepts only an avatar key', () => {
-    expect(updateMeBodySchema.parse({ avatarKey: 'avatars/abc.webp' })).toEqual({
-      avatarKey: 'avatars/abc.webp',
+    expect(
+      updateMeBodySchema.parse({
+        avatarKey:
+          'avatars/0193b3c4-5d6e-7f80-9a1b-2c3d4e5f6a7b/0194a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.webp',
+      }),
+    ).toEqual({
+      avatarKey:
+        'avatars/0193b3c4-5d6e-7f80-9a1b-2c3d4e5f6a7b/0194a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.webp',
     });
   });
 
