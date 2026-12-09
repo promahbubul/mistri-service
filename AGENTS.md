@@ -4,33 +4,40 @@ These rules apply to every AI tool used here: Claude Code, Codex, Cursor, Copilo
 Sub-folders may have their own `AGENTS.md` (Next.js and Expo specific). Read those as well when working inside them.
 
 ## Project
+
 **Mistri 24/7 (মিস্ত্রী ২৪/৭):** a platform for booking verified local workers (electricians, plumbers, masons…), launching in Phulbari, Bangladesh.
 Roles: CUSTOMER, WORKER, ADMIN. Booking flow: customer books → admin assigns a worker → worker accepts → work done with before/after photos → customer confirms and rates → platform commission recorded.
 
 Read before any non-trivial task:
+
 - `docs/PROJECT_STORY.md`: product behaviour (source of truth for features)
 - `docs/IMPLEMENTATION_PLAN.md`: architecture, conventions, phases, API list
 - `docs/TECH_STACK.md`: approved packages
 
 ## Stack (do not change without approval from @promahbubul)
+
 pnpm workspace + Turborepo · TypeScript strict everywhere
+
 - `apps/api`: Express 5, Prisma (MySQL 8), zod, jose, pino, BullMQ (Redis), Socket.IO
 - `apps/web`: Next.js (App Router), Tailwind, shadcn/ui, TanStack Query/Table, react-hook-form + zod, lucide-react
 - `apps/mobile`: Expo + expo-router, TanStack Query, react-hook-form + zod, lucide-react-native
-- `packages/db` (Prisma schema + migrations), `packages/shared` (zod schemas, enums, Bangla labels), `packages/config`
+- `packages/db` (Prisma schema + migrations), `packages/shared` (zod schemas, enums, Bangla labels)
+- Shared tooling at the repo root: `tsconfig.base.json` (every app extends it), `.prettierrc.json`, `commitlint.config.mjs`, `.editorconfig`. ESLint config is per app (Next / Expo / Node rules differ).
 
-Commands (run from the repo root): `pnpm install` · `pnpm dev` (all) · `pnpm dev:api` · `pnpm dev:web` · `pnpm dev:mobile` · `pnpm build` · `pnpm lint` · `pnpm test`. To add a dependency to one app: `pnpm --filter @mistri/<api|web|mobile> add <pkg>`.
+Commands (run from the repo root): `pnpm install` · `pnpm dev` (all) · `pnpm dev:api` · `pnpm dev:web` · `pnpm dev:mobile` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm format`. Git hooks (Husky) format staged files and check the commit message on every commit. CI (`.github/workflows/ci.yml`) runs format:check, lint, typecheck, test and build on every PR. To add a dependency to one app: `pnpm --filter @mistri/<api|web|mobile> add <pkg>`.
 
 ## Ownership. Only touch what your task needs.
-| Path | Owner |
-|---|---|
-| `apps/api` | Shihab |
-| `apps/web`, `apps/mobile` | Sakib |
+
+| Path                                                   | Owner  |
+| ------------------------------------------------------ | ------ |
+| `apps/api`                                             | Shihab |
+| `apps/web`, `apps/mobile`                              | Sakib  |
 | `packages/*`, `.github/`, docker, root config, `docs/` | Mahbub |
 
 Need a change outside your task's area (especially `packages/shared` or `packages/db`)? **Stop and tell the human.** Do not edit it yourself.
 
 ## Hard rules
+
 1. Work only on the assigned issue. No drive-by refactors, renames or reformatting of unrelated code.
 2. Do not add a dependency that is not in `docs/TECH_STACK.md` without asking. Use `pnpm`. In `apps/mobile` use `pnpm expo install`.
 3. Never write secrets, tokens or real personal data (phone numbers, NID) into code, tests, logs or commits. Use `.env` (git-ignored) and update `.env.example`.
@@ -40,6 +47,7 @@ Need a change outside your task's area (especially `packages/shared` or `package
 7. For a task touching more than about 3 files or any architecture decision: show a short plan first and wait for approval.
 
 ## Conventions
+
 - Files `kebab-case`, components `PascalCase`, hooks `useXxx`, DB `snake_case` (Prisma `@map`), enum values `UPPER_SNAKE`.
 - **User-facing text is Bangla** (labels in `packages/shared`). Code, identifiers, comments and commits are English.
 - API base `/api/v1`. Success `{ data, meta? }`. Error `{ error: { code, message, details? } }`. Cursor pagination `?cursor=&limit=` (max 100).
@@ -50,11 +58,13 @@ Need a change outside your task's area (especially `packages/shared` or `package
 - No `any`, no `// @ts-ignore`, no commented-out code, no `console.log` (use the logger).
 
 ## Git
+
 - Branch: `feat/<issue>-short-name` | `fix/…` | `chore/…`. Never commit to `main`.
 - Conventional Commits with scope: `feat(api): …`, `fix(mobile): …`, `chore(db): …`.
 - Small PRs (< ~400 lines). Fill the PR template. Squash merge after CI is green and a CODEOWNER approves.
 
 ## Definition of done (check before saying "done")
+
 - [ ] lint, typecheck and tests pass locally (show the commands you ran)
 - [ ] new or changed logic has tests (API: Supertest happy path, validation error, 401/403)
 - [ ] shared schemas / OpenAPI updated if the API changed

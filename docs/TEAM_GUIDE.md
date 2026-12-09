@@ -58,6 +58,7 @@ After coding: run lint, typecheck and tests, and paste the real results.
 ## ৪. মাহবুবের কাজ আর AI prompt
 
 ### Prompt M1 — মনোরেপো (Phase A1)
+
 ```
 Read AGENTS.md and docs/IMPLEMENTATION_PLAN.md sections 3 and 6 (Phase A1).
 Task: convert this repo into a pnpm workspace + Turborepo monorepo.
@@ -71,6 +72,7 @@ Show the plan first. After: run pnpm install, and start api, web and mobile (web
 ```
 
 ### Prompt M2 — কোডের মান আর CI (Phase A2, A3, A5, A6)
+
 ```
 Read AGENTS.md and IMPLEMENTATION_PLAN.md Phase A.
 Task: add packages/config (shared tsconfig.base with strict + noUncheckedIndexedAccess, ESLint flat config, Prettier),
@@ -82,6 +84,7 @@ Show the plan first. Run everything locally and report.
 ```
 
 ### Prompt M3 — Docker আর ডাটাবেস (Phase A4, B4)
+
 ```
 Read AGENTS.md, PROJECT_STORY.md section 7 and IMPLEMENTATION_PLAN.md Phase B4 (including the index list).
 Task: docker-compose.yml (MySQL 8 + Redis, named volumes, healthchecks) and .env.example.
@@ -92,6 +95,7 @@ Show me the schema for review BEFORE creating the migration.
 ```
 
 ### Prompt M4 — Shared contract (Phase B5)
+
 ```
 Read AGENTS.md and IMPLEMENTATION_PLAN.md sections 4 and B5.
 Task: create packages/shared with enums (roles, booking status, worker status, availability, payment method),
@@ -109,6 +113,7 @@ Export types for web and mobile. Show the plan first.
 শিহাবকে বলবেন: "তুমি শুধু `apps/api`-তে কাজ করবে। schema বা DB বদলাতে হলে আমাকে (মাহবুব) বলবে। প্রতিটা endpoint-এর সাথে Supertest-এ ভালো আর খারাপ দুই পথের টেস্ট থাকতে হবে।"
 
 ### Prompt S1 — API-র ভিত্তি (B1–B3, B6)
+
 ```
 Read AGENTS.md and IMPLEMENTATION_PLAN.md Phase B (B1, B2, B3, B6).
 Task: restructure apps/api: src/config/env.ts (zod-validated env, fail fast), src/lib/logger.ts (pino with redact for
@@ -120,6 +125,7 @@ Scope: apps/api only. Show the plan first, then run lint/typecheck/test and repo
 ```
 
 ### Prompt S2 — OTP লগইন আর RBAC (Phase C)
+
 ```
 Read AGENTS.md, IMPLEMENTATION_PLAN.md Phase C and the security checklist (section 7).
 Task: modules/auth: POST /auth/otp/request, POST /auth/otp/verify, POST /auth/refresh, POST /auth/logout; modules/users: GET/PATCH /me.
@@ -132,6 +138,7 @@ Request/response schemas go in packages/shared: list them and wait for Mahbub's 
 ```
 
 ### Prompt S3 — মিস্ত্রী module (Phase D)
+
 ```
 Read AGENTS.md, PROJECT_STORY.md chapter 1–2 and IMPLEMENTATION_PLAN.md Phase D.
 Task: implement the API endpoints listed in Phase D (catalog, uploads/presign, workers, admin worker approval).
@@ -141,6 +148,7 @@ Tests per endpoint, including IDOR (a worker editing another worker → 403).
 ```
 
 ### Prompt S4 — বুকিং (Phase E)
+
 ```
 Read AGENTS.md, PROJECT_STORY.md section 5 (status flow) and IMPLEMENTATION_PLAN.md Phase E.
 Task: modules/bookings. First create booking-state.ts: a pure transition table (status × action × allowed role → next status)
@@ -159,6 +167,7 @@ Show the transition table for approval before writing endpoints.
 সাকিবকে বলবেন: "তুমি `apps/web` আর `apps/mobile`-এ কাজ করবে। API রেডি না থাকলে `packages/shared`-এর schema দেখে MSW দিয়ে নকল ডাটা বানাবে। রং আর ফন্ট শুধু theme token থেকে নেবে। প্রতিটা স্ক্রিনে loading, empty আর error অবস্থা দেখাতে হবে।"
 
 ### Prompt K1 — ডিজাইন সিস্টেম (Sprint 0–1)
+
 ```
 Read AGENTS.md (conventions) and PROJECT_STORY.md section 10 (design).
 Task (apps/web): replace the create-next-app boilerplate. Set html lang="bn", Hind Siliguri via next/font (bengali + latin subsets),
@@ -167,6 +176,7 @@ with these tokens (no default purple, no gradients), and add lib/format.ts (৳ 
 Layouts: (public), (auth), (customer), (worker), admin with a sidebar.
 Scope: apps/web only. Show the plan first.
 ```
+
 ```
 Same for apps/mobile: remove Expo template demo screens/components/assets, add src/theme (colors, spacing, radius, typography with
 @expo-google-fonts/hind-siliguri), base components (Button, Card, StatCard, ListItem, Badge, EmptyState, ErrorState, Screen)
@@ -175,6 +185,7 @@ Use `pnpm expo install` for packages. Show the plan first.
 ```
 
 ### Prompt K2 — API client আর MSW
+
 ```
 Task: in apps/web and apps/mobile create lib/api-client (fetch/axios wrapper: base URL from env, attaches the token,
 on 401 refreshes once then logs out, parses the {data}/{error} format into a typed ApiError), lib/query-client (TanStack Query defaults),
@@ -182,6 +193,7 @@ and MSW handlers built from packages/shared schemas, so screens work before the 
 ```
 
 ### Prompt K3 — লগইন (Phase C)
+
 ```
 Read PROJECT_STORY.md and IMPLEMENTATION_PLAN.md Phase C.
 Task: features/auth in web and mobile: phone screen (BD number validation), OTP screen (6 boxes, resend after 60s),
@@ -190,6 +202,7 @@ and role-based navigation. Use the shared zod schemas. Include loading, error an
 ```
 
 ### Prompt K4 — মিস্ত্রীর ড্যাশবোর্ড (screenshot অনুযায়ী)
+
 ```
 Look at resources/ screenshots (worker dashboard + menu).
 Task (apps/mobile, features/worker-dashboard): "আমার ড্যাশবোর্ড" with an online/offline badge, verified badge, profile header
@@ -203,10 +216,10 @@ Task (apps/mobile, features/worker-dashboard): "আমার ড্যাশব�
 
 ## ৭. কোনো সমস্যা হলে
 
-| সমস্যা | কী করবেন |
-|---|---|
-| merge conflict | `git pull --rebase origin main`। lockfile-এ কনফ্লিক্ট হলে `main`-এর ভার্সন নিয়ে `pnpm install`। বুঝতে না পারলে মাহবুবকে ডাকবেন, AI-কে দিয়ে আন্দাজে ঠিক করাবেন না |
-| AI অন্যের ফোল্ডারে হাত দিয়েছে | `git restore <path>` দিয়ে ফেরত আনুন, prompt-এ Scope আরও পরিষ্কার করে লিখুন |
-| API-তে নতুন field লাগবে | Issue খুলে শিহাব আর মাহবুবকে tag করুন, নিজে `packages/shared` বদলাবেন না |
-| CI লাল | লগ পড়ুন, নিজের মেশিনে একই কমান্ড চালান। CI বন্ধ করে merge করবেন না |
-| AI বলছে "done" কিন্তু টেস্ট চালায়নি | বিশ্বাস করবেন না। "Run the tests and show me the output" বলুন |
+| সমস্যা                            | কী করবেন                                                                                                                                                   |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| merge conflict                   | `git pull --rebase origin main`। lockfile-এ কনফ্লিক্ট হলে `main`-এর ভার্সন নিয়ে `pnpm install`। বুঝতে না পারলে মাহবুবকে ডাকবেন, AI-কে দিয়ে আন্দাজে ঠিক করাবেন না |
+| AI অন্যের ফোল্ডারে হাত দিয়েছে      | `git restore <path>` দিয়ে ফেরত আনুন, prompt-এ Scope আরও পরিষ্কার করে লিখুন                                                                                    |
+| API-তে নতুন field লাগবে           | Issue খুলে শিহাব আর মাহবুবকে tag করুন, নিজে `packages/shared` বদলাবেন না                                                                                      |
+| CI লাল                           | লগ পড়ুন, নিজের মেশিনে একই কমান্ড চালান। CI বন্ধ করে merge করবেন না                                                                                            |
+| AI বলছে "done" কিন্তু টেস্ট চালায়নি | বিশ্বাস করবেন না। "Run the tests and show me the output" বলুন                                                                                                |

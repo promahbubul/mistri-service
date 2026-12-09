@@ -24,17 +24,18 @@
 
 ## ৩. চরিত্র
 
-| চরিত্র | কে | কী চান |
-|---|---|---|
-| **রহিমা বেগম** (গ্রাহক) | ফুলবাড়ী পৌরসভার গৃহিণী, Android ফোন চালান | বাড়ির ওয়্যারিং ঠিক করাতে বিশ্বস্ত ইলেকট্রিশিয়ান |
-| **মোঃ আব্দুল করিম** (মিস্ত্রী, `M247-001`) | ১০ বছরের অভিজ্ঞ রাজমিস্ত্রী/ইলেকট্রিশিয়ান | নিয়মিত কাজ, আয়ের হিসাব, সুনাম |
-| **তানভীর** (অ্যাডমিন) | মিস্ত্রী ২৪/৭-এর অফিস পরিচালক | সব বুকিং, মিস্ত্রী, টাকা আর অভিযোগ এক জায়গা থেকে নিয়ন্ত্রণ |
+| চরিত্র                                  | কে                                      | কী চান                                                |
+| -------------------------------------- | --------------------------------------- | ----------------------------------------------------- |
+| **রহিমা বেগম** (গ্রাহক)                 | ফুলবাড়ী পৌরসভার গৃহিণী, Android ফোন চালান | বাড়ির ওয়্যারিং ঠিক করাতে বিশ্বস্ত ইলেকট্রিশিয়ান           |
+| **মোঃ আব্দুল করিম** (মিস্ত্রী, `M247-001`) | ১০ বছরের অভিজ্ঞ রাজমিস্ত্রী/ইলেকট্রিশিয়ান   | নিয়মিত কাজ, আয়ের হিসাব, সুনাম                          |
+| **তানভীর** (অ্যাডমিন)                   | মিস্ত্রী ২৪/৭-এর অফিস পরিচালক             | সব বুকিং, মিস্ত্রী, টাকা আর অভিযোগ এক জায়গা থেকে নিয়ন্ত্রণ |
 
 ---
 
 ## ৪. গল্প: শুরু থেকে শেষ
 
 ### অধ্যায় ১ — মিস্ত্রী করিম যোগ দিলেন
+
 1. করিম Play Store থেকে **মিস্ত্রী ২৪/৭** অ্যাপ নামালেন এবং "আমি মিস্ত্রী" বেছে নিলেন।
 2. ফোন নম্বর দিলেন, SMS-এ আসা **OTP** দিয়ে লগইন করলেন।
 3. নিবন্ধন ফর্ম পূরণ করলেন: নাম, ছবি, NID-এর দুই পাশের ছবি, কাজের বিভাগ (ইলেকট্রিক, রাজমিস্ত্রী), অভিজ্ঞতা, প্রশিক্ষণ, কাজের এলাকা (ইউনিয়ন, বাজার, গ্রাম), দৈনিক মজুরি আর চুক্তিভিত্তিক দাম। আগের কাজের ছবি আর ভিডিওও দিলেন।
@@ -43,12 +44,14 @@
 6. করিম নোটিফিকেশন পেলেন: "আপনার অ্যাকাউন্ট যাচাইকৃত। আপনার আইডি M247-001"। প্রোফাইলে সবুজ **যাচাইকৃত** ব্যাজ বসল।
 
 ### অধ্যায় ২ — রহিমা মিস্ত্রী খুঁজলেন
+
 1. রহিমা অ্যাপ (বা ওয়েবসাইট) খুলে ফোন নম্বর আর OTP দিয়ে লগইন করলেন।
 2. হোমে কাজের বিভাগ দেখলেন: ইলেকট্রিশিয়ান, প্লাম্বার, রাজমিস্ত্রী, রং মিস্ত্রী, কাঠমিস্ত্রী, এসি/ফ্রিজ মেরামত…
 3. "ইলেকট্রিশিয়ান" আর এলাকা "ফুলবাড়ী পৌরসভা" বাছলেন। তালিকায় এলো শুধু **অনলাইন** আর **যাচাইকৃত** মিস্ত্রীরা, রেটিং অনুযায়ী সাজানো।
 4. করিমের প্রোফাইলে ঢুকে দেখলেন ৪.৮★ রেটিং, ১২০টা সম্পন্ন কাজ, কাজের ছবি, দৈনিক ৳৮০০ আর গ্রাহকদের মন্তব্য।
 
 ### অধ্যায় ৩ — বুকিং
+
 1. রহিমা "বুকিং দিন" চাপলেন। লিখলেন কাজের বিবরণ ("তিনটা রুমের ওয়্যারিং বদলাতে হবে"), দিলেন ঠিকানা (চাইলে ম্যাপে পিন), দুটো ছবি আর পছন্দের তারিখ-সময়।
 2. বুকিং জমা হলো, অবস্থা **"অপেক্ষমাণ"**। রহিমা একটা বুকিং নম্বর পেলেন।
 3. অ্যাডমিন তানভীর ড্যাশবোর্ডে নতুন বুকিং দেখলেন (কমলা ব্যাজ)। দেখলেন করিম ওই সময় ফাঁকা কিনা। তারপর **করিমকে বরাদ্দ** করলেন। করিম ব্যস্ত থাকলে তানভীর আরেকজন উপযুক্ত মিস্ত্রী বাছতেন।
@@ -56,16 +59,19 @@
 5. রহিমা নোটিফিকেশন পেলেন: "আপনার বুকিং নিশ্চিত, মিস্ত্রী: মোঃ আব্দুল করিম"। এখন অ্যাপ থেকে সরাসরি করিমকে ফোন করতে পারেন।
 
 ### অধ্যায় ৪ — কাজ
+
 1. নির্দিষ্ট দিনে করিম পৌঁছে অ্যাপে **"কাজ শুরু"** চাপলেন আর কাজের আগের ছবি তুললেন।
 2. কাজ শেষে **কাজের পরের ছবি** তুলে চূড়ান্ত বিল দিলেন (যেমন ৳২,৪০০) আর **"কাজ সম্পন্ন"** চাপলেন।
 3. রহিমার অ্যাপে এলো: "কাজ শেষ হয়েছে বলে জানানো হয়েছে। বিল ৳২,৪০০। নিশ্চিত করুন।"
 
 ### অধ্যায় ৫ — পেমেন্ট আর রেটিং
+
 1. রহিমা বিল দেখে **নিশ্চিত** করলেন। টাকা দিলেন নগদে, অথবা অ্যাপের মাধ্যমে বিকাশ/নগদে।
 2. রহিমা ৫★ দিয়ে লিখলেন: "সময়মতো এসেছেন, কাজ পরিষ্কার।"
 3. সমস্যা থাকলে রহিমা "নিশ্চিত" না করে **অভিযোগ** করতে পারতেন। তখন বুকিং "বিরোধে" চলে যেত আর অ্যাডমিন নিষ্পত্তি করতেন।
 
 ### অধ্যায় ৬ — কমিশনের হিসাব
+
 1. কাজ নিশ্চিত হতেই সিস্টেম নিজে থেকে কমিশন হিসাব করল: ৳২,৪০০ × ১০% = **৳২৪০**।
 2. গ্রাহক নগদে দিলে পুরো টাকা করিমের কাছে থাকে, তাই ৳২৪০ করিমের **কমিশন বকেয়া** হিসেবে জমা হলো।
 3. অনলাইনে দিলে প্ল্যাটফর্ম কমিশন রেখে বাকিটা করিমের পাওনা হিসেবে দেখায়।
@@ -74,7 +80,9 @@
 6. বকেয়া সীমা পার হলে (যেমন ৳৫,০০০ বা ৩০ দিন) সিস্টেম মনে করিয়ে দেয়। অ্যাডমিন চাইলে মিস্ত্রীকে **সাময়িক নিষ্ক্রিয়** করতে পারেন।
 
 ### অধ্যায় ৭ — অ্যাডমিনের দিন
+
 তানভীর প্রতিদিন ড্যাশবোর্ডে দেখেন:
+
 - আজকের বুকিং, অপেক্ষমাণ বুকিং, চলমান কাজ
 - নতুন মিস্ত্রীর আবেদন আর NID যাচাই
 - কমিশন আদায় আর মোট বকেয়া
@@ -105,6 +113,7 @@ PENDING (অপেক্ষমাণ)
 ## ৬. কোন অ্যাপে কোন স্ক্রিন
 
 ### গ্রাহক (মোবাইল অ্যাপ + ওয়েব)
+
 - ফোন নম্বর আর OTP দিয়ে লগইন
 - হোম: কাজের বিভাগ, এলাকা বাছাই, জনপ্রিয় মিস্ত্রী
 - মিস্ত্রীর তালিকা (ফিল্টার: বিভাগ, এলাকা, রেটিং, দাম, অনলাইন)
@@ -116,6 +125,7 @@ PENDING (অপেক্ষমাণ)
 - নোটিফিকেশন, প্রোফাইল, সেটিংস ও সাহায্য
 
 ### মিস্ত্রী (মোবাইল অ্যাপ + ওয়েব), স্ক্রিনশটের মেনু অনুযায়ী
+
 - **আমার ড্যাশবোর্ড:** নতুন বুকিং, সম্পন্ন কাজ, মোট আয়, কমিশন বকেয়া, অনলাইন/অফলাইন সুইচ
 - আমার প্রোফাইল
 - আমার দক্ষতা ও কাজের ছবি
@@ -128,6 +138,7 @@ PENDING (অপেক্ষমাণ)
 - সেটিংস ও সাহায্য
 
 ### অ্যাডমিন (Next.js ওয়েব ড্যাশবোর্ড)
+
 - সারসংক্ষেপ: পরিসংখ্যান আর চার্ট
 - নতুন মিস্ত্রী নিবন্ধনের অনুমোদন
 - NID ও পরিচয় যাচাই
@@ -141,6 +152,7 @@ PENDING (অপেক্ষমাণ)
 - Audit Log দেখা
 
 ### পাবলিক ওয়েবসাইট (Next.js)
+
 - ল্যান্ডিং পেজ, সেবার বিভাগ, কীভাবে কাজ করে, মিস্ত্রী হিসেবে যোগ দিন, অ্যাপ ডাউনলোড, যোগাযোগ
 - SEO-বান্ধব মিস্ত্রী প্রোফাইল পেজ
 
@@ -148,31 +160,32 @@ PENDING (অপেক্ষমাণ)
 
 ## ৭. ডাটাবেস (MySQL) — মূল টেবিল
 
-| টেবিল | গুরুত্বপূর্ণ কলাম |
-|---|---|
-| `users` | id, phone (unique), name, role (CUSTOMER/WORKER/ADMIN), avatar_url, status, created_at |
-| `otp_codes` | phone, code_hash, expires_at, attempts |
-| `workers` | user_id, worker_code (`M247-001`), nid_number (encrypted), nid_front_url, nid_back_url, experience_years, training, daily_rate, availability, verification_status, avg_rating, total_jobs |
-| `skills` | id, name_bn, name_en, icon, commission_rate (nullable) |
-| `worker_skills` | worker_id, skill_id |
-| `areas` | id, name_bn, type (UNION/WARD/VILLAGE/BAZAR), parent_id |
-| `worker_areas` | worker_id, area_id |
-| `portfolio_items` | worker_id, media_url, media_type (IMAGE/VIDEO), caption |
-| `bookings` | id, booking_no, customer_id, worker_id, skill_id, area_id, address, lat, lng, description, scheduled_at, status, final_amount, cancelled_reason |
-| `booking_media` | booking_id, url, kind (REQUEST/BEFORE/AFTER) |
-| `booking_status_logs` | booking_id, from_status, to_status, changed_by, note |
-| `payments` | id, booking_id, amount, method (CASH/BKASH/NAGAD), trx_id, status |
-| `commissions` | id, booking_id, worker_id, rate, amount, status (DUE/PAID/WAIVED) |
-| `commission_settlements` | id, worker_id, amount, method, trx_id, verified_by |
-| `reviews` | booking_id (unique), customer_id, worker_id, rating, comment |
-| `notifications` | user_id, title, body, data, read_at |
-| `push_tokens` | user_id, expo_token, platform |
-| `complaints` | id, booking_id, raised_by, against_user_id, description, status, resolution |
-| `audit_logs` | actor_id, action, entity, entity_id, before_json, after_json, ip, created_at |
+| টেবিল                    | গুরুত্বপূর্ণ কলাম                                                                                                                                                                              |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`                  | id, phone (unique), name, role (CUSTOMER/WORKER/ADMIN), avatar_url, status, created_at                                                                                                    |
+| `otp_codes`              | phone, code_hash, expires_at, attempts                                                                                                                                                    |
+| `workers`                | user_id, worker_code (`M247-001`), nid_number (encrypted), nid_front_url, nid_back_url, experience_years, training, daily_rate, availability, verification_status, avg_rating, total_jobs |
+| `skills`                 | id, name_bn, name_en, icon, commission_rate (nullable)                                                                                                                                    |
+| `worker_skills`          | worker_id, skill_id                                                                                                                                                                       |
+| `areas`                  | id, name_bn, type (UNION/WARD/VILLAGE/BAZAR), parent_id                                                                                                                                   |
+| `worker_areas`           | worker_id, area_id                                                                                                                                                                        |
+| `portfolio_items`        | worker_id, media_url, media_type (IMAGE/VIDEO), caption                                                                                                                                   |
+| `bookings`               | id, booking_no, customer_id, worker_id, skill_id, area_id, address, lat, lng, description, scheduled_at, status, final_amount, cancelled_reason                                           |
+| `booking_media`          | booking_id, url, kind (REQUEST/BEFORE/AFTER)                                                                                                                                              |
+| `booking_status_logs`    | booking_id, from_status, to_status, changed_by, note                                                                                                                                      |
+| `payments`               | id, booking_id, amount, method (CASH/BKASH/NAGAD), trx_id, status                                                                                                                         |
+| `commissions`            | id, booking_id, worker_id, rate, amount, status (DUE/PAID/WAIVED)                                                                                                                         |
+| `commission_settlements` | id, worker_id, amount, method, trx_id, verified_by                                                                                                                                        |
+| `reviews`                | booking_id (unique), customer_id, worker_id, rating, comment                                                                                                                              |
+| `notifications`          | user_id, title, body, data, read_at                                                                                                                                                       |
+| `push_tokens`            | user_id, expo_token, platform                                                                                                                                                             |
+| `complaints`             | id, booking_id, raised_by, against_user_id, description, status, resolution                                                                                                               |
+| `audit_logs`             | actor_id, action, entity, entity_id, before_json, after_json, ip, created_at                                                                                                              |
 
 ---
 
 ## ৮. নিরাপত্তা
+
 - **Role-based access:** প্রতিটা API রুট CUSTOMER, WORKER আর ADMIN অনুযায়ী আলাদাভাবে সুরক্ষিত।
 - **OTP:** OTP হ্যাশ করে রাখা হয়, ৫ মিনিটে মেয়াদ শেষ, rate limit আছে।
 - **JWT:** স্বল্পমেয়াদি access token আর refresh token। মোবাইলে টোকেন থাকে SecureStore-এ, ওয়েবে httpOnly cookie-তে।
@@ -181,20 +194,22 @@ PENDING (অপেক্ষমাণ)
 - নিয়মিত ডাটাবেস ব্যাকআপ।
 
 ## ৯. রোডম্যাপ (স্ক্রিনশট অনুযায়ী)
-| ধাপ | কাজ |
-|---|---|
-| ১ | UI/UX ডিজাইন ও প্রোটোটাইপ |
-| ২ | ডাটাবেস ও Backend |
-| ৩ | গ্রাহক অ্যাপ |
-| ৪ | মিস্ত্রী অ্যাপ |
-| ৫ | Admin Web Dashboard |
-| ৬ | Public Website |
-| ৭ | পেমেন্ট ও কমিশন ইন্টিগ্রেশন |
-| ৮ | Testing ও Bug Fixing |
-| ৯ | Play Store Release |
-| ১০ | ফুলবাড়ীতে আনুষ্ঠানিক লঞ্চ |
+
+| ধাপ | কাজ                      |
+| --- | ------------------------ |
+| ১   | UI/UX ডিজাইন ও প্রোটোটাইপ |
+| ২   | ডাটাবেস ও Backend        |
+| ৩   | গ্রাহক অ্যাপ               |
+| ৪   | মিস্ত্রী অ্যাপ              |
+| ৫   | Admin Web Dashboard      |
+| ৬   | Public Website           |
+| ৭   | পেমেন্ট ও কমিশন ইন্টিগ্রেশন |
+| ৮   | Testing ও Bug Fixing     |
+| ৯   | Play Store Release       |
+| ১০  | ফুলবাড়ীতে আনুষ্ঠানিক লঞ্চ    |
 
 ## ১০. ডিজাইন
+
 - **সবুজ** `#0B7D45`: প্রধান রং (ব্র্যান্ড, যাচাইকৃত, অনলাইন)
 - **কমলা** `#F28C1B`: বুকিং আর অ্যাকশন বাটন
 - **লাল** `#D62828`: জরুরি সতর্কতা আর বকেয়া
