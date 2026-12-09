@@ -53,11 +53,10 @@ export const API_ERROR_CODES = [
   'CONFLICT',
   'RATE_LIMITED',
   'INTERNAL_ERROR',
-  // auth (Phase C)
-  'OTP_INVALID',
-  'OTP_EXPIRED',
-  'OTP_TOO_MANY_ATTEMPTS',
-  'ADMIN_PASSWORD_REQUIRED',
+  // auth (Phase C, phone + password)
+  'INVALID_CREDENTIALS',
+  'ACCOUNT_LOCKED',
+  'PHONE_ALREADY_REGISTERED',
   'USER_BLOCKED',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
