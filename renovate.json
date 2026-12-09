@@ -1,0 +1,75 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Dependency updates for the Mistri 24/7 monorepo. How to handle the PRs: docs/TEAM_GUIDE.md (Renovate section).",
+  "extends": ["config:recommended", ":semanticCommits", "group:allNonMajor"],
+  "timezone": "Asia/Dhaka",
+  "schedule": ["before 9am on monday"],
+  "labels": ["dependencies"],
+  "minimumReleaseAge": "3 days",
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
+  "dependencyDashboard": {
+    "enabled": true
+  },
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "labels": ["dependencies", "security"],
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 9am on the first day of the month"]
+  },
+  "packageRules": [
+    {
+      "description": "Expo SDK owns these versions in apps/mobile: upgrade them with `pnpm expo install --fix` or an SDK upgrade, not Renovate.",
+      "matchFileNames": ["apps/mobile/package.json"],
+      "matchPackageNames": [
+        "expo",
+        "expo-*",
+        "@expo/*",
+        "@expo-google-fonts/*",
+        "react",
+        "react-dom",
+        "react-native",
+        "react-native-*",
+        "@react-native/*",
+        "@types/react",
+        "eslint-config-expo",
+        "typescript"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Prisma CLI, client and adapter must stay on the same version.",
+      "matchPackageNames": ["prisma", "@prisma/*"],
+      "groupName": "prisma"
+    },
+    {
+      "description": "Next.js packages move together.",
+      "matchPackageNames": ["next", "eslint-config-next", "@next/*"],
+      "groupName": "next"
+    },
+    {
+      "description": "typescript-eslint does not support the TypeScript 7 native compiler yet (see PR #4).",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7"
+    },
+    {
+      "description": "eslint-config-next plugins require ESLint <=9 (see PR #4).",
+      "matchPackageNames": ["eslint", "@eslint/js"],
+      "allowedVersions": "<10"
+    },
+    {
+      "description": "Major updates: one PR per package, never automerged, need a human to read the changelog.",
+      "matchUpdateTypes": ["major"],
+      "labels": ["dependencies", "major"]
+    },
+    {
+      "description": "GitHub Actions in one PR.",
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions"
+    }
+  ]
+}
