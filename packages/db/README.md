@@ -1,0 +1,41 @@
+# @mistri/db
+
+Prisma 7 schema, migrations, seed and client for Mistri 24/7. The database is **TiDB Cloud** (MySQL-compatible, TLS required). No Docker, no Redis.
+
+## One-time setup (each developer)
+
+1. `cp .env.example .env` and fill in the TiDB credentials. Use **your own** databases: `mistri_dev_<name>` and `mistri_shadow_<name>`.
+2. Create both databases once (connects through TiDB's default `test` database; never `sys`):
+   ```bash
+   set -a && . ./.env && set +a
+   echo "CREATE DATABASE IF NOT EXISTS mistri_dev_<name> CHARACTER SET utf8mb4 COLLATE utf8mb4_bin; CREATE DATABASE IF NOT EXISTS mistri_shadow_<name> CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;" \
+     | DATABASE_URL="$BOOTSTRAP_DATABASE_URL" pnpm exec prisma db execute --stdin
+   ```
+3. Apply migrations and seed fake data:
+   ```bash
+   pnpm --filter @mistri/db exec prisma migrate dev
+   pnpm --filter @mistri/db seed
+   ```
+
+## Everyday commands
+
+| Command                                                   | What it does                                                                 |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `pnpm --filter @mistri/db generate`                       | Regenerate the client after a pull that changed `schema.prisma`              |
+| `pnpm --filter @mistri/db migrate -- --name <short_name>` | Create and apply a migration (schema owner: Mahbub; one migration per PR)    |
+| `pnpm --filter @mistri/db seed`                           | Idempotent fake data; refuses anything except `mistri_dev_*` / `mistri_test` |
+| `pnpm --filter @mistri/db studio`                         | Browse your database                                                         |
+
+## Using the client (apps/api)
+
+```ts
+import { createPrismaClient } from '@mistri/db';
+
+export const prisma = createPrismaClient({ databaseUrl: env.DATABASE_URL });
+```
+
+## Rules
+
+- Money columns are `Int` in **poisha**; rates are basis points (`1000` = 10%).
+- Never edit an applied migration. Never make a destructive migration (drop/rename) without approval.
+- `SHADOW_DATABASE_URL` must never equal `DATABASE_URL`: `migrate dev` wipes the shadow database.

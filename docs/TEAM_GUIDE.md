@@ -14,7 +14,7 @@
    - **নিজের ফোল্ডারে থাকুন:** অন্যের অংশে কিছু বদলাতে হলে আগে তাঁকে জানাতে হবে।
    - **ছোট PR, রোজ rebase:** একটা Issue মানে একটা branch, মানে একটা PR, ১–২ দিনের কাজ।
 4. **AI-এর নিয়ম:** রিপোর রুটের [AGENTS.md](../AGENTS.md) (Claude Code পড়ে `CLAUDE.md` হয়ে) সব AI নিজে থেকেই পড়বে। এর বাইরে কিছু করতে বলবেন না।
-5. **সবাই সেটআপ করে নেবেন:** Node 24, `corepack enable`, Docker Desktop, VS Code + ESLint + Prettier extension, GitHub-এ 2FA।
+5. **সবাই সেটআপ করে নেবেন:** Node 24, `corepack enable`, TiDB Cloud-এ নিজের ডাটাবেস (`mistri_dev_<নাম>`), VS Code + ESLint + Prettier extension, GitHub-এ 2FA।
 6. **GitHub username দিন:** `CODEOWNERS` ফাইলে বসানোর জন্য।
 
 ## ২. প্রতিদিনের কাজের ধারা (সবার জন্য)
@@ -83,14 +83,14 @@ Fix any lint or type errors this introduces in existing code, without changing b
 Show the plan first. Run everything locally and report.
 ```
 
-### Prompt M3 — Docker আর ডাটাবেস (Phase A4, B4)
+### Prompt M3 — ডাটাবেস (Phase B4) ✅ করা হয়েছে
 
 ```
 Read AGENTS.md, PROJECT_STORY.md section 7 and IMPLEMENTATION_PLAN.md Phase B4 (including the index list).
-Task: docker-compose.yml (MySQL 8 + Redis, named volumes, healthchecks) and .env.example.
+Task: packages/db with Prisma 7 (MySQL provider) against TiDB Cloud, .env.example (no Docker, no Redis).
 Create packages/db with the Prisma schema for all 19 tables: snake_case @map, FKs with explicit onDelete,
 unique constraints and indexes from the plan, money as Int (poisha), enums from the story.
-Add seed.ts: skills, Phulbari areas, 1 admin, 5 fake workers (fake data only).
+Add seed.ts: skills, Fulbaria areas, 1 admin, 5 fake workers (fake data only).
 Show me the schema for review BEFORE creating the migration.
 ```
 
@@ -119,7 +119,7 @@ Read AGENTS.md and IMPLEMENTATION_PLAN.md Phase B (B1, B2, B3, B6).
 Task: restructure apps/api: src/config/env.ts (zod-validated env, fail fast), src/lib/logger.ts (pino with redact for
 authorization, otp, nid, phone), app.ts (exports the express app) and server.ts (listen + graceful shutdown on SIGTERM).
 Middlewares: helmet, cors (origins from env), json limit 1mb, requestId, validate(zodSchema), notFound, errorHandler with an AppError class
-and the error format from AGENTS.md. Add GET /health and GET /ready (checks DB + Redis). Remove the demo "/" and "/profile" routes.
+and the error format from AGENTS.md. Add GET /health and GET /ready (checks the DB). Remove the demo "/" and "/profile" routes.
 Add build/start/test scripts, plus Vitest + Supertest with tests for health, 404 format and validation error format.
 Scope: apps/api only. Show the plan first, then run lint/typecheck/test and report.
 ```
@@ -129,8 +129,8 @@ Scope: apps/api only. Show the plan first, then run lint/typecheck/test and repo
 ```
 Read AGENTS.md, IMPLEMENTATION_PLAN.md Phase C and the security checklist (section 7).
 Task: modules/auth: POST /auth/otp/request, POST /auth/otp/verify, POST /auth/refresh, POST /auth/logout; modules/users: GET/PATCH /me.
-OTP: 6 digits, bcrypt-hashed, 5 min expiry, max 5 attempts, rate limit per phone (1/60s, 5/hour) and per IP (Redis store).
-Send SMS through a BullMQ queue. In dev, log the code instead of sending it.
+OTP: 6 digits, bcrypt-hashed, 5 min expiry, max 5 attempts, rate limit per phone (1/60s, 5/hour) and per IP, counted from the otp_codes table (no Redis).
+Send SMS directly with retry (no queue). In dev, log the code instead of sending it.
 Tokens: jose, access 15 min, refresh 30 days, rotated, stored hashed, reuse detection revokes the family.
 Middlewares authenticate() and authorize(...roles).
 Tests: wrong/expired OTP, rate limit 429, refresh rotation, 401 without token, 403 wrong role.

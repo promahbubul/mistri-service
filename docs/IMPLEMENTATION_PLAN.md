@@ -3,6 +3,14 @@
 > অবস্থা: **খসড়া, অনুমোদনের অপেক্ষায়** · তারিখ: ২০২৬-১২-০৯
 > সম্পর্কিত ডকুমেন্ট: [PROJECT_STORY.md](PROJECT_STORY.md) · [TECH_STACK.md](TECH_STACK.md)
 
+> **⚠️ সিদ্ধান্ত বদল (২০২৬-১২-০৯): Docker আর Redis ব্যবহার হবে না।** এই ডকুমেন্টের কোথাও Docker, Redis, BullMQ বা ioredis লেখা থাকলে তার বদলে এটা ধরবেন:
+>
+> - **ডাটাবেস:** TiDB Cloud (MySQL-compatible), Prisma 7 + `@prisma/adapter-mariadb`, TLS বাধ্যতামূলক। প্রত্যেক ডেভেলপারের আলাদা ডাটাবেস: `mistri_dev_<নাম>`, টেস্টের জন্য `mistri_test`। কোড আছে `packages/db`-এ।
+> - **OTP rate limit:** `otp_codes` টেবিল থেকে গুনে হিসাব (প্রতি নম্বর আর প্রতি IP)। সাধারণ API rate limit-এর জন্য `express-rate-limit`-এর memory store।
+> - **SMS আর পুশ নোটিফিকেশন:** কোনো queue ছাড়া সরাসরি পাঠানো হবে, ব্যর্থ হলে কয়েকবার আবার চেষ্টা।
+> - **নির্দিষ্ট সময়ের কাজ** (বকেয়ার রিমাইন্ডার): `node-cron`, API প্রসেসের ভেতরেই।
+> - **ডিপ্লয়:** সার্ভারে Node + PM2 + Nginx। একাধিক API instance লাগলে তখন Redis-এর কথা আবার ভাবা হবে।
+
 ---
 
 ## ০. লক্ষ্য আর মূল নিয়ম
@@ -245,7 +253,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 | B1  | `apps/api` সাজানো: `config/env.ts` (zod), `lib/logger` (pino), `app.ts`/`server.ts` আলাদা, graceful shutdown, `build`/`start` script। ডেমো `/` আর `/profile` বাদ | শিহাব         | `pnpm --filter api build && start` চলে         |
 | B2  | Middleware: helmet, CORS (শুধু অনুমোদিত origin), JSON body সীমা ১MB, `requestId`, `errorHandler` (`AppError`), `validate(zodSchema)`, `notFound`                    | শিহাব         | ভুল ইনপুটে ৪০০ আর একই error ফরম্যাট (টেস্টে যাচাই) |
 | B3  | `GET /health` (process চালু আছে কিনা) আর `GET /ready` (DB আর Redis-এর সাথে যোগাযোগ)                                                                               | শিহাব         | Docker healthcheck এগুলো ব্যবহার করে             |
-| B4  | `packages/db`: Prisma schema, গল্পের ১৯টা টেবিল। FK, unique আর index ঠিকঠাক। প্রথম migration আর `seed.ts` (বিভাগ, ফুলবাড়ীর এলাকা, একজন অ্যাডমিন, নকল মিস্ত্রী)         | মাহবুব         | `pnpm db:migrate && pnpm db:seed` চলে          |
+| B4  | `packages/db`: Prisma schema, গল্পের ১৯টা টেবিল। FK, unique আর index ঠিকঠাক। প্রথম migration আর `seed.ts` (বিভাগ, ফুলবাড়িয়ার এলাকা, একজন অ্যাডমিন, নকল মিস্ত্রী)       | মাহবুব         | `pnpm db:migrate && pnpm db:seed` চলে          |
 | B5  | `packages/shared`: enum, বাংলা লেবেল, pagination আর error schema। OpenAPI জেনারেটর → `/api/v1/docs`-এ Swagger UI                                                 | মাহবুব + শিহাব | Swagger পেজ খোলে                               |
 | B6  | Vitest + Supertest সেটআপ, আলাদা টেস্ট ডাটাবেস (CI-তে MySQL service)                                                                                               | শিহাব         | CI-তে integration টেস্ট চলে                     |
 
@@ -323,7 +331,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 - মনিটরিং: Sentry (api, web, mobile), Uptime Kuma (`/health`), pino লগ ফাইলে + logrotate।
 - মোবাইল: EAS Build → প্রথমে Play Console-এর internal testing, তারপর closed testing, তারপর production।
 
-### Phase K — ফুলবাড়ীতে লঞ্চ
+### Phase K — ফুলবাড়িয়ায় লঞ্চ
 
 ২০–৩০ জন মিস্ত্রীকে আগে থেকে নিবন্ধন আর যাচাই করে রাখা, সাপোর্টের ফোন নম্বর চালু, প্রথম দুই সপ্তাহ প্রতিদিন এরর আর ফিডব্যাক দেখা।
 
@@ -434,4 +442,4 @@ flowchart LR
 | 9           | নিরাপত্তা যাচাই, লোড টেস্ট       | বাগ ঠিক করা                | E2E, ডিভাইসে টেস্ট                       |
 | 10          | production আর backup           | রিলিজ সাপোর্ট               | Play Store রিলিজ                        |
 
-মোট প্রায় **২০–২২ সপ্তাহ**, তারপর ফুলবাড়ীতে লঞ্চ।
+মোট প্রায় **২০–২২ সপ্তাহ**, তারপর ফুলবাড়িয়ায় লঞ্চ।
