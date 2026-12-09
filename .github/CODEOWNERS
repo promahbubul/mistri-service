@@ -1,0 +1,7 @@
+# Owners must review changes to their paths (enforced once branch protection is on).
+# The last matching pattern wins.
+*                   @promahbubul
+/apps/api/          @Shihab177
+/apps/web/          @Nazmus-sakib5566
+/apps/mobile/       @Nazmus-sakib5566
+/packages/shared/   @promahbubul @Shihab177
