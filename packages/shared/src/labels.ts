@@ -2,6 +2,7 @@
  * Bangla labels for every enum value, the only source of user-facing enum text.
  * `Record<Enum, string>` makes TypeScript fail if a new enum value has no label.
  */
+import type { BookingAction } from './booking-transitions.js';
 import type {
   AreaType,
   Availability,
@@ -111,4 +112,18 @@ export const DEVICE_PLATFORM_LABELS: Record<DevicePlatform, string> = {
   ANDROID: 'Android',
   IOS: 'iOS',
   WEB: 'ওয়েব',
+};
+
+/** Button text for booking actions (web and mobile). */
+export const BOOKING_ACTION_LABELS: Record<BookingAction, string> = {
+  ASSIGN: 'মিস্ত্রী বরাদ্দ দিন',
+  ACCEPT: 'গ্রহণ করুন',
+  REJECT: 'প্রত্যাখ্যান করুন',
+  UNASSIGN: 'বরাদ্দ বাতিল করুন',
+  START: 'কাজ শুরু',
+  COMPLETE: 'কাজ সম্পন্ন',
+  CONFIRM: 'কাজ নিশ্চিত করুন',
+  DISPUTE: 'অভিযোগ করুন',
+  RESOLVE: 'নিষ্পত্তি করুন',
+  CANCEL: 'বুকিং বাতিল করুন',
 };
