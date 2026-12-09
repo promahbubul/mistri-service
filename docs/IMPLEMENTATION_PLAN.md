@@ -1,15 +1,15 @@
 # মিস্ত্রী ২৪/৭ — বিস্তারিত বাস্তবায়ন পরিকল্পনা
 
-> অবস্থা: **খসড়া, অনুমোদনের অপেক্ষায়** · তারিখ: ২০২৬-১২-০৯
-> সম্পর্কিত ডকুমেন্ট: [PROJECT_STORY.md](PROJECT_STORY.md) · [TECH_STACK.md](TECH_STACK.md)
+> অবস্থা: **অনুমোদিত, কাজ চলছে** · শেষ আপডেট: ২০২৬-১২-১০
+> সম্পর্কিত ডকুমেন্ট: [PROJECT_STORY.md](PROJECT_STORY.md) · [TECH_STACK.md](TECH_STACK.md) · [TEAM_GUIDE.md](TEAM_GUIDE.md)
 
-> **⚠️ সিদ্ধান্ত বদল (২০২৬-১২-০৯): Docker আর Redis ব্যবহার হবে না।** এই ডকুমেন্টের কোথাও Docker, Redis, BullMQ বা ioredis লেখা থাকলে তার বদলে এটা ধরবেন:
+> **সিদ্ধান্ত (২০২৬-১২-০৯): Docker আর Redis ব্যবহার হবে না।** তার বদলে:
 >
-> - **ডাটাবেস:** TiDB Cloud (MySQL-compatible), Prisma 7 + `@prisma/adapter-mariadb`, TLS বাধ্যতামূলক। প্রত্যেক ডেভেলপারের আলাদা ডাটাবেস: `mistri_dev_<নাম>`, টেস্টের জন্য `mistri_test`। কোড আছে `packages/db`-এ।
-> - **OTP rate limit:** `otp_codes` টেবিল থেকে গুনে হিসাব (প্রতি নম্বর আর প্রতি IP)। সাধারণ API rate limit-এর জন্য `express-rate-limit`-এর memory store।
-> - **SMS আর পুশ নোটিফিকেশন:** কোনো queue ছাড়া সরাসরি পাঠানো হবে, ব্যর্থ হলে কয়েকবার আবার চেষ্টা।
+> - **ডাটাবেস:** TiDB Cloud (MySQL-compatible), Prisma 7 + `@prisma/adapter-mariadb`, TLS বাধ্যতামূলক। প্রত্যেক ডেভেলপারের আলাদা ডাটাবেস `mistri_dev_<নাম>`, টেস্টের জন্য `mistri_test`। কোড আছে `packages/db`-এ।
+> - **Rate limit:** OTP-র সীমা `otp_codes` টেবিল থেকে গুনে হিসাব (প্রতি নম্বর আর প্রতি IP)। সাধারণ API rate limit-এর জন্য `express-rate-limit`-এর memory store।
+> - **SMS আর পুশ নোটিফিকেশন:** queue ছাড়া সরাসরি পাঠানো হবে, ব্যর্থ হলে কয়েকবার আবার চেষ্টা।
 > - **নির্দিষ্ট সময়ের কাজ** (বকেয়ার রিমাইন্ডার): `node-cron`, API প্রসেসের ভেতরেই।
-> - **ডিপ্লয়:** সার্ভারে Node + PM2 + Nginx। একাধিক API instance লাগলে তখন Redis-এর কথা আবার ভাবা হবে।
+> - **ডিপ্লয়:** একটা VPS-এ Node + PM2 + Nginx। একাধিক API instance লাগলে তখন Redis-এর কথা আবার ভাবা হবে।
 
 ---
 
@@ -19,7 +19,7 @@
 
 কাজের নিয়ম:
 
-1. **স্ট্যাক বদলাবে না:** MySQL + Express + Next.js + Expo (TypeScript)। নতুন প্যাকেজ যোগ করতে হলে মাহবুবের অনুমোদন লাগবে।
+1. **স্ট্যাক বদলাবে না:** MySQL/TiDB + Express + Next.js + Expo (TypeScript)। নতুন প্যাকেজ যোগ করতে হলে মাহবুবের অনুমোদন লাগবে।
 2. **বাড়াবাড়ি নয়।** প্রতিটা ফোল্ডার আর abstraction-এর একটা স্পষ্ট কাজ থাকতে হবে। "পরে লাগবে" ভেবে কিছু বানানো হবে না।
 3. **ব্যবসায়িক লজিক HTTP থেকে আলাদা থাকবে।** controller শুধু রিকোয়েস্ট পড়বে আর রেসপন্স দেবে, আসল কাজ service-এ।
 4. **API contract আগে।** zod schema আর OpenAPI ঠিক না হলে endpoint বা স্ক্রিন বানানো শুরু হবে না।
@@ -32,11 +32,11 @@
 
 ## ১. টিম আর দায়িত্ব
 
-| সদস্য      | ভূমিকা                      | যে অংশের মালিক (CODEOWNERS)                                                                                        |
-| --------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **মাহবুব** | সিস্টেম ডেভেলপার / টিম লিড  | `packages/db`, `packages/shared`, `packages/config`, `.github/`, `docker-compose.yml`, `CLAUDE.md`, `docs/`, ডিপ্লয় |
-| **শিহাব** | Backend ডেভেলপার           | `apps/api`                                                                                                         |
-| **সাকিব** | Frontend + মোবাইল ডেভেলপার | `apps/web`, `apps/mobile`                                                                                          |
+| সদস্য      | ভূমিকা                      | যে অংশের মালিক (CODEOWNERS)                                                            |
+| --------- | -------------------------- | -------------------------------------------------------------------------------------- |
+| **মাহবুব** | সিস্টেম ডেভেলপার / টিম লিড  | `packages/db`, `packages/shared`, `.github/`, রুটের config, `AGENTS.md`, `docs/`, ডিপ্লয় |
+| **শিহাব** | Backend ডেভেলপার           | `apps/api`                                                                             |
+| **সাকিব** | Frontend + মোবাইল ডেভেলপার | `apps/web`, `apps/mobile`                                                              |
 
 - কেউ অন্যের ফোল্ডারে কিছু বদলালে সেই ফোল্ডারের মালিকের রিভিউ বাধ্যতামূলক।
 - `packages/shared`-এর API schema বদলাতে মাহবুব আর শিহাব দুজনেরই অনুমোদন লাগবে, আর সাকিবকে জানাতে হবে।
@@ -45,26 +45,26 @@
 
 ```
 *                    @promahbubul
-/apps/api/           @<shihab-github>
-/apps/web/           @<sakib-github>
-/apps/mobile/        @<sakib-github>
-/packages/shared/    @promahbubul @<shihab-github>
+/apps/api/           @Shihab177
+/apps/web/           @Nazmus-sakib5566
+/apps/mobile/        @Nazmus-sakib5566
+/packages/shared/    @promahbubul @Shihab177
 ```
 
 ---
 
 ## ২. যে সিদ্ধান্তগুলো বাকি
 
-| #   | প্রশ্ন          | প্রস্তাব                                                                                                            |
-| --- | ------------- | ----------------------------------------------------------------------------------------------------------------- |
-| D1  | লাইসেন্স       | প্রাইভেট রিপো, proprietary ("All rights reserved")। `apps/mobile/LICENSE`-এ এখন Expo-র লাইসেন্স আছে, সেটা সরাতে হবে |
-| D2  | অডিট রিপোর্ট   | একটাই ফাইল, `docs/AUDIT.md`                                                                                       |
-| D3  | খোলা branch   | ধাপ A1-এর আগে সবার কাজ `main`-এ merge করে নিতে হবে                                                                |
-| D4  | কমিশনের হার   | সব কাজে ডিফল্ট ১০%, অ্যাডমিন বিভাগভেদে বদলাতে পারবেন                                                                |
-| D5  | অনলাইন পেমেন্ট | প্রথম রিলিজে নগদ টাকা আর বিকাশে ম্যানুয়াল TrxID। গেটওয়ে ইন্টিগ্রেশন পরের রিলিজে                                        |
-| D6  | SMS গেটওয়ে    | SSL Wireless বা BulkSMSBD। দাম দেখে মাহবুব ঠিক করবেন                                                               |
-| D7  | হোস্টিং        | একটা VPS (২ vCPU, ৪GB) + Docker Compose। ফাইল রাখা হবে Cloudflare R2-এ                                            |
-| D8  | pnpm ভার্সন    | সবাই `corepack` দিয়ে `packageManager`-এ লেখা ভার্সন ব্যবহার করবেন                                                   |
+| #   | প্রশ্ন          | প্রস্তাব                                                                                               |
+| --- | ------------- | ---------------------------------------------------------------------------------------------------- |
+| D1  | লাইসেন্স       | প্রাইভেট রিপো, proprietary ("All rights reserved")। Expo-র পুরনো `apps/mobile/LICENSE` আর নেই          |
+| D2  | অডিট রিপোর্ট   | একটাই ফাইল, `docs/AUDIT.md`                                                                          |
+| D3  | খোলা branch   | ✅ মিটে গেছে (A1-এর আগে সব কাজ `main`-এ merge হয়েছে)                                                 |
+| D4  | কমিশনের হার   | সব কাজে ডিফল্ট ১০%, অ্যাডমিন বিভাগভেদে বদলাতে পারবেন                                                   |
+| D5  | অনলাইন পেমেন্ট | প্রথম রিলিজে নগদ টাকা আর বিকাশে ম্যানুয়াল TrxID। গেটওয়ে ইন্টিগ্রেশন পরের রিলিজে                           |
+| D6  | SMS গেটওয়ে    | SSL Wireless বা BulkSMSBD। দাম দেখে মাহবুব ঠিক করবেন                                                  |
+| D7  | হোস্টিং        | ✅ একটা VPS (২ vCPU, ৪GB) + Node + PM2 + Nginx, Docker নেই। ডাটাবেস TiDB Cloud, ফাইল Cloudflare R2-এ |
+| D8  | pnpm ভার্সন    | ✅ সবাই `corepack` দিয়ে `packageManager`-এ লেখা ভার্সন ব্যবহার করবেন                                   |
 
 ---
 
@@ -76,7 +76,7 @@ mistri-service/
 │  ├─ api/                         # Express REST API
 │  │  ├─ src/
 │  │  │  ├─ config/env.ts          # zod দিয়ে env যাচাই; ভুল থাকলে সার্ভার চালু হবে না
-│  │  │  ├─ lib/                   # prisma, redis, logger (pino), storage (R2), sms, push
+│  │  │  ├─ lib/                   # prisma (createPrismaClient), logger (pino), storage (R2), sms, push
 │  │  │  ├─ middlewares/           # authenticate, authorize(roles), validate(schema), errorHandler, rateLimit, requestId
 │  │  │  ├─ modules/
 │  │  │  │  ├─ auth/               # auth.routes.ts · auth.controller.ts · auth.service.ts · auth.test.ts
@@ -92,12 +92,11 @@ mistri-service/
 │  │  │  │  ├─ complaints/
 │  │  │  │  ├─ reports/
 │  │  │  │  └─ audit/
-│  │  │  ├─ jobs/                  # bullmq queues + workers (sms, push, commission-reminder)
+│  │  │  ├─ jobs/                  # node-cron কাজ (commission-reminder), প্রসেসের ভেতরেই
 │  │  │  ├─ shared/                # AppError, pagination, response helper
 │  │  │  ├─ app.ts                 # express app (টেস্টে import করা যায়)
 │  │  │  └─ server.ts              # listen + graceful shutdown
-│  │  ├─ test/                     # integration setup (test DB)
-│  │  └─ Dockerfile
+│  │  └─ test/                     # integration setup (test DB: mistri_test)
 │  ├─ web/                         # Next.js
 │  │  ├─ src/
 │  │  │  ├─ app/
@@ -112,7 +111,6 @@ mistri-service/
 │  │  │  ├─ components/layout/
 │  │  │  ├─ lib/                   # api-client, query-client, format (৳, বাংলা সংখ্যা, তারিখ)
 │  │  │  └─ styles/
-│  │  └─ Dockerfile
 │  └─ mobile/                      # Expo (গ্রাহক + মিস্ত্রী একই অ্যাপে)
 │     └─ src/
 │        ├─ app/(auth)/ (customer)/ (worker)/   # লগইনের পর রোল দেখে আলাদা tab
@@ -121,16 +119,15 @@ mistri-service/
 │        ├─ lib/                   # api-client, secure-store, notifications
 │        └─ theme/                 # রং, spacing, ফন্ট
 ├─ packages/
-│  ├─ db/                          # prisma/schema.prisma · migrations/ · seed.ts
-│  ├─ shared/                      # zod schema (request/response), enum, বাংলা লেবেল, OpenAPI জেনারেটর
-│  └─ config/                      # tsconfig.base.json, eslint, prettier
+│  ├─ db/                          # prisma/schema.prisma · migrations/ · seed.ts · src/index.ts (createPrismaClient)
+│  └─ shared/                      # zod schema (request/response), enum, বাংলা লেবেল, OpenAPI জেনারেটর (dist/-এ compile হয়)
 ├─ docs/
 ├─ .github/                        # workflows/ci.yml · CODEOWNERS · pull_request_template.md · ISSUE_TEMPLATE/
-├─ docker-compose.yml              # লোকাল: mysql, redis, mailpit (ঐচ্ছিক)
-├─ docker-compose.prod.yml         # সার্ভার: api, web, mysql, redis, nginx
-├─ CLAUDE.md                       # সব AI-এর জন্য একই নিয়ম (AGENTS.md এটাকেই দেখাবে)
+├─ AGENTS.md                       # সব AI-এর জন্য একই নিয়ম (CLAUDE.md শুধু এটাকে দেখায়)
+├─ renovate.json                   # সাপ্তাহিক প্যাকেজ আপডেট
 ├─ turbo.json · pnpm-workspace.yaml · package.json
-└─ .editorconfig · .nvmrc · .gitignore
+├─ tsconfig.base.json · .prettierrc.json · commitlint.config.mjs   # সবার জন্য একই tooling
+└─ .editorconfig · .nvmrc · .gitignore · .gitattributes · .husky/
 ```
 
 ```mermaid
@@ -139,18 +136,16 @@ flowchart TB
     MOB[apps/mobile<br/>Expo · গ্রাহক + মিস্ত্রী]
     WEB[apps/web<br/>Next.js · পাবলিক + অ্যাডমিন + ওয়েব অ্যাপ]
   end
-  subgraph Server[VPS · Docker Compose]
-    NGX[Nginx · TLS] --> API[apps/api · Express /api/v1]
+  subgraph Server[VPS · PM2 + Nginx]
+    NGX[Nginx · TLS] --> API[apps/api · Express /api/v1<br/>node-cron রিমাইন্ডার]
     NGX --> WEBSRV[Next.js server]
-    API --> DB[(MySQL 8)]
-    API --> RD[(Redis)]
-    RD --> JOBS[BullMQ workers<br/>SMS · Push · রিমাইন্ডার]
   end
   MOB --> NGX
   WEB --> NGX
+  API --> DB[(TiDB Cloud<br/>MySQL-compatible · TLS)]
   API --> R2[(Cloudflare R2<br/>ছবি · NID প্রাইভেট)]
-  JOBS --> SMS[SMS গেটওয়ে]
-  JOBS --> EXPO[Expo Push]
+  API --> SMS[SMS গেটওয়ে]
+  API --> EXPO[Expo Push]
   SHARED[[packages/shared<br/>zod + টাইপ]] -.-> API & WEB & MOB
 ```
 
@@ -207,9 +202,9 @@ flowchart TB
 ### Commit
 
 Conventional Commits, commitlint দিয়ে যাচাই: `feat(bookings): add cancel endpoint`, `fix(mobile): …`
-Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`, `db`, `shared`, `ci`, `docs`।
+Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`, `db`, `shared`, `config`, `ci`, `docs`, `deps`, `repo` (তালিকা `commitlint.config.mjs`-এ)।
 
-### AI ব্যবহারের নিয়ম (`CLAUDE.md`-এ লেখা থাকবে)
+### AI ব্যবহারের নিয়ম (`AGENTS.md`-এ লেখা আছে)
 
 - AI শুধু assign করা Issue-র কাজ করবে, অন্য module-এ হাত দেবে না।
 - নতুন প্যাকেজ, নতুন ফোল্ডার কাঠামো বা DB-তে বড় পরিবর্তন: আগে মানুষকে জিজ্ঞেস করবে।
@@ -235,34 +230,36 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 ### Phase A — ভিত্তি (Sprint 0, ~১ সপ্তাহ) · মালিক: মাহবুব
 
+অবস্থা (২০২৬-১২-১০): A1, A2, A3, A5, A6 শেষ (PR #1, #4)। A4 বাতিল, তার বদলে TiDB Cloud (B4-এর সাথে)। A7-এর Renovate শেষ (PR #6), branch protection চালু করবেন শিহাব (রিপোর admin)। A8 বাকি।
+
 | #   | কাজ                                                                                                                                                                                                                                                            | কখন শেষ ধরা হবে                                           |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | A1  | রুটে `pnpm-workspace.yaml`, `turbo.json`, `package.json`। `git mv backend apps/api`, `frontend apps/web`, `mobile-app apps/mobile`। তিনটা lockfile বাদ দিয়ে একটা। `frontend/pnpm-workspace.yaml`-এর সেটিং রুটে নেওয়া। Expo-র Metro config মনোরেপো অনুযায়ী ঠিক করা | রুট থেকে `pnpm install` চলে। `pnpm dev`-এ তিনটা app চালু হয় |
 | A2  | রুটে শেয়ার্ড tsconfig (`strict`, `noUncheckedIndexedAccess`), ESLint flat config, Prettier                                                                                                                                                                       | `pnpm lint` আর `pnpm typecheck` সব জায়গায় পাস করে         |
 | A3  | Husky + lint-staged + commitlint, `.editorconfig`, `.nvmrc` (Node 24), `packageManager` ঠিক করা                                                                                                                                                                | ভুল commit মেসেজ দিলে আটকে যায়                             |
-| A4  | `docker-compose.yml`-এ MySQL 8 + Redis, `.env.example`                                                                                                                                                                                                         | `docker compose up -d`-এর পর DB-তে কানেক্ট করা যায়         |
-| A5  | `CLAUDE.md` (রুট), `apps/*/AGENTS.md` থেকে লিংক। `CODEOWNERS`, PR আর Issue template                                                                                                                                                                             | GitHub-এ PR খুললে template আসে                             |
+| A4  | ~~`docker-compose.yml`~~ বাতিল। প্রত্যেকে TiDB Cloud-এ নিজের ডাটাবেস (`mistri_dev_<নাম>`) বানাবেন, `packages/db/.env.example` দেখে                                                                                                                               | `pnpm --filter @mistri/db migrate` চলে                    |
+| A5  | রুটে `AGENTS.md` (আর `CLAUDE.md` যা এটাকে দেখায়)। `CODEOWNERS`, PR আর Issue template                                                                                                                                                                            | GitHub-এ PR খুললে template আসে                             |
 | A6  | GitHub Actions `ci.yml`: install (pnpm cache) → lint → typecheck → test → build। turbo দিয়ে শুধু বদলানো অংশ চলবে                                                                                                                                                 | একটা ডেমো PR-এ CI সবুজ                                     |
 | A7  | Branch protection চালু, Renovate (সপ্তাহে একবার, minor আপডেটগুলো একসাথে)                                                                                                                                                                                          | `main`-এ সরাসরি push করা যায় না                           |
 | A8  | `docs/AUDIT.md`: আগের অবস্থা আর কী বদলানো হলো                                                                                                                                                                                                                   | —                                                         |
 
 ### Phase B — Backend কাঠামো আর ডাটাবেস (Sprint 1, ~২ সপ্তাহ) · শিহাব + মাহবুব
 
-| #   | কাজ                                                                                                                                                              | মালিক         | কখন শেষ ধরা হবে                                |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---------------------------------------------- |
-| B1  | `apps/api` সাজানো: `config/env.ts` (zod), `lib/logger` (pino), `app.ts`/`server.ts` আলাদা, graceful shutdown, `build`/`start` script। ডেমো `/` আর `/profile` বাদ | শিহাব         | `pnpm --filter api build && start` চলে         |
-| B2  | Middleware: helmet, CORS (শুধু অনুমোদিত origin), JSON body সীমা ১MB, `requestId`, `errorHandler` (`AppError`), `validate(zodSchema)`, `notFound`                    | শিহাব         | ভুল ইনপুটে ৪০০ আর একই error ফরম্যাট (টেস্টে যাচাই) |
-| B3  | `GET /health` (process চালু আছে কিনা) আর `GET /ready` (DB আর Redis-এর সাথে যোগাযোগ)                                                                               | শিহাব         | Docker healthcheck এগুলো ব্যবহার করে             |
-| B4  | `packages/db`: Prisma schema, গল্পের ১৯টা টেবিল। FK, unique আর index ঠিকঠাক। প্রথম migration আর `seed.ts` (বিভাগ, ফুলবাড়িয়ার এলাকা, একজন অ্যাডমিন, নকল মিস্ত্রী)       | মাহবুব         | `pnpm db:migrate && pnpm db:seed` চলে          |
-| B5  | `packages/shared`: enum, বাংলা লেবেল, pagination আর error schema। OpenAPI জেনারেটর → `/api/v1/docs`-এ Swagger UI                                                 | মাহবুব + শিহাব | Swagger পেজ খোলে                               |
-| B6  | Vitest + Supertest সেটআপ, আলাদা টেস্ট ডাটাবেস (CI-তে MySQL service)                                                                                               | শিহাব         | CI-তে integration টেস্ট চলে                     |
+| #   | কাজ                                                                                                                                                              | মালিক         | কখন শেষ ধরা হবে                                  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------ |
+| B1  | `apps/api` সাজানো: `config/env.ts` (zod), `lib/logger` (pino), `app.ts`/`server.ts` আলাদা, graceful shutdown, `build`/`start` script। ডেমো `/` আর `/profile` বাদ | শিহাব         | `pnpm --filter api build && start` চলে           |
+| B2  | Middleware: helmet, CORS (শুধু অনুমোদিত origin), JSON body সীমা ১MB, `requestId`, `errorHandler` (`AppError`), `validate(zodSchema)`, `notFound`                    | শিহাব         | ভুল ইনপুটে ৪০০ আর একই error ফরম্যাট (টেস্টে যাচাই)   |
+| B3  | `GET /health` (process চালু আছে কিনা) আর `GET /ready` (DB-তে `SELECT 1`)                                                                                          | শিহাব         | PM2 আর Uptime Kuma এগুলো দেখে                     |
+| B4  | ✅ `packages/db`: Prisma schema, ২২টা টেবিল। FK, unique আর index ঠিকঠাক। প্রথম migration আর `seed.ts` (বিভাগ, ফুলবাড়িয়ার এলাকা, একজন অ্যাডমিন, নকল মিস্ত্রী) (PR #3)  | মাহবুব         | `pnpm --filter @mistri/db migrate` আর `seed` চলে |
+| B5  | `packages/shared`: enum, বাংলা লেবেল, pagination আর error schema, OpenAPI জেনারেটর ✅ (মাহবুব, PR #5)। `/api/v1/docs`-এ Swagger UI বসানো বাকি (শিহাব)             | মাহবুব + শিহাব | Swagger পেজ খোলে                                 |
+| B6  | Vitest + Supertest সেটআপ, আলাদা টেস্ট ডাটাবেস (TiDB-তে `mistri_test`। CI-তে GitHub Actions secret `TEST_DATABASE_URL` থেকে)                                       | শিহাব         | CI-তে integration টেস্ট চলে                       |
 
 **গুরুত্বপূর্ণ index:** `users(phone)` unique · `workers(worker_code)` unique · `workers(verification_status, availability)` · `worker_skills(skill_id, worker_id)` · `worker_areas(area_id, worker_id)` · `bookings(customer_id, created_at)` · `bookings(worker_id, status)` · `bookings(status, created_at)` · `commissions(worker_id, status)` · `notifications(user_id, read_at)` · `reviews(booking_id)` unique
 
 ### Phase C — লগইন আর অনুমতি (Sprint 2) · শিহাব (API), সাকিব (UI)
 
 - **API:** `POST /auth/otp/request` → `POST /auth/otp/verify` → access token (১৫ মিনিট, `jose`) + refresh token (৩০ দিন, ঘোরানো হয়, DB-তে হ্যাশ রাখা)। `POST /auth/refresh`, `POST /auth/logout`, `GET/PATCH /me`।
-- **OTP:** ৬ অঙ্ক, bcrypt হ্যাশ, মেয়াদ ৫ মিনিট, সর্বোচ্চ ৫ বার চেষ্টা। প্রতি নম্বরে ৬০ সেকেন্ডে ১টা, ঘণ্টায় ৫টা। প্রতি IP-তেও সীমা। SMS যাবে BullMQ দিয়ে। dev মোডে OTP শুধু লগে দেখাবে।
+- **OTP:** ৬ অঙ্ক, bcrypt হ্যাশ, মেয়াদ ৫ মিনিট, সর্বোচ্চ ৫ বার চেষ্টা। প্রতি নম্বরে ৬০ সেকেন্ডে ১টা, ঘণ্টায় ৫টা। প্রতি IP-তেও সীমা। SMS সরাসরি গেটওয়েতে যাবে, ব্যর্থ হলে কয়েকবার আবার চেষ্টা। সীমা গোনা হবে `otp_codes` টেবিল থেকে (Redis নেই)। dev মোডে OTP শুধু লগে দেখাবে।
 - **RBAC:** `authorize('ADMIN')`-এর মতো middleware। মালিকানা যাচাই service-এ হবে (মিস্ত্রী শুধু নিজের বুকিং দেখবেন)।
 - **অ্যাডমিন লগইন:** ফোন + OTP, সাথে পাসওয়ার্ড (argon2/bcrypt)। পরের রিলিজে TOTP।
 - **Web:** টোকেন থাকবে httpOnly + Secure + SameSite=Lax cookie-তে। Next.js server-এর মধ্য দিয়ে API-তে যাবে (BFF), তাই browser-এ টোকেন খোলা থাকবে না। ফর্মে CSRF token।
@@ -289,7 +286,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 - **অবস্থা বদলানোর নিয়ম এক জায়গায়:** `bookings/booking-state.ts`-এ লেখা থাকবে কোন অবস্থা থেকে কোথায় যাওয়া যায়, আর কে নিতে পারবে সেই পদক্ষেপ। ভুল পদক্ষেপে `409`।
 - **API:** `POST /bookings` · `GET /bookings` (রোল অনুযায়ী) · `GET /bookings/:id` · `/cancel` · Admin `/assign` · Worker `/accept` `/reject` `/start` (আগের ছবি) `/complete` (বিল + পরের ছবি) · Customer `/confirm` `/dispute`
-- প্রতিটা পরিবর্তনে `booking_status_logs` + notification-এর কাজ queue-তে + socket event। সব একসাথে transaction-এ।
+- প্রতিটা পরিবর্তনে `booking_status_logs` + `notifications` সারি একসাথে transaction-এ। transaction শেষ হলে পুশ আর socket event পাঠানো (পাঠানো ব্যর্থ হলেও বুকিং বদল টিকে থাকবে)।
 - একই মিস্ত্রীকে একই সময়ে দুটো বুকিং দেওয়া ঠেকাতে assign-এর সময় সারি লক করে (`SELECT … FOR UPDATE`) যাচাই।
 - **UI:** বুকিং ফর্ম (ম্যাপে পিন, ছবি, সময়), "আমার বুকিং", বুকিংয়ের টাইমলাইন, মিস্ত্রীর "নতুন বুকিং" আর গ্রহণ/প্রত্যাখ্যান, কাজ শুরু আর শেষ করার ফ্লো, গ্রাহকের নিশ্চিত করা আর রেটিং।
 - **Admin:** বুকিং টেবিল (ফিল্টার, অবস্থা), বরাদ্দের dialog (ওই বিভাগ, এলাকা আর সময়ে ফাঁকা মিস্ত্রীদের তালিকা)।
@@ -299,17 +296,17 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 - `CONFIRMED` হলে একই transaction-এ: `payments` রেকর্ড + `commissions` (হার = বিভাগের হার, না থাকলে ডিফল্ট) + মিস্ত্রীর `avg_rating` আর `total_jobs` আপডেট।
 - নগদে দিলে কমিশন `DUE` হবে। মিস্ত্রী বিকাশে TrxID দিয়ে `POST /commissions/settlements` → অ্যাডমিন যাচাই করে `PAID`।
-- BullMQ cron প্রতিদিন: বকেয়া > ৳৫,০০০ বা ৩০ দিন পার হলে রিমাইন্ডার, আর অ্যাডমিনকে তালিকা।
+- `node-cron` প্রতিদিন (API প্রসেসের ভেতরে): বকেয়া > ৳৫,০০০ বা ৩০ দিন পার হলে রিমাইন্ডার, আর অ্যাডমিনকে তালিকা।
 - `POST /bookings/:id/review` (একটা বুকিংয়ে একটাই রিভিউ, শুধু `CONFIRMED` হলে)।
 - **UI:** "আয় ও পেমেন্ট হিসাব", "কমিশন ও বকেয়া", "গ্রাহকের রেটিং"। অ্যাডমিনের কমিশন সেটিং আর বকেয়া আদায়ের পেজ।
 - টাকা সংক্রান্ত প্রতিটা পরিবর্তন `audit_logs`-এ (আগের আর পরের মান)।
 
 ### Phase G — নোটিফিকেশন, অভিযোগ, রিপোর্ট (Sprint 8)
 
-- `push_tokens` + Expo Push (BullMQ দিয়ে, ব্যর্থ হলে আবার চেষ্টা)। অ্যাপের ভেতরে notification তালিকা, পড়া হলে চিহ্ন।
+- `push_tokens` + Expo Push (সরাসরি পাঠানো, ব্যর্থ হলে কয়েকবার আবার চেষ্টা)। অ্যাপের ভেতরে notification তালিকা, পড়া হলে চিহ্ন।
 - Socket.IO: প্রতিটা ইউজারের নিজস্ব room-এ বুকিংয়ের আপডেট। socket-এ ঢোকার সময় JWT যাচাই।
 - অভিযোগ: `POST /complaints`, অ্যাডমিনের নিষ্পত্তি ফ্লো, বুকিং `DISPUTED` থেকে বের হওয়া।
-- রিপোর্ট: `GET /admin/reports/:type?from=&to=&format=xlsx|pdf` (বুকিং, আয়, কমিশন, মিস্ত্রী)। বড় রিপোর্ট queue-তে বানিয়ে ডাউনলোড লিংক।
+- রিপোর্ট: `GET /admin/reports/:type?from=&to=&format=xlsx|pdf` (বুকিং, আয়, কমিশন, মিস্ত্রী)। তারিখের সীমা বেঁধে রিপোর্ট ছোট রাখা হবে, সরাসরি stream করে ডাউনলোড।
 - `GET /admin/stats` (ড্যাশবোর্ডের চার্ট) আর `GET /admin/audit-logs`।
 
 ### Phase H — পাবলিক ওয়েবসাইট (Sprint 8, সমান্তরালে) · সাকিব
@@ -325,9 +322,9 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 ### Phase J — ডিপ্লয় আর রিলিজ (Sprint 10)
 
-- VPS: Docker Compose (api, web, mysql, redis, nginx), Let's Encrypt দিয়ে TLS, `ufw` firewall। MySQL বাইরে থেকে দেখা যাবে না।
-- CD: `main`-এ merge হলে staging-এ ডিপ্লয়। `v*` ট্যাগ দিলে production-এ। ছবি রাখা হবে GHCR-এ। migration (`prisma migrate deploy`) চলবে ডিপ্লয়ের আগে।
-- ব্যাকআপ: প্রতিদিন `mysqldump` → R2-এ, ৩০ দিন রাখা। **প্রতি মাসে একবার ব্যাকআপ থেকে restore করে দেখা।**
+- VPS: Node 24 + PM2 (api আর web), সামনে Nginx, Let's Encrypt দিয়ে TLS, `ufw` firewall। ডাটাবেস TiDB Cloud-এ, শুধু সার্ভারের IP থেকে ঢোকা যাবে (TiDB-র IP access list)।
+- CD: `main`-এ merge হলে staging-এ ডিপ্লয়। `v*` ট্যাগ দিলে production-এ। GitHub Actions SSH দিয়ে সার্ভারে build করে `pm2 reload` করবে। migration (`prisma migrate deploy`) চলবে ডিপ্লয়ের আগে।
+- ব্যাকআপ: TiDB Cloud-এর নিজস্ব স্বয়ংক্রিয় ব্যাকআপ, সাথে প্রতিদিন `mysqldump` → R2-এ, ৩০ দিন রাখা। **প্রতি মাসে একবার ব্যাকআপ থেকে restore করে দেখা।**
 - মনিটরিং: Sentry (api, web, mobile), Uptime Kuma (`/health`), pino লগ ফাইলে + logrotate।
 - মোবাইল: EAS Build → প্রথমে Play Console-এর internal testing, তারপর closed testing, তারপর production।
 
@@ -342,7 +339,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 - [ ] সব ইনপুট zod দিয়ে যাচাই (body, query, params)
 - [ ] কাঁচা SQL নেই। দরকার হলে শুধু Prisma-র `$queryRaw` টেমপ্লেট (parameterized)
 - [ ] helmet হেডার, CORS-এ শুধু অনুমোদিত origin, web-এ CSP
-- [ ] OTP আর লগইনে rate limit (Redis store)
+- [ ] OTP আর লগইনে rate limit (OTP: `otp_codes` টেবিল, বাকি: memory store)
 - [ ] JWT: ছোট মেয়াদ, `alg` নির্দিষ্ট, refresh ঘোরানো আর পুরনোটা বাতিল
 - [ ] প্রতিটা endpoint-এ রোল যাচাই আর মালিকানা যাচাই (IDOR টেস্ট)
 - [ ] NID নম্বর AES-256-GCM দিয়ে এনক্রিপ্ট (চাবি env-এ)। NID ছবি প্রাইভেট bucket-এ, ৫ মিনিটের signed URL। প্রতিবার দেখা Audit Log-এ
@@ -359,7 +356,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 | স্তর             | টুল                                                              | কী টেস্ট হবে                                                    | লক্ষ্য                                |
 | --------------- | --------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------- |
 | Unit            | Vitest                                                          | booking state machine, কমিশনের হিসাব, টাকার ফরম্যাট, zod schema | ব্যবসায়িক লজিকের ৯০%+                |
-| Integration/API | Vitest + Supertest + টেস্ট MySQL                                 | প্রতিটা endpoint, auth, RBAC, ভুল ইনপুট                           | প্রতিটা route-এর ভালো আর খারাপ দুই পথ |
+| Integration/API | Vitest + Supertest + `mistri_test`                              | প্রতিটা endpoint, auth, RBAC, ভুল ইনপুট                           | প্রতিটা route-এর ভালো আর খারাপ দুই পথ |
 | Component       | Testing Library (web), `@testing-library/react-native` (mobile) | ফর্ম, তালিকার loading/empty/error অবস্থা                         | মূল কম্পোনেন্টগুলো                      |
 | API mock        | MSW                                                             | backend রেডি হওয়ার আগে frontend চালানো আর টেস্ট                 | —                                   |
 | E2E             | Playwright (web)                                                | বুকিংয়ের পুরো যাত্রা, অ্যাডমিনের অনুমোদন                            | ৫টা গুরুত্বপূর্ণ ফ্লো                     |
@@ -404,7 +401,7 @@ flowchart LR
 | মনোরেপোতে সরানোর সময় কারো কাজ হারানো বা কনফ্লিক্ট | মাঝারি   | আগে সব branch merge, `git mv` দিয়ে ইতিহাস রাখা, এক দিনের মধ্যে শেষ |
 | মনোরেপোতে Expo-র Metro ঝামেলা                   | মাঝারি   | Expo-র মনোরেপো গাইড মানা, A1-এ অ্যান্ড্রয়েডে চালিয়ে দেখা             |
 | API contract বদলালে frontend ভেঙে যাওয়া         | বেশি     | শেয়ার্ড zod, OpenAPI থেকে টাইপ, breaking change-এ আলাদা PR         |
-| AI-এর লেখা কোডের মান অসমান                      | মাঝারি   | `CLAUDE.md`, lint, রিভিউ বাধ্যতামূলক, ছোট PR                        |
+| AI-এর লেখা কোডের মান অসমান                      | মাঝারি   | `AGENTS.md`, lint, রিভিউ বাধ্যতামূলক, ছোট PR                        |
 | SMS খরচ বা OTP দিয়ে আক্রমণ                       | মাঝারি   | rate limit, প্রতিদিনের SMS সীমা, খরচের অ্যালার্ট                     |
 | NID ফাঁস হওয়া                                    | খুব বেশি  | এনক্রিপশন, প্রাইভেট bucket, শুধু অ্যাডমিন, Audit Log                   |
 | কমিশন আদায় না হওয়া                              | ব্যবসায়িক | বকেয়ার সীমা, রিমাইন্ডার, সাময়িক নিষ্ক্রিয় করা                        |
@@ -416,7 +413,7 @@ flowchart LR
 
 একটা Issue বন্ধ হবে তখনই, যখন:
 
-- [ ] কোড `CLAUDE.md`-এর নিয়ম মেনে লেখা
+- [ ] কোড `AGENTS.md`-এর নিয়ম মেনে লেখা
 - [ ] lint, typecheck আর test CI-তে সবুজ
 - [ ] নতুন বা বদলানো লজিকের জন্য টেস্ট আছে
 - [ ] API বদলালে `packages/shared` আর OpenAPI আপডেট

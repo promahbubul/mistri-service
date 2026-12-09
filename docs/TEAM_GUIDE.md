@@ -57,7 +57,7 @@ After coding: run lint, typecheck and tests, and paste the real results.
 
 ## ৪. মাহবুবের কাজ আর AI prompt
 
-### Prompt M1 — মনোরেপো (Phase A1)
+### Prompt M1 — মনোরেপো (Phase A1) ✅ করা হয়েছে
 
 ```
 Read AGENTS.md and docs/IMPLEMENTATION_PLAN.md sections 3 and 6 (Phase A1).
@@ -71,14 +71,14 @@ Do not change app source code beyond what the move requires.
 Show the plan first. After: run pnpm install, and start api, web and mobile (web target) to prove they boot. Report the results.
 ```
 
-### Prompt M2 — কোডের মান আর CI (Phase A2, A3, A5, A6)
+### Prompt M2 — কোডের মান আর CI (Phase A2, A3, A5, A6) ✅ করা হয়েছে
 
 ```
 Read AGENTS.md and IMPLEMENTATION_PLAN.md Phase A.
-Task: add packages/config (shared tsconfig.base with strict + noUncheckedIndexedAccess, ESLint flat config, Prettier),
-Husky + lint-staged + commitlint (conventional, scopes: api, web, mobile, db, shared, ci, docs), .editorconfig, .nvmrc (24),
+Task: add root tooling (tsconfig.base.json with strict + noUncheckedIndexedAccess, per-app ESLint flat config, Prettier),
+Husky + lint-staged + commitlint (conventional, scopes: api, web, mobile, db, shared, config, ci, docs, deps, repo), .editorconfig, .nvmrc (24),
 .github/CODEOWNERS (owners from AGENTS.md; usernames: <sakib>, <shihab>), pull_request_template.md, issue templates (feature, bug),
-and .github/workflows/ci.yml (pnpm cache, turbo lint/typecheck/test/build, MySQL service for API tests).
+and .github/workflows/ci.yml (pnpm cache, format:check, turbo lint/typecheck/test/build).
 Fix any lint or type errors this introduces in existing code, without changing behaviour.
 Show the plan first. Run everything locally and report.
 ```
@@ -88,7 +88,7 @@ Show the plan first. Run everything locally and report.
 ```
 Read AGENTS.md, PROJECT_STORY.md section 7 and IMPLEMENTATION_PLAN.md Phase B4 (including the index list).
 Task: packages/db with Prisma 7 (MySQL provider) against TiDB Cloud, .env.example (no Docker, no Redis).
-Create packages/db with the Prisma schema for all 19 tables: snake_case @map, FKs with explicit onDelete,
+Create packages/db with the Prisma schema for all tables (22 in the end): snake_case @map, FKs with explicit onDelete,
 unique constraints and indexes from the plan, money as Int (poisha), enums from the story.
 Add seed.ts: skills, Fulbaria areas, 1 admin, 5 fake workers (fake data only).
 Show me the schema for review BEFORE creating the migration.
@@ -103,6 +103,60 @@ Bangla labels for each enum value, common zod schemas (pagination, error respons
 and OpenAPI generation with @asteasolutions/zod-to-openapi, so apps/api can serve Swagger UI at /api/v1/docs.
 Export types for web and mobile. Show the plan first.
 ```
+
+### Prompt M5 — ডকুমেন্ট আপডেট ✅ করা হয়েছে
+
+Docker আর Redis বাদ দেওয়ার পর `IMPLEMENTATION_PLAN.md`, `TECH_STACK.md` আর এই গাইড নতুন সিদ্ধান্ত অনুযায়ী ঠিক করা, আর M6–M9-এর prompt যোগ করা।
+
+### Prompt M6 — Auth-এর shared schema (Phase C, শিহাবের S2-এর আগে)
+
+```
+Read AGENTS.md, packages/shared/README.md and IMPLEMENTATION_PLAN.md Phase C.
+Task: add the auth contract to packages/shared (new file src/auth.ts, exported from the index):
+- otpRequestBody { phone }, otpVerifyBody { phone, code (6 digits) }, refreshBody { refreshToken } (mobile only; web uses the cookie)
+- authTokensResponse { accessToken, accessTokenExpiresAt, refreshToken?, user }
+- meResponse (id, phone, name, role, avatarUrl, createdAt) and updateMeBody (name, avatarUrl; all optional, at least one)
+- Bangla validation messages. Register each schema with .meta({ id }) so it shows in OpenAPI.
+- New error codes in API_ERROR_CODES only if needed (OTP_EXPIRED, OTP_INVALID, OTP_RATE_LIMITED); adding is fine, never rename.
+Tests for valid and invalid inputs. Additive change only. Show the schema list first and wait for my OK.
+```
+
+শেষ হলে শিহাব আর সাকিবকে জানাবেন: "auth schema `@mistri/shared`-এ আছে, S2 আর K2 শুরু করা যায়।"
+
+### Prompt M7 — SMS গেটওয়ে বাছাই (সিদ্ধান্ত D6)
+
+```
+Read IMPLEMENTATION_PLAN.md section 2 (D6) and Phase C.
+Task: write docs/decisions/0001-sms-gateway.md comparing SSL Wireless and BulkSMSBD (and one more Bangladeshi option if relevant):
+price per SMS (masking and non-masking), OTP delivery speed, sender ID / masking approval process, REST API shape, sandbox,
+minimum recharge, and how to read delivery status. Cite the official pages with dates. End with a recommendation.
+Do not write code. Do not sign up or contact any provider.
+```
+
+সিদ্ধান্ত নেবেন মাহবুব। তারপর শিহাব `lib/sms`-এ সেই গেটওয়ের client লিখবেন, আর key যাবে `.env`-এ।
+
+### Prompt M8 — আপলোড আর R2-এর নিয়ম (Phase D-র আগে)
+
+```
+Read AGENTS.md, IMPLEMENTATION_PLAN.md Phase D and the security checklist.
+Task: add the uploads contract to packages/shared: presignUploadBody (purpose: AVATAR | NID | PORTFOLIO | BOOKING_BEFORE | BOOKING_AFTER,
+contentType, sizeBytes), presignUploadResponse (uploadUrl, key, expiresAt), and per-purpose limits (allowed MIME types, max size)
+as exported constants so api, web and mobile use the same numbers. NID goes to the private bucket.
+Also write docs/STORAGE.md: bucket layout, key naming (random, no user data), signed URL lifetimes, EXIF stripping.
+Additive change only. Show the plan first.
+```
+
+### Prompt M9 — বুকিংয়ের অবস্থা বদলের টেবিল (Phase E-র আগে)
+
+```
+Read PROJECT_STORY.md section 5 and IMPLEMENTATION_PLAN.md Phase E.
+Task: add packages/shared/src/booking-transitions.ts: a pure, typed table (from status × action → to status, allowed roles)
+plus canTransition(from, action, role). No I/O. Exhaustive tests for every valid and invalid pair.
+apps/api (S4) will import it so the server, web and mobile agree on which buttons to show.
+Show the table for review before writing code.
+```
+
+পরের কাজগুলো (prompt পরে লেখা হবে): কমিশনের নিয়ম আর audit (Sprint 7), মনিটরিং আর staging (Sprint 8), নিরাপত্তা যাচাই আর লোড টেস্ট (Sprint 9), production, ব্যাকআপ আর `docs/DEPLOYMENT.md` (Sprint 10), `docs/AUDIT.md` (A8)।
 
 **মাহবুবের রিভিউ চেকলিস্ট:** ফোল্ডারের নিয়ম মানা হয়েছে · কোনো secret বা `any` নেই · টেস্ট আছে · migration-এ কিছু মুছে ফেলা হচ্ছে না · shared schema-য় breaking change নেই।
 
@@ -119,7 +173,9 @@ Read AGENTS.md and IMPLEMENTATION_PLAN.md Phase B (B1, B2, B3, B6).
 Task: restructure apps/api: src/config/env.ts (zod-validated env, fail fast), src/lib/logger.ts (pino with redact for
 authorization, otp, nid, phone), app.ts (exports the express app) and server.ts (listen + graceful shutdown on SIGTERM).
 Middlewares: helmet, cors (origins from env), json limit 1mb, requestId, validate(zodSchema), notFound, errorHandler with an AppError class
-and the error format from AGENTS.md. Add GET /health and GET /ready (checks the DB). Remove the demo "/" and "/profile" routes.
+and the error format from AGENTS.md. Add GET /health and GET /ready (checks the DB with SELECT 1). Remove the demo "/" and "/profile" routes.
+Use createPrismaClient from @mistri/db (one client per process). Serve Swagger UI at /api/v1/docs from
+generateOpenApiDocument() in @mistri/shared/openapi (finishes task B5). Tests run against the mistri_test database.
 Add build/start/test scripts, plus Vitest + Supertest with tests for health, 404 format and validation error format.
 Scope: apps/api only. Show the plan first, then run lint/typecheck/test and report.
 ```
@@ -134,7 +190,7 @@ Send SMS directly with retry (no queue). In dev, log the code instead of sending
 Tokens: jose, access 15 min, refresh 30 days, rotated, stored hashed, reuse detection revokes the family.
 Middlewares authenticate() and authorize(...roles).
 Tests: wrong/expired OTP, rate limit 429, refresh rotation, 401 without token, 403 wrong role.
-Request/response schemas go in packages/shared: list them and wait for Mahbub's approval before adding.
+Use the request/response schemas from @mistri/shared (added by Mahbub in M6). If one is missing, ask Mahbub; do not edit packages/shared.
 ```
 
 ### Prompt S3 — মিস্ত্রী module (Phase D)
