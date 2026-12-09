@@ -271,7 +271,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 | API (শিহাব)                                                                                                                                         | Web/Mobile (সাকিব)                                     |
 | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | `GET /skills`, `GET /areas`                                                                                                                         | বিভাগ আর এলাকা বাছাইয়ের UI                             |
-| `POST /uploads/presign` (ধরন: jpeg/png/webp/mp4, সাইজের সীমা, NID প্রাইভেট bucket-এ)                                                                 | ছবি তোলা বা বাছা, ছোট করা, সরাসরি R2-এ আপলোড           |
+| `POST /uploads/presign` (নিয়ম: `UPLOAD_RULES` আর [STORAGE.md](STORAGE.md)। NID আর বুকিংয়ের ছবি প্রাইভেট bucket-এ)                                     | ছবি তোলা বা বাছা, ছোট করা, সরাসরি R2-এ আপলোড           |
 | `POST /workers/apply`, `PATCH /workers/me`, `PATCH /workers/me/availability`                                                                        | মিস্ত্রী নিবন্ধন wizard (ধাপে ধাপে), অনলাইন/ব্যস্ত/ছুটি সুইচ  |
 | `POST/DELETE /workers/me/portfolio`                                                                                                                 | "আমার দক্ষতা ও কাজের ছবি"                               |
 | `GET /workers?skill=&area=&online=&sort=rating&cursor=`                                                                                             | মিস্ত্রী খোঁজা আর তালিকা (ফিল্টার bottom sheet)            |
