@@ -11,7 +11,7 @@ Prisma 7 schema, migrations, seed and client for Mistri 24/7. The database is **
    echo "CREATE DATABASE IF NOT EXISTS mistri_dev_<name> CHARACTER SET utf8mb4 COLLATE utf8mb4_bin; CREATE DATABASE IF NOT EXISTS mistri_shadow_<name> CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;" \
      | DATABASE_URL="$BOOTSTRAP_DATABASE_URL" pnpm exec prisma db execute --stdin
    ```
-3. Apply migrations and seed fake data:
+3. Set `SEED_PASSWORD` in `.env` (any dev-only password; every fake user logs in with it). Apply migrations and seed fake data:
    ```bash
    pnpm --filter @mistri/db exec prisma migrate dev
    pnpm --filter @mistri/db seed

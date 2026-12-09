@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
   API_ERROR_CODES,
-  OTP_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  adminResetPasswordResponseSchema,
   authTokensResponseSchema,
-  otpRequestBodySchema,
-  otpRequestResponseSchema,
-  otpVerifyBodySchema,
+  changePasswordBodySchema,
+  loginBodySchema,
   refreshBodySchema,
+  registerBodySchema,
   updateMeBodySchema,
 } from './index.js';
 import { createApiRegistry, generateOpenApiDocument } from './openapi.js';
@@ -15,67 +16,62 @@ import { createApiRegistry, generateOpenApiDocument } from './openapi.js';
 const user = {
   id: '0193b3c4-5d6e-7f80-9a1b-2c3d4e5f6a7b',
   phone: '+8801712345678',
-  name: null,
+  name: 'রহিমা খাতুন',
   role: 'CUSTOMER',
   status: 'ACTIVE',
   avatarUrl: null,
+  mustChangePassword: false,
   createdAt: '2026-12-10T08:00:00.000Z',
 };
 
-describe('otpRequestBodySchema', () => {
-  it('normalises the phone number', () => {
-    expect(otpRequestBodySchema.parse({ phone: '01712345678' })).toEqual({
-      phone: '+8801712345678',
-    });
-  });
-
-  it('rejects a wrong number with a Bangla message', () => {
-    const result = otpRequestBodySchema.safeParse({ phone: '12345' });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toContain('মোবাইল নম্বর');
-  });
-
-  it('response carries expiry and resend delay', () => {
+describe('registerBodySchema', () => {
+  it('normalises the phone and trims the name', () => {
     expect(
-      otpRequestResponseSchema.parse({
-        expiresAt: '2026-12-10T08:05:00.000Z',
-        resendAfterSeconds: 60,
-      }),
-    ).toBeTruthy();
+      registerBodySchema.parse({ phone: '01712345678', name: ' রহিমা ', password: 'abc123' }),
+    ).toEqual({ phone: '+8801712345678', name: 'রহিমা', password: 'abc123' });
   });
-});
 
-describe('otpVerifyBodySchema', () => {
-  it('accepts a 6-digit code', () => {
-    expect(otpVerifyBodySchema.parse({ phone: '01712345678', code: '123456' })).toEqual({
-      phone: '+8801712345678',
-      code: '123456',
+  it('rejects a short password with a Bangla message', () => {
+    const result = registerBodySchema.safeParse({
+      phone: '01712345678',
+      name: 'রহিমা',
+      password: '12345',
     });
-  });
-
-  it('converts Bangla digits and trims spaces', () => {
-    expect(otpVerifyBodySchema.parse({ phone: '01712345678', code: ' ১২৩৪৫৬ ' }).code).toBe(
-      '123456',
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe(
+      `পাসওয়ার্ড কমপক্ষে ${PASSWORD_MIN_LENGTH} অক্ষরের হতে হবে`,
     );
   });
 
-  it.each(['12345', '1234567', 'abcdef', '', '12 456'])('rejects code %j', (code) => {
-    const result = otpVerifyBodySchema.safeParse({ phone: '01712345678', code });
-    expect(result.success).toBe(false);
+  it('rejects a password over 72 bytes (bcrypt limit), counting Bangla as multi-byte', () => {
+    const base = { phone: '01712345678', name: 'রহিমা' };
+    expect(registerBodySchema.safeParse({ ...base, password: 'a'.repeat(72) }).success).toBe(true);
+    expect(registerBodySchema.safeParse({ ...base, password: 'a'.repeat(73) }).success).toBe(false);
+    // 25 Bangla letters = 75 bytes in UTF-8
+    expect(registerBodySchema.safeParse({ ...base, password: 'ক'.repeat(25) }).success).toBe(false);
   });
 
-  it('gives a Bangla message for a wrong code', () => {
-    const result = otpVerifyBodySchema.safeParse({ phone: '01712345678', code: '1' });
-    expect(result.error?.issues[0]?.message).toBe(`${OTP_LENGTH} অঙ্কের কোড দিন`);
+  it('rejects a wrong phone and a 1-character name', () => {
+    expect(
+      registerBodySchema.safeParse({ phone: '12345', name: 'রহিমা', password: 'abc123' }).success,
+    ).toBe(false);
+    expect(
+      registerBodySchema.safeParse({ phone: '01712345678', name: 'র', password: 'abc123' }).success,
+    ).toBe(false);
   });
+});
 
-  it('keeps the optional admin password', () => {
-    const body = otpVerifyBodySchema.parse({
-      phone: '01712345678',
-      code: '123456',
-      password: 'secret-pass',
+describe('loginBodySchema', () => {
+  it('accepts any non-empty password (rules apply only when setting one)', () => {
+    expect(loginBodySchema.parse({ phone: '01712345678', password: 'x' })).toEqual({
+      phone: '+8801712345678',
+      password: 'x',
     });
-    expect(body.password).toBe('secret-pass');
+  });
+
+  it('asks for a password in Bangla when empty', () => {
+    const result = loginBodySchema.safeParse({ phone: '01712345678', password: '' });
+    expect(result.error?.issues[0]?.message).toBe('পাসওয়ার্ড দিন');
   });
 });
 
@@ -87,7 +83,6 @@ describe('authTokensResponseSchema', () => {
         accessTokenExpiresAt: '2026-12-10T08:15:00.000Z',
         refreshToken: 'r',
         user,
-        isNewUser: true,
       }),
     ).toBeTruthy();
   });
@@ -97,21 +92,18 @@ describe('authTokensResponseSchema', () => {
       authTokensResponseSchema.safeParse({
         accessToken: 'a',
         accessTokenExpiresAt: '2026-12-10T08:15:00.000Z',
-        user,
-        isNewUser: false,
+        user: { ...user, mustChangePassword: true },
       }).success,
     ).toBe(true);
   });
 
-  it('rejects an unknown role', () => {
+  it('rejects an unknown role or a missing mustChangePassword', () => {
+    const base = { accessToken: 'a', accessTokenExpiresAt: '2026-12-10T08:15:00.000Z' };
     expect(
-      authTokensResponseSchema.safeParse({
-        accessToken: 'a',
-        accessTokenExpiresAt: '2026-12-10T08:15:00.000Z',
-        user: { ...user, role: 'SUPERUSER' },
-        isNewUser: false,
-      }).success,
+      authTokensResponseSchema.safeParse({ ...base, user: { ...user, role: 'SUPERUSER' } }).success,
     ).toBe(false);
+    const { mustChangePassword: _omitted, ...withoutFlag } = user;
+    expect(authTokensResponseSchema.safeParse({ ...base, user: withoutFlag }).success).toBe(false);
   });
 });
 
@@ -123,10 +115,6 @@ describe('refreshBodySchema', () => {
 });
 
 describe('updateMeBodySchema', () => {
-  it('trims the name', () => {
-    expect(updateMeBodySchema.parse({ name: '  রহিমা খাতুন ' })).toEqual({ name: 'রহিমা খাতুন' });
-  });
-
   it('accepts only an avatar key', () => {
     expect(updateMeBodySchema.parse({ avatarKey: 'avatars/abc.webp' })).toEqual({
       avatarKey: 'avatars/abc.webp',
@@ -138,31 +126,57 @@ describe('updateMeBodySchema', () => {
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.message).toBe('অন্তত একটা তথ্য দিন');
   });
+});
 
-  it('rejects a 1-character name', () => {
-    expect(updateMeBodySchema.safeParse({ name: 'ক' }).success).toBe(false);
+describe('changePasswordBodySchema', () => {
+  it('accepts a valid change', () => {
+    expect(
+      changePasswordBodySchema.parse({ currentPassword: 'old-pass', newPassword: 'new-pass' }),
+    ).toBeTruthy();
+  });
+
+  it('rejects reusing the same password, on the newPassword field', () => {
+    const result = changePasswordBodySchema.safeParse({
+      currentPassword: 'same-pass',
+      newPassword: 'same-pass',
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path).toEqual(['newPassword']);
+  });
+
+  it('applies the password rules to the new password', () => {
+    expect(
+      changePasswordBodySchema.safeParse({ currentPassword: 'old-pass', newPassword: '123' })
+        .success,
+    ).toBe(false);
   });
 });
 
-describe('auth error codes and OpenAPI', () => {
-  it('adds the auth error codes', () => {
+describe('admin reset and error codes', () => {
+  it('returns a temporary password', () => {
+    expect(adminResetPasswordResponseSchema.parse({ temporaryPassword: 't' })).toBeTruthy();
+  });
+
+  it('has the password-login error codes and no OTP codes', () => {
     expect(API_ERROR_CODES).toEqual(
       expect.arrayContaining([
-        'OTP_INVALID',
-        'OTP_EXPIRED',
-        'OTP_TOO_MANY_ATTEMPTS',
-        'ADMIN_PASSWORD_REQUIRED',
+        'INVALID_CREDENTIALS',
+        'ACCOUNT_LOCKED',
+        'PHONE_ALREADY_REGISTERED',
         'USER_BLOCKED',
       ]),
     );
+    expect(API_ERROR_CODES.some((code) => code.startsWith('OTP_'))).toBe(false);
   });
+});
 
-  it('exposes the auth schemas as OpenAPI components', () => {
+describe('OpenAPI', () => {
+  it('exposes the auth schemas as components', () => {
     const registry = createApiRegistry();
     registry.registerPath({
       method: 'post',
-      path: '/auth/otp/verify',
-      request: { body: { content: { 'application/json': { schema: otpVerifyBodySchema } } } },
+      path: '/auth/register',
+      request: { body: { content: { 'application/json': { schema: registerBodySchema } } } },
       responses: {
         200: {
           description: 'OK',
@@ -171,19 +185,21 @@ describe('auth error codes and OpenAPI', () => {
       },
     });
     registry.registerPath({
-      method: 'patch',
-      path: '/me',
-      request: { body: { content: { 'application/json': { schema: updateMeBodySchema } } } },
-      responses: { 200: { description: 'OK' } },
+      method: 'post',
+      path: '/me/password',
+      request: {
+        body: { content: { 'application/json': { schema: changePasswordBodySchema } } },
+      },
+      responses: { 204: { description: 'Changed' } },
     });
     const schemas = Object.keys(generateOpenApiDocument(registry).components?.schemas ?? {});
     expect(schemas).toEqual(
       expect.arrayContaining([
-        'OtpVerifyBody',
-        'OtpCode',
+        'RegisterBody',
+        'Password',
         'AuthTokensResponse',
         'AuthUser',
-        'UpdateMeBody',
+        'ChangePasswordBody',
       ]),
     );
   });

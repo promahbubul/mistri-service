@@ -122,10 +122,14 @@ model User {
   avatarKey    String?    @map("avatar_key") @db.VarChar(255)
   role         Role       @default(CUSTOMER)
   status       UserStatus @default(ACTIVE)
-  passwordHash String?    @map("password_hash") @db.VarChar(255) // admins only (2nd factor next to OTP)
+  passwordHash String?    @map("password_hash") @db.VarChar(255) // bcrypt; login is phone + password (decision 0002)
   lastLoginAt  DateTime?  @map("last_login_at") @db.DateTime(3)
-  createdAt    DateTime   @default(now()) @map("created_at") @db.DateTime(3)
-  updatedAt    DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
+
+  failedLoginCount   Int       @default(0) @map("failed_login_count") @db.UnsignedTinyInt // reset on success
+  lockedUntil        DateTime? @map("locked_until") @db.DateTime(3) // set after too many wrong passwords
+  mustChangePassword Boolean   @default(false) @map("must_change_password") // after an admin reset
+  createdAt          DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
 
   worker               Worker?                @relation("WorkerUser")
   approvedWorkers      Worker[]               @relation("WorkerApprovedBy")
@@ -147,22 +151,6 @@ model User {
 
   @@index([role, status])
   @@map("users")
-}
-
-/// One row per OTP sent. Also the source for per-phone / per-IP rate limiting (no Redis).
-model OtpCode {
-  id         String    @id @default(uuid(7)) @db.Char(36)
-  phone      String    @db.VarChar(20)
-  codeHash   String    @map("code_hash") @db.VarChar(255)
-  attempts   Int       @default(0) @db.UnsignedTinyInt
-  expiresAt  DateTime  @map("expires_at") @db.DateTime(3)
-  consumedAt DateTime? @map("consumed_at") @db.DateTime(3)
-  ip         String?   @db.VarChar(45)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.DateTime(3)
-
-  @@index([phone, createdAt])
-  @@index([ip, createdAt])
-  @@map("otp_codes")
 }
 
 /// Rotating refresh tokens. Reuse of a revoked token revokes the whole family.

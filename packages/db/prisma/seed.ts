@@ -8,6 +8,8 @@
 import 'dotenv/config';
 import { createHash } from 'node:crypto';
 
+import bcrypt from 'bcryptjs';
+
 import { AreaType, Availability, Role, WorkerStatus, createPrismaClient } from '../src/index.ts';
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -16,6 +18,11 @@ if (!databaseUrl) throw new Error('DATABASE_URL is not set (packages/db/.env)');
 const dbName = new URL(databaseUrl).pathname.slice(1);
 if (!/^mistri_(dev|test)_?/.test(dbName))
   throw new Error(`Refusing to seed "${dbName}": only mistri_dev_* / mistri_test databases`);
+
+// Login is phone + password (decision 0002). The seed password comes from .env, never from code.
+const seedPassword: string = process.env.SEED_PASSWORD ?? '';
+if (seedPassword.length < 6)
+  throw new Error('SEED_PASSWORD is not set or shorter than 6 characters (packages/db/.env)');
 
 const prisma = createPrismaClient({ databaseUrl });
 
@@ -104,11 +111,13 @@ async function main() {
     await prisma.appSetting.upsert({ where: { key }, update: {}, create: { key, value } });
   }
 
+  const passwordHash = await bcrypt.hash(seedPassword, 10);
+
   // Fake admin
   const admin = await prisma.user.upsert({
     where: { phone: '+8801000000000' },
-    update: {},
-    create: { phone: '+8801000000000', name: 'Seed Admin', role: Role.ADMIN },
+    update: { passwordHash },
+    create: { phone: '+8801000000000', name: 'Seed Admin', role: Role.ADMIN, passwordHash },
   });
 
   // Fake approved workers with codes M247-001…
@@ -118,8 +127,8 @@ async function main() {
     const workerCode = `M247-${String(n).padStart(3, '0')}`;
     const user = await prisma.user.upsert({
       where: { phone },
-      update: {},
-      create: { phone, name: w.name, role: Role.WORKER },
+      update: { passwordHash },
+      create: { phone, name: w.name, role: Role.WORKER, passwordHash },
     });
     const skillRows = await prisma.skill.findMany({ where: { slug: { in: [...w.skills] } } });
     await prisma.worker.upsert({
