@@ -1,0 +1,37 @@
+/**
+ * Guards against drift: every Prisma enum must have exactly the same values as
+ * its counterpart in @mistri/shared (which web and mobile use).
+ */
+import * as shared from '@mistri/shared';
+import { describe, expect, it } from 'vitest';
+
+import * as prisma from './generated/prisma/enums.ts';
+
+const pairs: [name: string, prismaEnum: Record<string, string>, sharedValues: readonly string[]][] =
+  [
+    ['Role', prisma.Role, shared.ROLES],
+    ['UserStatus', prisma.UserStatus, shared.USER_STATUSES],
+    ['WorkerStatus', prisma.WorkerStatus, shared.WORKER_STATUSES],
+    ['Availability', prisma.Availability, shared.AVAILABILITIES],
+    ['AreaType', prisma.AreaType, shared.AREA_TYPES],
+    ['MediaType', prisma.MediaType, shared.MEDIA_TYPES],
+    ['BookingStatus', prisma.BookingStatus, shared.BOOKING_STATUSES],
+    ['BookingMediaKind', prisma.BookingMediaKind, shared.BOOKING_MEDIA_KINDS],
+    ['PaymentMethod', prisma.PaymentMethod, shared.PAYMENT_METHODS],
+    ['PaymentStatus', prisma.PaymentStatus, shared.PAYMENT_STATUSES],
+    ['CommissionStatus', prisma.CommissionStatus, shared.COMMISSION_STATUSES],
+    ['SettlementStatus', prisma.SettlementStatus, shared.SETTLEMENT_STATUSES],
+    ['ComplaintStatus', prisma.ComplaintStatus, shared.COMPLAINT_STATUSES],
+    ['DevicePlatform', prisma.DevicePlatform, shared.DEVICE_PLATFORMS],
+  ];
+
+describe('Prisma enums ↔ @mistri/shared', () => {
+  it('covers every Prisma enum', () => {
+    const prismaEnumNames = Object.keys(prisma).sort();
+    expect(pairs.map(([name]) => name).sort()).toEqual(prismaEnumNames);
+  });
+
+  it.each(pairs)('%s has the same values', (_name, prismaEnum, sharedValues) => {
+    expect([...sharedValues].sort()).toEqual(Object.values(prismaEnum).sort());
+  });
+});
