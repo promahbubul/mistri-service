@@ -6,8 +6,8 @@
 > **সিদ্ধান্ত (২০২৬-১২-০৯): Docker আর Redis ব্যবহার হবে না।** তার বদলে:
 >
 > - **ডাটাবেস:** TiDB Cloud (MySQL-compatible), Prisma 7 + `@prisma/adapter-mariadb`, TLS বাধ্যতামূলক। প্রত্যেক ডেভেলপারের আলাদা ডাটাবেস `mistri_dev_<নাম>`, টেস্টের জন্য `mistri_test`। কোড আছে `packages/db`-এ।
-> - **Rate limit:** OTP-র সীমা `otp_codes` টেবিল থেকে গুনে হিসাব (প্রতি নম্বর আর প্রতি IP)। সাধারণ API rate limit-এর জন্য `express-rate-limit`-এর memory store।
-> - **SMS আর পুশ নোটিফিকেশন:** queue ছাড়া সরাসরি পাঠানো হবে, ব্যর্থ হলে কয়েকবার আবার চেষ্টা।
+> - **Rate limit:** ভুল পাসওয়ার্ডের লক `users` টেবিলে (`failed_login_count`, `locked_until`)। সাধারণ API rate limit-এর জন্য `express-rate-limit`-এর memory store।
+> - **পুশ নোটিফিকেশন:** queue ছাড়া সরাসরি পাঠানো হবে, ব্যর্থ হলে কয়েকবার আবার চেষ্টা। SMS নেই (সিদ্ধান্ত [0002](decisions/0002-password-login.md))।
 > - **নির্দিষ্ট সময়ের কাজ** (বকেয়ার রিমাইন্ডার): `node-cron`, API প্রসেসের ভেতরেই।
 > - **ডিপ্লয়:** একটা VPS-এ Node + PM2 + Nginx। একাধিক API instance লাগলে তখন Redis-এর কথা আবার ভাবা হবে।
 
@@ -55,16 +55,16 @@
 
 ## ২. যে সিদ্ধান্তগুলো বাকি
 
-| #   | প্রশ্ন          | প্রস্তাব                                                                                                                          |
-| --- | ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | লাইসেন্স       | প্রাইভেট রিপো, proprietary ("All rights reserved")। Expo-র পুরনো `apps/mobile/LICENSE` আর নেই                                     |
-| D2  | অডিট রিপোর্ট   | একটাই ফাইল, `docs/AUDIT.md`                                                                                                     |
-| D3  | খোলা branch   | ✅ মিটে গেছে (A1-এর আগে সব কাজ `main`-এ merge হয়েছে)                                                                            |
-| D4  | কমিশনের হার   | সব কাজে ডিফল্ট ১০%, অ্যাডমিন বিভাগভেদে বদলাতে পারবেন                                                                              |
-| D5  | অনলাইন পেমেন্ট | প্রথম রিলিজে নগদ টাকা আর বিকাশে ম্যানুয়াল TrxID। গেটওয়ে ইন্টিগ্রেশন পরের রিলিজে                                                      |
-| D6  | SMS গেটওয়ে    | তুলনা আর প্রস্তাব: [decisions/0001-sms-gateway.md](decisions/0001-sms-gateway.md) ✅ sms.bd (non-masking দিয়ে শুরু), বিকল্প BulkSMSBD |
-| D7  | হোস্টিং        | ✅ একটা VPS (২ vCPU, ৪GB) + Node + PM2 + Nginx, Docker নেই। ডাটাবেস TiDB Cloud, ফাইল Cloudflare R2-এ                            |
-| D8  | pnpm ভার্সন    | ✅ সবাই `corepack` দিয়ে `packageManager`-এ লেখা ভার্সন ব্যবহার করবেন                                                              |
+| #   | প্রশ্ন          | প্রস্তাব                                                                                                                                              |
+| --- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | লাইসেন্স       | প্রাইভেট রিপো, proprietary ("All rights reserved")। Expo-র পুরনো `apps/mobile/LICENSE` আর নেই                                                         |
+| D2  | অডিট রিপোর্ট   | একটাই ফাইল, `docs/AUDIT.md`                                                                                                                         |
+| D3  | খোলা branch   | ✅ মিটে গেছে (A1-এর আগে সব কাজ `main`-এ merge হয়েছে)                                                                                                |
+| D4  | কমিশনের হার   | সব কাজে ডিফল্ট ১০%, অ্যাডমিন বিভাগভেদে বদলাতে পারবেন                                                                                                  |
+| D5  | অনলাইন পেমেন্ট | প্রথম রিলিজে নগদ টাকা আর বিকাশে ম্যানুয়াল TrxID। গেটওয়ে ইন্টিগ্রেশন পরের রিলিজে                                                                          |
+| D6  | SMS গেটওয়ে    | ⏸️ দরকার নেই: খরচের কারণে OTP বাদ, লগইন ফোন + পাসওয়ার্ড ([0002](decisions/0002-password-login.md))। আগের তুলনা: [0001](decisions/0001-sms-gateway.md) |
+| D7  | হোস্টিং        | ✅ একটা VPS (২ vCPU, ৪GB) + Node + PM2 + Nginx, Docker নেই। ডাটাবেস TiDB Cloud, ফাইল Cloudflare R2-এ                                                |
+| D8  | pnpm ভার্সন    | ✅ সবাই `corepack` দিয়ে `packageManager`-এ লেখা ভার্সন ব্যবহার করবেন                                                                                  |
 
 ---
 
@@ -76,7 +76,7 @@ mistri-service/
 │  ├─ api/                         # Express REST API
 │  │  ├─ src/
 │  │  │  ├─ config/env.ts          # zod দিয়ে env যাচাই; ভুল থাকলে সার্ভার চালু হবে না
-│  │  │  ├─ lib/                   # prisma (createPrismaClient), logger (pino), storage (R2), sms, push
+│  │  │  ├─ lib/                   # prisma (createPrismaClient), logger (pino), storage (R2), push
 │  │  │  ├─ middlewares/           # authenticate, authorize(roles), validate(schema), errorHandler, rateLimit, requestId
 │  │  │  ├─ modules/
 │  │  │  │  ├─ auth/               # auth.routes.ts · auth.controller.ts · auth.service.ts · auth.test.ts
@@ -144,7 +144,6 @@ flowchart TB
   WEB --> NGX
   API --> DB[(TiDB Cloud<br/>MySQL-compatible · TLS)]
   API --> R2[(Cloudflare R2<br/>ছবি · NID প্রাইভেট)]
-  API --> SMS[SMS গেটওয়ে]
   API --> EXPO[Expo Push]
   SHARED[[packages/shared<br/>zod + টাইপ]] -.-> API & WEB & MOB
 ```
@@ -258,14 +257,14 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 ### Phase C — লগইন আর অনুমতি (Sprint 2) · শিহাব (API), সাকিব (UI)
 
-- **API:** `POST /auth/otp/request` → `POST /auth/otp/verify` → access token (১৫ মিনিট, `jose`) + refresh token (৩০ দিন, ঘোরানো হয়, DB-তে হ্যাশ রাখা)। `POST /auth/refresh`, `POST /auth/logout`, `GET/PATCH /me`।
-- **OTP:** ৬ অঙ্ক, bcrypt হ্যাশ, মেয়াদ ৫ মিনিট, সর্বোচ্চ ৫ বার চেষ্টা। প্রতি নম্বরে ৬০ সেকেন্ডে ১টা, ঘণ্টায় ৫টা। প্রতি IP-তেও সীমা। SMS সরাসরি গেটওয়েতে যাবে, ব্যর্থ হলে কয়েকবার আবার চেষ্টা। সীমা গোনা হবে `otp_codes` টেবিল থেকে (Redis নেই)। dev মোডে OTP শুধু লগে দেখাবে।
+- **API:** `POST /auth/register` (ফোন, নাম, পাসওয়ার্ড → CUSTOMER) · `POST /auth/login` → access token (১৫ মিনিট, `jose`) + refresh token (৩০ দিন, ঘোরানো হয়, DB-তে হ্যাশ রাখা)। `POST /auth/refresh`, `POST /auth/logout`, `GET/PATCH /me`, `POST /me/password`, অ্যাডমিনের `POST /admin/users/:id/reset-password`। schema: `@mistri/shared` (`auth.ts`)।
+- **পাসওয়ার্ড:** bcrypt হ্যাশ, ৬–৭২ বাইট। পরপর ৫ বার ভুলে ১৫ মিনিট লক (`users.failed_login_count`, `locked_until`), সাথে IP প্রতি সাধারণ rate limit। ভুল নম্বর আর ভুল পাসওয়ার্ডে একই বার্তা (`INVALID_CREDENTIALS`)। পাসওয়ার্ড ভুলে গেলে সাপোর্টে ফোন → অ্যাডমিন রিসেট → অস্থায়ী পাসওয়ার্ড → পরের লগইনে নতুন পাসওয়ার্ড (`must_change_password`)। বদল বা রিসেটে সব refresh token বাতিল। বিস্তারিত: [0002](decisions/0002-password-login.md)।
 - **RBAC:** `authorize('ADMIN')`-এর মতো middleware। মালিকানা যাচাই service-এ হবে (মিস্ত্রী শুধু নিজের বুকিং দেখবেন)।
-- **অ্যাডমিন লগইন:** ফোন + OTP, সাথে পাসওয়ার্ড (argon2/bcrypt)। পরের রিলিজে TOTP।
+- **অ্যাডমিন লগইন:** বাকিদের মতোই ফোন + পাসওয়ার্ড, তবে লম্বা পাসওয়ার্ড। পরের রিলিজে TOTP (SMS খরচ নেই)।
 - **Web:** টোকেন থাকবে httpOnly + Secure + SameSite=Lax cookie-তে। Next.js server-এর মধ্য দিয়ে API-তে যাবে (BFF), তাই browser-এ টোকেন খোলা থাকবে না। ফর্মে CSRF token।
 - **Mobile:** টোকেন `expo-secure-store`-এ, 401 পেলে নিজে থেকে refresh।
-- **UI:** লগইন স্ক্রিন, OTP দেওয়ার স্ক্রিন, রোল বাছাই (প্রথমবার), রোল অনুযায়ী নেভিগেশন।
-- **টেস্ট:** OTP-র মেয়াদ, ভুল কোড, rate limit, refresh ঘোরানো, ভুল রোলে ৪০৩।
+- **UI:** লগইন, রেজিস্ট্রেশন, "নতুন পাসওয়ার্ড দিন" (`mustChangePassword` হলে), "পাসওয়ার্ড ভুলে গেছেন?" (সাপোর্ট নম্বর), রেজিস্ট্রেশনের পর "গ্রাহক না মিস্ত্রী?" বাছাই, রোল অনুযায়ী নেভিগেশন।
+- **টেস্ট:** ভুল পাসওয়ার্ড, ৫ বার ভুলে লক (৪২৯, `ACCOUNT_LOCKED`), একই নম্বরে দ্বিতীয় রেজিস্ট্রেশন (৪০৯), `mustChangePassword`, refresh ঘোরানো, পাসওয়ার্ড বদলে পুরনো সেশন বাতিল, ভুল রোলে ৪০৩।
 
 ### Phase D — মিস্ত্রী, বিভাগ, এলাকা (Sprint 3–4)
 
@@ -339,12 +338,12 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 - [ ] সব ইনপুট zod দিয়ে যাচাই (body, query, params)
 - [ ] কাঁচা SQL নেই। দরকার হলে শুধু Prisma-র `$queryRaw` টেমপ্লেট (parameterized)
 - [ ] helmet হেডার, CORS-এ শুধু অনুমোদিত origin, web-এ CSP
-- [ ] OTP আর লগইনে rate limit (OTP: `otp_codes` টেবিল, বাকি: memory store)
+- [ ] লগইনে লক (৫ বার ভুলে ১৫ মিনিট) আর IP প্রতি rate limit (memory store)
 - [ ] JWT: ছোট মেয়াদ, `alg` নির্দিষ্ট, refresh ঘোরানো আর পুরনোটা বাতিল
 - [ ] প্রতিটা endpoint-এ রোল যাচাই আর মালিকানা যাচাই (IDOR টেস্ট)
 - [ ] NID নম্বর AES-256-GCM দিয়ে এনক্রিপ্ট (চাবি env-এ)। NID ছবি প্রাইভেট bucket-এ, ৫ মিনিটের signed URL। প্রতিবার দেখা Audit Log-এ
 - [ ] ফাইল আপলোডে MIME আর সাইজ যাচাই, নাম randomize, EXIF (লোকেশন) মুছে দেওয়া
-- [ ] লগে কখনো OTP, টোকেন, NID বা পুরো ফোন নম্বর থাকবে না (pino `redact`)
+- [ ] লগে কখনো পাসওয়ার্ড, টোকেন, NID বা পুরো ফোন নম্বর থাকবে না (pino `redact`)
 - [ ] Secret শুধু env-এ, GitHub Actions secrets-এ। `.env` gitignore-এ
 - [ ] প্রতি সপ্তাহে Renovate আর `pnpm audit` CI-তে
 - [ ] এরর রেসপন্সে stack trace থাকবে না (production)
@@ -396,16 +395,16 @@ flowchart LR
 
 ## ১১. ঝুঁকির তালিকা
 
-| ঝুঁকি                                             | প্রভাব    | কীভাবে কমাবো                                                      |
-| ----------------------------------------------- | -------- | ----------------------------------------------------------------- |
-| মনোরেপোতে সরানোর সময় কারো কাজ হারানো বা কনফ্লিক্ট | মাঝারি   | আগে সব branch merge, `git mv` দিয়ে ইতিহাস রাখা, এক দিনের মধ্যে শেষ |
-| মনোরেপোতে Expo-র Metro ঝামেলা                   | মাঝারি   | Expo-র মনোরেপো গাইড মানা, A1-এ অ্যান্ড্রয়েডে চালিয়ে দেখা             |
-| API contract বদলালে frontend ভেঙে যাওয়া         | বেশি     | শেয়ার্ড zod, OpenAPI থেকে টাইপ, breaking change-এ আলাদা PR         |
-| AI-এর লেখা কোডের মান অসমান                      | মাঝারি   | `AGENTS.md`, lint, রিভিউ বাধ্যতামূলক, ছোট PR                        |
-| SMS খরচ বা OTP দিয়ে আক্রমণ                       | মাঝারি   | rate limit, প্রতিদিনের SMS সীমা, খরচের অ্যালার্ট                     |
-| NID ফাঁস হওয়া                                    | খুব বেশি  | এনক্রিপশন, প্রাইভেট bucket, শুধু অ্যাডমিন, Audit Log                   |
-| কমিশন আদায় না হওয়া                              | ব্যবসায়িক | বকেয়ার সীমা, রিমাইন্ডার, সাময়িক নিষ্ক্রিয় করা                        |
-| একটা VPS বন্ধ হয়ে যাওয়া                          | মাঝারি   | রোজ ব্যাকআপ, restore-এর মহড়া, uptime অ্যালার্ট                       |
+| ঝুঁকি                                             | প্রভাব    | কীভাবে কমাবো                                                                      |
+| ----------------------------------------------- | -------- | --------------------------------------------------------------------------------- |
+| মনোরেপোতে সরানোর সময় কারো কাজ হারানো বা কনফ্লিক্ট | মাঝারি   | আগে সব branch merge, `git mv` দিয়ে ইতিহাস রাখা, এক দিনের মধ্যে শেষ                 |
+| মনোরেপোতে Expo-র Metro ঝামেলা                   | মাঝারি   | Expo-র মনোরেপো গাইড মানা, A1-এ অ্যান্ড্রয়েডে চালিয়ে দেখা                             |
+| API contract বদলালে frontend ভেঙে যাওয়া         | বেশি     | শেয়ার্ড zod, OpenAPI থেকে টাইপ, breaking change-এ আলাদা PR                         |
+| AI-এর লেখা কোডের মান অসমান                      | মাঝারি   | `AGENTS.md`, lint, রিভিউ বাধ্যতামূলক, ছোট PR                                        |
+| অন্যের নম্বরে রেজিস্ট্রেশন (OTP নেই)                | মাঝারি   | মিস্ত্রীর ফোন আর NID অ্যাডমিন যাচাই করেন, সাপোর্টে অভিযোগ এলে অ্যাডমিন ব্লক বা ফেরত দেন |
+| NID ফাঁস হওয়া                                    | খুব বেশি  | এনক্রিপশন, প্রাইভেট bucket, শুধু অ্যাডমিন, Audit Log                                   |
+| কমিশন আদায় না হওয়া                              | ব্যবসায়িক | বকেয়ার সীমা, রিমাইন্ডার, সাময়িক নিষ্ক্রিয় করা                                        |
+| একটা VPS বন্ধ হয়ে যাওয়া                          | মাঝারি   | রোজ ব্যাকআপ, restore-এর মহড়া, uptime অ্যালার্ট                                       |
 
 ---
 
@@ -431,7 +430,7 @@ flowchart LR
 | ----------- | ------------------------------ | -------------------------- | --------------------------------------- |
 | 0 (১ সপ্তাহ) | Phase A                        | স্থানীয় সেটআপ, B1 শুরু        | Figma-তে মূল স্ক্রিন, ডিজাইন token         |
 | 1           | DB schema, shared, Swagger     | B1–B3, B6                  | UI kit (web + mobile), লেআউট, MSW       |
-| 2           | রিভিউ, SMS গেটওয়ে              | Auth আর RBAC               | লগইন আর OTP-র UI                        |
+| 2           | রিভিউ, auth-এর নিরাপত্তা        | Auth আর RBAC               | লগইন আর রেজিস্ট্রেশনের UI                 |
 | 3–4         | আপলোড আর R2, অ্যাডমিন রিভিউ     | মিস্ত্রী আর ক্যাটালগের API    | নিবন্ধন, খোঁজা, প্রোফাইল, অ্যাডমিনের অনুমোদন |
 | 5–6         | booking state machine-এর রিভিউ | বুকিংয়ের API                | বুকিংয়ের পুরো UI (৩টা রোল)                |
 | 7           | কমিশনের নিয়ম আর audit          | পেমেন্ট আর কমিশন            | আয়, বকেয়া আর রেটিংয়ের স্ক্রিন             |

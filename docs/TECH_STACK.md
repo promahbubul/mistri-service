@@ -29,9 +29,9 @@ pnpm add -D tsx typescript @types/node @types/express @types/cors \
 | @mistri/shared (workspace)         | zod schema, enum, বাংলা লেবেল, OpenAPI জেনারেটর (zod-to-openapi এখানেই আছে)                    |
 | zod                                | রিকোয়েস্ট ভ্যালিডেশন (একই schema frontend আর mobile-এও ব্যবহার হয়)                                |
 | jose                               | access token (JWT) সই আর যাচাই                                                                 |
-| bcryptjs                           | OTP হ্যাশ আর অ্যাডমিনের পাসওয়ার্ড হ্যাশ                                                            |
+| bcryptjs                           | পাসওয়ার্ড হ্যাশ (সব ইউজার)                                                                       |
 | node-cron                          | নির্দিষ্ট সময়ের কাজ (বকেয়ার রিমাইন্ডার), API প্রসেসের ভেতরে                                        |
-| helmet, cors, express-rate-limit   | নিরাপত্তা আর সাধারণ rate limit (memory store)। OTP-র সীমা `otp_codes` টেবিল থেকে                |
+| helmet, cors, express-rate-limit   | নিরাপত্তা আর সাধারণ rate limit (memory store)। ভুল পাসওয়ার্ডের লক `users` টেবিলে                  |
 | compression, cookie-parser         | response gzip আর httpOnly cookie                                                               |
 | pino, pino-http                    | লগ                                                                                             |
 | multer, sharp                      | ছবি আপলোড আর কম্প্রেস                                                                            |
@@ -43,7 +43,7 @@ pnpm add -D tsx typescript @types/node @types/express @types/cors \
 | dayjs, nanoid                      | তারিখ আর বুকিং নম্বর                                                                             |
 | vitest, supertest                  | টেস্ট                                                                                           |
 
-SMS OTP (SSL Wireless বা BulkSMSBD) আর বিকাশ/নগদ পেমেন্টের অফিশিয়াল npm প্যাকেজ নেই। এগুলোর REST API সরাসরি `fetch` দিয়ে কল করা হবে। SSLCommerz নিলে `sslcommerz-lts` প্যাকেজ আছে।
+খরচের কারণে SMS OTP নেই, লগইন ফোন + পাসওয়ার্ড (`docs/decisions/0002-password-login.md`)। বিকাশ/নগদ পেমেন্টের অফিশিয়াল npm প্যাকেজ নেই। এদের REST API সরাসরি `fetch` দিয়ে কল করা হবে। SSLCommerz নিলে `sslcommerz-lts` প্যাকেজ আছে।
 
 ## Frontend — Next.js (অ্যাডমিন ড্যাশবোর্ড + পাবলিক ওয়েবসাইট + গ্রাহক/মিস্ত্রীর ওয়েব) (`apps/web/`)
 
@@ -75,7 +75,7 @@ pnpm expo install lucide-react-native react-native-svg expo-image-picker expo-ca
   expo-image-manipulator expo-location react-native-maps expo-notifications expo-secure-store \
   @gorhom/bottom-sheet expo-haptics @expo-google-fonts/hind-siliguri
 pnpm add @tanstack/react-query axios zustand react-hook-form @hookform/resolvers zod \
-  dayjs socket.io-client react-native-otp-entry
+  dayjs socket.io-client
 ```
 
 | প্যাকেজ                                                 | কাজ                                                         |
@@ -87,7 +87,6 @@ pnpm add @tanstack/react-query axios zustand react-hook-form @hookform/resolvers
 | expo-location, react-native-maps                       | ঠিকানা আর ম্যাপে পিন                                         |
 | expo-notifications                                     | পুশ নোটিফিকেশন                                               |
 | expo-secure-store                                      | টোকেন নিরাপদে রাখা                                          |
-| react-native-otp-entry                                 | OTP ইনপুট বক্স                                                |
 | @gorhom/bottom-sheet                                   | ফিল্টার আর অ্যাকশন শিট                                        |
 | @expo-google-fonts/hind-siliguri                       | বাংলা ফন্ট                                                   |
 | @tanstack/react-query, axios, zustand                  | API আর state                                                |
@@ -101,8 +100,8 @@ pnpm add @tanstack/react-query axios zustand react-hook-form @hookform/resolvers
 ## অবকাঠামো
 
 - **ডাটাবেস:** TiDB Cloud (MySQL-compatible), TLS বাধ্যতামূলক। প্রত্যেক ডেভেলপারের আলাদা ডাটাবেস `mistri_dev_<নাম>`, টেস্টের জন্য `mistri_test`
-- **Rate limit:** OTP-র জন্য DB (`otp_codes` টেবিল থেকে গোনা), বাকিগুলোর জন্য `express-rate-limit`-এর memory store। Redis নেই
-- **ব্যাকগ্রাউন্ডের কাজ:** SMS আর পুশ queue ছাড়া সরাসরি পাঠানো হবে, ব্যর্থ হলে কয়েকবার আবার চেষ্টা। রিমাইন্ডার `node-cron` দিয়ে
+- **Rate limit:** ভুল পাসওয়ার্ডের লক DB-তে (`users.failed_login_count`, `locked_until`), বাকিগুলোর জন্য `express-rate-limit`-এর memory store। Redis নেই
+- **ব্যাকগ্রাউন্ডের কাজ:** পুশ queue ছাড়া সরাসরি পাঠানো হবে, ব্যর্থ হলে কয়েকবার আবার চেষ্টা। রিমাইন্ডার `node-cron` দিয়ে
 - **ফাইল স্টোরেজ:** Cloudflare R2 (S3-compatible)
 - **হোস্টিং:** একটা VPS-এ Node + PM2 + Nginx (api আর web)। Docker নেই। একাধিক API instance লাগলে তখন Redis-এর কথা আবার ভাবা হবে
 - **মোবাইল বিল্ড:** EAS Build দিয়ে Play Store
