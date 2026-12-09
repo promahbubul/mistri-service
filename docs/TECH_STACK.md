@@ -1,5 +1,13 @@
 # মিস্ত্রী ২৪/৭ — টেক স্ট্যাক ও প্যাকেজ
 
+> **⚠️ সিদ্ধান্ত বদল (২০২৬-১২-০৯): Docker আর Redis ব্যবহার হবে না।** এই ডকুমেন্টের কোথাও Docker, Redis, BullMQ বা ioredis লেখা থাকলে তার বদলে এটা ধরবেন:
+>
+> - **ডাটাবেস:** TiDB Cloud (MySQL-compatible), Prisma 7 + `@prisma/adapter-mariadb`, TLS বাধ্যতামূলক। প্রত্যেক ডেভেলপারের আলাদা ডাটাবেস: `mistri_dev_<নাম>`, টেস্টের জন্য `mistri_test`। কোড আছে `packages/db`-এ।
+> - **OTP rate limit:** `otp_codes` টেবিল থেকে গুনে হিসাব (প্রতি নম্বর আর প্রতি IP)। সাধারণ API rate limit-এর জন্য `express-rate-limit`-এর memory store।
+> - **SMS আর পুশ নোটিফিকেশন:** কোনো queue ছাড়া সরাসরি পাঠানো হবে, ব্যর্থ হলে কয়েকবার আবার চেষ্টা।
+> - **নির্দিষ্ট সময়ের কাজ** (বকেয়ার রিমাইন্ডার): `node-cron`, API প্রসেসের ভেতরেই।
+> - **ডিপ্লয়:** সার্ভারে Node + PM2 + Nginx। একাধিক API instance লাগলে তখন Redis-এর কথা আবার ভাবা হবে।
+
 সব প্যাকেজের সর্বশেষ ভার্সন নিন। ভার্সন নম্বর হাতে লিখবেন না:
 
 - `apps/api` আর `apps/web`: `pnpm --filter @mistri/api add <pkg>` (বা `@mistri/web`)

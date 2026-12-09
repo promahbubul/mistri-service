@@ -5,7 +5,7 @@ Sub-folders may have their own `AGENTS.md` (Next.js and Expo specific). Read tho
 
 ## Project
 
-**Mistri 24/7 (মিস্ত্রী ২৪/৭):** a platform for booking verified local workers (electricians, plumbers, masons…), launching in Phulbari, Bangladesh.
+**Mistri 24/7 (মিস্ত্রী ২৪/৭):** a platform for booking verified local workers (electricians, plumbers, masons…), launching in Fulbaria Upazila, Mymensingh, Bangladesh.
 Roles: CUSTOMER, WORKER, ADMIN. Booking flow: customer books → admin assigns a worker → worker accepts → work done with before/after photos → customer confirms and rates → platform commission recorded.
 
 Read before any non-trivial task:
@@ -18,7 +18,7 @@ Read before any non-trivial task:
 
 pnpm workspace + Turborepo · TypeScript strict everywhere
 
-- `apps/api`: Express 5, Prisma (MySQL 8), zod, jose, pino, BullMQ (Redis), Socket.IO
+- `apps/api`: Express 5, Prisma 7 (MySQL provider, TiDB Cloud), zod, jose, pino, node-cron, Socket.IO. **No Docker, no Redis** (team decision 2026-12-09): rate limits use the DB, background work runs in-process.
 - `apps/web`: Next.js (App Router), Tailwind, shadcn/ui, TanStack Query/Table, react-hook-form + zod, lucide-react
 - `apps/mobile`: Expo + expo-router, TanStack Query, react-hook-form + zod, lucide-react-native
 - `packages/db` (Prisma schema + migrations), `packages/shared` (zod schemas, enums, Bangla labels)
@@ -28,11 +28,11 @@ Commands (run from the repo root): `pnpm install` · `pnpm dev` (all) · `pnpm d
 
 ## Ownership. Only touch what your task needs.
 
-| Path                                                   | Owner  |
-| ------------------------------------------------------ | ------ |
-| `apps/api`                                             | Shihab |
-| `apps/web`, `apps/mobile`                              | Sakib  |
-| `packages/*`, `.github/`, docker, root config, `docs/` | Mahbub |
+| Path                                                                                     | Owner  |
+| ---------------------------------------------------------------------------------------- | ------ |
+| `apps/api`                                                                               | Shihab |
+| `apps/web`, `apps/mobile`                                                                | Sakib  |
+| `packages/*` (incl. `packages/db` schema + migrations), `.github/`, root config, `docs/` | Mahbub |
 
 Need a change outside your task's area (especially `packages/shared` or `packages/db`)? **Stop and tell the human.** Do not edit it yourself.
 
