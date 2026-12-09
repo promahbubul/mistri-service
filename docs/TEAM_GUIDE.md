@@ -146,7 +146,7 @@ Also write docs/STORAGE.md: bucket layout, key naming (random, no user data), si
 Additive change only. Show the plan first.
 ```
 
-### Prompt M9 — বুকিংয়ের অবস্থা বদলের টেবিল (Phase E-র আগে)
+### Prompt M9 — বুকিংয়ের অবস্থা বদলের টেবিল (Phase E-র আগে) ✅ করা হয়েছে
 
 ```
 Read PROJECT_STORY.md section 5 and IMPLEMENTATION_PLAN.md Phase E.
@@ -212,11 +212,12 @@ Tests per endpoint, including IDOR (a worker editing another worker → 403).
 
 ```
 Read AGENTS.md, PROJECT_STORY.md section 5 (status flow) and IMPLEMENTATION_PLAN.md Phase E.
-Task: modules/bookings. First create booking-state.ts: a pure transition table (status × action × allowed role → next status)
-with 100% unit-test coverage. Then the endpoints from Phase E. Each transition runs in one Prisma transaction:
+Task: modules/bookings. The transition table already exists: canTransition() / availableActions() from @mistri/shared
+(booking-transitions.ts, read its header for what YOU must still check: ownership, photos, finalAmount, reasons).
+Implement the endpoints from Phase E on top of it; never re-encode the rules in apps/api. Each transition runs in one Prisma transaction:
 update the booking, insert booking_status_logs, enqueue a notification. An invalid transition returns 409.
 Assign locks the worker row (SELECT … FOR UPDATE) to prevent double booking.
-Show the transition table for approval before writing endpoints.
+Show the plan (files, endpoints) before writing code.
 ```
 
 পরে একই ধাঁচে Phase F (কমিশন) আর Phase G (নোটিফিকেশন, রিপোর্ট)-এর prompt লিখবেন।

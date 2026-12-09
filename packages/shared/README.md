@@ -19,6 +19,7 @@ pnpm --filter @mistri/<api|web|mobile> add @mistri/shared@workspace:*
 | `formatTaka(poisha)`, `toBanglaDigits()`, `formatPhoneLocal()`                                                              | `240000` → `৳২,৪০০` (South Asian grouping, no `Intl`)                                             |
 | `registerBodySchema`, `loginBodySchema`, `authTokensResponseSchema`, `changePasswordBodySchema`, … + `PASSWORD_*` constants | Auth contract (Phase C), see the table below                                                      |
 | `presignUploadBodySchema`, `UPLOAD_RULES`, `buildUploadKey()`, `isUploadKeyOwnedBy()`, `uploadKeySchema`                    | Upload contract (Phase D): allowed types, size limits, buckets, key format. See `docs/STORAGE.md` |
+| `BOOKING_TRANSITIONS`, `canTransition()`, `availableActions()`, `BOOKING_ACTION_LABELS`                                     | Booking state machine (Phase E): api refuses with 409, apps decide which buttons to show          |
 | `@mistri/shared/openapi`: `createApiRegistry()`, `generateOpenApiDocument()`                                                | **API only.** OpenAPI 3.1 for Swagger UI at `/api/v1/docs`                                        |
 
 ## Auth contract (`src/auth.ts`)

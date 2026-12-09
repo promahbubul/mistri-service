@@ -283,7 +283,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 ### Phase E — বুকিং (Sprint 5–6) · সবচেয়ে গুরুত্বপূর্ণ
 
-- **অবস্থা বদলানোর নিয়ম এক জায়গায়:** `bookings/booking-state.ts`-এ লেখা থাকবে কোন অবস্থা থেকে কোথায় যাওয়া যায়, আর কে নিতে পারবে সেই পদক্ষেপ। ভুল পদক্ষেপে `409`।
+- **অবস্থা বদলানোর নিয়ম এক জায়গায়:** `@mistri/shared`-এর `booking-transitions.ts`-এ (`BOOKING_TRANSITIONS`, `canTransition`, `availableActions`) লেখা আছে কোন অবস্থা থেকে কোথায় যাওয়া যায়, আর কে নিতে পারবে সেই পদক্ষেপ। ভুল পদক্ষেপে `409`।
 - **API:** `POST /bookings` · `GET /bookings` (রোল অনুযায়ী) · `GET /bookings/:id` · `/cancel` · Admin `/assign` · Worker `/accept` `/reject` `/start` (আগের ছবি) `/complete` (বিল + পরের ছবি) · Customer `/confirm` `/dispute`
 - প্রতিটা পরিবর্তনে `booking_status_logs` + `notifications` সারি একসাথে transaction-এ। transaction শেষ হলে পুশ আর socket event পাঠানো (পাঠানো ব্যর্থ হলেও বুকিং বদল টিকে থাকবে)।
 - একই মিস্ত্রীকে একই সময়ে দুটো বুকিং দেওয়া ঠেকাতে assign-এর সময় সারি লক করে (`SELECT … FOR UPDATE`) যাচাই।
