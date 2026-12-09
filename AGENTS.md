@@ -21,7 +21,7 @@ pnpm workspace + Turborepo · TypeScript strict everywhere
 - `apps/api`: Express 5, Prisma 7 (MySQL provider, TiDB Cloud), zod, jose, pino, node-cron, Socket.IO. **No Docker, no Redis** (team decision 2026-12-09): rate limits use the DB, background work runs in-process.
 - `apps/web`: Next.js (App Router), Tailwind, shadcn/ui, TanStack Query/Table, react-hook-form + zod, lucide-react
 - `apps/mobile`: Expo + expo-router, TanStack Query, react-hook-form + zod, lucide-react-native
-- `packages/db` (Prisma schema + migrations), `packages/shared` (zod schemas, enums, Bangla labels)
+- `packages/db` (Prisma schema + migrations, `createPrismaClient`), `packages/shared` (zod schemas, enums, Bangla labels, `formatTaka`; compiled to `dist/`, see its README). Enum values and Bangla enum text come ONLY from `@mistri/shared`.
 - Shared tooling at the repo root: `tsconfig.base.json` (every app extends it), `.prettierrc.json`, `commitlint.config.mjs`, `.editorconfig`. ESLint config is per app (Next / Expo / Node rules differ).
 
 Commands (run from the repo root): `pnpm install` · `pnpm dev` (all) · `pnpm dev:api` · `pnpm dev:web` · `pnpm dev:mobile` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm format`. Git hooks (Husky) format staged files and check the commit message on every commit. CI (`.github/workflows/ci.yml`) runs format:check, lint, typecheck, test and build on every PR. To add a dependency to one app: `pnpm --filter @mistri/<api|web|mobile> add <pkg>`.

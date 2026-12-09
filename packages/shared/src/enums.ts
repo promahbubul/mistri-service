@@ -1,0 +1,66 @@
+/**
+ * Domain enums shared by api, web and mobile.
+ * Values MUST match the Prisma enums in packages/db/prisma/schema.prisma
+ * (enforced by packages/db/src/enums-sync.test.ts).
+ */
+import { z } from 'zod';
+
+export const ROLES = ['CUSTOMER', 'WORKER', 'ADMIN'] as const;
+export const USER_STATUSES = ['ACTIVE', 'BLOCKED'] as const;
+export const WORKER_STATUSES = [
+  'PENDING_VERIFICATION',
+  'APPROVED',
+  'REJECTED',
+  'SUSPENDED',
+  'BLOCKED',
+] as const;
+export const AVAILABILITIES = ['ONLINE', 'OFFLINE', 'BUSY', 'ON_LEAVE'] as const;
+export const AREA_TYPES = ['MUNICIPALITY', 'UNION', 'WARD', 'VILLAGE', 'BAZAR'] as const;
+export const MEDIA_TYPES = ['IMAGE', 'VIDEO'] as const;
+export const BOOKING_STATUSES = [
+  'PENDING',
+  'ASSIGNED',
+  'ACCEPTED',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'CONFIRMED',
+  'DISPUTED',
+  'CANCELLED',
+] as const;
+export const BOOKING_MEDIA_KINDS = ['REQUEST', 'BEFORE', 'AFTER'] as const;
+export const PAYMENT_METHODS = ['CASH', 'BKASH', 'NAGAD'] as const;
+export const PAYMENT_STATUSES = ['PENDING', 'PAID', 'FAILED', 'REFUNDED'] as const;
+export const COMMISSION_STATUSES = ['DUE', 'PAID', 'WAIVED'] as const;
+export const SETTLEMENT_STATUSES = ['PENDING', 'VERIFIED', 'REJECTED'] as const;
+export const COMPLAINT_STATUSES = ['OPEN', 'IN_REVIEW', 'RESOLVED', 'REJECTED'] as const;
+export const DEVICE_PLATFORMS = ['ANDROID', 'IOS', 'WEB'] as const;
+
+export const roleSchema = z.enum(ROLES).meta({ id: 'Role' });
+export const userStatusSchema = z.enum(USER_STATUSES).meta({ id: 'UserStatus' });
+export const workerStatusSchema = z.enum(WORKER_STATUSES).meta({ id: 'WorkerStatus' });
+export const availabilitySchema = z.enum(AVAILABILITIES).meta({ id: 'Availability' });
+export const areaTypeSchema = z.enum(AREA_TYPES).meta({ id: 'AreaType' });
+export const mediaTypeSchema = z.enum(MEDIA_TYPES).meta({ id: 'MediaType' });
+export const bookingStatusSchema = z.enum(BOOKING_STATUSES).meta({ id: 'BookingStatus' });
+export const bookingMediaKindSchema = z.enum(BOOKING_MEDIA_KINDS).meta({ id: 'BookingMediaKind' });
+export const paymentMethodSchema = z.enum(PAYMENT_METHODS).meta({ id: 'PaymentMethod' });
+export const paymentStatusSchema = z.enum(PAYMENT_STATUSES).meta({ id: 'PaymentStatus' });
+export const commissionStatusSchema = z.enum(COMMISSION_STATUSES).meta({ id: 'CommissionStatus' });
+export const settlementStatusSchema = z.enum(SETTLEMENT_STATUSES).meta({ id: 'SettlementStatus' });
+export const complaintStatusSchema = z.enum(COMPLAINT_STATUSES).meta({ id: 'ComplaintStatus' });
+export const devicePlatformSchema = z.enum(DEVICE_PLATFORMS).meta({ id: 'DevicePlatform' });
+
+export type Role = (typeof ROLES)[number];
+export type UserStatus = (typeof USER_STATUSES)[number];
+export type WorkerStatus = (typeof WORKER_STATUSES)[number];
+export type Availability = (typeof AVAILABILITIES)[number];
+export type AreaType = (typeof AREA_TYPES)[number];
+export type MediaType = (typeof MEDIA_TYPES)[number];
+export type BookingStatus = (typeof BOOKING_STATUSES)[number];
+export type BookingMediaKind = (typeof BOOKING_MEDIA_KINDS)[number];
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+export type CommissionStatus = (typeof COMMISSION_STATUSES)[number];
+export type SettlementStatus = (typeof SETTLEMENT_STATUSES)[number];
+export type ComplaintStatus = (typeof COMPLAINT_STATUSES)[number];
+export type DevicePlatform = (typeof DEVICE_PLATFORMS)[number];

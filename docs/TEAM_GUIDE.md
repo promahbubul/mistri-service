@@ -94,7 +94,7 @@ Add seed.ts: skills, Fulbaria areas, 1 admin, 5 fake workers (fake data only).
 Show me the schema for review BEFORE creating the migration.
 ```
 
-### Prompt M4 — Shared contract (Phase B5)
+### Prompt M4 — Shared contract (Phase B5) ✅ করা হয়েছে
 
 ```
 Read AGENTS.md and IMPLEMENTATION_PLAN.md sections 4 and B5.
