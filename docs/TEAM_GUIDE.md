@@ -108,7 +108,7 @@ Export types for web and mobile. Show the plan first.
 
 Docker আর Redis বাদ দেওয়ার পর `IMPLEMENTATION_PLAN.md`, `TECH_STACK.md` আর এই গাইড নতুন সিদ্ধান্ত অনুযায়ী ঠিক করা, আর M6–M9-এর prompt যোগ করা।
 
-### Prompt M6 — Auth-এর shared schema (Phase C, শিহাবের S2-এর আগে)
+### Prompt M6 — Auth-এর shared schema (Phase C, শিহাবের S2-এর আগে) ✅ করা হয়েছে, পরে OTP বাদ দিয়ে পাসওয়ার্ডে বদলানো (PR #10)
 
 ```
 Read AGENTS.md, packages/shared/README.md and IMPLEMENTATION_PLAN.md Phase C.
@@ -123,7 +123,7 @@ Tests for valid and invalid inputs. Additive change only. Show the schema list f
 
 শেষ হলে শিহাব আর সাকিবকে জানাবেন: "auth schema `@mistri/shared`-এ আছে, S2 আর K2 শুরু করা যায়।"
 
-### Prompt M7 — SMS গেটওয়ে বাছাই (সিদ্ধান্ত D6)
+### Prompt M7 — SMS গেটওয়ে বাছাই (সিদ্ধান্ত D6) ⏸️ করা হয়েছে, পরে স্থগিত (OTP বাদ, সিদ্ধান্ত 0002)
 
 ```
 Read IMPLEMENTATION_PLAN.md section 2 (D6) and Phase C.
@@ -133,7 +133,7 @@ minimum recharge, and how to read delivery status. Cite the official pages with 
 Do not write code. Do not sign up or contact any provider.
 ```
 
-সিদ্ধান্ত নেবেন মাহবুব। তারপর শিহাব `lib/sms`-এ সেই গেটওয়ের client লিখবেন, আর key যাবে `.env`-এ।
+খরচের কারণে OTP বাদ দেওয়া হয়েছে, তাই এখন `lib/sms` লাগবে না।
 
 ### Prompt M8 — আপলোড আর R2-এর নিয়ম (Phase D-র আগে)
 
@@ -171,7 +171,7 @@ Show the table for review before writing code.
 ```
 Read AGENTS.md and IMPLEMENTATION_PLAN.md Phase B (B1, B2, B3, B6).
 Task: restructure apps/api: src/config/env.ts (zod-validated env, fail fast), src/lib/logger.ts (pino with redact for
-authorization, otp, nid, phone), app.ts (exports the express app) and server.ts (listen + graceful shutdown on SIGTERM).
+authorization, password, nid, phone), app.ts (exports the express app) and server.ts (listen + graceful shutdown on SIGTERM).
 Middlewares: helmet, cors (origins from env), json limit 1mb, requestId, validate(zodSchema), notFound, errorHandler with an AppError class
 and the error format from AGENTS.md. Add GET /health and GET /ready (checks the DB with SELECT 1). Remove the demo "/" and "/profile" routes.
 Use createPrismaClient from @mistri/db (one client per process). Serve Swagger UI at /api/v1/docs from
@@ -180,16 +180,21 @@ Add build/start/test scripts, plus Vitest + Supertest with tests for health, 404
 Scope: apps/api only. Show the plan first, then run lint/typecheck/test and report.
 ```
 
-### Prompt S2 — OTP লগইন আর RBAC (Phase C)
+### Prompt S2 — পাসওয়ার্ড লগইন আর RBAC (Phase C)
 
 ```
-Read AGENTS.md, IMPLEMENTATION_PLAN.md Phase C and the security checklist (section 7).
-Task: modules/auth: POST /auth/otp/request, POST /auth/otp/verify, POST /auth/refresh, POST /auth/logout; modules/users: GET/PATCH /me.
-OTP: 6 digits, bcrypt-hashed, 5 min expiry, max 5 attempts, rate limit per phone (1/60s, 5/hour) and per IP, counted from the otp_codes table (no Redis).
-Send SMS directly with retry (no queue). In dev, log the code instead of sending it.
+Read AGENTS.md, docs/decisions/0002-password-login.md, IMPLEMENTATION_PLAN.md Phase C and the security checklist (section 7).
+Task: modules/auth: POST /auth/register, POST /auth/login, POST /auth/refresh, POST /auth/logout;
+modules/users: GET/PATCH /me, POST /me/password; admin: POST /admin/users/:id/reset-password (writes audit_logs).
+Passwords: bcryptjs (cost 10+). Same INVALID_CREDENTIALS message for unknown phone and wrong password (also compare against a
+dummy hash so timing does not leak). After LOGIN_MAX_FAILED_ATTEMPTS lock for LOGIN_LOCK_MINUTES (users.failed_login_count,
+locked_until; reset on success). Per-IP rate limit with express-rate-limit. No SMS.
+Admin reset: random temporary password shown once, never logged; sets must_change_password; revoke all refresh tokens.
+Password change also revokes all other refresh tokens.
 Tokens: jose, access 15 min, refresh 30 days, rotated, stored hashed, reuse detection revokes the family.
 Middlewares authenticate() and authorize(...roles).
-Tests: wrong/expired OTP, rate limit 429, refresh rotation, 401 without token, 403 wrong role.
+Tests: register + duplicate phone 409, wrong password, lock after 5 failures, mustChangePassword flow, refresh rotation,
+password change revokes sessions, 401 without token, 403 wrong role.
 Use the request/response schemas from @mistri/shared (added by Mahbub in M6). If one is missing, ask Mahbub; do not edit packages/shared.
 ```
 
@@ -252,9 +257,10 @@ and MSW handlers built from packages/shared schemas, so screens work before the 
 
 ```
 Read PROJECT_STORY.md and IMPLEMENTATION_PLAN.md Phase C.
-Task: features/auth in web and mobile: phone screen (BD number validation), OTP screen (6 boxes, resend after 60s),
-role selection on first login, session store (mobile: expo-secure-store; web: httpOnly cookie via a Next.js route handler / BFF),
-and role-based navigation. Use the shared zod schemas. Include loading, error and rate-limit messages in Bangla.
+Task: features/auth in web and mobile: login (phone + password), register (phone, name, password), "set a new password"
+screen when user.mustChangePassword is true, "forgot password?" showing the support phone number, customer/worker choice
+after registering (worker → the worker application), session store (mobile: expo-secure-store; web: httpOnly cookie via a Next.js route handler / BFF),
+and role-based navigation. Use the shared zod schemas. Include loading, error and account-locked messages in Bangla.
 ```
 
 ### Prompt K4 — মিস্ত্রীর ড্যাশবোর্ড (screenshot অনুযায়ী)
