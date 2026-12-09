@@ -223,3 +223,20 @@ Task (apps/mobile, features/worker-dashboard): "আমার ড্যাশব�
 | API-তে নতুন field লাগবে           | Issue খুলে শিহাব আর মাহবুবকে tag করুন, নিজে `packages/shared` বদলাবেন না                                                                                      |
 | CI লাল                           | লগ পড়ুন, নিজের মেশিনে একই কমান্ড চালান। CI বন্ধ করে merge করবেন না                                                                                            |
 | AI বলছে "done" কিন্তু টেস্ট চালায়নি | বিশ্বাস করবেন না। "Run the tests and show me the output" বলুন                                                                                                |
+
+## ৮. প্যাকেজ আপডেট (Renovate)
+
+Renovate প্রতি **সোমবার সকাল ৯টার আগে** (ঢাকার সময়) প্যাকেজ আপডেটের PR খোলে। নিয়মগুলো `renovate.json`-এ।
+
+| PR                                                      | কী করবেন                                                                              |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **"all non-major dependencies"** (patch + minor একসাথে) | CI সবুজ হলে মাহবুব একবার দেখে merge করবেন                                               |
+| **major** লেবেল (একটা প্যাকেজ)                           | changelog পড়ুন। যার app-এ প্রভাব পড়বে, তিনি নিজের মেশিনে চালিয়ে দেখবেন, তারপর merge     |
+| **security** লেবেল                                      | যত দ্রুত সম্ভব। এগুলো ৩ দিন অপেক্ষা না করে সাথে সাথে আসে                                   |
+| **prisma** / **next** গ্রুপ                               | সংশ্লিষ্ট প্যাকেজ একসাথে আপডেট হয়। Prisma আপডেটের পর `pnpm --filter @mistri/db generate` |
+| মাসে একবার **lock file maintenance**                    | শুধু `pnpm-lock.yaml` নতুন করে বানায়। CI সবুজ হলে merge                                   |
+
+- নতুন রিলিজ অন্তত **৩ দিন পুরনো** না হলে Renovate PR খোলে না। এটা নষ্ট বা ক্ষতিকর রিলিজ থেকে সুরক্ষা।
+- **Expo-র প্যাকেজ** (`expo`, `react-native`, `react` ইত্যাদি, `apps/mobile`-এ) Renovate আপডেট করে না। সাকিব `pnpm expo install --fix` বা Expo SDK upgrade দিয়ে করবেন।
+- **TypeScript 7** আর **ESLint 10** আপাতত আটকানো আছে, কারণ typescript-eslint আর eslint-config-next এখনো সমর্থন করে না। সমর্থন এলে `renovate.json` থেকে `allowedVersions` নিয়ম সরিয়ে দেবেন।
+- সব আপডেটের অবস্থা দেখা যায় GitHub Issues-এর **"Dependency Dashboard"**-এ।
