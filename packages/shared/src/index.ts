@@ -1,5 +1,6 @@
 export * from './auth.js';
 export * from './booking-transitions.js';
+export * from './bookings.js';
 export * from './catalog.js';
 export * from './common.js';
 export * from './enums.js';
