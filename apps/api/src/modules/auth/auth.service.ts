@@ -85,6 +85,9 @@ export function createAuthService({ prisma, env }: AuthServiceDeps) {
   }
 
   return {
+    /** A new session (new token family) for a user, e.g. after a password change. */
+    startSession: issueSession,
+
     /** New CUSTOMER account. Workers apply later through POST /workers/apply. */
     async register(body: RegisterBody, meta: RequestMeta): Promise<Session> {
       const passwordHash = await bcrypt.hash(body.password, env.BCRYPT_COST);

@@ -7,6 +7,7 @@ import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 
 import type { Env } from './config/env.ts';
+import { createAuthenticate } from './middlewares/authenticate.ts';
 import { errorHandler } from './middlewares/error-handler.ts';
 import { notFound } from './middlewares/not-found.ts';
 import { requestId } from './middlewares/request-id.ts';
@@ -14,6 +15,9 @@ import { createAuthController } from './modules/auth/auth.controller.ts';
 import { authRoutes } from './modules/auth/auth.routes.ts';
 import { createAuthService } from './modules/auth/auth.service.ts';
 import { healthRoutes } from './modules/health/health.routes.ts';
+import { createUsersController } from './modules/users/users.controller.ts';
+import { adminUserRoutes, meRoutes } from './modules/users/users.routes.ts';
+import { createUsersService } from './modules/users/users.service.ts';
 
 export type AppEnv = Pick<Env, 'NODE_ENV' | 'CORS_ORIGINS' | 'JWT_ACCESS_SECRET' | 'BCRYPT_COST'>;
 
@@ -47,6 +51,14 @@ export function createApp({ env, logger, prisma }: AppDeps): Express {
 
   const authService = createAuthService({ prisma, env });
   app.use('/api/v1/auth', authRoutes(createAuthController(authService, env)));
+
+  const authenticate = createAuthenticate({ prisma, env });
+  const usersController = createUsersController(
+    createUsersService({ prisma, env, auth: authService }),
+    env,
+  );
+  app.use('/api/v1/me', meRoutes(usersController, authenticate));
+  app.use('/api/v1/admin/users', adminUserRoutes(usersController, authenticate));
 
   app.use(notFound);
   app.use(errorHandler);
