@@ -8,8 +8,8 @@
 > - **ডাটাবেস:** TiDB Cloud (MySQL-compatible), Prisma 7 + `@prisma/adapter-mariadb`, TLS বাধ্যতামূলক। প্রত্যেক ডেভেলপারের আলাদা ডাটাবেস `mistri_dev_<নাম>`, টেস্টের জন্য `mistri_test`। কোড আছে `packages/db`-এ।
 > - **Rate limit:** ভুল পাসওয়ার্ডের লক `users` টেবিলে (`failed_login_count`, `locked_until`)। সাধারণ API rate limit-এর জন্য `express-rate-limit`-এর memory store।
 > - **পুশ নোটিফিকেশন:** queue ছাড়া সরাসরি পাঠানো হবে, ব্যর্থ হলে কয়েকবার আবার চেষ্টা। SMS নেই (সিদ্ধান্ত [0002](decisions/0002-password-login.md))।
-> - **নির্দিষ্ট সময়ের কাজ** (বকেয়ার রিমাইন্ডার): `node-cron`, API প্রসেসের ভেতরেই।
-> - **ডিপ্লয়:** একটা VPS-এ Node + PM2 + Nginx। একাধিক API instance লাগলে তখন Redis-এর কথা আবার ভাবা হবে।
+> - **নির্দিষ্ট সময়ের কাজ** (বকেয়ার রিমাইন্ডার): Hostinger-এর cron থেকে সুরক্ষিত endpoint `POST /api/v1/internal/cron/<job>` ডাকা হবে ([0003](decisions/0003-hostinger-hosting.md))।
+> - **ডিপ্লয় (সিদ্ধান্ত ২০২৬-১২-১০):** Hostinger-এর web hosting (Premium), Node.js অ্যাপ হিসেবে। Socket.IO নেই (polling + Expo Push), production ডাটাবেস Hostinger MySQL (MariaDB), ফাইল Cloudinary-তে ([0005](decisions/0005-cloudinary-uploads.md)), পেমেন্ট ম্যানুয়াল ([0004](decisions/0004-manual-payments.md))।
 
 ---
 
@@ -55,16 +55,16 @@
 
 ## ২. যে সিদ্ধান্তগুলো বাকি
 
-| #   | প্রশ্ন          | প্রস্তাব                                                                                                                                              |
-| --- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | লাইসেন্স       | প্রাইভেট রিপো, proprietary ("All rights reserved")। Expo-র পুরনো `apps/mobile/LICENSE` আর নেই                                                         |
-| D2  | অডিট রিপোর্ট   | একটাই ফাইল, `docs/AUDIT.md`                                                                                                                         |
-| D3  | খোলা branch   | ✅ মিটে গেছে (A1-এর আগে সব কাজ `main`-এ merge হয়েছে)                                                                                                |
-| D4  | কমিশনের হার   | সব কাজে ডিফল্ট ১০%, অ্যাডমিন বিভাগভেদে বদলাতে পারবেন                                                                                                  |
-| D5  | অনলাইন পেমেন্ট | প্রথম রিলিজে নগদ টাকা আর বিকাশে ম্যানুয়াল TrxID। গেটওয়ে ইন্টিগ্রেশন পরের রিলিজে                                                                          |
-| D6  | SMS গেটওয়ে    | ⏸️ দরকার নেই: খরচের কারণে OTP বাদ, লগইন ফোন + পাসওয়ার্ড ([0002](decisions/0002-password-login.md))। আগের তুলনা: [0001](decisions/0001-sms-gateway.md) |
-| D7  | হোস্টিং        | ✅ একটা VPS (২ vCPU, ৪GB) + Node + PM2 + Nginx, Docker নেই। ডাটাবেস TiDB Cloud, ফাইল Cloudflare R2-এ                                                |
-| D8  | pnpm ভার্সন    | ✅ সবাই `corepack` দিয়ে `packageManager`-এ লেখা ভার্সন ব্যবহার করবেন                                                                                  |
+| #   | প্রশ্ন          | প্রস্তাব                                                                                                                                                    |
+| --- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | লাইসেন্স       | প্রাইভেট রিপো, proprietary ("All rights reserved")। Expo-র পুরনো `apps/mobile/LICENSE` আর নেই                                                               |
+| D2  | অডিট রিপোর্ট   | একটাই ফাইল, `docs/AUDIT.md`                                                                                                                               |
+| D3  | খোলা branch   | ✅ মিটে গেছে (A1-এর আগে সব কাজ `main`-এ merge হয়েছে)                                                                                                      |
+| D4  | কমিশনের হার   | সব কাজে ডিফল্ট ১০%, অ্যাডমিন বিভাগভেদে বদলাতে পারবেন                                                                                                        |
+| D5  | অনলাইন পেমেন্ট | ✅ গেটওয়ে নেই। গ্রাহক মিস্ত্রীকে নগদ/বিকাশ/নগদ/রকেটে দেন, মিস্ত্রী কমিশন দেন বিকাশ/নগদ/রকেট/ব্যাংকে TrxID দিয়ে ([0004](decisions/0004-manual-payments.md))      |
+| D6  | SMS গেটওয়ে    | ⏸️ দরকার নেই: খরচের কারণে OTP বাদ, লগইন ফোন + পাসওয়ার্ড ([0002](decisions/0002-password-login.md))। আগের তুলনা: [0001](decisions/0001-sms-gateway.md)       |
+| D7  | হোস্টিং        | ✅ Hostinger web hosting (Premium, Node.js)। production DB Hostinger MySQL, dev TiDB Cloud, ফাইল Cloudinary ([0003](decisions/0003-hostinger-hosting.md)) |
+| D8  | pnpm ভার্সন    | ✅ সবাই `corepack` দিয়ে `packageManager`-এ লেখা ভার্সন ব্যবহার করবেন                                                                                        |
 
 ---
 
@@ -76,7 +76,7 @@ mistri-service/
 │  ├─ api/                         # Express REST API
 │  │  ├─ src/
 │  │  │  ├─ config/env.ts          # zod দিয়ে env যাচাই; ভুল থাকলে সার্ভার চালু হবে না
-│  │  │  ├─ lib/                   # prisma (createPrismaClient), logger (pino), storage (R2), push
+│  │  │  ├─ lib/                   # prisma (createPrismaClient), logger (pino), storage (Cloudinary), push
 │  │  │  ├─ middlewares/           # authenticate, authorize(roles), validate(schema), errorHandler, rateLimit, requestId
 │  │  │  ├─ modules/
 │  │  │  │  ├─ auth/               # auth.routes.ts · auth.controller.ts · auth.service.ts · auth.test.ts
@@ -92,7 +92,7 @@ mistri-service/
 │  │  │  │  ├─ complaints/
 │  │  │  │  ├─ reports/
 │  │  │  │  └─ audit/
-│  │  │  ├─ jobs/                  # node-cron কাজ (commission-reminder), প্রসেসের ভেতরেই
+│  │  │  ├─ jobs/                  # cron কাজ (commission-reminder), Hostinger cron → /internal/cron/<job>
 │  │  │  ├─ shared/                # AppError, pagination, response helper
 │  │  │  ├─ app.ts                 # express app (টেস্টে import করা যায়)
 │  │  │  └─ server.ts              # listen + graceful shutdown
@@ -136,14 +136,17 @@ flowchart TB
     MOB[apps/mobile<br/>Expo · গ্রাহক + মিস্ত্রী]
     WEB[apps/web<br/>Next.js · পাবলিক + অ্যাডমিন + ওয়েব অ্যাপ]
   end
-  subgraph Server[VPS · PM2 + Nginx]
-    NGX[Nginx · TLS] --> API[apps/api · Express /api/v1<br/>node-cron রিমাইন্ডার]
-    NGX --> WEBSRV[Next.js server]
+  subgraph Server[Hostinger web hosting · Premium]
+    API[apps/api · Express /api/v1<br/>api.domain]
+    WEBSRV[Next.js server<br/>domain]
+    CRON[hPanel cron] --> API
+    API --> DB[(MySQL / MariaDB<br/>production)]
   end
-  MOB --> NGX
-  WEB --> NGX
-  API --> DB[(TiDB Cloud<br/>MySQL-compatible · TLS)]
-  API --> R2[(Cloudflare R2<br/>ছবি · NID প্রাইভেট)]
+  MOB --> API
+  WEB --> WEBSRV
+  WEB --> API
+  MOB & WEB --> CLD[(Cloudinary<br/>সরাসরি আপলোড · NID প্রাইভেট)]
+  API --> CLD
   API --> EXPO[Expo Push]
   SHARED[[packages/shared<br/>zod + টাইপ]] -.-> API & WEB & MOB
 ```
@@ -248,7 +251,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------ |
 | B1  | `apps/api` সাজানো: `config/env.ts` (zod), `lib/logger` (pino), `app.ts`/`server.ts` আলাদা, graceful shutdown, `build`/`start` script। ডেমো `/` আর `/profile` বাদ | শিহাব         | `pnpm --filter api build && start` চলে           |
 | B2  | Middleware: helmet, CORS (শুধু অনুমোদিত origin), JSON body সীমা ১MB, `requestId`, `errorHandler` (`AppError`), `validate(zodSchema)`, `notFound`                    | শিহাব         | ভুল ইনপুটে ৪০০ আর একই error ফরম্যাট (টেস্টে যাচাই)   |
-| B3  | `GET /health` (process চালু আছে কিনা) আর `GET /ready` (DB-তে `SELECT 1`)                                                                                          | শিহাব         | PM2 আর Uptime Kuma এগুলো দেখে                     |
+| B3  | `GET /health` (process চালু আছে কিনা) আর `GET /ready` (DB-তে `SELECT 1`)                                                                                          | শিহাব         | Hostinger আর Uptime মনিটর এগুলো দেখে              |
 | B4  | ✅ `packages/db`: Prisma schema, ২২টা টেবিল। FK, unique আর index ঠিকঠাক। প্রথম migration আর `seed.ts` (বিভাগ, ফুলবাড়িয়ার এলাকা, একজন অ্যাডমিন, নকল মিস্ত্রী) (PR #3)  | মাহবুব         | `pnpm --filter @mistri/db migrate` আর `seed` চলে |
 | B5  | `packages/shared`: enum, বাংলা লেবেল, pagination আর error schema, OpenAPI জেনারেটর ✅ (মাহবুব, PR #5)। `/api/v1/docs`-এ Swagger UI বসানো বাকি (শিহাব)             | মাহবুব + শিহাব | Swagger পেজ খোলে                                 |
 | B6  | Vitest + Supertest সেটআপ, আলাদা টেস্ট ডাটাবেস (TiDB-তে `mistri_test`। CI-তে GitHub Actions secret `TEST_DATABASE_URL` থেকে)                                       | শিহাব         | CI-তে integration টেস্ট চলে                       |
@@ -271,7 +274,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 | API (শিহাব)                                                                                                                                         | Web/Mobile (সাকিব)                                     |
 | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | `GET /skills`, `GET /areas`                                                                                                                         | বিভাগ আর এলাকা বাছাইয়ের UI                             |
-| `POST /uploads/presign` (নিয়ম: `UPLOAD_RULES` আর [STORAGE.md](STORAGE.md)। NID আর বুকিংয়ের ছবি প্রাইভেট bucket-এ)                                     | ছবি তোলা বা বাছা, ছোট করা, সরাসরি R2-এ আপলোড           |
+| `POST /uploads/sign` (নিয়ম: `UPLOAD_RULES` আর [STORAGE.md](STORAGE.md)। NID আর বুকিংয়ের ছবি `authenticated`)                                         | ছবি তোলা বা বাছা, ছোট করা, সরাসরি Cloudinary-তে আপলোড  |
 | `POST /workers/apply`, `PATCH /workers/me`, `PATCH /workers/me/availability`                                                                        | মিস্ত্রী নিবন্ধন wizard (ধাপে ধাপে), অনলাইন/ব্যস্ত/ছুটি সুইচ  |
 | `POST/DELETE /workers/me/portfolio`                                                                                                                 | "আমার দক্ষতা ও কাজের ছবি"                               |
 | `GET /workers?skill=&area=&online=&sort=rating&cursor=`                                                                                             | মিস্ত্রী খোঁজা আর তালিকা (ফিল্টার bottom sheet)            |
@@ -285,7 +288,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 - **অবস্থা বদলানোর নিয়ম এক জায়গায়:** `@mistri/shared`-এর `booking-transitions.ts`-এ (`BOOKING_TRANSITIONS`, `canTransition`, `availableActions`) লেখা আছে কোন অবস্থা থেকে কোথায় যাওয়া যায়, আর কে নিতে পারবে সেই পদক্ষেপ। ভুল পদক্ষেপে `409`।
 - **API:** `POST /bookings` · `GET /bookings` (রোল অনুযায়ী) · `GET /bookings/:id` · `/cancel` · Admin `/assign` · Worker `/accept` `/reject` `/start` (আগের ছবি) `/complete` (বিল + পরের ছবি) · Customer `/confirm` `/dispute`
-- প্রতিটা পরিবর্তনে `booking_status_logs` + `notifications` সারি একসাথে transaction-এ। transaction শেষ হলে পুশ আর socket event পাঠানো (পাঠানো ব্যর্থ হলেও বুকিং বদল টিকে থাকবে)।
+- প্রতিটা পরিবর্তনে `booking_status_logs` + `notifications` সারি একসাথে transaction-এ। transaction শেষ হলে পুশ পাঠানো (পাঠানো ব্যর্থ হলেও বুকিং বদল টিকে থাকবে)।
 - একই মিস্ত্রীকে একই সময়ে দুটো বুকিং দেওয়া ঠেকাতে assign-এর সময় সারি লক করে (`SELECT … FOR UPDATE`) যাচাই।
 - **UI:** বুকিং ফর্ম (ম্যাপে পিন, ছবি, সময়), "আমার বুকিং", বুকিংয়ের টাইমলাইন, মিস্ত্রীর "নতুন বুকিং" আর গ্রহণ/প্রত্যাখ্যান, কাজ শুরু আর শেষ করার ফ্লো, গ্রাহকের নিশ্চিত করা আর রেটিং।
 - **Admin:** বুকিং টেবিল (ফিল্টার, অবস্থা), বরাদ্দের dialog (ওই বিভাগ, এলাকা আর সময়ে ফাঁকা মিস্ত্রীদের তালিকা)।
@@ -294,8 +297,8 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 ### Phase F — পেমেন্ট, কমিশন, রেটিং (Sprint 7)
 
 - `CONFIRMED` হলে একই transaction-এ: `payments` রেকর্ড + `commissions` (হার = বিভাগের হার, না থাকলে ডিফল্ট) + মিস্ত্রীর `avg_rating` আর `total_jobs` আপডেট।
-- নগদে দিলে কমিশন `DUE` হবে। মিস্ত্রী বিকাশে TrxID দিয়ে `POST /commissions/settlements` → অ্যাডমিন যাচাই করে `PAID`।
-- `node-cron` প্রতিদিন (API প্রসেসের ভেতরে): বকেয়া > ৳৫,০০০ বা ৩০ দিন পার হলে রিমাইন্ডার, আর অ্যাডমিনকে তালিকা।
+- গ্রাহক মিস্ত্রীকে সরাসরি দেন, তাই কমিশন `DUE` হবে। মিস্ত্রী প্ল্যাটফর্মের বিকাশ/নগদ/রকেট/ব্যাংকে পাঠিয়ে TrxID, কোন অ্যাকাউন্ট থেকে, আর ঐচ্ছিক স্ক্রিনশট দিয়ে `POST /commissions/settlements` → অ্যাডমিন যাচাই করে `PAID` ([0004](decisions/0004-manual-payments.md))। প্ল্যাটফর্মের অ্যাকাউন্ট নম্বর `app_settings`-এ, অ্যাপ পায় `GET /payment-accounts` থেকে।
+- Hostinger cron প্রতিদিন `POST /internal/cron/commission-reminder` ডাকবে: বকেয়া > ৳৫,০০০ বা ৩০ দিন পার হলে রিমাইন্ডার, আর অ্যাডমিনকে তালিকা।
 - `POST /bookings/:id/review` (একটা বুকিংয়ে একটাই রিভিউ, শুধু `CONFIRMED` হলে)।
 - **UI:** "আয় ও পেমেন্ট হিসাব", "কমিশন ও বকেয়া", "গ্রাহকের রেটিং"। অ্যাডমিনের কমিশন সেটিং আর বকেয়া আদায়ের পেজ।
 - টাকা সংক্রান্ত প্রতিটা পরিবর্তন `audit_logs`-এ (আগের আর পরের মান)।
@@ -303,7 +306,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 ### Phase G — নোটিফিকেশন, অভিযোগ, রিপোর্ট (Sprint 8)
 
 - `push_tokens` + Expo Push (সরাসরি পাঠানো, ব্যর্থ হলে কয়েকবার আবার চেষ্টা)। অ্যাপের ভেতরে notification তালিকা, পড়া হলে চিহ্ন।
-- Socket.IO: প্রতিটা ইউজারের নিজস্ব room-এ বুকিংয়ের আপডেট। socket-এ ঢোকার সময় JWT যাচাই।
+- রিয়েল-টাইম আপডেট (Socket.IO নেই, Hostinger-এ WebSocket চলে না): অ্যাপ খোলা থাকলে TanStack Query polling (বুকিং ৩০ সেকেন্ড, অ্যাডমিন ড্যাশবোর্ড ৬০ সেকেন্ড, পেছনে গেলে বন্ধ), বন্ধ থাকলে Expo Push।
 - অভিযোগ: `POST /complaints`, অ্যাডমিনের নিষ্পত্তি ফ্লো, বুকিং `DISPUTED` থেকে বের হওয়া।
 - রিপোর্ট: `GET /admin/reports/:type?from=&to=&format=xlsx|pdf` (বুকিং, আয়, কমিশন, মিস্ত্রী)। তারিখের সীমা বেঁধে রিপোর্ট ছোট রাখা হবে, সরাসরি stream করে ডাউনলোড।
 - `GET /admin/stats` (ড্যাশবোর্ডের চার্ট) আর `GET /admin/audit-logs`।
@@ -321,9 +324,10 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 ### Phase J — ডিপ্লয় আর রিলিজ (Sprint 10)
 
-- VPS: Node 24 + PM2 (api আর web), সামনে Nginx, Let's Encrypt দিয়ে TLS, `ufw` firewall। ডাটাবেস TiDB Cloud-এ, শুধু সার্ভারের IP থেকে ঢোকা যাবে (TiDB-র IP access list)।
-- CD: `main`-এ merge হলে staging-এ ডিপ্লয়। `v*` ট্যাগ দিলে production-এ। GitHub Actions SSH দিয়ে সার্ভারে build করে `pm2 reload` করবে। migration (`prisma migrate deploy`) চলবে ডিপ্লয়ের আগে।
-- ব্যাকআপ: TiDB Cloud-এর নিজস্ব স্বয়ংক্রিয় ব্যাকআপ, সাথে প্রতিদিন `mysqldump` → R2-এ, ৩০ দিন রাখা। **প্রতি মাসে একবার ব্যাকআপ থেকে restore করে দেখা।**
+- Hostinger (Premium): দুটো Node.js অ্যাপ, `api.<domain>` আর `<domain>`, Node 24, GitHub থেকে deploy। `www` → মূল ডোমেইনে redirect। TLS Hostinger দেয়। ডাটাবেস Hostinger MySQL (MariaDB), `localhost`। বিস্তারিত [0003](decisions/0003-hostinger-hosting.md)।
+- CD: Hostinger দেখবে `release` branch। `main` থেকে `release`-এ merge করলে deploy। migration (`prisma migrate deploy`) চলবে ডিপ্লয়ের আগে। মনোরেপোর root directory আর build command এখানে যাচাই করা হবে।
+- Cron: hPanel-এ কাজগুলো `curl` দিয়ে `/internal/cron/<job>` ডাকবে, হেডারে `X-Cron-Secret`।
+- ব্যাকআপ: Hostinger-এর নিজস্ব ব্যাকআপ, সাথে নিয়মিত `mysqldump` বাইরে কোথাও রাখা। **প্রতি মাসে একবার ব্যাকআপ থেকে restore করে দেখা।**
 - মনিটরিং: Sentry (api, web, mobile), Uptime Kuma (`/health`), pino লগ ফাইলে + logrotate।
 - মোবাইল: EAS Build → প্রথমে Play Console-এর internal testing, তারপর closed testing, তারপর production।
 
@@ -404,7 +408,7 @@ flowchart LR
 | অন্যের নম্বরে রেজিস্ট্রেশন (OTP নেই)                | মাঝারি   | মিস্ত্রীর ফোন আর NID অ্যাডমিন যাচাই করেন, সাপোর্টে অভিযোগ এলে অ্যাডমিন ব্লক বা ফেরত দেন |
 | NID ফাঁস হওয়া                                    | খুব বেশি  | এনক্রিপশন, প্রাইভেট bucket, শুধু অ্যাডমিন, Audit Log                                   |
 | কমিশন আদায় না হওয়া                              | ব্যবসায়িক | বকেয়ার সীমা, রিমাইন্ডার, সাময়িক নিষ্ক্রিয় করা                                        |
-| একটা VPS বন্ধ হয়ে যাওয়া                          | মাঝারি   | রোজ ব্যাকআপ, restore-এর মহড়া, uptime অ্যালার্ট                                       |
+| Hostinger shared hosting-এ ভিড়ে 503 বা ধীর      | মাঝারি   | `www` redirect, polling কম, uptime অ্যালার্ট, দরকার হলে Business প্ল্যান              |
 
 ---
 
@@ -431,7 +435,7 @@ flowchart LR
 | 0 (১ সপ্তাহ) | Phase A                        | স্থানীয় সেটআপ, B1 শুরু        | Figma-তে মূল স্ক্রিন, ডিজাইন token         |
 | 1           | DB schema, shared, Swagger     | B1–B3, B6                  | UI kit (web + mobile), লেআউট, MSW       |
 | 2           | রিভিউ, auth-এর নিরাপত্তা        | Auth আর RBAC               | লগইন আর রেজিস্ট্রেশনের UI                 |
-| 3–4         | আপলোড আর R2, অ্যাডমিন রিভিউ     | মিস্ত্রী আর ক্যাটালগের API    | নিবন্ধন, খোঁজা, প্রোফাইল, অ্যাডমিনের অনুমোদন |
+| 3–4         | আপলোড আর Cloudinary, রিভিউ     | মিস্ত্রী আর ক্যাটালগের API    | নিবন্ধন, খোঁজা, প্রোফাইল, অ্যাডমিনের অনুমোদন |
 | 5–6         | booking state machine-এর রিভিউ | বুকিংয়ের API                | বুকিংয়ের পুরো UI (৩টা রোল)                |
 | 7           | কমিশনের নিয়ম আর audit          | পেমেন্ট আর কমিশন            | আয়, বকেয়া আর রেটিংয়ের স্ক্রিন             |
 | 8           | মনিটরিং আর staging             | নোটিফিকেশন, অভিযোগ, রিপোর্ট | পাবলিক সাইট, নোটিফিকেশন                 |

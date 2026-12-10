@@ -1,6 +1,8 @@
 # মিস্ত্রী ২৪/৭ — টেক স্ট্যাক ও প্যাকেজ
 
-> **সিদ্ধান্ত (২০২৬-১২-০৯):** Docker আর Redis ব্যবহার হবে না। ডাটাবেস TiDB Cloud (MySQL-compatible)। ব্যাকগ্রাউন্ডের কাজ চলবে API প্রসেসের ভেতরেই (`node-cron`)। নিচের তালিকা সেই অনুযায়ী লেখা।
+> **সিদ্ধান্ত (২০২৬-১২-০৯):** Docker আর Redis ব্যবহার হবে না। ডাটাবেস TiDB Cloud (MySQL-compatible)। নিচের তালিকা সেই অনুযায়ী লেখা।
+>
+> **সিদ্ধান্ত (২০২৬-১২-১০):** হোস্টিং Hostinger-এর web hosting ([0003](decisions/0003-hostinger-hosting.md)), তাই Socket.IO আর `node-cron` বাদ। ফাইল Cloudinary-তে ([0005](decisions/0005-cloudinary-uploads.md)), তাই `@aws-sdk/*` বাদ। পেমেন্ট ম্যানুয়াল ([0004](decisions/0004-manual-payments.md))।
 
 সব প্যাকেজের সর্বশেষ ভার্সন নিন। ভার্সন নম্বর হাতে লিখবেন না:
 
@@ -12,9 +14,9 @@
 ```bash
 pnpm add @mistri/db@workspace:* @mistri/shared@workspace:* \
   express cors helmet compression cookie-parser express-rate-limit pino pino-http \
-  zod jose bcryptjs node-cron \
-  multer sharp @aws-sdk/client-s3 @aws-sdk/s3-request-presigner \
-  socket.io expo-server-sdk dayjs nanoid \
+  zod jose bcryptjs \
+  cloudinary \
+  expo-server-sdk dayjs nanoid \
   swagger-ui-express exceljs pdfkit
 
 pnpm add -D tsx typescript @types/node @types/express @types/cors \
@@ -30,26 +32,24 @@ pnpm add -D tsx typescript @types/node @types/express @types/cors \
 | zod                                | রিকোয়েস্ট ভ্যালিডেশন (একই schema frontend আর mobile-এও ব্যবহার হয়)                                |
 | jose                               | access token (JWT) সই আর যাচাই                                                                 |
 | bcryptjs                           | পাসওয়ার্ড হ্যাশ (সব ইউজার)                                                                       |
-| node-cron                          | নির্দিষ্ট সময়ের কাজ (বকেয়ার রিমাইন্ডার), API প্রসেসের ভেতরে                                        |
 | helmet, cors, express-rate-limit   | নিরাপত্তা আর সাধারণ rate limit (memory store)। ভুল পাসওয়ার্ডের লক `users` টেবিলে                  |
 | compression, cookie-parser         | response gzip আর httpOnly cookie                                                               |
 | pino, pino-http                    | লগ                                                                                             |
 | multer, sharp                      | ছবি আপলোড আর কম্প্রেস                                                                            |
-| @aws-sdk/client-s3                 | ছবি/ভিডিও রাখা (Cloudflare R2 বা S3-compatible স্টোরেজ)                                         |
-| socket.io                          | রিয়েল-টাইম বুকিং আপডেট                                                                          |
+| cloudinary                         | Cloudinary-তে আপলোডের সই, Admin API দিয়ে ফাইল যাচাই আর মোছা, private ফাইলের লিংক               |
 | expo-server-sdk                    | মোবাইলে পুশ নোটিফিকেশন                                                                          |
 | swagger-ui-express, zod-to-openapi | API Documentation (ডেলিভারি চেকলিস্টে আছে)                                                      |
 | exceljs, pdfkit                    | রিপোর্ট ডাউনলোড                                                                                 |
 | dayjs, nanoid                      | তারিখ আর বুকিং নম্বর                                                                             |
 | vitest, supertest                  | টেস্ট                                                                                           |
 
-খরচের কারণে SMS OTP নেই, লগইন ফোন + পাসওয়ার্ড (`docs/decisions/0002-password-login.md`)। বিকাশ/নগদ পেমেন্টের অফিশিয়াল npm প্যাকেজ নেই। এদের REST API সরাসরি `fetch` দিয়ে কল করা হবে। SSLCommerz নিলে `sslcommerz-lts` প্যাকেজ আছে।
+খরচের কারণে SMS OTP নেই, লগইন ফোন + পাসওয়ার্ড (`docs/decisions/0002-password-login.md`)। পেমেন্ট গেটওয়ে নেই, বিকাশ/নগদ/রকেট/ব্যাংকে ম্যানুয়াল TrxID (`docs/decisions/0004-manual-payments.md`)। পরে গেটওয়ে লাগলে SSLCommerz-এর `sslcommerz-lts` প্যাকেজ আছে।
 
 ## Frontend — Next.js (অ্যাডমিন ড্যাশবোর্ড + পাবলিক ওয়েবসাইট + গ্রাহক/মিস্ত্রীর ওয়েব) (`apps/web/`)
 
 ```bash
 pnpm add lucide-react @tanstack/react-query @tanstack/react-table axios zustand \
-  react-hook-form @hookform/resolvers zod recharts sonner dayjs socket.io-client \
+  react-hook-form @hookform/resolvers zod recharts sonner dayjs \
   clsx tailwind-merge class-variance-authority
 pnpm dlx shadcn@latest init
 ```
@@ -65,7 +65,6 @@ pnpm dlx shadcn@latest init
 | recharts                  | ড্যাশবোর্ডের চার্ট                           |
 | sonner                    | টোস্ট মেসেজ                                |
 | zustand                   | ছোট গ্লোবাল state                          |
-| socket.io-client          | রিয়েল-টাইম আপডেট                          |
 | next/font (Hind Siliguri) | বাংলা ফন্ট (আলাদা প্যাকেজ লাগে না)          |
 
 ## Mobile — Expo (গ্রাহক + মিস্ত্রী একই অ্যাপে, রোল অনুযায়ী স্ক্রিন) (`apps/mobile/`)
@@ -75,7 +74,7 @@ pnpm expo install lucide-react-native react-native-svg expo-image-picker expo-ca
   expo-image-manipulator expo-location react-native-maps expo-notifications expo-secure-store \
   @gorhom/bottom-sheet expo-haptics @expo-google-fonts/hind-siliguri
 pnpm add @tanstack/react-query axios zustand react-hook-form @hookform/resolvers zod \
-  dayjs socket.io-client
+  dayjs
 ```
 
 | প্যাকেজ                                                 | কাজ                                                         |
@@ -101,7 +100,8 @@ pnpm add @tanstack/react-query axios zustand react-hook-form @hookform/resolvers
 
 - **ডাটাবেস:** TiDB Cloud (MySQL-compatible), TLS বাধ্যতামূলক। প্রত্যেক ডেভেলপারের আলাদা ডাটাবেস `mistri_dev_<নাম>`, টেস্টের জন্য `mistri_test`
 - **Rate limit:** ভুল পাসওয়ার্ডের লক DB-তে (`users.failed_login_count`, `locked_until`), বাকিগুলোর জন্য `express-rate-limit`-এর memory store। Redis নেই
-- **ব্যাকগ্রাউন্ডের কাজ:** পুশ queue ছাড়া সরাসরি পাঠানো হবে, ব্যর্থ হলে কয়েকবার আবার চেষ্টা। রিমাইন্ডার `node-cron` দিয়ে
-- **ফাইল স্টোরেজ:** Cloudflare R2 (S3-compatible)
-- **হোস্টিং:** একটা VPS-এ Node + PM2 + Nginx (api আর web)। Docker নেই। একাধিক API instance লাগলে তখন Redis-এর কথা আবার ভাবা হবে
+- **ব্যাকগ্রাউন্ডের কাজ:** পুশ queue ছাড়া সরাসরি পাঠানো হবে, ব্যর্থ হলে কয়েকবার আবার চেষ্টা। রিমাইন্ডার Hostinger cron দিয়ে (সুরক্ষিত endpoint ডেকে)
+- **রিয়েল-টাইম:** TanStack Query polling + Expo Push (Hostinger-এ WebSocket চলে না)
+- **ফাইল স্টোরেজ:** Cloudinary, সই করা সরাসরি আপলোড (`docs/STORAGE.md`)
+- **হোস্টিং:** Hostinger web hosting (Premium), দুটো Node.js অ্যাপ (api আর web)। production DB Hostinger MySQL (MariaDB)। Docker নেই
 - **মোবাইল বিল্ড:** EAS Build দিয়ে Play Store

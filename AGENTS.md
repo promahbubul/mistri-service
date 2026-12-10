@@ -18,7 +18,7 @@ Read before any non-trivial task:
 
 pnpm workspace + Turborepo · TypeScript strict everywhere
 
-- `apps/api`: Express 5, Prisma 7 (MySQL provider, TiDB Cloud), zod, jose, pino, node-cron, Socket.IO. **No Docker, no Redis** (team decision 2026-12-09): rate limits use the DB, background work runs in-process.
+- `apps/api`: Express 5, Prisma 7 (MySQL provider, TiDB Cloud), zod, jose, pino, cloudinary. **No Docker, no Redis** (team decision 2026-12-09): rate limits use the DB. **Hosting is Hostinger shared Node.js hosting** (`docs/decisions/0003-hostinger-hosting.md`): no Socket.IO (use polling + Expo push), no node-cron or in-process timers (Hostinger cron calls a protected endpoint). Uploads go straight to Cloudinary (`docs/STORAGE.md`). Payments are manual TrxID (`docs/decisions/0004-manual-payments.md`).
 - `apps/web`: Next.js (App Router), Tailwind, shadcn/ui, TanStack Query/Table, react-hook-form + zod, lucide-react
 - `apps/mobile`: Expo + expo-router, TanStack Query, react-hook-form + zod, lucide-react-native
 - `packages/db` (Prisma schema + migrations, `createPrismaClient`), `packages/shared` (zod schemas, enums, Bangla labels, `formatTaka`; compiled to `dist/`, see its README). Enum values and Bangla enum text come ONLY from `@mistri/shared`.

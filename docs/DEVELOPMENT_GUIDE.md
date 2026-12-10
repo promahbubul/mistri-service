@@ -29,10 +29,10 @@ Commit scope শুধু এগুলো: `api`, `web`, `mobile`, `db`, `shared
 
 ## ৩. পরিবেশ (env)
 
-| ফাইল               | কে ব্যবহার করে                            | উদাহরণ ফাইল                         |
-| ------------------ | ---------------------------------------- | ----------------------------------- |
-| `packages/db/.env` | Prisma CLI (migrate, seed, studio)       | `packages/db/.env.example`          |
-| `apps/api/.env`    | API সার্ভার (`DATABASE_URL`, পরে JWT, R2) | `apps/api/.env.example` (B1-এ আসবে) |
+| ফাইল               | কে ব্যবহার করে                                    | উদাহরণ ফাইল                         |
+| ------------------ | ------------------------------------------------ | ----------------------------------- |
+| `packages/db/.env` | Prisma CLI (migrate, seed, studio)               | `packages/db/.env.example`          |
+| `apps/api/.env`    | API সার্ভার (`DATABASE_URL`, পরে JWT, Cloudinary) | `apps/api/.env.example` (B1-এ আসবে) |
 
 - `.env` কখনো commit হয় না (`.gitignore`-এ আছে)। নতুন ভেরিয়েবল যোগ করলে `.env.example`-এ নাম আর মন্তব্য যোগ করুন, আসল মান না।
 - TiDB-র URL-এ `?sslaccept=strict` রাখতে হবে (TLS বাধ্যতামূলক)।

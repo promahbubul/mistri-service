@@ -66,7 +66,7 @@
 
 ### অধ্যায় ৫ — পেমেন্ট আর রেটিং
 
-1. রহিমা বিল দেখে **নিশ্চিত** করলেন। টাকা দিলেন নগদে, অথবা অ্যাপের মাধ্যমে বিকাশ/নগদে।
+1. রহিমা বিল দেখে **নিশ্চিত** করলেন। টাকা দিলেন করিমকে সরাসরি, নগদে অথবা করিমের বিকাশ/নগদ/রকেটে। অ্যাপে লেখা থাকল কোন পদ্ধতিতে দিলেন।
 2. রহিমা ৫★ দিয়ে লিখলেন: "সময়মতো এসেছেন, কাজ পরিষ্কার।"
 3. সমস্যা থাকলে রহিমা "নিশ্চিত" না করে **অভিযোগ** করতে পারতেন। তখন বুকিং "বিরোধে" চলে যেত আর অ্যাডমিন নিষ্পত্তি করতেন।
 
@@ -76,7 +76,7 @@
 2. গ্রাহক নগদে দিলে পুরো টাকা করিমের কাছে থাকে, তাই ৳২৪০ করিমের **কমিশন বকেয়া** হিসেবে জমা হলো।
 3. অনলাইনে দিলে প্ল্যাটফর্ম কমিশন রেখে বাকিটা করিমের পাওনা হিসেবে দেখায়।
 4. করিমের ড্যাশবোর্ডে দেখা যায় মোট আয়, সম্পন্ন কাজ, নতুন বুকিং আর **কমিশন বকেয়া (লাল রঙে)**।
-5. মাস শেষে করিম বিকাশে বকেয়া শোধ করলেন। অ্যাডমিন পেমেন্ট মিলিয়ে "আদায়" করলেন। প্রতিটা পরিবর্তন **Audit Log**-এ লেখা থাকল।
+5. মাস শেষে করিম প্ল্যাটফর্মের বিকাশ/নগদ/রকেট বা ব্যাংক অ্যাকাউন্টে বকেয়া পাঠিয়ে অ্যাপে TrxID দিলেন। অ্যাডমিন পেমেন্ট মিলিয়ে "আদায়" করলেন। প্রতিটা পরিবর্তন **Audit Log**-এ লেখা থাকল।
 6. বকেয়া সীমা পার হলে (যেমন ৳৫,০০০ বা ৩০ দিন) সিস্টেম মনে করিয়ে দেয়। অ্যাডমিন চাইলে মিস্ত্রীকে **সাময়িক নিষ্ক্রিয়** করতে পারেন।
 
 ### অধ্যায় ৭ — অ্যাডমিনের দিন
@@ -176,7 +176,7 @@ PENDING (অপেক্ষমাণ)
 | `bookings`               | id, booking_no, customer_id, worker_id, skill_id, area_id, address, lat, lng, description, scheduled_at, status, final_amount, cancelled_reason                                           |
 | `booking_media`          | booking_id, url, kind (REQUEST/BEFORE/AFTER)                                                                                                                                              |
 | `booking_status_logs`    | booking_id, from_status, to_status, changed_by, note                                                                                                                                      |
-| `payments`               | id, booking_id, amount, method (CASH/BKASH/NAGAD), trx_id, status                                                                                                                         |
+| `payments`               | id, booking_id, amount, method (CASH/BKASH/NAGAD/ROCKET/BANK_TRANSFER), trx_id, status                                                                                                    |
 | `commissions`            | id, booking_id, worker_id, rate, amount, status (DUE/PAID/WAIVED)                                                                                                                         |
 | `commission_settlements` | id, worker_id, amount, method, trx_id, verified_by                                                                                                                                        |
 | `reviews`                | booking_id (unique), customer_id, worker_id, rating, comment                                                                                                                              |
