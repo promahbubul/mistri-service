@@ -55,13 +55,16 @@
 
 ### সিদ্ধান্ত যা পরিকল্পনা থেকে আলাদা হয়েছে
 
-| তারিখ      | সিদ্ধান্ত                                                 | কারণ                                                  | কোথায় লেখা                                         |
-| ---------- | ------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------- |
-| ২০২৬-১২-০৯ | Docker আর Redis নেই। TiDB Cloud, PM2 + Nginx, node-cron | টিমের সিদ্ধান্ত, সহজ সেটআপ আর কম খরচ                    | IMPLEMENTATION_PLAN-এর শুরুতে, TECH_STACK            |
-| ২০২৬-১২-০৯ | লঞ্চ এলাকা ফুলবাড়িয়া, ময়মনসিংহ                            | —                                                     | PROJECT_STORY                                      |
-| ২০২৬-১২-১০ | SMS OTP নেই, লগইন ফোন + পাসওয়ার্ড                        | ক্লায়েন্ট SMS-এর নিয়মিত খরচ বহন করতে পারবেন না          | [decisions/0002](decisions/0002-password-login.md) |
-| ২০২৬-১২-১০ | Prisma 7.10 (stable), npm-এর `latest` 8.0 RC না         | RC production-এর জন্য না                               | `packages/db/package.json`                         |
-| ২০২৬-১২-১০ | API-তে TypeScript ~6.0, ESLint 9                        | typescript-eslint তখনো TS 7 আর ESLint 10 সমর্থন করে না | `renovate.json` (আটকে রাখা)                        |
+| তারিখ      | সিদ্ধান্ত                                                                      | কারণ                                                   | কোথায় লেখা                                             |
+| ---------- | ---------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
+| ২০২৬-১২-০৯ | Docker আর Redis নেই। TiDB Cloud, PM2 + Nginx, node-cron                      | টিমের সিদ্ধান্ত, সহজ সেটআপ আর কম খরচ                     | IMPLEMENTATION_PLAN-এর শুরুতে, TECH_STACK                |
+| ২০২৬-১২-০৯ | লঞ্চ এলাকা ফুলবাড়িয়া, ময়মনসিংহ                                                 | —                                                      | PROJECT_STORY                                          |
+| ২০২৬-১২-১০ | SMS OTP নেই, লগইন ফোন + পাসওয়ার্ড                                             | ক্লায়েন্ট SMS-এর নিয়মিত খরচ বহন করতে পারবেন না           | [decisions/0002](decisions/0002-password-login.md)     |
+| ২০২৬-১২-১০ | Prisma 7.10 (stable), npm-এর `latest` 8.0 RC না                              | RC production-এর জন্য না                                | `packages/db/package.json`                             |
+| ২০২৬-১২-১০ | API-তে TypeScript ~6.0, ESLint 9                                             | typescript-eslint তখনো TS 7 আর ESLint 10 সমর্থন করে না  | `renovate.json` (আটকে রাখা)                            |
+| ২০২৬-১২-১০ | Hostinger web hosting (Premium)। VPS, PM2, Nginx, node-cron আর Socket.IO বাদ | ক্লায়েন্টের পছন্দ, কম খরচ, সার্ভার চালানোর ঝামেলা নেই      | [decisions/0003](decisions/0003-hostinger-hosting.md)  |
+| ২০২৬-১২-১০ | পেমেন্ট ম্যানুয়াল: বিকাশ, নগদ, রকেট, ব্যাংক                                      | গেটওয়ে নেই, প্ল্যাটফর্ম অন্যের টাকা ধরবে না                | [decisions/0004](decisions/0004-manual-payments.md)    |
+| ২০২৬-১২-১০ | ফাইল Cloudinary-তে, R2 বাদ                                                   | ক্লায়েন্টের পছন্দ, ছবি ছোট করা আর metadata মোছা নিজেই করে | [decisions/0005](decisions/0005-cloudinary-uploads.md) |
 
 ## ৪. এখনকার অবস্থা (২০২৬-১২-১০, `main` = `085c74a`)
 
@@ -90,7 +93,8 @@
 **অবকাঠামো (করবেন মাহবুব):**
 
 - প্রত্যেক ডেভেলপারের জন্য আলাদা TiDB user বানানো। এখন সবাই একই user ব্যবহার করছেন।
-- Cloudflare R2: bucket, API token, CORS (STORAGE.md অনুযায়ী)।
+- Cloudinary: অ্যাকাউন্ট, dev আর prod-এর API key, Free প্ল্যানের Terms of Use দেখা (STORAGE.md অনুযায়ী)।
+- Hostinger: Premium প্ল্যান, দুটো Node.js অ্যাপ, MySQL ডাটাবেস, cron ([0003](decisions/0003-hostinger-hosting.md))।
 - অ্যাপের সাপোর্ট নম্বর ঠিক করা (পাসওয়ার্ড রিসেটের জন্য)।
 - seed-এ ইউনিয়নগুলোর বাংলা বানান fulbaria.mymensingh.gov.bd-এর সাথে মিলিয়ে দেখা।
 

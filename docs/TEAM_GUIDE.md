@@ -137,6 +137,8 @@ Do not write code. Do not sign up or contact any provider.
 
 ### Prompt M8 — আপলোড আর R2-এর নিয়ম (Phase D-র আগে) ✅ করা হয়েছে
 
+> R2 পরে বাদ, এখন Cloudinary ([0005](decisions/0005-cloudinary-uploads.md))। shared-এর contract পরের PR-এ বদলাবে।
+
 ```
 Read AGENTS.md, IMPLEMENTATION_PLAN.md Phase D and the security checklist.
 Task: add the uploads contract to packages/shared: presignUploadBody (purpose: AVATAR | NID | PORTFOLIO | BOOKING_BEFORE | BOOKING_AFTER,
@@ -202,7 +204,7 @@ Use the request/response schemas from @mistri/shared (added by Mahbub in M6). If
 
 ```
 Read AGENTS.md, PROJECT_STORY.md chapter 1–2 and IMPLEMENTATION_PLAN.md Phase D.
-Task: implement the API endpoints listed in Phase D (catalog, uploads/presign, workers, admin worker approval).
+Task: implement the API endpoints listed in Phase D (catalog, uploads/sign for Cloudinary per docs/STORAGE.md, workers, admin worker approval).
 worker_code M247-001 is generated on approval inside a transaction. NID number is encrypted with AES-256-GCM.
 GET /admin/workers/:id/nid returns 5-min signed URLs and writes audit_logs. Search uses cursor pagination and the planned indexes. Avoid N+1 (use include/select).
 Tests per endpoint, including IDOR (a worker editing another worker → 403).
