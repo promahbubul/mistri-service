@@ -108,7 +108,7 @@ export const updateMeBodySchema = z
     name: nameSchema.optional(),
     avatarKey: uploadKeySchema
       .optional()
-      .meta({ description: 'AVATAR key returned by POST /uploads/presign.' }),
+      .meta({ description: 'AVATAR key returned by POST /uploads/sign.' }),
   })
   .refine((body) => body.name !== undefined || body.avatarKey !== undefined, {
     message: 'অন্তত একটা তথ্য দিন',

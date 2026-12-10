@@ -1,8 +1,6 @@
 # ফাইল স্টোরেজ (Cloudinary)
 
 > সিদ্ধান্ত: [0005-cloudinary-uploads.md](decisions/0005-cloudinary-uploads.md)। কোডে নিয়মগুলো আছে `@mistri/shared`-এর `src/uploads.ts`-এ (`UPLOAD_RULES`)। এই ডক আর ওই ফাইল সবসময় একসাথে বদলাবে।
->
-> **খেয়াল রাখুন:** `uploads.ts` এখনো আগের R2 ডিজাইনে আছে (presigned PUT)। পরের PR-এ ওটা এই ডক অনুযায়ী বদলানো হবে।
 
 ## কীভাবে আপলোড হয়
 

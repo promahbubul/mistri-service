@@ -1,7 +1,7 @@
 /**
- * Upload contract (Phase D): the client asks for a presigned URL, then PUTs the file straight to
- * Cloudflare R2. The api never sees the bytes, so the rules here are the single source for
- * allowed types, size limits, buckets and key format. See docs/STORAGE.md.
+ * Upload contract (Phase D): the client asks the api to sign an upload, then POSTs the file straight
+ * to Cloudinary. The api never sees the bytes, so the rules here are the single source for allowed
+ * types, size limits, privacy and key format. See docs/STORAGE.md and docs/decisions/0005.
  */
 import { z } from 'zod';
 
@@ -12,6 +12,7 @@ export const UPLOAD_PURPOSES = [
   'BOOKING_REQUEST',
   'BOOKING_BEFORE',
   'BOOKING_AFTER',
+  'PAYMENT_PROOF',
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 export const uploadPurposeSchema = z.enum(UPLOAD_PURPOSES).meta({ id: 'UploadPurpose' });
@@ -24,32 +25,51 @@ export const uploadContentTypeSchema = z
   .enum(UPLOAD_CONTENT_TYPES)
   .meta({ id: 'UploadContentType' });
 
-/** File extension used in the storage key for each content type. */
-export const UPLOAD_EXTENSIONS: Record<UploadContentType, string> = {
+/** Cloudinary format name for each content type (used in `allowed_formats`). */
+export const CLOUDINARY_FORMATS: Record<UploadContentType, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
   'video/mp4': 'mp4',
 };
 
+export type UploadResourceType = 'image' | 'video';
+
+/** Cloudinary resource type: decides the upload URL (`/image/upload` or `/video/upload`). */
+export function uploadResourceType(contentType: UploadContentType): UploadResourceType {
+  return contentType.startsWith('video/') ? 'video' : 'image';
+}
+
 const MB = 1024 * 1024;
 
 export interface UploadRule {
-  /** public: served from the public bucket/CDN. private: only through short signed URLs. */
-  bucket: 'public' | 'private';
+  /**
+   * public: Cloudinary `type=upload`, permanent CDN URL.
+   * private: Cloudinary `type=authenticated`, only through short-lived download URLs.
+   */
+  access: 'public' | 'private';
   /** First segment of the storage key. */
   prefix: string;
   contentTypes: readonly UploadContentType[];
   maxImageBytes: number;
   /** null when videos are not allowed for this purpose. */
   maxVideoBytes: number | null;
-  /** Lifetime of a signed GET URL for private files; null for public files. */
+  /** Lifetime of a download URL for private files; null for public files. */
   readUrlTtlSeconds: number | null;
 }
 
+const privateImage = (prefix: string, readUrlTtlSeconds: number): UploadRule => ({
+  access: 'private',
+  prefix,
+  contentTypes: IMAGE_CONTENT_TYPES,
+  maxImageBytes: 5 * MB,
+  maxVideoBytes: null,
+  readUrlTtlSeconds,
+});
+
 export const UPLOAD_RULES: Record<UploadPurpose, UploadRule> = {
   AVATAR: {
-    bucket: 'public',
+    access: 'public',
     prefix: 'avatars',
     contentTypes: IMAGE_CONTENT_TYPES,
     maxImageBytes: 5 * MB,
@@ -57,65 +77,46 @@ export const UPLOAD_RULES: Record<UploadPurpose, UploadRule> = {
     readUrlTtlSeconds: null,
   },
   PORTFOLIO: {
-    bucket: 'public',
+    access: 'public',
     prefix: 'portfolio',
     contentTypes: UPLOAD_CONTENT_TYPES,
     maxImageBytes: 5 * MB,
     maxVideoBytes: 50 * MB,
     readUrlTtlSeconds: null,
   },
-  NID: {
-    bucket: 'private',
-    prefix: 'nid',
-    contentTypes: IMAGE_CONTENT_TYPES,
-    maxImageBytes: 5 * MB,
-    maxVideoBytes: null,
-    readUrlTtlSeconds: 5 * 60,
-  },
-  BOOKING_REQUEST: {
-    bucket: 'private',
-    prefix: 'booking-request',
-    contentTypes: IMAGE_CONTENT_TYPES,
-    maxImageBytes: 5 * MB,
-    maxVideoBytes: null,
-    readUrlTtlSeconds: 15 * 60,
-  },
-  BOOKING_BEFORE: {
-    bucket: 'private',
-    prefix: 'booking-before',
-    contentTypes: IMAGE_CONTENT_TYPES,
-    maxImageBytes: 5 * MB,
-    maxVideoBytes: null,
-    readUrlTtlSeconds: 15 * 60,
-  },
-  BOOKING_AFTER: {
-    bucket: 'private',
-    prefix: 'booking-after',
-    contentTypes: IMAGE_CONTENT_TYPES,
-    maxImageBytes: 5 * MB,
-    maxVideoBytes: null,
-    readUrlTtlSeconds: 15 * 60,
-  },
+  NID: privateImage('nid', 5 * 60),
+  BOOKING_REQUEST: privateImage('booking-request', 15 * 60),
+  BOOKING_BEFORE: privateImage('booking-before', 15 * 60),
+  BOOKING_AFTER: privateImage('booking-after', 15 * 60),
+  PAYMENT_PROOF: privateImage('payment-proof', 15 * 60),
 };
 
-/** How long a presigned PUT URL stays valid. */
+/** Cloudinary delivery type for a purpose. */
+export function cloudinaryDeliveryType(purpose: UploadPurpose): 'upload' | 'authenticated' {
+  return UPLOAD_RULES[purpose].access === 'public' ? 'upload' : 'authenticated';
+}
+
+/** How long the client may use a signature (Cloudinary itself accepts it for 1 hour). */
 export const UPLOAD_URL_TTL_SECONDS = 5 * 60;
-/** Clients resize images to this longest side and re-encode (which also strips EXIF/GPS). */
+/** Clients resize images to this longest side before upload (saves data on slow networks). */
 export const CLIENT_IMAGE_MAX_DIMENSION = 1600;
 export const CLIENT_IMAGE_QUALITY = 0.8;
-
-const isVideo = (contentType: UploadContentType) => contentType.startsWith('video/');
+/**
+ * Incoming transformation signed into every image upload: Cloudinary limits the size and strips
+ * all metadata (EXIF/GPS) before storing, even if the client forgot to.
+ */
+export const CLOUDINARY_IMAGE_TRANSFORMATION = `c_limit,w_${CLIENT_IMAGE_MAX_DIMENSION},h_${CLIENT_IMAGE_MAX_DIMENSION}/fl_force_strip`;
 
 /** Largest allowed size for this purpose and content type, or null when the type is not allowed. */
 export function maxUploadBytes(purpose: UploadPurpose, contentType: UploadContentType) {
   const rule = UPLOAD_RULES[purpose];
   if (!rule.contentTypes.includes(contentType)) return null;
-  return isVideo(contentType) ? rule.maxVideoBytes : rule.maxImageBytes;
+  return uploadResourceType(contentType) === 'video' ? rule.maxVideoBytes : rule.maxImageBytes;
 }
 
-// ── POST /uploads/presign ───────────────────────────────────────────────
+// ── POST /uploads/sign ──────────────────────────────────────────────────
 
-export const presignUploadBodySchema = z
+export const signUploadBodySchema = z
   .object({
     purpose: uploadPurposeSchema,
     contentType: uploadContentTypeSchema,
@@ -137,55 +138,65 @@ export const presignUploadBodySchema = z
       });
     }
   })
-  .meta({ id: 'PresignUploadBody' });
-export type PresignUploadBody = z.infer<typeof presignUploadBodySchema>;
+  .meta({ id: 'SignUploadBody' });
+export type SignUploadBody = z.infer<typeof signUploadBodySchema>;
 
-export const presignUploadResponseSchema = z
+/** Multipart fields the client sends to Cloudinary unchanged, followed by `file`. */
+export const cloudinaryUploadFieldsSchema = z
+  .object({
+    api_key: z.string(),
+    timestamp: z.string().regex(/^\d+$/),
+    public_id: z.string(),
+    type: z.enum(['upload', 'authenticated']),
+    allowed_formats: z.string(),
+    overwrite: z.literal('false'),
+    transformation: z.string().optional().meta({ description: 'Images only.' }),
+    signature: z.string(),
+  })
+  .meta({ id: 'CloudinaryUploadFields' });
+export type CloudinaryUploadFields = z.infer<typeof cloudinaryUploadFieldsSchema>;
+
+export const signUploadResponseSchema = z
   .object({
     key: z.string().meta({ description: 'Send this key to the endpoint that uses the file.' }),
-    uploadUrl: z.url(),
-    method: z.literal('PUT'),
-    headers: z.record(z.string(), z.string()).meta({
-      description: 'Send exactly these headers with the PUT (Content-Type, Content-Length).',
+    uploadUrl: z.url().meta({
+      description: 'https://api.cloudinary.com/v1_1/<cloud>/<image|video>/upload',
     }),
+    method: z.literal('POST'),
+    fields: cloudinaryUploadFieldsSchema,
     expiresAt: z.iso.datetime(),
   })
-  .meta({ id: 'PresignUploadResponse' });
-export type PresignUploadResponse = z.infer<typeof presignUploadResponseSchema>;
+  .meta({ id: 'SignUploadResponse' });
+export type SignUploadResponse = z.infer<typeof signUploadResponseSchema>;
 
-// ── Storage keys: <prefix>/<userId>/<fileId>.<ext> ─────────────────────
+// ── Storage keys: <prefix>/<userId>/<fileId> ───────────────────────────
+// Cloudinary public_id = <CLOUDINARY_FOLDER>/<key>; only the api adds the folder.
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const PREFIXES = UPLOAD_PURPOSES.map((purpose) => UPLOAD_RULES[purpose].prefix).join('|');
-const EXTENSIONS = [...new Set(Object.values(UPLOAD_EXTENSIONS))].join('|');
-const KEY_PATTERN = new RegExp(`^(${PREFIXES})/(${UUID})/(${UUID})\\.(${EXTENSIONS})$`);
+const KEY_PATTERN = new RegExp(`^(${PREFIXES})/(${UUID})/(${UUID})$`);
 
 /** A storage key sent back by a client (e.g. avatarKey). The api must still check ownership. */
 export const uploadKeySchema = z
   .string()
   .regex(KEY_PATTERN, 'সঠিক ফাইল নয়')
-  .meta({ id: 'UploadKey', example: 'avatars/0193b3c4-…/0194a1b2-….webp' });
+  .meta({ id: 'UploadKey', example: 'avatars/0193b3c4-…/0194a1b2-…' });
 
 /** Build the key for a new upload. `fileId` is a fresh random UUID (never user data). */
-export function buildUploadKey(
-  purpose: UploadPurpose,
-  userId: string,
-  fileId: string,
-  contentType: UploadContentType,
-): string {
-  return `${UPLOAD_RULES[purpose].prefix}/${userId}/${fileId}.${UPLOAD_EXTENSIONS[contentType]}`;
+export function buildUploadKey(purpose: UploadPurpose, userId: string, fileId: string): string {
+  return `${UPLOAD_RULES[purpose].prefix}/${userId}/${fileId}`;
 }
 
 /** Split a key into its parts, or null when it is not a valid upload key. */
 export function parseUploadKey(
   key: string,
-): { purpose: UploadPurpose; userId: string; fileId: string; extension: string } | null {
+): { purpose: UploadPurpose; userId: string; fileId: string } | null {
   const match = KEY_PATTERN.exec(key);
   if (!match) return null;
-  const [, prefix, userId, fileId, extension] = match;
+  const [, prefix, userId, fileId] = match;
   const purpose = UPLOAD_PURPOSES.find((p) => UPLOAD_RULES[p].prefix === prefix);
-  if (!purpose || !userId || !fileId || !extension) return null;
-  return { purpose, userId, fileId, extension };
+  if (!purpose || !userId || !fileId) return null;
+  return { purpose, userId, fileId };
 }
 
 /** True when `key` is a `purpose` upload made by `userId`: use before saving any client-sent key. */
