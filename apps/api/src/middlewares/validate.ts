@@ -22,7 +22,9 @@ export function validate(schemas: RequestSchemas): RequestHandler {
     for (const part of PARTS) {
       const schema = schemas[part];
       if (!schema) continue;
-      const result = schema.safeParse(req[part]);
+      // Express 5 leaves req.body undefined when nothing was sent (e.g. POST /auth/logout from web).
+      const input: unknown = part === 'body' ? (req.body ?? {}) : req[part];
+      const result = schema.safeParse(input);
       if (!result.success) {
         for (const issue of result.error.issues) {
           details.push({

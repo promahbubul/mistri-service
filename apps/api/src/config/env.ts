@@ -21,6 +21,10 @@ const envSchema = z.object({
     )
     .pipe(z.array(z.url())),
   LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
+  /** HS256 key for access tokens. Generate with: node -e "console.log(crypto.randomBytes(48).toString('base64url'))" */
+  JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
+  /** bcrypt work factor. 10 ≈ 70 ms per hash; Hostinger has one CPU core. */
+  BCRYPT_COST: z.coerce.number().int().min(10).max(14).default(10),
 });
 
 export type Env = z.infer<typeof envSchema>;

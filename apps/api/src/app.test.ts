@@ -1,7 +1,6 @@
 import type { PrismaClient } from '@mistri/db';
 import { bdPhoneSchema, paginationQuerySchema } from '@mistri/shared';
 import express from 'express';
-import { pino } from 'pino';
 import { pinoHttp } from 'pino-http';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
@@ -10,9 +9,9 @@ import { z } from 'zod';
 import { createApp } from './app.ts';
 import { loadEnv } from './config/env.ts';
 import { errorHandler } from './middlewares/error-handler.ts';
+import { rateLimitPerIp } from './middlewares/rate-limit.ts';
 import { validate } from './middlewares/validate.ts';
-
-const logger = pino({ level: 'silent' });
+import { testEnv, testLogger as logger } from './test/helpers.ts';
 
 /** Only `$queryRaw` is used so far; the cast keeps the test free of a real database. */
 function fakePrisma(queryRaw: () => Promise<unknown>): PrismaClient {
@@ -21,7 +20,7 @@ function fakePrisma(queryRaw: () => Promise<unknown>): PrismaClient {
 
 function buildApp(queryRaw: () => Promise<unknown> = async () => [{ 1: 1 }]) {
   return createApp({
-    env: { CORS_ORIGINS: ['https://mistri.example'] },
+    env: testEnv,
     logger,
     prisma: fakePrisma(queryRaw),
   });
@@ -151,10 +150,28 @@ describe('validate()', () => {
   });
 });
 
+describe('rateLimitPerIp()', () => {
+  it('returns 429 RATE_LIMITED in the error format once the limit is used up', async () => {
+    const app = express();
+    app.use(pinoHttp({ logger }));
+    app.get('/limited', rateLimitPerIp({ windowMinutes: 1, limit: 2 }), (_req, res) => {
+      res.json({ data: 'ok' });
+    });
+    app.use(errorHandler);
+
+    expect((await request(app).get('/limited')).status).toBe(200);
+    expect((await request(app).get('/limited')).status).toBe(200);
+    const res = await request(app).get('/limited');
+    expect(res.status).toBe(429);
+    expect(res.body.error.code).toBe('RATE_LIMITED');
+  });
+});
+
 describe('loadEnv', () => {
   it('applies defaults and splits CORS_ORIGINS', () => {
     const env = loadEnv({
       DATABASE_URL: 'mysql://u:p@localhost:3306/db',
+      JWT_ACCESS_SECRET: 'x'.repeat(32),
       CORS_ORIGINS: 'https://a.example, https://b.example',
     });
     expect(env).toMatchObject({
@@ -172,7 +189,11 @@ describe('loadEnv', () => {
 
   it('throws on an invalid origin', () => {
     expect(() =>
-      loadEnv({ DATABASE_URL: 'mysql://u:p@localhost/db', CORS_ORIGINS: 'not a url' }),
+      loadEnv({
+        DATABASE_URL: 'mysql://u:p@localhost/db',
+        JWT_ACCESS_SECRET: 'x'.repeat(32),
+        CORS_ORIGINS: 'not a url',
+      }),
     ).toThrow(/CORS_ORIGINS/);
   });
 });

@@ -1,4 +1,5 @@
 import type { PrismaClient } from '@mistri/db';
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
@@ -9,10 +10,15 @@ import type { Env } from './config/env.ts';
 import { errorHandler } from './middlewares/error-handler.ts';
 import { notFound } from './middlewares/not-found.ts';
 import { requestId } from './middlewares/request-id.ts';
+import { createAuthController } from './modules/auth/auth.controller.ts';
+import { authRoutes } from './modules/auth/auth.routes.ts';
+import { createAuthService } from './modules/auth/auth.service.ts';
 import { healthRoutes } from './modules/health/health.routes.ts';
 
+export type AppEnv = Pick<Env, 'NODE_ENV' | 'CORS_ORIGINS' | 'JWT_ACCESS_SECRET' | 'BCRYPT_COST'>;
+
 export interface AppDeps {
-  env: Pick<Env, 'CORS_ORIGINS'>;
+  env: AppEnv;
   logger: Logger;
   prisma: PrismaClient;
 }
@@ -35,9 +41,12 @@ export function createApp({ env, logger, prisma }: AppDeps): Express {
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGINS, credentials: true }));
   app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
 
   app.use(healthRoutes(prisma));
-  // Feature routers are mounted under /api/v1 here (auth, workers, bookings…).
+
+  const authService = createAuthService({ prisma, env });
+  app.use('/api/v1/auth', authRoutes(createAuthController(authService, env)));
 
   app.use(notFound);
   app.use(errorHandler);

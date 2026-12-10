@@ -1,0 +1,361 @@
+import type { PrismaClient } from '@mistri/db';
+import bcrypt from 'bcryptjs';
+import express, { type Express } from 'express';
+import { SignJWT } from 'jose';
+import { pinoHttp } from 'pino-http';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { createApp } from '../../app.ts';
+import { authorize, createAuthenticate, requireAuth } from '../../middlewares/authenticate.ts';
+import { errorHandler } from '../../middlewares/error-handler.ts';
+import { signAccessToken } from '../../lib/tokens.ts';
+import {
+  createTestPrisma,
+  resetAuthTables,
+  testDatabaseUrl,
+  testEnv,
+  testLogger,
+} from '../../test/helpers.ts';
+
+// Fake numbers only (AGENTS.md hard rule 3).
+const PHONE = '+8801700000001';
+const PASSWORD = 'correct-horse-1';
+const MOBILE = { 'X-Client': 'mobile' };
+
+describe.skipIf(!testDatabaseUrl)('auth (integration, TEST_DATABASE_URL)', () => {
+  let prisma: PrismaClient;
+  let app: Express;
+
+  beforeAll(() => {
+    prisma = createTestPrisma();
+  });
+  afterAll(async () => {
+    await resetAuthTables(prisma);
+    await prisma.$disconnect();
+  });
+  beforeEach(async () => {
+    await resetAuthTables(prisma);
+    // A fresh app per test also gives a fresh per-IP rate limiter.
+    app = createApp({ env: testEnv, logger: testLogger, prisma });
+  });
+
+  async function createUser(
+    data: {
+      phone?: string;
+      role?: 'CUSTOMER' | 'WORKER' | 'ADMIN';
+      status?: 'ACTIVE' | 'BLOCKED';
+      mustChangePassword?: boolean;
+    } = {},
+  ) {
+    return prisma.user.create({
+      data: {
+        phone: data.phone ?? PHONE,
+        name: 'Test User',
+        role: data.role ?? 'CUSTOMER',
+        status: data.status ?? 'ACTIVE',
+        mustChangePassword: data.mustChangePassword ?? false,
+        passwordHash: await bcrypt.hash(PASSWORD, 10),
+      },
+    });
+  }
+
+  const login = (password = PASSWORD, headers: Record<string, string> = MOBILE) =>
+    request(app).post('/api/v1/auth/login').set(headers).send({ phone: PHONE, password });
+
+  describe('POST /auth/register', () => {
+    it('creates a CUSTOMER, returns tokens and sets the refresh cookie', async () => {
+      const res = await request(app)
+        .post('/api/v1/auth/register')
+        .send({ phone: '01700000001', name: 'রহিম', password: PASSWORD });
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.user).toMatchObject({
+        phone: PHONE,
+        name: 'রহিম',
+        role: 'CUSTOMER',
+        status: 'ACTIVE',
+        mustChangePassword: false,
+        avatarUrl: null,
+      });
+      expect(res.body.data.accessToken).toEqual(expect.any(String));
+      // Web: the refresh token is only in the httpOnly cookie, never in the body.
+      expect(res.body.data.refreshToken).toBeUndefined();
+      const cookie = String(res.headers['set-cookie']);
+      expect(cookie).toMatch(
+        /mistri_rt=.+; Max-Age=\d+; Path=\/api\/v1\/auth; Expires=.+; HttpOnly; SameSite=Lax/,
+      );
+
+      const stored = await prisma.user.findUniqueOrThrow({ where: { phone: PHONE } });
+      expect(stored.passwordHash).not.toContain(PASSWORD);
+      expect(await bcrypt.compare(PASSWORD, stored.passwordHash ?? '')).toBe(true);
+    });
+
+    it('gives mobile clients the refresh token in the body', async () => {
+      const res = await request(app)
+        .post('/api/v1/auth/register')
+        .set(MOBILE)
+        .send({ phone: PHONE, name: 'রহিম', password: PASSWORD });
+      expect(res.status).toBe(201);
+      expect(res.body.data.refreshToken).toEqual(expect.any(String));
+    });
+
+    it('returns 409 for a phone that is already registered, in any format', async () => {
+      await createUser();
+      const res = await request(app)
+        .post('/api/v1/auth/register')
+        .send({ phone: '01700-000001', name: 'করিম', password: PASSWORD });
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('PHONE_ALREADY_REGISTERED');
+    });
+
+    it('returns 400 for a short password and a bad phone', async () => {
+      const res = await request(app)
+        .post('/api/v1/auth/register')
+        .send({ phone: '12345', name: 'রহিম', password: '123' });
+      expect(res.status).toBe(400);
+      expect(res.body.error.details.map((d: { path: string }) => d.path)).toEqual([
+        'body.phone',
+        'body.password',
+      ]);
+    });
+  });
+
+  describe('POST /auth/login', () => {
+    it('logs in with the right password and resets the failure counter', async () => {
+      await createUser();
+      await prisma.user.update({ where: { phone: PHONE }, data: { failedLoginCount: 3 } });
+
+      const res = await login();
+      expect(res.status).toBe(200);
+      expect(res.body.data.user.phone).toBe(PHONE);
+      const stored = await prisma.user.findUniqueOrThrow({ where: { phone: PHONE } });
+      expect(stored.failedLoginCount).toBe(0);
+      expect(stored.lastLoginAt).not.toBeNull();
+    });
+
+    it('gives the same 401 for a wrong password and an unknown phone', async () => {
+      await createUser();
+      const wrongPassword = await login('wrong-password');
+      const unknownPhone = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ phone: '01700000099', password: PASSWORD });
+
+      expect(wrongPassword.status).toBe(401);
+      expect(unknownPhone.status).toBe(401);
+      expect(wrongPassword.body).toEqual(unknownPhone.body);
+      expect(wrongPassword.body.error.code).toBe('INVALID_CREDENTIALS');
+    });
+
+    it('locks the account after 5 wrong passwords, even for the right one', async () => {
+      await createUser();
+      for (let i = 0; i < 5; i++) {
+        expect((await login('wrong-password')).status).toBe(401);
+      }
+      const locked = await login();
+      expect(locked.status).toBe(429);
+      expect(locked.body.error.code).toBe('ACCOUNT_LOCKED');
+
+      // Once the lock has passed, the right password works again.
+      await prisma.user.update({
+        where: { phone: PHONE },
+        data: { lockedUntil: new Date(Date.now() - 1000) },
+      });
+      expect((await login()).status).toBe(200);
+    });
+
+    it('refuses a blocked user only after a correct password', async () => {
+      await createUser({ status: 'BLOCKED' });
+      expect((await login('wrong-password')).body.error.code).toBe('INVALID_CREDENTIALS');
+      const res = await login();
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('USER_BLOCKED');
+    });
+  });
+
+  describe('POST /auth/refresh', () => {
+    it('rotates the token, and replaying the old one revokes the whole family', async () => {
+      await createUser();
+      const first = (await login()).body.data.refreshToken as string;
+
+      const rotated = await request(app)
+        .post('/api/v1/auth/refresh')
+        .set(MOBILE)
+        .send({ refreshToken: first });
+      expect(rotated.status).toBe(200);
+      const second = rotated.body.data.refreshToken as string;
+      expect(second).not.toBe(first);
+
+      // Replay of the old token: refused, and the new one dies with it.
+      const replay = await request(app)
+        .post('/api/v1/auth/refresh')
+        .set(MOBILE)
+        .send({ refreshToken: first });
+      expect(replay.status).toBe(401);
+      const afterReplay = await request(app)
+        .post('/api/v1/auth/refresh')
+        .set(MOBILE)
+        .send({ refreshToken: second });
+      expect(afterReplay.status).toBe(401);
+    });
+
+    it('works with the cookie for web clients', async () => {
+      await createUser();
+      const agent = request.agent(app);
+      expect(
+        (await agent.post('/api/v1/auth/login').send({ phone: PHONE, password: PASSWORD })).status,
+      ).toBe(200);
+      const res = await agent.post('/api/v1/auth/refresh');
+      expect(res.status).toBe(200);
+      expect(res.body.data.refreshToken).toBeUndefined();
+    });
+
+    it('returns 401 without a token, for an unknown token and for an expired one', async () => {
+      await createUser();
+      expect((await request(app).post('/api/v1/auth/refresh')).status).toBe(401);
+      expect(
+        (await request(app).post('/api/v1/auth/refresh').send({ refreshToken: 'nope' })).status,
+      ).toBe(401);
+
+      const token = (await login()).body.data.refreshToken as string;
+      await prisma.refreshToken.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
+      expect(
+        (await request(app).post('/api/v1/auth/refresh').send({ refreshToken: token })).status,
+      ).toBe(401);
+    });
+  });
+
+  describe('POST /auth/logout', () => {
+    it('revokes the session and clears the cookie', async () => {
+      await createUser();
+      const token = (await login()).body.data.refreshToken as string;
+
+      const res = await request(app).post('/api/v1/auth/logout').send({ refreshToken: token });
+      expect(res.status).toBe(204);
+      expect(String(res.headers['set-cookie'])).toMatch(/mistri_rt=;/);
+      expect(
+        (await request(app).post('/api/v1/auth/refresh').send({ refreshToken: token })).status,
+      ).toBe(401);
+    });
+
+    it('returns 204 with nothing to revoke', async () => {
+      expect((await request(app).post('/api/v1/auth/logout')).status).toBe(204);
+    });
+  });
+
+  describe('authenticate() and authorize()', () => {
+    // Probe routes wired like the real app: pino-http first, errorHandler last.
+    function probeApp(): Express {
+      const authenticate = createAuthenticate({ prisma, env: testEnv });
+      const probe = express();
+      probe.use(pinoHttp({ logger: testLogger }));
+      probe.get('/me-like', authenticate({ allowMustChangePassword: true }), (req, res) => {
+        res.json({ data: requireAuth(req) });
+      });
+      probe.get('/any', authenticate(), (_req, res) => {
+        res.json({ data: 'ok' });
+      });
+      probe.get('/admin-only', authenticate(), authorize('ADMIN'), (_req, res) => {
+        res.json({ data: 'ok' });
+      });
+      probe.use(errorHandler);
+      return probe;
+    }
+
+    async function bearer(userId: string, role: 'CUSTOMER' | 'ADMIN' = 'CUSTOMER') {
+      const { token } = await signAccessToken({ userId, role }, testEnv.JWT_ACCESS_SECRET);
+      return `Bearer ${token}`;
+    }
+
+    it('returns 401 without a token and with a malformed one', async () => {
+      const probe = probeApp();
+      expect((await request(probe).get('/any')).status).toBe(401);
+      const bad = await request(probe).get('/any').set('Authorization', 'Bearer not-a-jwt');
+      expect(bad.status).toBe(401);
+      expect(bad.body.error.code).toBe('UNAUTHENTICATED');
+    });
+
+    it('returns 401 for a token signed with another key or another algorithm', async () => {
+      const user = await createUser();
+      const probe = probeApp();
+      const forged = await new SignJWT({ role: 'ADMIN' })
+        .setProtectedHeader({ alg: 'HS256' })
+        .setSubject(user.id)
+        .setIssuer('mistri-api')
+        .setAudience('mistri-app')
+        .setExpirationTime('15m')
+        .sign(new TextEncoder().encode('some-other-secret-that-is-long-enough-1234'));
+      expect(
+        (await request(probe).get('/any').set('Authorization', `Bearer ${forged}`)).status,
+      ).toBe(401);
+
+      const header = Buffer.from(JSON.stringify({ alg: 'none' })).toString('base64url');
+      const body = Buffer.from(
+        JSON.stringify({ sub: user.id, iss: 'mistri-api', aud: 'mistri-app' }),
+      ).toString('base64url');
+      const unsigned = `${header}.${body}.`;
+      expect(
+        (await request(probe).get('/any').set('Authorization', `Bearer ${unsigned}`)).status,
+      ).toBe(401);
+    });
+
+    it('accepts a valid token and exposes the user', async () => {
+      const user = await createUser();
+      const res = await request(probeApp())
+        .get('/me-like')
+        .set('Authorization', await bearer(user.id));
+      expect(res.status).toBe(200);
+      expect(res.body.data).toEqual({
+        userId: user.id,
+        role: 'CUSTOMER',
+        status: 'ACTIVE',
+        mustChangePassword: false,
+      });
+    });
+
+    it('returns 403 for the wrong role and lets the right role through', async () => {
+      const customer = await createUser();
+      const admin = await createUser({ phone: '+8801700000002', role: 'ADMIN' });
+      const probe = probeApp();
+
+      const denied = await request(probe)
+        .get('/admin-only')
+        .set('Authorization', await bearer(customer.id));
+      expect(denied.status).toBe(403);
+      expect(denied.body.error.code).toBe('FORBIDDEN');
+      const allowed = await request(probe)
+        .get('/admin-only')
+        .set('Authorization', await bearer(admin.id, 'ADMIN'));
+      expect(allowed.status).toBe(200);
+    });
+
+    it('uses the role from the database, not the one in the token', async () => {
+      const customer = await createUser();
+      const res = await request(probeApp())
+        .get('/admin-only')
+        .set('Authorization', await bearer(customer.id, 'ADMIN'));
+      expect(res.status).toBe(403);
+    });
+
+    it('stops a user blocked after the token was issued', async () => {
+      const user = await createUser();
+      const authorization = await bearer(user.id);
+      await prisma.user.update({ where: { id: user.id }, data: { status: 'BLOCKED' } });
+      const res = await request(probeApp()).get('/any').set('Authorization', authorization);
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('USER_BLOCKED');
+    });
+
+    it('allows only the password routes while mustChangePassword is set', async () => {
+      const user = await createUser({ mustChangePassword: true });
+      const authorization = await bearer(user.id);
+      const probe = probeApp();
+      expect((await request(probe).get('/any').set('Authorization', authorization)).status).toBe(
+        403,
+      );
+      expect(
+        (await request(probe).get('/me-like').set('Authorization', authorization)).status,
+      ).toBe(200);
+    });
+  });
+});
