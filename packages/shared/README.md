@@ -24,6 +24,7 @@ pnpm --filter @mistri/<api|web|mobile> add @mistri/shared@workspace:*
 | `WORKER_TRANSITIONS`, `canChangeWorkerStatus()`, `availableWorkerActions()`, `workerReasonBodySchema`, `WORKER_ACTION_LABELS`                                                                    | Worker account state machine (Phase D): approve, reject, reapply, suspend, reinstate, block (final)                                                                              |
 | `applyWorkerBodySchema`, `updateWorkerProfileBodySchema`, `listWorkersQuerySchema`, `workerCardSchema`, `workerProfileSchema`, `adminWorkerSchema`, `workerNidResponseSchema`, `nidNumberSchema` | Workers (Phase D): apply, own profile, availability, portfolio, search, public profile, admin list and NID view. See the table below                                             |
 | `BOOKING_TRANSITIONS`, `canTransition(), `availableActions()`, `BOOKING_ACTION_LABELS`                                                                                                           | Booking state machine (Phase E): api refuses with 409, apps decide which buttons to show                                                                                         |
+| `createBookingBodySchema`, `bookingSchema`, `bookingSummarySchema`, `listBookingsQuerySchema`, `adminListBookingsQuerySchema`, `buildBookingNo()`, `isSchedulable()`, `canSeeContact()`          | Bookings (Phase E): create, list and detail. See the table below                                                                                                                 |
 | `@mistri/shared/openapi`: `createApiRegistry()`, `generateOpenApiDocument()`                                                                                                                     | **API only.** OpenAPI 3.1 for Swagger UI at `/api/v1/docs`                                                                                                                       |
 
 ## Auth contract (`src/auth.ts`)
@@ -45,6 +46,21 @@ Login is **phone + password** (no SMS OTP, see `docs/decisions/0002-password-log
 - Forgotten password: the user calls support, the admin resets it and reads the temporary password out. `mustChangePassword: true` makes the app ask for a new password first.
 - `PATCH /me` takes `avatarKey` (from `/uploads/sign`); responses return the full `avatarUrl`.
 - Use `PASSWORD_MIN_LENGTH` / `PASSWORD_MAX_LENGTH` (bytes, bcrypt limit) instead of hard-coding numbers.
+
+## Booking contract (`src/bookings.ts`)
+
+| Endpoint              | Request                                                    | Response (`{ data }`)                        |
+| --------------------- | ---------------------------------------------------------- | -------------------------------------------- |
+| `POST /bookings`      | `createBookingBodySchema`                                  | `bookingSchema`                              |
+| `GET /bookings`       | `listBookingsQuerySchema` (`scope=active\|past`, `status`) | `paginatedResponse(bookingSummarySchema)`    |
+| `GET /bookings/:id`   | —                                                          | `bookingSchema` (timeline, media, `actions`) |
+| `GET /admin/bookings` | `adminListBookingsQuerySchema`                             | `paginatedResponse(bookingSummarySchema)`    |
+
+- `scheduledAt` must pass `isSchedulable(at, now)`: at least `BOOKING_MIN_LEAD_MINUTES` ahead, at most `BOOKING_MAX_DAYS_AHEAD` days. The api checks with its own clock; apps use `SCHEDULE_PROBLEM_MESSAGES` in the form.
+- `location` is optional and needs both `lat` and `lng` inside Bangladesh. Up to `BOOKING_MAX_PHOTOS` `BOOKING_REQUEST` photos.
+- Phone numbers: `canSeeContact(status, role)`. Customer and worker see each other from `ACCEPTED` until the job is confirmed or cancelled; the admin always does.
+- `actions` is `availableActions(status, role)` for the caller, so apps render buttons straight from the response.
+- Errors: `BOOKING_NOT_FOUND` (also for a booking that is not yours), `BOOKING_STATUS_CONFLICT` (409), `WORKER_SCHEDULE_CLASH`.
 
 ## Worker contract (`src/workers.ts`)
 

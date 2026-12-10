@@ -3,6 +3,7 @@
  * `Record<Enum, string>` makes TypeScript fail if a new enum value has no label.
  */
 import type { BookingAction } from './booking-transitions.js';
+import type { BookingScope } from './bookings.js';
 import type { WorkerAction } from './worker-status.js';
 import type { WorkerSort } from './workers.js';
 import type {
@@ -147,4 +148,10 @@ export const WORKER_SORT_LABELS: Record<WorkerSort, string> = {
   rating: 'সেরা রেটিং',
   jobs: 'সবচেয়ে বেশি কাজ',
   experience: 'বেশি অভিজ্ঞতা',
+};
+
+/** Tabs in "আমার বুকিং". */
+export const BOOKING_SCOPE_LABELS: Record<BookingScope, string> = {
+  active: 'চলমান',
+  past: 'আগের',
 };
