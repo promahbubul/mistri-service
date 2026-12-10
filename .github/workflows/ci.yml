@@ -46,7 +46,7 @@ jobs:
         image: mariadb:11.4
         env:
           MARIADB_ROOT_PASSWORD: ci-root-password
-          MARIADB_DATABASE: mistri_ci
+          MARIADB_DATABASE: mistri_test
         ports:
           - 3306:3306
         options: >-
@@ -55,7 +55,7 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     env:
-      DATABASE_URL: mysql://root:ci-root-password@127.0.0.1:3306/mistri_ci
+      DATABASE_URL: mysql://root:ci-root-password@127.0.0.1:3306/mistri_test
       SEED_PASSWORD: ci-seed-password
     steps:
       - uses: actions/checkout@v7
