@@ -8,3 +8,4 @@ export * from './labels.js';
 export * from './payments.js';
 export * from './uploads.js';
 export * from './worker-status.js';
+export * from './workers.js';

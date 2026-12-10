@@ -4,6 +4,7 @@
  */
 import type { BookingAction } from './booking-transitions.js';
 import type { WorkerAction } from './worker-status.js';
+import type { WorkerSort } from './workers.js';
 import type {
   AreaType,
   Availability,
@@ -139,4 +140,11 @@ export const WORKER_ACTION_LABELS: Record<WorkerAction, string> = {
   SUSPEND: 'সাময়িক নিষ্ক্রিয় করুন',
   REINSTATE: 'আবার চালু করুন',
   BLOCK: 'ব্লক করুন',
+};
+
+/** Sort options in the worker search filter. */
+export const WORKER_SORT_LABELS: Record<WorkerSort, string> = {
+  rating: 'সেরা রেটিং',
+  jobs: 'সবচেয়ে বেশি কাজ',
+  experience: 'বেশি অভিজ্ঞতা',
 };
