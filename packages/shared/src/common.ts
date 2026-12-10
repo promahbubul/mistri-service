@@ -58,6 +58,10 @@ export const API_ERROR_CODES = [
   'ACCOUNT_LOCKED',
   'PHONE_ALREADY_REGISTERED',
   'USER_BLOCKED',
+  // commission settlements (Phase F, decision 0004)
+  'TRX_ID_ALREADY_USED',
+  'SETTLEMENT_AMOUNT_MISMATCH',
+  'SETTLEMENT_ALREADY_REVIEWED',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

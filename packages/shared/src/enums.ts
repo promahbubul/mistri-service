@@ -28,7 +28,7 @@ export const BOOKING_STATUSES = [
   'CANCELLED',
 ] as const;
 export const BOOKING_MEDIA_KINDS = ['REQUEST', 'BEFORE', 'AFTER'] as const;
-export const PAYMENT_METHODS = ['CASH', 'BKASH', 'NAGAD'] as const;
+export const PAYMENT_METHODS = ['CASH', 'BKASH', 'NAGAD', 'ROCKET', 'BANK_TRANSFER'] as const;
 export const PAYMENT_STATUSES = ['PENDING', 'PAID', 'FAILED', 'REFUNDED'] as const;
 export const COMMISSION_STATUSES = ['DUE', 'PAID', 'WAIVED'] as const;
 export const SETTLEMENT_STATUSES = ['PENDING', 'VERIFIED', 'REJECTED'] as const;

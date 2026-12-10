@@ -80,6 +80,8 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   CASH: 'নগদ টাকা',
   BKASH: 'বিকাশ',
   NAGAD: 'নগদ (মোবাইল)',
+  ROCKET: 'রকেট',
+  BANK_TRANSFER: 'ব্যাংক ট্রান্সফার',
 };
 
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {

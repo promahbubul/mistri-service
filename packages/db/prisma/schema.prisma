@@ -79,6 +79,8 @@ enum PaymentMethod {
   CASH
   BKASH
   NAGAD
+  ROCKET
+  BANK_TRANSFER
 }
 
 enum PaymentStatus {
@@ -370,15 +372,19 @@ model BookingStatusLog {
 // ───────────────────────────── Money ─────────────────────────────
 
 model Payment {
-  id           String        @id @default(uuid(7)) @db.Char(36)
-  bookingId    String        @map("booking_id") @db.Char(36)
-  amount       Int           @db.UnsignedInt // poisha
-  method       PaymentMethod
-  trxId        String?       @map("trx_id") @db.VarChar(64)
-  status       PaymentStatus @default(PENDING)
-  paidAt       DateTime?     @map("paid_at") @db.DateTime(3)
-  recordedById String?       @map("recorded_by_id") @db.Char(36)
-  createdAt    DateTime      @default(now()) @map("created_at") @db.DateTime(3)
+  id            String        @id @default(uuid(7)) @db.Char(36)
+  bookingId     String        @map("booking_id") @db.Char(36)
+  amount        Int           @db.UnsignedInt // poisha
+  method        PaymentMethod
+  trxId         String?       @map("trx_id") @db.VarChar(64)
+  /// Wallet number or bank account the money came from (decision 0004).
+  senderAccount String?       @map("sender_account") @db.VarChar(64)
+  /// PAYMENT_PROOF upload key (screenshot or bank slip), private.
+  proofKey      String?       @map("proof_key") @db.VarChar(255)
+  status        PaymentStatus @default(PENDING)
+  paidAt        DateTime?     @map("paid_at") @db.DateTime(3)
+  recordedById  String?       @map("recorded_by_id") @db.Char(36)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.DateTime(3)
 
   booking    Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   recordedBy User?   @relation(fields: [recordedById], references: [id], onDelete: SetNull)
@@ -410,18 +416,23 @@ model Commission {
   @@map("commissions")
 }
 
-/// A worker paying their due commission (e.g. via bKash), verified by an admin.
+/// A worker paying their due commission to the platform (bKash/Nagad/Rocket/bank + TrxID),
+/// verified by an admin. See docs/decisions/0004-manual-payments.md.
 model CommissionSettlement {
-  id           String           @id @default(uuid(7)) @db.Char(36)
-  workerId     String           @map("worker_id") @db.Char(36)
-  amount       Int              @db.UnsignedInt // poisha
-  method       PaymentMethod
-  trxId        String?          @map("trx_id") @db.VarChar(64)
-  status       SettlementStatus @default(PENDING)
-  note         String?          @db.VarChar(255)
-  verifiedById String?          @map("verified_by_id") @db.Char(36)
-  verifiedAt   DateTime?        @map("verified_at") @db.DateTime(3)
-  createdAt    DateTime         @default(now()) @map("created_at") @db.DateTime(3)
+  id            String           @id @default(uuid(7)) @db.Char(36)
+  workerId      String           @map("worker_id") @db.Char(36)
+  amount        Int              @db.UnsignedInt // poisha
+  method        PaymentMethod
+  trxId         String?          @map("trx_id") @db.VarChar(64)
+  /// Wallet number or bank account the worker paid from (decision 0004).
+  senderAccount String?          @map("sender_account") @db.VarChar(64)
+  /// PAYMENT_PROOF upload key (screenshot or bank slip), private.
+  proofKey      String?          @map("proof_key") @db.VarChar(255)
+  status        SettlementStatus @default(PENDING)
+  note          String?          @db.VarChar(255)
+  verifiedById  String?          @map("verified_by_id") @db.Char(36)
+  verifiedAt    DateTime?        @map("verified_at") @db.DateTime(3)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.DateTime(3)
 
   worker      Worker       @relation(fields: [workerId], references: [id], onDelete: Restrict)
   verifiedBy  User?        @relation(fields: [verifiedById], references: [id], onDelete: SetNull)
@@ -537,7 +548,8 @@ model Counter {
   @@map("counters")
 }
 
-/// Admin-editable settings, e.g. default_commission_rate_bps, commission_due_limit.
+/// Admin-editable settings, e.g. default_commission_rate_bps, commission_due_limit,
+/// payment_accounts (platform bKash/Nagad/Rocket/bank details, see @mistri/shared).
 model AppSetting {
   key         String   @id @db.VarChar(100)
   value       Json

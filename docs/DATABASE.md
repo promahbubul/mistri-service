@@ -1,7 +1,7 @@
 # ডাটাবেস
 
 > মূল সূত্র: [`packages/db/prisma/schema.prisma`](../packages/db/prisma/schema.prisma)। এই ডক schema-র সারাংশ। দুটোর মধ্যে অমিল হলে schema ঠিক ধরবেন, আর এই ডক আপডেট করবেন।
-> ডাটাবেস: **TiDB Cloud** (MySQL-compatible, TLS বাধ্যতামূলক) · Prisma 7 · migration: `packages/db/prisma/migrations/` · অবস্থা: ২১টা টেবিল, ২টা migration (২০২৬-১২-১০)
+> ডাটাবেস: **TiDB Cloud** (MySQL-compatible, TLS বাধ্যতামূলক) · Prisma 7 · migration: `packages/db/prisma/migrations/` · অবস্থা: ২১টা টেবিল, ৩টা migration (২০২৬-১২-১০)
 
 ## ১. সম্পর্কের ডায়াগ্রাম (ER)
 
@@ -134,6 +134,8 @@ erDiagram
 - **বুকিংয়ের অবস্থা বদল:** `bookings` আপডেট + `booking_status_logs`-এ সারি + `notifications`-এ সারি। কোন বদল চলবে তা ঠিক করে `@mistri/shared`-এর `canTransition()`। push পাঠানো হবে transaction শেষ হওয়ার পর।
 - **বরাদ্দ (ASSIGN):** মিস্ত্রীর সারি `SELECT … FOR UPDATE` দিয়ে লক করে একই সময়ের অন্য বুকিং আছে কিনা দেখা।
 - **CONFIRMED হলে:** `payments` + `commissions` (হার = বিভাগের `commission_rate_bps`, না থাকলে `app_settings.default_commission_rate_bps`) + `workers.avg_rating`, `rating_count`, `total_jobs` আপডেট।
+- **কমিশন পরিশোধ জমা (মিস্ত্রী):** বাছাই করা `commissions` `FOR UPDATE` দিয়ে লক → সবগুলো ওই মিস্ত্রীর আর `DUE` কিনা, যোগফল `amount`-এর সমান কিনা (না হলে `SETTLEMENT_AMOUNT_MISMATCH`) → একই `method` + `trx_id` আগে `PENDING` বা `VERIFIED` থাকলে `TRX_ID_ALREADY_USED` → `commission_settlements` সারি + কমিশনগুলোতে `settlement_id`।
+- **কমিশন পরিশোধ যাচাই (অ্যাডমিন):** `VERIFIED` হলে কমিশনগুলো `PAID`। `REJECTED` হলে `settlement_id` খালি, কমিশন আবার `DUE`। আগেই যাচাই হয়ে থাকলে `SETTLEMENT_ALREADY_REVIEWED`। দুটোতেই `audit_logs`।
 - **মিস্ত্রী অনুমোদন:** `counters` (`worker_code`) `FOR UPDATE` দিয়ে বাড়িয়ে `M247-NNN` বসানো + `audit_logs`।
 - **টাকা বা অ্যাডমিনের যেকোনো কাজ** (কমিশন পরিশোধ, ব্লক, পাসওয়ার্ড রিসেট, NID দেখা): `audit_logs`-এ আগের আর পরের মান।
 
@@ -145,10 +147,11 @@ erDiagram
 - চালু হয়ে যাওয়া migration ফাইল কখনো বদলাবেন না। ভুল হলে নতুন migration।
 - production-এ শুধু `prisma migrate deploy` চলবে, ডিপ্লয়ের আগে (Phase J)।
 
-| Migration                                  | কী হলো                                                                                                       |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `20261209174544_init`                      | প্রথম schema: ২২টা টেবিল, FK আর index                                                                         |
-| `20261209221656_replace_otp_with_password` | `otp_codes` মোছা (অনুমোদিত, খালি ছিল), `users`-এ `failed_login_count`, `locked_until`, `must_change_password` |
+| Migration                                          | কী হলো                                                                                                                                                                  |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `20261209174544_init`                              | প্রথম schema: ২২টা টেবিল, FK আর index                                                                                                                                    |
+| `20261209221656_replace_otp_with_password`         | `otp_codes` মোছা (অনুমোদিত, খালি ছিল), `users`-এ `failed_login_count`, `locked_until`, `must_change_password`                                                            |
+| `20261210005713_add_rocket_bank_and_payment_proof` | `PaymentMethod`-এ `ROCKET`, `BANK_TRANSFER`। `payments` আর `commission_settlements`-এ `sender_account`, `proof_key` (শুধু যোগ, [0004](decisions/0004-manual-payments.md)) |
 
 ## ৮. Seed আর ডাটাবেসের নাম
 
