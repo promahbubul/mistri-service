@@ -3,6 +3,7 @@
  * `Record<Enum, string>` makes TypeScript fail if a new enum value has no label.
  */
 import type { BookingAction } from './booking-transitions.js';
+import type { WorkerAction } from './worker-status.js';
 import type {
   AreaType,
   Availability,
@@ -128,4 +129,14 @@ export const BOOKING_ACTION_LABELS: Record<BookingAction, string> = {
   DISPUTE: 'অভিযোগ করুন',
   RESOLVE: 'নিষ্পত্তি করুন',
   CANCEL: 'বুকিং বাতিল করুন',
+};
+
+/** Button text for worker account actions (admin panel; REAPPLY in the worker app). */
+export const WORKER_ACTION_LABELS: Record<WorkerAction, string> = {
+  APPROVE: 'অনুমোদন দিন',
+  REJECT: 'প্রত্যাখ্যান করুন',
+  REAPPLY: 'আবার আবেদন করুন',
+  SUSPEND: 'সাময়িক নিষ্ক্রিয় করুন',
+  REINSTATE: 'আবার চালু করুন',
+  BLOCK: 'ব্লক করুন',
 };
