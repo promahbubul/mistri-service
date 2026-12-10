@@ -271,16 +271,16 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 ### Phase D — মিস্ত্রী, বিভাগ, এলাকা (Sprint 3–4)
 
-| API (শিহাব)                                                                                                                                         | Web/Mobile (সাকিব)                                     |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `GET /skills`, `GET /areas`                                                                                                                         | বিভাগ আর এলাকা বাছাইয়ের UI                             |
-| `POST /uploads/sign` (নিয়ম: `UPLOAD_RULES` আর [STORAGE.md](STORAGE.md)। NID আর বুকিংয়ের ছবি `authenticated`)                                         | ছবি তোলা বা বাছা, ছোট করা, সরাসরি Cloudinary-তে আপলোড  |
-| `POST /workers/apply`, `PATCH /workers/me`, `PATCH /workers/me/availability`                                                                        | মিস্ত্রী নিবন্ধন wizard (ধাপে ধাপে), অনলাইন/ব্যস্ত/ছুটি সুইচ  |
-| `POST/DELETE /workers/me/portfolio`                                                                                                                 | "আমার দক্ষতা ও কাজের ছবি"                               |
-| `GET /workers?skill=&area=&online=&sort=rating&cursor=`                                                                                             | মিস্ত্রী খোঁজা আর তালিকা (ফিল্টার bottom sheet)            |
-| `GET /workers/:id`, `GET /workers/:id/reviews`                                                                                                      | মিস্ত্রীর প্রোফাইল (মোবাইল আর SEO পেজ)                    |
-| `GET /workers/me/dashboard`                                                                                                                         | মিস্ত্রীর ড্যাশবোর্ড (চারটা কার্ড, স্ক্রিনশট অনুযায়ী)          |
-| Admin: `GET /admin/workers?status=`, `POST /admin/workers/:id/approve\|reject\|suspend\|block`, `GET /admin/workers/:id/nid` (Audit Log-এ লেখা হবে) | অ্যাডমিন: আবেদনের তালিকা, NID দেখা, অনুমোদন বা প্রত্যাখ্যান |
+| API (শিহাব)                                                                                                                                                                               | Web/Mobile (সাকিব)                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `GET /skills`, `GET /areas` (`catalog.ts`)                                                                                                                                                | বিভাগ আর এলাকা বাছাইয়ের UI                             |
+| `POST /uploads/sign` (নিয়ম: `UPLOAD_RULES` আর [STORAGE.md](STORAGE.md)। NID আর বুকিংয়ের ছবি `authenticated`)                                                                               | ছবি তোলা বা বাছা, ছোট করা, সরাসরি Cloudinary-তে আপলোড  |
+| `POST /workers/apply`, `PATCH /workers/me`, `PATCH /workers/me/availability`                                                                                                              | মিস্ত্রী নিবন্ধন wizard (ধাপে ধাপে), অনলাইন/ব্যস্ত/ছুটি সুইচ  |
+| `POST/DELETE /workers/me/portfolio`                                                                                                                                                       | "আমার দক্ষতা ও কাজের ছবি"                               |
+| `GET /workers?skill=&area=&online=&sort=rating&cursor=`                                                                                                                                   | মিস্ত্রী খোঁজা আর তালিকা (ফিল্টার bottom sheet)            |
+| `GET /workers/:id`, `GET /workers/:id/reviews`                                                                                                                                            | মিস্ত্রীর প্রোফাইল (মোবাইল আর SEO পেজ)                    |
+| `GET /workers/me/dashboard`                                                                                                                                                               | মিস্ত্রীর ড্যাশবোর্ড (চারটা কার্ড, স্ক্রিনশট অনুযায়ী)          |
+| Admin: `GET /admin/workers?status=`, `POST /admin/workers/:id/approve\|reject\|suspend\|reinstate\|block` (নিয়ম: `worker-status.ts`), `GET /admin/workers/:id/nid` (Audit Log-এ লেখা হবে) | অ্যাডমিন: আবেদনের তালিকা, NID দেখা, অনুমোদন বা প্রত্যাখ্যান |
 
 `worker_code` (`M247-001`) তৈরি হবে অনুমোদনের সময়, transaction-এর ভেতরে একটা counter থেকে।
 
