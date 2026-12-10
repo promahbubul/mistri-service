@@ -34,3 +34,43 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  # Production runs on Hostinger MySQL (MariaDB) while developers use TiDB Cloud.
+  # Apply every migration and run the seed on MariaDB so differences show up in the PR.
+  mariadb:
+    name: Migrations on MariaDB
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root-password
+          MARIADB_DATABASE: mistri_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: mysql://root:ci-root-password@127.0.0.1:3306/mistri_test
+      SEED_PASSWORD: ci-seed-password
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm --filter @mistri/db generate
+      - run: pnpm --filter @mistri/db migrate:deploy
+      - run: pnpm --filter @mistri/db seed
+      # A second run must not fail: the seed is idempotent (upserts).
+      - run: pnpm --filter @mistri/db seed

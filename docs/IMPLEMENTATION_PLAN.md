@@ -5,7 +5,7 @@
 
 > **সিদ্ধান্ত (২০২৬-১২-০৯): Docker আর Redis ব্যবহার হবে না।** তার বদলে:
 >
-> - **ডাটাবেস:** TiDB Cloud (MySQL-compatible), Prisma 7 + `@prisma/adapter-mariadb`, TLS বাধ্যতামূলক। প্রত্যেক ডেভেলপারের আলাদা ডাটাবেস `mistri_dev_<নাম>`, টেস্টের জন্য `mistri_test`। কোড আছে `packages/db`-এ।
+> - **ডাটাবেস:** dev-এ TiDB Cloud (TLS বাধ্যতামূলক), production-এ Hostinger MySQL (MariaDB, `localhost`), Prisma 7 + `@prisma/adapter-mariadb`। CI-তে MariaDB-তে migration যাচাই। প্রত্যেক ডেভেলপারের আলাদা ডাটাবেস `mistri_dev_<নাম>`, টেস্টের জন্য `mistri_test`। কোড আছে `packages/db`-এ।
 > - **Rate limit:** ভুল পাসওয়ার্ডের লক `users` টেবিলে (`failed_login_count`, `locked_until`)। সাধারণ API rate limit-এর জন্য `express-rate-limit`-এর memory store।
 > - **পুশ নোটিফিকেশন:** queue ছাড়া সরাসরি পাঠানো হবে, ব্যর্থ হলে কয়েকবার আবার চেষ্টা। SMS নেই (সিদ্ধান্ত [0002](decisions/0002-password-login.md))।
 > - **নির্দিষ্ট সময়ের কাজ** (বকেয়ার রিমাইন্ডার): Hostinger-এর cron থেকে সুরক্ষিত endpoint `POST /api/v1/internal/cron/<job>` ডাকা হবে ([0003](decisions/0003-hostinger-hosting.md))।

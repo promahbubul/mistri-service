@@ -1,7 +1,7 @@
 # ডাটাবেস
 
 > মূল সূত্র: [`packages/db/prisma/schema.prisma`](../packages/db/prisma/schema.prisma)। এই ডক schema-র সারাংশ। দুটোর মধ্যে অমিল হলে schema ঠিক ধরবেন, আর এই ডক আপডেট করবেন।
-> ডাটাবেস: **TiDB Cloud** (MySQL-compatible, TLS বাধ্যতামূলক) · Prisma 7 · migration: `packages/db/prisma/migrations/` · অবস্থা: ২১টা টেবিল, ৩টা migration (২০২৬-১২-১০)
+> ডাটাবেস: dev-এ **TiDB Cloud** (TLS বাধ্যতামূলক), production-এ **Hostinger MySQL (MariaDB)** `localhost`-এ ([0003](decisions/0003-hostinger-hosting.md))। CI প্রতিটা PR-এ MariaDB-তে migration আর seed চালায় · Prisma 7 · migration: `packages/db/prisma/migrations/` · অবস্থা: ২১টা টেবিল, ৩টা migration (২০২৬-১২-১০)
 
 ## ১. সম্পর্কের ডায়াগ্রাম (ER)
 
