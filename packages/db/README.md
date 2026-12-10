@@ -1,6 +1,8 @@
 # @mistri/db
 
-Prisma 7 schema, migrations, seed and client for Mistri 24/7. The database is **TiDB Cloud** (MySQL-compatible, TLS required). No Docker, no Redis.
+Prisma 7 schema, migrations, seed and client for Mistri 24/7. Developers use **TiDB Cloud** (TLS required); production uses **Hostinger MySQL (MariaDB)** on localhost (`docs/decisions/0003-hostinger-hosting.md`). CI applies every migration and the seed on MariaDB 11.4.
+
+`createPrismaClient` reads TLS from `DATABASE_URL`: `?sslaccept=strict` gives verified TLS; without it only `localhost` / `127.0.0.1` is allowed, and a remote host throws instead of connecting in clear text. No Docker, no Redis.
 
 ## One-time setup (each developer)
 
