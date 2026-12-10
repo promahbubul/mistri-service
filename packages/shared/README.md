@@ -25,6 +25,7 @@ pnpm --filter @mistri/<api|web|mobile> add @mistri/shared@workspace:*
 | `applyWorkerBodySchema`, `updateWorkerProfileBodySchema`, `listWorkersQuerySchema`, `workerCardSchema`, `workerProfileSchema`, `adminWorkerSchema`, `workerNidResponseSchema`, `nidNumberSchema` | Workers (Phase D): apply, own profile, availability, portfolio, search, public profile, admin list and NID view. See the table below                                             |
 | `BOOKING_TRANSITIONS`, `canTransition(), `availableActions()`, `BOOKING_ACTION_LABELS`                                                                                                           | Booking state machine (Phase E): api refuses with 409, apps decide which buttons to show                                                                                         |
 | `createBookingBodySchema`, `bookingSchema`, `bookingSummarySchema`, `listBookingsQuerySchema`, `adminListBookingsQuerySchema`, `buildBookingNo()`, `isSchedulable()`, `canSeeContact()`          | Bookings (Phase E): create, list and detail. See the table below                                                                                                                 |
+| `BOOKING_ACTION_BODY_SCHEMAS`, `BOOKING_ACTION_PATHS`, `bookingActionPath()`, `assignCandidateSchema`, `schedulesClash()`                                                                        | Booking actions (Phase E): body and route of each action, the admin assign list. See the booking section                                                                         |
 | `@mistri/shared/openapi`: `createApiRegistry()`, `generateOpenApiDocument()`                                                                                                                     | **API only.** OpenAPI 3.1 for Swagger UI at `/api/v1/docs`                                                                                                                       |
 
 ## Auth contract (`src/auth.ts`)
@@ -61,6 +62,23 @@ Login is **phone + password** (no SMS OTP, see `docs/decisions/0002-password-log
 - Phone numbers: `canSeeContact(status, role)`. Customer and worker see each other from `ACCEPTED` until the job is confirmed or cancelled; the admin always does.
 - `actions` is `availableActions(status, role)` for the caller, so apps render buttons straight from the response.
 - Errors: `BOOKING_NOT_FOUND` (also for a booking that is not yours), `BOOKING_STATUS_CONFLICT` (409), `WORKER_SCHEDULE_CLASH`.
+
+### Booking actions (`src/booking-actions.ts`)
+
+| Action                          | Route (`BOOKING_ACTION_PATHS`)                         | Body                                                                    |
+| ------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `ASSIGN`                        | `POST /admin/bookings/:id/assign`                      | `assignBookingBodySchema` (`workerId`, `note?`)                         |
+| `UNASSIGN`                      | `POST /admin/bookings/:id/unassign`                    | `bookingReasonBodySchema`                                               |
+| `RESOLVE`                       | `POST /admin/bookings/:id/resolve`                     | `resolveBookingBodySchema` (`note`, `paymentMethod`)                    |
+| `ACCEPT`                        | `POST /bookings/:id/accept`                            | none                                                                    |
+| `REJECT` · `DISPUTE` · `CANCEL` | `POST /bookings/:id/reject` · `…/dispute` · `…/cancel` | `bookingReasonBodySchema`                                               |
+| `START`                         | `POST /bookings/:id/start`                             | `startBookingBodySchema` (1–5 `BOOKING_BEFORE` photos)                  |
+| `COMPLETE`                      | `POST /bookings/:id/complete`                          | `completeBookingBodySchema` (`finalAmount`, 1–5 `BOOKING_AFTER` photos) |
+| `CONFIRM`                       | `POST /bookings/:id/confirm`                           | `confirmBookingBodySchema` (`paymentMethod`)                            |
+
+- Every action returns the updated `bookingSchema`. A status that does not allow the action: `BOOKING_STATUS_CONFLICT` (409).
+- `BOOKING_ACTION_BODY_SCHEMAS[action]` gives the body schema, so the api can validate generically.
+- `GET /admin/bookings/:id/candidates?includeOtherAreas=` returns `assignCandidateSchema[]`: worker card plus phone, `isRequested`, `inArea` and `clashingBookingNos`. Two jobs clash when they start less than `BOOKING_CLASH_WINDOW_MINUTES` apart (`schedulesClash`).
 
 ## Worker contract (`src/workers.ts`)
 
