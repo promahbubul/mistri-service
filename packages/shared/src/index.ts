@@ -1,4 +1,5 @@
 export * from './auth.js';
+export * from './booking-actions.js';
 export * from './booking-transitions.js';
 export * from './bookings.js';
 export * from './catalog.js';
