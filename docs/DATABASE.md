@@ -36,6 +36,15 @@ erDiagram
   commission_settlements |o--o{ commissions : "পরিশোধ"
   workers ||--o{ reviews : ""
 
+  %% পরিকল্পিত: মিস্ত্রী শপ (M14, সিদ্ধান্ত 0006)
+  products ||--o{ product_images : ""
+  products ||--o{ product_skills : ""
+  skills   ||--o{ product_skills : ""
+  users    ||--o{ orders : "ক্রেতা"
+  orders   ||--o{ order_items : ""
+  products ||--o{ order_items : ""
+  orders   ||--o{ order_status_logs : ""
+
   users {
     char36 id PK
     varchar phone UK "E.164"
@@ -81,14 +90,15 @@ erDiagram
 
 ## ২. টেবিল (৫টা ভাগে)
 
-| ভাগ               | টেবিল                                                                            | কাজ                                                                                                                   |
-| ----------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| পরিচয় আর লগইন     | `users`, `refresh_tokens`                                                        | ফোন + পাসওয়ার্ড লগইন ([0002](decisions/0002-password-login.md)), ঘোরানো refresh token (`family_id` দিয়ে পুনর্ব্যবহার ধরা) |
-| মিস্ত্রী আর ক্যাটালগ | `workers`, `skills`, `worker_skills`, `areas`, `worker_areas`, `portfolio_items` | মিস্ত্রীর প্রোফাইল আর যাচাই, কাজের বিভাগ, এলাকার গাছ (পৌরসভা → ওয়ার্ড, ইউনিয়ন → গ্রাম/বাজার)                               |
-| বুকিং              | `bookings`, `booking_media`, `booking_status_logs`                               | বুকিং, ছবি, আর প্রতিটা অবস্থা বদলের ইতিহাস                                                                               |
-| টাকা              | `payments`, `commissions`, `commission_settlements`                              | গ্রাহকের পেমেন্ট, প্রতি বুকিংয়ে একটা কমিশন, মিস্ত্রীর বকেয়া পরিশোধ (বিকাশ/নগদ/রকেট/ব্যাংকের TrxID, অ্যাডমিন যাচাই)            |
-| মতামত আর সাপোর্ট   | `reviews`, `complaints`, `notifications`, `push_tokens`                          | রেটিং (প্রতি বুকিংয়ে একটা), অভিযোগ, অ্যাপের নোটিফিকেশন, Expo push token                                                  |
-| সিস্টেম            | `audit_logs`, `counters`, `app_settings`                                         | সংবেদনশীল কাজের রেকর্ড, `M247-001` আর বুকিং নম্বরের ক্রম, অ্যাডমিনের সেটিং                                                 |
+| ভাগ                | টেবিল                                                                                        | কাজ                                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| পরিচয় আর লগইন      | `users`, `refresh_tokens`                                                                    | ফোন + পাসওয়ার্ড লগইন ([0002](decisions/0002-password-login.md)), ঘোরানো refresh token (`family_id` দিয়ে পুনর্ব্যবহার ধরা)  |
+| মিস্ত্রী আর ক্যাটালগ  | `workers`, `skills`, `worker_skills`, `areas`, `worker_areas`, `portfolio_items`             | মিস্ত্রীর প্রোফাইল আর যাচাই, কাজের বিভাগ, এলাকার গাছ (পৌরসভা → ওয়ার্ড, ইউনিয়ন → গ্রাম/বাজার)                                |
+| বুকিং               | `bookings`, `booking_media`, `booking_status_logs`                                           | বুকিং, ছবি, আর প্রতিটা অবস্থা বদলের ইতিহাস                                                                                |
+| টাকা               | `payments`, `commissions`, `commission_settlements`                                          | গ্রাহকের পেমেন্ট, প্রতি বুকিংয়ে একটা কমিশন, মিস্ত্রীর বকেয়া পরিশোধ (বিকাশ/নগদ/রকেট/ব্যাংকের TrxID, অ্যাডমিন যাচাই)             |
+| মতামত আর সাপোর্ট    | `reviews`, `complaints`, `notifications`, `push_tokens`                                      | রেটিং (প্রতি বুকিংয়ে একটা), অভিযোগ, অ্যাপের নোটিফিকেশন, Expo push token                                                   |
+| শপ (পরিকল্পিত, M14) | `products`, `product_images`, `product_skills`, `orders`, `order_items`, `order_status_logs` | প্ল্যাটফর্মের পণ্য, ছবি আর বিভাগ, অর্ডার (দাম কপি করে রাখা), অর্ডারের অবস্থার ইতিহাস ([0006](decisions/0006-product-shop.md)) |
+| সিস্টেম             | `audit_logs`, `counters`, `app_settings`                                                     | সংবেদনশীল কাজের রেকর্ড, `M247-001` আর বুকিং নম্বরের ক্রম, অ্যাডমিনের সেটিং                                                  |
 
 ## ৩. কনভেনশন
 
