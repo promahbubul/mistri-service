@@ -77,13 +77,21 @@ export function createBookingsService({
     return worker ? { workerId: worker.id } : null;
   }
 
-  async function nextBookingNo(tx: Prisma.TransactionClient, at: Date): Promise<string> {
-    // Atomic in MySQL/TiDB: the counter row stays locked until the transaction commits.
-    await tx.$executeRaw`
-      INSERT INTO counters (name, value) VALUES (${BOOKING_NO_COUNTER}, 1)
-      ON DUPLICATE KEY UPDATE value = value + 1`;
-    const counter = await tx.counter.findUniqueOrThrow({ where: { name: BOOKING_NO_COUNTER } });
-    return buildBookingNo(counter.value, at);
+  /**
+   * Reserves the next booking number in its own short transaction, so the hot `counters` row is
+   * locked only for the increment and not for the whole booking write (the Phase I load test
+   * showed bursts queueing behind it). A booking write that fails afterwards leaves a gap in the
+   * sequence; booking numbers are references, not an unbroken series.
+   */
+  async function nextBookingNo(at: Date): Promise<string> {
+    const value = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`
+        INSERT INTO counters (name, value) VALUES (${BOOKING_NO_COUNTER}, 1)
+        ON DUPLICATE KEY UPDATE value = value + 1`;
+      const counter = await tx.counter.findUniqueOrThrow({ where: { name: BOOKING_NO_COUNTER } });
+      return counter.value;
+    });
+    return buildBookingNo(value, at);
   }
 
   async function findDetail(where: Prisma.BookingWhereInput) {
@@ -122,10 +130,11 @@ export function createBookingsService({
         await storage.verifyUpload(key, 'BOOKING_REQUEST', auth.userId, `body.mediaKeys.${i}`);
       }
 
+      const bookingNo = await nextBookingNo(clock);
       const id = await prisma.$transaction(async (tx) => {
         const booking = await tx.booking.create({
           data: {
-            bookingNo: await nextBookingNo(tx, clock),
+            bookingNo,
             customerId: auth.userId,
             requestedWorkerId: body.requestedWorkerId ?? null,
             skillId: body.skillId,

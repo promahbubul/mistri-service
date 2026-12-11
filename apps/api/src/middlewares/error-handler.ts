@@ -1,3 +1,4 @@
+import { Prisma } from '@mistri/db';
 import type { ErrorResponse } from '@mistri/shared';
 import type { ErrorRequestHandler, Response } from 'express';
 
@@ -18,6 +19,17 @@ function isBodyParserError(err: unknown): err is { type: string; status: number 
     'status' in err &&
     typeof err.status === 'number'
   );
+}
+
+/** Seconds a client should wait before retrying when the database is busy. */
+const BUSY_RETRY_AFTER_SECONDS = 5;
+
+/**
+ * P2028: a transaction could not start in time (every pooled connection busy) or ran past its
+ * timeout. It is load, not a bug: the client gets 503 and can simply retry.
+ */
+function isDatabaseBusy(err: unknown): boolean {
+  return err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2028';
 }
 
 /**
@@ -46,6 +58,16 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) 
     } else {
       send(res, 400, { code: 'VALIDATION_ERROR', message: 'পাঠানো তথ্য পড়া যায়নি' });
     }
+    return;
+  }
+
+  if (isDatabaseBusy(err)) {
+    req.log.warn({ err }, 'Database busy');
+    res.setHeader('Retry-After', String(BUSY_RETRY_AFTER_SECONDS));
+    send(res, 503, {
+      code: 'INTERNAL_ERROR',
+      message: 'সার্ভার এখন ব্যস্ত, কয়েক সেকেন্ড পরে আবার চেষ্টা করুন',
+    });
     return;
   }
 
