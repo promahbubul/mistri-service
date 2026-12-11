@@ -33,6 +33,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
+          # Pinned to the version .gitleaks.toml was tested with (the action defaults to an older one).
+          GITLEAKS_VERSION: 8.30.1
           # No GITLEAKS_LICENSE: not needed for a repo on a personal account.
 
   dependencies:
