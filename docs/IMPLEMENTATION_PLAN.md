@@ -315,7 +315,9 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 ### Phase G — নোটিফিকেশন, অভিযোগ, রিপোর্ট (Sprint 8)
 
-- `push_tokens` + Expo Push (সরাসরি পাঠানো, ব্যর্থ হলে কয়েকবার আবার চেষ্টা)। অ্যাপের ভেতরে notification তালিকা, পড়া হলে চিহ্ন।
+- নোটিফিকেশন (`notifications.ts`): প্রতিটা ঘটনার একটা `NotificationType`, বাংলা লেখা `buildNotification()`, কে পাবেন `NOTIFICATION_RECIPIENTS` (যিনি ঘটনা ঘটালেন তিনি বাদ)। সারি লেখা হয় ঘটনার transaction-এ, push যায় commit-এর পরে।
+- API: `GET /notifications?unreadOnly=&cursor=`, `GET /notifications/unread-count` (৩০ সেকেন্ডে polling), `POST /notifications/:id/read`, `POST /notifications/read-all`, `POST /push-tokens`, `DELETE /push-tokens/:token` (লগআউটে)।
+- Expo Push: সর্বোচ্চ ৩ বার চেষ্টা, `DeviceNotRegistered` হলে token মুছে ফেলা, একজনের সর্বোচ্চ ৫টা ডিভাইস। push ব্যর্থ হলেও অ্যাপের নোটিফিকেশন থাকে। ৯০ দিনের পুরনো নোটিফিকেশন দৈনিক cron মুছে দেয়।
 - রিয়েল-টাইম আপডেট (Socket.IO নেই, Hostinger-এ WebSocket চলে না): অ্যাপ খোলা থাকলে TanStack Query polling (বুকিং ৩০ সেকেন্ড, অ্যাডমিন ড্যাশবোর্ড ৬০ সেকেন্ড, পেছনে গেলে বন্ধ), বন্ধ থাকলে Expo Push।
 - অভিযোগ: `POST /complaints`, অ্যাডমিনের নিষ্পত্তি ফ্লো, বুকিং `DISPUTED` থেকে বের হওয়া।
 - রিপোর্ট: `GET /admin/reports/:type?from=&to=&format=xlsx|pdf` (বুকিং, আয়, কমিশন, মিস্ত্রী)। তারিখের সীমা বেঁধে রিপোর্ট ছোট রাখা হবে, সরাসরি stream করে ডাউনলোড।
