@@ -79,6 +79,8 @@ export const API_ERROR_CODES = [
   // complaints (Phase G, M13b)
   'COMPLAINT_ALREADY_OPEN',
   'COMPLAINT_STATUS_CONFLICT',
+  // reports (Phase G, M13c)
+  'REPORT_TOO_LARGE',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

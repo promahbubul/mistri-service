@@ -151,7 +151,7 @@ erDiagram
 - **বিরোধ (DISPUTE):** বুকিং `DISPUTED` + `complaints` সারি (গ্রাহক → বরাদ্দকৃত মিস্ত্রী, বিবরণ = কারণ)। `RESOLVE` বা `DISPUTED` থেকে `CANCEL` হলে ওই অভিযোগ `RESOLVED`, `resolution` = নোট বা কারণ।
 - **অভিযোগের অবস্থা বদল (অ্যাডমিন):** সারি `FOR UPDATE` দিয়ে লক → `canChangeComplaintStatus()` আর `canCloseComplaint()` (না হলে `COMPLAINT_STATUS_CONFLICT`) → `resolved_by_id`, `resolved_at` + `audit_logs`।
 - **মিস্ত্রী অনুমোদন:** `counters` (`worker_code`) `FOR UPDATE` দিয়ে বাড়িয়ে `M247-NNN` বসানো + `audit_logs`।
-- **টাকা বা অ্যাডমিনের যেকোনো কাজ** (কমিশন পরিশোধ, ব্লক, পাসওয়ার্ড রিসেট, NID দেখা): `audit_logs`-এ আগের আর পরের মান।
+- **টাকা বা অ্যাডমিনের যেকোনো কাজ** (কমিশন পরিশোধ, ব্লক, পাসওয়ার্ড রিসেট, NID দেখা): `audit_logs`-এ আগের আর পরের মান। action-এর নাম `@mistri/shared`-এর `AUDIT_ACTIONS` থেকে; `before`/`after` লেখার আগে `redactAuditValue()`।
 
 ## ৭. Migration-এর নিয়ম
 
