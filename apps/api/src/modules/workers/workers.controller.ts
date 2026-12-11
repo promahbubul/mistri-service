@@ -1,6 +1,7 @@
 import type {
   ApplyWorkerData,
   CreatePortfolioItemData,
+  EarningsQuery,
   ListWorkerReviewsQuery,
   ListWorkersQuery,
   UpdateAvailabilityBody,
@@ -11,10 +12,15 @@ import type { RequestHandler } from 'express';
 import { requireAuth } from '../../middlewares/authenticate.ts';
 import { requestMeta } from '../../shared/request-meta.ts';
 
+import type { WorkerDashboardService } from './worker-dashboard.service.ts';
 import type { WorkerSearchService } from './worker-search.service.ts';
 import type { WorkersService } from './workers.service.ts';
 
-export function createWorkersController(service: WorkersService, search: WorkerSearchService) {
+export function createWorkersController(
+  service: WorkersService,
+  search: WorkerSearchService,
+  dashboard: WorkerDashboardService,
+) {
   /** 201 for a new application, 200 when a REJECTED worker re-applies. */
   const apply: RequestHandler = async (req, res) => {
     const { created, profile } = await service.apply(
@@ -73,6 +79,18 @@ export function createWorkersController(service: WorkersService, search: WorkerS
     );
   };
 
+  const getDashboard: RequestHandler = async (req, res) => {
+    res.json({ data: await dashboard.dashboard(requireAuth(req).userId) });
+  };
+
+  const getEarnings: RequestHandler = async (req, res) => {
+    const data = await dashboard.earnings(
+      requireAuth(req).userId,
+      req.query as unknown as EarningsQuery,
+    );
+    res.json({ data });
+  };
+
   return {
     apply,
     getMe,
@@ -83,6 +101,8 @@ export function createWorkersController(service: WorkersService, search: WorkerS
     list,
     getProfile,
     listReviews,
+    getDashboard,
+    getEarnings,
   };
 }
 

@@ -1,6 +1,7 @@
 import {
   applyWorkerBodySchema,
   createPortfolioItemBodySchema,
+  earningsQuerySchema,
   idSchema,
   listWorkerReviewsQuerySchema,
   listWorkersQuerySchema,
@@ -34,6 +35,13 @@ export function workerSelfRoutes(
 
   const worker = [authenticate(), authorize('WORKER')];
   router.get('/me', worker, controller.getMe);
+  router.get('/me/dashboard', worker, controller.getDashboard);
+  router.get(
+    '/me/earnings',
+    worker,
+    validate({ query: earningsQuerySchema }),
+    controller.getEarnings,
+  );
   router.patch(
     '/me',
     worker,

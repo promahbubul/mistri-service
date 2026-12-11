@@ -11,6 +11,8 @@ import {
   authTokensResponseSchema,
   changePasswordBodySchema,
   dataResponse,
+  earningsQuerySchema,
+  earningsResponseSchema,
   errorResponseSchema,
   idSchema,
   listWorkerReviewsQuerySchema,
@@ -32,6 +34,7 @@ import {
   updateSkillBodySchema,
   updateWorkerProfileBodySchema,
   workerCardSchema,
+  workerDashboardSchema,
   workerProfileSchema,
   workerReviewsResponseSchema,
 } from '@mistri/shared';
@@ -348,6 +351,28 @@ export function buildOpenApiDocument(): OpenApiDocument {
     security: bearer,
     request: { params: z.object({ id: idSchema }) },
     responses: { 204: { description: 'Deleted' }, ...errors(400, 401, 403, 404) },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/workers/me/dashboard',
+    tags: ['workers'],
+    summary: 'The four dashboard cards; poll every 30 seconds (APPROVED workers only)',
+    security: bearer,
+    responses: { 200: ok('The dashboard', workerDashboardSchema), ...errors(401, 403, 404) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/workers/me/earnings',
+    tags: ['workers'],
+    summary:
+      'Earnings by Dhaka day range (default: this month), per month, and commission payments sent',
+    security: bearer,
+    request: { query: earningsQuerySchema },
+    responses: {
+      200: ok('Earnings', earningsResponseSchema),
+      ...errors(400, 401, 403, 404),
+    },
   });
 
   // Workers: public search and profile (no login, APPROVED workers only)

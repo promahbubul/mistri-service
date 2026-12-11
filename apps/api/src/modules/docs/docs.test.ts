@@ -35,6 +35,8 @@ describe('GET /api/v1/docs', () => {
       '/workers/apply',
       '/workers/me',
       '/workers/me/availability',
+      '/workers/me/dashboard',
+      '/workers/me/earnings',
       '/workers/me/portfolio',
       '/workers/me/portfolio/{id}',
       '/workers/{id}',

@@ -24,6 +24,7 @@ import { healthRoutes } from './modules/health/health.routes.ts';
 import { createUploadsController } from './modules/uploads/uploads.controller.ts';
 import { uploadsRoutes } from './modules/uploads/uploads.routes.ts';
 import { createUploadsService } from './modules/uploads/uploads.service.ts';
+import { createWorkerDashboardService } from './modules/workers/worker-dashboard.service.ts';
 import { createWorkerSearchService } from './modules/workers/worker-search.service.ts';
 import { createWorkersController } from './modules/workers/workers.controller.ts';
 import { workerPublicRoutes, workerSelfRoutes } from './modules/workers/workers.routes.ts';
@@ -94,6 +95,7 @@ export function createApp({
   const workersController = createWorkersController(
     createWorkersService({ prisma, storage, nid, logger }),
     createWorkerSearchService({ prisma, storage }),
+    createWorkerDashboardService({ prisma }),
   );
   app.use('/api/v1/workers', workerSelfRoutes(workersController, authenticate));
   app.use('/api/v1/workers', workerPublicRoutes(workersController));
