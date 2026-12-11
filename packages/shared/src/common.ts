@@ -81,6 +81,15 @@ export const API_ERROR_CODES = [
   'COMPLAINT_STATUS_CONFLICT',
   // reports (Phase G, M13c)
   'REPORT_TOO_LARGE',
+  // shop (Phase S, M15, decision 0006)
+  'PRODUCT_NOT_FOUND',
+  'PRODUCT_UNAVAILABLE',
+  'ORDER_NOT_FOUND',
+  'ORDER_STATUS_CONFLICT',
+  'ORDER_PRICE_CHANGED',
+  'ORDER_PAYMENT_NOT_VERIFIED',
+  'ORDER_PAYMENT_ALREADY_REVIEWED',
+  'OUT_OF_STOCK',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

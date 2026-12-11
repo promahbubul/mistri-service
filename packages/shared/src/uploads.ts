@@ -5,6 +5,8 @@
  */
 import { z } from 'zod';
 
+import type { Role } from './enums.js';
+
 export const UPLOAD_PURPOSES = [
   'AVATAR',
   'PORTFOLIO',
@@ -13,6 +15,7 @@ export const UPLOAD_PURPOSES = [
   'BOOKING_BEFORE',
   'BOOKING_AFTER',
   'PAYMENT_PROOF',
+  'PRODUCT',
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 export const uploadPurposeSchema = z.enum(UPLOAD_PURPOSES).meta({ id: 'UploadPurpose' });
@@ -89,7 +92,26 @@ export const UPLOAD_RULES: Record<UploadPurpose, UploadRule> = {
   BOOKING_BEFORE: privateImage('booking-before', 15 * 60),
   BOOKING_AFTER: privateImage('booking-after', 15 * 60),
   PAYMENT_PROOF: privateImage('payment-proof', 15 * 60),
+  // Shop product photos (decision 0006): uploaded by admins only, shown to everyone.
+  PRODUCT: {
+    access: 'public',
+    prefix: 'products',
+    contentTypes: IMAGE_CONTENT_TYPES,
+    maxImageBytes: 5 * MB,
+    maxVideoBytes: null,
+    readUrlTtlSeconds: null,
+  },
 };
+
+/** Purposes only an admin may upload (product photos). Everything else: any signed-in user. */
+export const ADMIN_ONLY_UPLOAD_PURPOSES = ['PRODUCT'] as const satisfies readonly UploadPurpose[];
+
+/** POST /uploads/sign: false → 403 FORBIDDEN. */
+export function canUploadPurpose(purpose: UploadPurpose, role: Role): boolean {
+  return (
+    role === 'ADMIN' || !(ADMIN_ONLY_UPLOAD_PURPOSES as readonly UploadPurpose[]).includes(purpose)
+  );
+}
 
 /** Cloudinary delivery type for a purpose. */
 export function cloudinaryDeliveryType(purpose: UploadPurpose): 'upload' | 'authenticated' {

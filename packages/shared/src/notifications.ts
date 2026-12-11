@@ -22,6 +22,7 @@ import type { BookingAction } from './booking-transitions.js';
 import { idSchema, paginationQuerySchema } from './common.js';
 import { devicePlatformSchema } from './enums.js';
 import { formatTaka, toBanglaDigits } from './format.js';
+import type { OrderAction } from './shop.js';
 import type { WorkerAction } from './worker-status.js';
 
 export const NOTIFICATION_RETENTION_DAYS = 90;
@@ -69,6 +70,14 @@ export const NOTIFICATION_TYPES = [
   'REVIEW_RECEIVED',
   'COMPLAINT_RECEIVED',
   'COMPLAINT_RESOLVED',
+  // shop (M15)
+  'ORDER_PLACED',
+  'ORDER_CONFIRMED',
+  'ORDER_READY_FOR_PICKUP',
+  'ORDER_OUT_FOR_DELIVERY',
+  'ORDER_DELIVERED',
+  'ORDER_CANCELLED',
+  'ORDER_PAYMENT_REJECTED',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 export const notificationTypeSchema = z.enum(NOTIFICATION_TYPES).meta({ id: 'NotificationType' });
@@ -76,9 +85,9 @@ export const notificationTypeSchema = z.enum(NOTIFICATION_TYPES).meta({ id: 'Not
 /**
  * Who receives a notification. CUSTOMER / WORKER = the booking's customer / assigned worker
  * (for worker-account and money events: that worker), ADMINS = every active admin,
- * RAISER = whoever filed the complaint.
+ * RAISER = whoever filed the complaint, BUYER = whoever placed the shop order.
  */
-export type NotificationRecipient = 'CUSTOMER' | 'WORKER' | 'ADMINS' | 'RAISER';
+export type NotificationRecipient = 'CUSTOMER' | 'WORKER' | 'ADMINS' | 'RAISER' | 'BUYER';
 
 export const NOTIFICATION_RECIPIENTS: Record<NotificationType, readonly NotificationRecipient[]> = {
   BOOKING_CREATED: ['ADMINS'],
@@ -106,6 +115,13 @@ export const NOTIFICATION_RECIPIENTS: Record<NotificationType, readonly Notifica
   REVIEW_RECEIVED: ['WORKER'],
   COMPLAINT_RECEIVED: ['ADMINS'],
   COMPLAINT_RESOLVED: ['RAISER'],
+  ORDER_PLACED: ['ADMINS'],
+  ORDER_CONFIRMED: ['BUYER'],
+  ORDER_READY_FOR_PICKUP: ['BUYER'],
+  ORDER_OUT_FOR_DELIVERY: ['BUYER'],
+  ORDER_DELIVERED: ['BUYER'],
+  ORDER_CANCELLED: ['BUYER', 'ADMINS'],
+  ORDER_PAYMENT_REJECTED: ['BUYER'],
 };
 
 /** Notification for each booking action (M11b). */
@@ -132,6 +148,15 @@ export const WORKER_ACTION_NOTIFICATIONS: Record<WorkerAction, NotificationType>
   BLOCK: 'WORKER_BLOCKED',
 };
 
+/** Notification for each order action (M15). */
+export const ORDER_ACTION_NOTIFICATIONS: Record<OrderAction, NotificationType> = {
+  CONFIRM: 'ORDER_CONFIRMED',
+  MARK_READY: 'ORDER_READY_FOR_PICKUP',
+  DISPATCH: 'ORDER_OUT_FOR_DELIVERY',
+  DELIVER: 'ORDER_DELIVERED',
+  CANCEL: 'ORDER_CANCELLED',
+};
+
 // ── Text ────────────────────────────────────────────────────────────────
 
 /** Values the texts may use. Missing values fall back to neutral wording. */
@@ -145,6 +170,7 @@ export interface NotificationParams {
   amount?: number;
   reason?: string;
   rating?: number;
+  orderNo?: string;
 }
 
 const clip = (text: string, max: number) =>
@@ -152,6 +178,9 @@ const clip = (text: string, max: number) =>
 
 /** "বুকিং B26-000123", or just "বুকিং" when the number is missing. */
 const booking = (p: NotificationParams) => (p.bookingNo ? `বুকিং ${p.bookingNo}` : 'বুকিং');
+
+/** "অর্ডার O26-000123", or just "অর্ডার" when the number is missing. */
+const order = (p: NotificationParams) => (p.orderNo ? `অর্ডার ${p.orderNo}` : 'অর্ডার');
 
 const TEXTS: Record<NotificationType, (p: NotificationParams) => [string, string]> = {
   BOOKING_CREATED: (p) => [
@@ -247,6 +276,22 @@ const TEXTS: Record<NotificationType, (p: NotificationParams) => [string, string
     'আপনার অভিযোগের উত্তর',
     p.reason ? `সিদ্ধান্ত: ${p.reason}` : 'আপনার অভিযোগ দেখা হয়েছে।',
   ],
+  ORDER_PLACED: (p) => [
+    'শপে নতুন অর্ডার',
+    `${order(p)} এসেছে${p.amount !== undefined ? ` (${formatTaka(p.amount)})` : ''}। দেখে নিশ্চিত করুন।`,
+  ],
+  ORDER_CONFIRMED: (p) => ['অর্ডার নিশ্চিত', `আপনার ${order(p)} নিশ্চিত হয়েছে। প্রস্তুত হলে জানানো হবে।`],
+  ORDER_READY_FOR_PICKUP: (p) => ['অর্ডার প্রস্তুত', `আপনার ${order(p)} প্রস্তুত। দোকান থেকে নিয়ে যান।`],
+  ORDER_OUT_FOR_DELIVERY: (p) => ['অর্ডার পথে আছে', `আপনার ${order(p)} পৌঁছে দিতে রওনা হয়েছে।`],
+  ORDER_DELIVERED: (p) => ['অর্ডার পৌঁছেছে', `আপনার ${order(p)} বুঝিয়ে দেওয়া হয়েছে। ধন্যবাদ।`],
+  ORDER_CANCELLED: (p) => [
+    'অর্ডার বাতিল',
+    `${order(p)} বাতিল করা হয়েছে।${p.reason ? ` কারণ: ${p.reason}` : ''}`,
+  ],
+  ORDER_PAYMENT_REJECTED: (p) => [
+    'পেমেন্ট মেলেনি',
+    `${order(p)}-এর টাকা মেলানো যায়নি।${p.reason ? ` কারণ: ${p.reason}।` : ''} সঠিক TrxID আবার দিন।`,
+  ],
 };
 
 /** Bangla title and body for a notification, clipped to the column sizes. */
@@ -276,6 +321,7 @@ export const notificationDataSchema = z
     commissionId: idSchema.optional(),
     settlementId: idSchema.optional(),
     complaintId: idSchema.optional(),
+    orderId: idSchema.optional(),
   })
   .meta({ id: 'NotificationData' });
 export type NotificationData = z.infer<typeof notificationDataSchema>;

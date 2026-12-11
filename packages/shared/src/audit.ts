@@ -16,6 +16,7 @@ import { z } from 'zod';
 import type { BookingAction } from './booking-transitions.js';
 import { idSchema, paginationQuerySchema } from './common.js';
 import { roleSchema } from './enums.js';
+import type { OrderAction } from './shop.js';
 import type { WorkerAction } from './worker-status.js';
 
 const timestampSchema = z.iso.datetime({ message: 'সঠিক সময় নয়' });
@@ -26,10 +27,15 @@ const timestampSchema = z.iso.datetime({ message: 'সঠিক সময় ন
 type AdminWorkerAction = Exclude<WorkerAction, 'REAPPLY'>;
 
 export type BookingAuditAction = `BOOKING_${BookingAction}`;
+export type OrderAuditAction = `ORDER_${OrderAction}`;
 export type WorkerAuditAction = `WORKER_${AdminWorkerAction}`;
 
 export function bookingAuditAction(action: BookingAction): BookingAuditAction {
   return `BOOKING_${action}`;
+}
+
+export function orderAuditAction(action: OrderAction): OrderAuditAction {
+  return `ORDER_${action}`;
 }
 
 export function workerAuditAction(action: AdminWorkerAction): WorkerAuditAction {
@@ -55,7 +61,12 @@ export type AuditAction =
   | 'SETTLEMENT_REJECTED'
   | 'SETTING_UPDATED'
   | 'REVIEW_CREATED'
-  | 'COMPLAINT_STATUS_CHANGED';
+  | 'COMPLAINT_STATUS_CHANGED'
+  | 'PRODUCT_CREATED'
+  | 'PRODUCT_UPDATED'
+  | OrderAuditAction
+  | 'ORDER_PAYMENT_VERIFIED'
+  | 'ORDER_PAYMENT_REJECTED';
 
 export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   USER_PASSWORD_CHANGED: 'পাসওয়ার্ড বদল',
@@ -90,6 +101,15 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   SETTING_UPDATED: 'সেটিং বদল',
   REVIEW_CREATED: 'রিভিউ',
   COMPLAINT_STATUS_CHANGED: 'অভিযোগের অবস্থা বদল',
+  PRODUCT_CREATED: 'পণ্য যোগ',
+  PRODUCT_UPDATED: 'পণ্য বদল',
+  ORDER_CONFIRM: 'অর্ডার নিশ্চিত',
+  ORDER_MARK_READY: 'অর্ডার প্রস্তুত',
+  ORDER_DISPATCH: 'অর্ডার পাঠানো',
+  ORDER_DELIVER: 'অর্ডার পৌঁছানো',
+  ORDER_CANCEL: 'অর্ডার বাতিল',
+  ORDER_PAYMENT_VERIFIED: 'অর্ডারের পেমেন্ট যাচাই',
+  ORDER_PAYMENT_REJECTED: 'অর্ডারের পেমেন্ট প্রত্যাখ্যান',
 };
 
 /** Every action the api writes (taken from the labels, so a missing label fails typecheck). */
@@ -112,6 +132,8 @@ export const AUDIT_ENTITIES = [
   'Review',
   'Complaint',
   'AppSetting',
+  'Product',
+  'Order',
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 export const auditEntitySchema = z.enum(AUDIT_ENTITIES).meta({ id: 'AuditEntity' });
@@ -127,6 +149,8 @@ export const AUDIT_ENTITY_LABELS: Record<AuditEntity, string> = {
   Review: 'রিভিউ',
   Complaint: 'অভিযোগ',
   AppSetting: 'সেটিং',
+  Product: 'পণ্য',
+  Order: 'অর্ডার',
 };
 
 // ── Redaction ───────────────────────────────────────────────────────────

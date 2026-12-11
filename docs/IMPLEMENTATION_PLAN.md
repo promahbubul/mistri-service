@@ -307,9 +307,9 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 ### Phase S — মিস্ত্রী শপ (Sprint 8) · সিদ্ধান্ত [0006](decisions/0006-product-shop.md)
 
-- **মাহবুব:** M14 migration (`products`, `product_images`, `product_skills`, `orders`, `order_items`, `order_status_logs`, শুধু যোগ), M15 `packages/shared`-এ `shop.ts` (পণ্য, অর্ডার, অর্ডারের অবস্থা বদলের নিয়ম, বাংলা লেবেল), `PRODUCT` আপলোড।
-- **API (শিহাব):** `GET /products?skill=&q=&cursor=` · `GET /products/:id` · `POST /orders` · `GET /orders` · `GET /orders/:id` · `POST /orders/:id/cancel` · Admin `POST/PATCH /admin/products` · `GET /admin/orders?status=` · `POST /admin/orders/:id/confirm|ready|dispatch|deliver|cancel` · `POST /admin/orders/:id/payment` (যাচাই)
-- অর্ডার দেওয়ার সময় দাম সার্ভারে `products` থেকে নেওয়া হবে (client-এর দাম কখনো না), `order_items`-এ কপি। নিশ্চিত করার সময় transaction-এ সারি লক করে স্টক কমানো, বাতিলে ফেরত। প্রতিটা বদল `order_status_logs`-এ, টাকা `audit_logs`-এ।
+- **মাহবুব:** M14 migration (`products`, `product_images`, `product_skills`, `orders`, `order_items`, `order_status_logs`, শুধু যোগ), M15 `packages/shared`-এ `shop.ts` (পণ্য, অর্ডার, অর্ডারের অবস্থা বদলের নিয়ম, পেমেন্ট যাচাই, অর্ডার নম্বর `O26-000123`), `PRODUCT` আপলোড (শুধু অ্যাডমিন), অর্ডারের নোটিফিকেশন আর অডিট, অ্যাডমিন ড্যাশবোর্ডে শপের সংখ্যা।
+- **API (শিহাব):** `GET /products?skill=&q=&inStock=&cursor=` · `GET /products/:id` · `GET /shop/settings` · `POST /orders` · `GET /orders` · `GET /orders/:id` · `POST /orders/:id/cancel` · `POST /orders/:id/payment` (TrxID না মিললে নতুন TrxID) · Admin `GET/POST /admin/products` · `PATCH /admin/products/:id` · `PATCH /admin/shop/settings` · `GET /admin/orders?status=&paymentStatus=&q=` · `GET /admin/orders/:id` · `POST /admin/orders/:id/confirm|ready|dispatch|deliver|cancel` · `POST /admin/orders/:id/payment` (যাচাই)
+- অর্ডার দেওয়ার সময় দাম সার্ভারে `products` থেকে নেওয়া হবে (client-এর দাম কখনো না), `order_items`-এ কপি। app যে মোট দেখিয়েছে (`expectedTotal`) তার সাথে না মিললে `409 ORDER_PRICE_CHANGED`। নিশ্চিত করার সময় transaction-এ সারি লক করে স্টক কমানো, বাতিলে ফেরত। প্রতিটা বদল `order_status_logs`-এ, টাকা `audit_logs`-এ।
 - **UI (সাকিব):** গ্রাহক আর মিস্ত্রীর শপ, পণ্যের বিস্তারিত, কার্ট (ডিভাইসে, Zustand + AsyncStorage), চেকআউট, আমার অর্ডার। অ্যাডমিনের পণ্য, স্টক আর অর্ডারের পেজ।
 - **টেস্ট:** স্টক শেষ হলে নিশ্চিত না হওয়া, দুজন একসাথে শেষ পণ্য কিনলে, client ভুল দাম পাঠালে, অন্যের অর্ডার দেখলে ৪০৪।
 

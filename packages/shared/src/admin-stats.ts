@@ -7,7 +7,10 @@
  * NOT checked here (apps/api must do it in the service):
  * - ADMIN only; the web polls every ADMIN_STATS_POLL_SECONDS while the tab is visible
  * - bucket bounds with `dhakaDayRangeToUtc()`; buckets from `lastDhakaDays()` / `lastDhakaMonths()`
- * - shop numbers are added in M15
+ * - `shop` (M15): pendingOrders = PLACED, activeOrders = CONFIRMED + READY_FOR_PICKUP +
+ *   OUT_FOR_DELIVERY, pendingPayments = wallet orders PLACED with paymentStatus PENDING,
+ *   salesThisMonth = total of orders DELIVERED this Dhaka month, lowStockProducts = active
+ *   products with stock ≤ LOW_STOCK_THRESHOLD
  */
 import { z } from 'zod';
 
@@ -71,6 +74,16 @@ export const adminStatsSchema = z
         .array(z.object({ skill: skillSchema, count: countSchema }))
         .meta({ description: `Last ${STATS_CHART_DAYS} days, most bookings first.` }),
     }),
+    shop: z
+      .object({
+        pendingOrders: countSchema,
+        activeOrders: countSchema,
+        pendingPayments: countSchema,
+        salesThisMonth: poishaSchema,
+        lowStockProducts: countSchema,
+      })
+      .optional()
+      .meta({ description: 'Shop numbers (M15). Missing until the shop api ships.' }),
     generatedAt: z.iso.datetime(),
   })
   .meta({ id: 'AdminStats' });
