@@ -106,6 +106,7 @@ async function main() {
     default_commission_rate_bps: 1000, // 10%
     commission_due_limit_poisha: 500_000, // ৳5,000
     commission_due_max_days: 30,
+    shop_delivery_fee: 5_000, // ৳50, home delivery inside Fulbaria (decision 0006)
   };
   for (const [key, value] of Object.entries(settings)) {
     await prisma.appSetting.upsert({ where: { key }, update: {}, create: { key, value } });
@@ -162,6 +163,11 @@ async function main() {
     where: { name: 'booking_no' },
     update: {},
     create: { name: 'booking_no', value: 0 },
+  });
+  await prisma.counter.upsert({
+    where: { name: 'order_no' },
+    update: {},
+    create: { name: 'order_no', value: 0 },
   });
 
   console.log(

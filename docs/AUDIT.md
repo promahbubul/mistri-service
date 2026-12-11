@@ -66,6 +66,7 @@
 | #27    | M12খ ড্যাশবোর্ড ও আয় | `worker-dashboard.ts`: মিস্ত্রীর ড্যাশবোর্ডের কার্ড, ঢাকার সময়ের মাস ধরে আয়ের হিসাব (সর্বোচ্চ ৩৬৬ দিন), সময়ের helper                                                                                                                                                               |
 | #28    | M13ক নোটিফিকেশন    | `notifications.ts`: ২৫টা ধরন, কে পাবেন, বাংলা লেখা `buildNotification`, তালিকা আর না-পড়ার সংখ্যা, Expo push token, ৯০ দিন রাখা                                                                                                                                               |
 | #29    | M13খ অভিযোগ        | `complaints.ts`: গ্রাহক বা মিস্ত্রীর অভিযোগ, অ্যাডমিনের নিষ্পত্তি (OPEN → IN_REVIEW → RESOLVED/REJECTED), বিরোধ মানেই অভিযোগ, ২টা error code                                                                                                                                      |
+| #30    | M13গ অ্যাডমিন       | `audit.ts` (সব অডিট action আর বাংলা লেবেল, `redactAuditValue`), `admin-stats.ts` (৮টা কার্ড, ৩টা চার্ট), `reports.ts` (৪ ধরনের Excel রিপোর্ট, `REPORT_TOO_LARGE`)                                                                                                              |
 
 ### সিদ্ধান্ত যা পরিকল্পনা থেকে আলাদা হয়েছে
 

@@ -34,6 +34,17 @@ export const COMMISSION_STATUSES = ['DUE', 'PAID', 'WAIVED'] as const;
 export const SETTLEMENT_STATUSES = ['PENDING', 'VERIFIED', 'REJECTED'] as const;
 export const COMPLAINT_STATUSES = ['OPEN', 'IN_REVIEW', 'RESOLVED', 'REJECTED'] as const;
 export const DEVICE_PLATFORMS = ['ANDROID', 'IOS', 'WEB'] as const;
+// shop (decision 0006)
+export const ORDER_STATUSES = [
+  'PLACED',
+  'CONFIRMED',
+  'READY_FOR_PICKUP',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED',
+  'CANCELLED',
+] as const;
+export const DELIVERY_METHODS = ['PICKUP', 'HOME_DELIVERY'] as const;
+export const PRODUCT_UNITS = ['PIECE', 'METER', 'KG', 'FOOT', 'LITER', 'BAG', 'SET'] as const;
 
 export const roleSchema = z.enum(ROLES).meta({ id: 'Role' });
 export const userStatusSchema = z.enum(USER_STATUSES).meta({ id: 'UserStatus' });
@@ -49,6 +60,9 @@ export const commissionStatusSchema = z.enum(COMMISSION_STATUSES).meta({ id: 'Co
 export const settlementStatusSchema = z.enum(SETTLEMENT_STATUSES).meta({ id: 'SettlementStatus' });
 export const complaintStatusSchema = z.enum(COMPLAINT_STATUSES).meta({ id: 'ComplaintStatus' });
 export const devicePlatformSchema = z.enum(DEVICE_PLATFORMS).meta({ id: 'DevicePlatform' });
+export const orderStatusSchema = z.enum(ORDER_STATUSES).meta({ id: 'OrderStatus' });
+export const deliveryMethodSchema = z.enum(DELIVERY_METHODS).meta({ id: 'DeliveryMethod' });
+export const productUnitSchema = z.enum(PRODUCT_UNITS).meta({ id: 'ProductUnit' });
 
 export type Role = (typeof ROLES)[number];
 export type UserStatus = (typeof USER_STATUSES)[number];
@@ -64,3 +78,6 @@ export type CommissionStatus = (typeof COMMISSION_STATUSES)[number];
 export type SettlementStatus = (typeof SETTLEMENT_STATUSES)[number];
 export type ComplaintStatus = (typeof COMPLAINT_STATUSES)[number];
 export type DevicePlatform = (typeof DEVICE_PLATFORMS)[number];
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export type DeliveryMethod = (typeof DELIVERY_METHODS)[number];
+export type ProductUnit = (typeof PRODUCT_UNITS)[number];
