@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Hind_Siliguri } from 'next/font/google';
 
+import { Providers } from '@/components/providers';
+
 import './globals.css';
 
 const hindSiliguri = Hind_Siliguri({
@@ -21,7 +23,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="bn" className={`${hindSiliguri.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }
