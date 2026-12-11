@@ -17,6 +17,7 @@ import {
   API_FIELD_TO_FORM,
   APPLY_STEPS,
   applyFormSchema,
+  asProfileControl,
   stepOfField,
   toApplyBody,
   type ApplyField,
@@ -149,8 +150,8 @@ export function WorkerApplyView({
       >
         <StepProgress step={step} total={APPLY_STEPS.length} title={current.title} />
         {step === LAST_STEP ? <FormError message={formError} /> : null}
-        {step === 0 ? <WorkStep control={control} /> : null}
-        {step === 1 ? <DetailsStep control={control} /> : null}
+        {step === 0 ? <WorkStep control={asProfileControl(control)} /> : null}
+        {step === 1 ? <DetailsStep control={asProfileControl(control)} /> : null}
         {step === 2 ? <IdentityStep control={control} /> : null}
         {step === LAST_STEP ? <ReviewStep control={control} onEdit={goTo} /> : null}
       </ScrollView>

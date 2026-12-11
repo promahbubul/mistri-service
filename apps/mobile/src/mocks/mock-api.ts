@@ -15,6 +15,9 @@
  */
 import {
   applyWorkerBodySchema,
+  createPortfolioItemBodySchema,
+  PORTFOLIO_MAX_ITEMS,
+  updateWorkerProfileBodySchema,
   areaSchema,
   areaWithDescendants,
   buildUploadKey,
@@ -27,6 +30,7 @@ import {
   errorResponseSchema,
   listWorkersQuerySchema,
   paginatedResponse,
+  portfolioItemSchema,
   skillSchema,
   workerCardSchema,
   workerProfileSchema,
@@ -184,6 +188,14 @@ function seed(): MockAccount[] {
 
 const db = { accounts: seed(), tokens: new Map<string, MockAccount>(), issued: 0 };
 
+/** Upload key → the local file it came from, so fake portfolio items show the real picture. */
+const uploads = new Map<string, string>();
+
+/** lib/upload calls this instead of sending the file to Cloudinary while mocking. */
+export function rememberMockUpload(key: string, uri: string): void {
+  uploads.set(key, uri);
+}
+
 export function resetMockApi(): void {
   db.accounts = seed();
   db.tokens.clear();
@@ -319,6 +331,7 @@ function publicRoute(
 function fakeUuid(): string {
   const hex = Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16));
   hex[12] = '4';
+  hex[16] = '89ab'[Math.floor(Math.random() * 4)] ?? '8';
   return `${hex.slice(0, 8).join('')}-${hex.slice(8, 12).join('')}-${hex.slice(12, 16).join('')}-${hex.slice(16, 20).join('')}-${hex.slice(20).join('')}`;
 }
 
@@ -393,6 +406,80 @@ function applyAsWorker(body: unknown, account: MockAccount): MockResult {
     contractNote: data.contractNote ?? null,
   };
   return ok(dataResponse(myWorkerProfileSchema), { data: account.worker }, 201);
+}
+
+/** PATCH /workers/me and the portfolio routes. Any worker status may edit (no new review). */
+function ownProfileRoute(
+  method: string,
+  path: string,
+  body: unknown,
+  account: MockAccount,
+  worker: MyWorkerProfile,
+): MockResult | null {
+  const save = (next: MyWorkerProfile) => {
+    account.worker = next;
+    return next;
+  };
+
+  if (method === 'PATCH' && path === '/workers/me') {
+    const parsed = updateWorkerProfileBodySchema.safeParse(body);
+    if (!parsed.success) return validationError(parsed.error.issues);
+    const { skillIds, areaIds, ...fields } = parsed.data;
+    const skills = skillIds && MOCK_SKILLS.filter((skill) => skillIds.includes(skill.id));
+    const areas = areaIds && MOCK_AREAS.filter((area) => areaIds.includes(area.id));
+    if (skills?.length !== skillIds?.length || areas?.length !== areaIds?.length) {
+      return fail(400, 'VALIDATION_ERROR', 'কাজের বিভাগ বা এলাকা পাওয়া যায়নি');
+    }
+    const changes = Object.fromEntries(
+      Object.entries(fields).filter(([, value]) => value !== undefined),
+    );
+    const updated = save({
+      ...worker,
+      ...changes,
+      ...(skills ? { skills } : {}),
+      ...(areas ? { areas } : {}),
+    });
+    return ok(dataResponse(myWorkerProfileSchema), { data: updated });
+  }
+
+  if (method === 'POST' && path === '/workers/me/portfolio') {
+    const parsed = createPortfolioItemBodySchema.safeParse(body);
+    if (!parsed.success) return validationError(parsed.error.issues);
+    if (!isUploadKeyOwnedBy(parsed.data.mediaKey, 'PORTFOLIO', account.user.id)) {
+      return validationError([
+        {
+          code: 'custom',
+          path: ['mediaKey'],
+          message: 'সঠিক ফাইল নয়',
+          input: parsed.data.mediaKey,
+        },
+      ]);
+    }
+    if (worker.portfolio.length >= PORTFOLIO_MAX_ITEMS) {
+      return fail(409, 'PORTFOLIO_LIMIT_REACHED', 'সর্বোচ্চ ২০টা কাজের ছবি বা ভিডিও রাখা যায়');
+    }
+    const item = {
+      id: fakeUuid(),
+      mediaType: parsed.data.mediaType,
+      url:
+        uploads.get(parsed.data.mediaKey) ??
+        `https://res.cloudinary.com/mock/${parsed.data.mediaKey}`,
+      caption: parsed.data.caption ?? null,
+      sortOrder: worker.portfolio.length,
+      createdAt: new Date().toISOString(),
+    };
+    save({ ...worker, portfolio: [...worker.portfolio, item] });
+    return ok(dataResponse(portfolioItemSchema), { data: item }, 201);
+  }
+
+  const match = /^\/workers\/me\/portfolio\/([0-9a-f-]{36})$/.exec(path);
+  if (method === 'DELETE' && match) {
+    const exists = worker.portfolio.some((item) => item.id === match[1]);
+    if (!exists) return fail(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+    save({ ...worker, portfolio: worker.portfolio.filter((item) => item.id !== match[1]) });
+    return { status: 204 };
+  }
+  return null;
 }
 
 // ── Routes ──────────────────────────────────────────────────────────────
@@ -473,6 +560,8 @@ function route(
 
   if (path.startsWith('/workers/me')) {
     if (!account.worker) return fail(403, 'FORBIDDEN', 'শুধু মিস্ত্রীদের জন্য');
+    const own = ownProfileRoute(method, path, body, account, account.worker);
+    if (own) return own;
     const approved = account.worker.status === 'APPROVED';
     switch (key) {
       case 'GET /workers/me':

@@ -16,7 +16,7 @@ import { useAreas, useSkills } from '@/features/worker-search/hooks';
 import { toApiError } from '@/lib/api-error';
 import { colors, spacing } from '@/theme';
 
-import type { ApplyControl } from '../schemas';
+import type { ProfileControl } from '../schemas';
 
 import { ChoiceChips, ChoiceCount, type Choice } from './choice-chips';
 
@@ -24,7 +24,7 @@ const descendants = (node: AreaNode): Area[] =>
   node.children.flatMap((child) => [child, ...descendants(child)]);
 
 /** Step 1: what work, and where. */
-export function WorkStep({ control }: { control: ApplyControl }) {
+export function WorkStep({ control }: { control: ProfileControl }) {
   const skills = useSkills();
   const areas = useAreas();
 

@@ -9,6 +9,7 @@ import {
   nidNumberSchema,
   toBanglaDigits,
   type ApplyWorkerBody,
+  type UpdateWorkerProfileBody,
   type MyWorkerProfile,
 } from '@mistri/shared';
 import type { Control } from 'react-hook-form';
@@ -157,3 +158,48 @@ export function toApplyBody(data: ApplyFormData): ApplyWorkerBody {
 }
 
 export type ApplyControl = Control<ApplyFormValues, unknown, ApplyFormData>;
+
+// ── Profile fields alone (PATCH /workers/me) ────────────────────────────
+
+/** The part of the application a worker can change later (not the NID). */
+export const profileFormSchema = applyFormSchema.pick({
+  skillIds: true,
+  areaIds: true,
+  experienceYears: true,
+  dailyRate: true,
+  contractNote: true,
+  training: true,
+  bio: true,
+});
+export type ProfileFormValues = z.input<typeof profileFormSchema>;
+export type ProfileFormData = z.output<typeof profileFormSchema>;
+export type ProfileControl = Control<ProfileFormValues, unknown, ProfileFormData>;
+
+/**
+ * The application form holds every profile field under the same names, so the profile field
+ * components can drive it too. Only the types differ (the apply form has more fields).
+ */
+export const asProfileControl = (control: ApplyControl) => control as unknown as ProfileControl;
+
+export function profileFormFromProfile(profile: MyWorkerProfile): ProfileFormValues {
+  const {
+    nidNumber: _nid,
+    nidFront: _front,
+    nidBack: _back,
+    avatar: _avatar,
+    ...fields
+  } = applyFormFromProfile(profile);
+  return fields;
+}
+
+export function toUpdateBody(data: ProfileFormData): UpdateWorkerProfileBody {
+  return {
+    skillIds: data.skillIds,
+    areaIds: data.areaIds,
+    experienceYears: data.experienceYears,
+    dailyRate: data.dailyRate,
+    contractNote: data.contractNote,
+    training: data.training,
+    bio: data.bio,
+  };
+}

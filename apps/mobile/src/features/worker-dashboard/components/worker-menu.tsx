@@ -30,7 +30,7 @@ interface MenuItem {
 /** "আমার মেনু": the nine items from the screenshot, in the same order. */
 const MENU: readonly MenuItem[] = [
   { title: 'আমার প্রোফাইল', icon: UserRound, href: '/worker-profile' },
-  { title: 'আমার দক্ষতা ও কাজের ছবি', icon: BriefcaseBusiness },
+  { title: 'আমার দক্ষতা ও কাজের ছবি', icon: BriefcaseBusiness, href: '/my-work' },
   { title: 'নতুন বুকিং', icon: CalendarCheck, href: '/jobs' },
   { title: 'কাজের ইতিহাস', icon: ClipboardList },
   { title: 'আয় ও পেমেন্ট হিসাব', icon: Wallet },

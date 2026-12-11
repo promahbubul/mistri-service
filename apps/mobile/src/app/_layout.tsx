@@ -64,6 +64,8 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={role === 'WORKER' && !mustChangePassword}>
         <Stack.Screen name="(worker)" />
+        {/* Skills, areas, price and portfolio, full screen on top of the tabs. */}
+        <Stack.Screen name="my-work" />
       </Stack.Protected>
       {/* A customer applies; a rejected worker applies again. Both roles keep it while the role changes. */}
       <Stack.Protected guard={role !== null && !mustChangePassword}>

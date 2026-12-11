@@ -1,10 +1,10 @@
 import { FormTextField } from '@/components/form/text-field';
 import { Card } from '@/components/ui/card';
 
-import type { ApplyControl } from '../schemas';
+import type { ProfileControl } from '../schemas';
 
 /** Step 2: experience and price. Only experience is required. */
-export function DetailsStep({ control }: { control: ApplyControl }) {
+export function DetailsStep({ control }: { control: ProfileControl }) {
   return (
     <>
       <Card>

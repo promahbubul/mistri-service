@@ -16,9 +16,21 @@ export default function WorkerProfileScreen() {
     <Screen title="প্রোফাইল">
       <AccountCard />
       <Card>
-        <ListItem title="আমার দক্ষতা" icon={<Wrench size={20} color={colors.primary} />} />
-        <ListItem title="কাজের এলাকা" icon={<MapPin size={20} color={colors.primary} />} />
-        <ListItem title="কাজের ছবি" icon={<Images size={20} color={colors.primary} />} />
+        <ListItem
+          title="আমার দক্ষতা"
+          icon={<Wrench size={20} color={colors.primary} />}
+          onPress={() => router.push('/my-work/edit')}
+        />
+        <ListItem
+          title="কাজের এলাকা"
+          icon={<MapPin size={20} color={colors.primary} />}
+          onPress={() => router.push('/my-work/edit')}
+        />
+        <ListItem
+          title="কাজের ছবি"
+          icon={<Images size={20} color={colors.primary} />}
+          onPress={() => router.push('/my-work')}
+        />
         <ListItem
           title="পাসওয়ার্ড বদলান"
           icon={<KeyRound size={20} color={colors.primary} />}
