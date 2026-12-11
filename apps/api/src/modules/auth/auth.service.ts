@@ -19,6 +19,7 @@ import {
   signAccessToken,
 } from '../../lib/tokens.ts';
 import { AppError } from '../../shared/app-error.ts';
+import type { Storage } from '../../lib/storage.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';
 
 import { toAuthUser } from './auth-user.ts';
@@ -34,6 +35,7 @@ export interface Session {
 export interface AuthServiceDeps {
   prisma: PrismaClient;
   env: Pick<Env, 'JWT_ACCESS_SECRET' | 'BCRYPT_COST'>;
+  storage: Pick<Storage, 'tryPublicUrl'>;
 }
 
 const invalidCredentials = () =>
@@ -53,7 +55,7 @@ function isRecentRotation(token: { revokedAt: Date; replacedBy: string | null })
   );
 }
 
-export function createAuthService({ prisma, env }: AuthServiceDeps) {
+export function createAuthService({ prisma, env, storage }: AuthServiceDeps) {
   // Compared against when the phone is unknown, so both paths take the same time.
   const dummyHash = bcrypt.hashSync(randomBytes(16).toString('hex'), env.BCRYPT_COST);
 
@@ -81,7 +83,7 @@ export function createAuthService({ prisma, env }: AuthServiceDeps) {
       accessToken: access.token,
       accessTokenExpiresAt: access.expiresAt.toISOString(),
       refreshToken,
-      user: toAuthUser(user),
+      user: toAuthUser(user, storage),
     };
   }
 

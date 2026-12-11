@@ -2,9 +2,10 @@ import type { PrismaClient } from '@mistri/db';
 import bcrypt from 'bcryptjs';
 import type { Express } from 'express';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../../app.ts';
+import { createStorage, type CloudinaryAdmin } from '../../lib/storage.ts';
 import {
   createTestPrisma,
   resetAuthTables,
@@ -24,9 +25,21 @@ interface Tokens {
   refreshToken: string;
 }
 
+const STORAGE_CONFIG = {
+  cloudName: 'demo-cloud',
+  apiKey: '123456789',
+  apiSecret: 'test-secret',
+  folder: 'mistri-test',
+};
+
 describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () => {
   let prisma: PrismaClient;
   let app: Express;
+  // Fake Cloudinary Admin API: every file "exists" as a small webp image.
+  const cloudinaryAdmin = {
+    resource: vi.fn<CloudinaryAdmin['resource']>(async () => ({ bytes: 100_000, format: 'webp' })),
+    destroy: vi.fn<CloudinaryAdmin['destroy']>(async () => {}),
+  };
   let userId: string;
   let adminId: string;
 
@@ -39,7 +52,14 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
   });
   beforeEach(async () => {
     await resetAuthTables(prisma);
-    app = createApp({ env: testEnv, logger: testLogger, prisma });
+    cloudinaryAdmin.resource.mockClear();
+    cloudinaryAdmin.destroy.mockClear();
+    app = createApp({
+      env: testEnv,
+      logger: testLogger,
+      prisma,
+      storage: createStorage(STORAGE_CONFIG, cloudinaryAdmin),
+    });
     const passwordHash = await bcrypt.hash(PASSWORD, 10);
     userId = (
       await prisma.user.create({
@@ -93,7 +113,7 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
       expect(res.body.data.name).toBe('নতুন নাম');
     });
 
-    it('returns 400 for an empty body and for avatarKey (not available yet)', async () => {
+    it('returns 400 for an empty body and a malformed avatarKey', async () => {
       const tokens = await login(USER_PHONE);
       const empty = await request(app).patch('/api/v1/me').set(bearer(tokens)).send({});
       expect(empty.status).toBe(400);
@@ -102,6 +122,63 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
         .set(bearer(tokens))
         .send({ avatarKey: 'avatars/abc' });
       expect(avatar.status).toBe(400);
+    });
+
+    async function signAvatar(tokens: Tokens): Promise<string> {
+      const res = await request(app)
+        .post('/api/v1/uploads/sign')
+        .set(bearer(tokens))
+        .send({ purpose: 'AVATAR', contentType: 'image/webp', sizeBytes: 100_000 });
+      expect(res.status).toBe(200);
+      return res.body.data.key as string;
+    }
+
+    it('sets an uploaded avatar, then replaces it and deletes the old file', async () => {
+      const tokens = await login(USER_PHONE);
+      const first = await signAvatar(tokens);
+      const set = await request(app)
+        .patch('/api/v1/me')
+        .set(bearer(tokens))
+        .send({ avatarKey: first });
+      expect(set.status).toBe(200);
+      expect(set.body.data.avatarUrl).toBe(
+        `https://res.cloudinary.com/demo-cloud/image/upload/mistri-test/${first}`,
+      );
+      expect(cloudinaryAdmin.destroy).not.toHaveBeenCalled();
+
+      const second = await signAvatar(tokens);
+      const replaced = await request(app)
+        .patch('/api/v1/me')
+        .set(bearer(tokens))
+        .send({ avatarKey: second });
+      expect(replaced.status).toBe(200);
+      expect(replaced.body.data.avatarUrl).toContain(second);
+      expect(cloudinaryAdmin.destroy).toHaveBeenCalledWith(`mistri-test/${first}`, {
+        resourceType: 'image',
+        type: 'upload',
+      });
+      // GET /me and login show the same URL.
+      const me = await request(app).get('/api/v1/me').set(bearer(tokens));
+      expect(me.body.data.avatarUrl).toContain(second);
+    });
+
+    it("refuses another user's avatar key and one that was never uploaded", async () => {
+      const adminKey = await signAvatar(await login(ADMIN_PHONE));
+      const tokens = await login(USER_PHONE);
+      const stolen = await request(app)
+        .patch('/api/v1/me')
+        .set(bearer(tokens))
+        .send({ avatarKey: adminKey });
+      expect(stolen.status).toBe(400);
+      expect(stolen.body.error.details[0].path).toBe('body.avatarKey');
+
+      cloudinaryAdmin.resource.mockResolvedValue(null);
+      const missing = await request(app)
+        .patch('/api/v1/me')
+        .set(bearer(tokens))
+        .send({ avatarKey: await signAvatar(tokens) });
+      expect(missing.status).toBe(400);
+      cloudinaryAdmin.resource.mockResolvedValue({ bytes: 100_000, format: 'webp' });
     });
   });
 

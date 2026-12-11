@@ -65,12 +65,12 @@ export function createApp({
   app.use(healthRoutes(prisma));
   app.use('/api/v1/docs', docsRoutes());
 
-  const authService = createAuthService({ prisma, env });
+  const authService = createAuthService({ prisma, env, storage });
   app.use('/api/v1/auth', authRoutes(createAuthController(authService, env)));
 
   const authenticate = createAuthenticate({ prisma, env });
   const usersController = createUsersController(
-    createUsersService({ prisma, env, auth: authService }),
+    createUsersService({ prisma, env, auth: authService, storage, logger }),
     env,
   );
   app.use('/api/v1/me', meRoutes(usersController, authenticate));

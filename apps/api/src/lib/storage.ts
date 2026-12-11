@@ -128,6 +128,20 @@ export function createStorage(config: StorageConfig | null, admin?: CloudinaryAd
   const getAdmin = (): CloudinaryAdmin => admin ?? sdkAdmin(requireConfig());
   const publicIdOf = (key: string) => `${requireConfig().folder}/${key}`;
 
+  /** Permanent CDN URL of a public file (avatars, portfolio). */
+  function publicUrl(key: string, resourceType: UploadResourceType = 'image'): string {
+    const { cloudName } = requireConfig();
+    return cloudinary.url(publicIdOf(key), {
+      cloud_name: cloudName,
+      resource_type: resourceType,
+      type: 'upload',
+      secure: true,
+      // A clean, stable URL: no "/v1/" segment and no SDK analytics query.
+      force_version: false,
+      urlAnalytics: false,
+    });
+  }
+
   return {
     /** Signed multipart fields for a direct upload; the bytes never pass through the API. */
     signUpload(
@@ -206,17 +220,12 @@ export function createStorage(config: StorageConfig | null, admin?: CloudinaryAd
     },
 
     /** Permanent CDN URL of a public file (avatars, portfolio). */
-    publicUrl(key: string, resourceType: UploadResourceType = 'image'): string {
-      const { cloudName } = requireConfig();
-      return cloudinary.url(publicIdOf(key), {
-        cloud_name: cloudName,
-        resource_type: resourceType,
-        type: 'upload',
-        secure: true,
-        // A clean, stable URL: no "/v1/" segment and no SDK analytics query.
-        force_version: false,
-        urlAnalytics: false,
-      });
+    publicUrl,
+
+    /** publicUrl, or null without a key or when Cloudinary is not configured (never throws). */
+    tryPublicUrl(key: string | null, resourceType: UploadResourceType = 'image'): string | null {
+      if (!key || !config) return null;
+      return publicUrl(key, resourceType);
     },
 
     /**
