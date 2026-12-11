@@ -1,4 +1,8 @@
 import {
+  createSettlementBodySchema,
+  paymentAccountsSchema,
+  reviewSettlementBodySchema,
+  settlementSchema,
   adminAreaSchema,
   adminCommissionSchema,
   adminCommissionsResponseSchema,
@@ -71,6 +75,8 @@ import {
   generateOpenApiDocument,
   type OpenApiDocument,
 } from '@mistri/shared/openapi';
+
+import { listSettlementsQuerySchema } from '../settlements/settlements.service.ts';
 import { z } from 'zod';
 
 type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 429 | 503;
@@ -741,6 +747,77 @@ export function buildOpenApiDocument(): OpenApiDocument {
     security: bearer,
     request: { body: { content: json(updateCommissionSettingsBodySchema) } },
     responses: { 200: ok('The settings', commissionSettingsSchema), ...errors(400, 401, 403) },
+  });
+
+  // Commission payments (decision 0004)
+  registry.registerPath({
+    method: 'post',
+    path: '/commissions/settlements',
+    tags: ['commissions'],
+    summary:
+      'Submit a commission payment with its TrxID; amount = sum of the chosen DUE commissions (WORKER)',
+    security: bearer,
+    request: { body: { content: json(createSettlementBodySchema) } },
+    responses: {
+      201: ok('The settlement (PENDING)', settlementSchema),
+      ...errors(400, 401, 403, 404, 409, 429, 503),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/commissions/settlements',
+    tags: ['commissions'],
+    summary: "The worker's own payment submissions, newest first (WORKER)",
+    security: bearer,
+    request: { query: listSettlementsQuerySchema },
+    responses: {
+      200: { description: 'One page', content: json(paginatedResponse(settlementSchema)) },
+      ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/payment-accounts',
+    tags: ['commissions'],
+    summary: 'Platform accounts to send commission to; a missing method is not offered',
+    security: bearer,
+    responses: { 200: ok('The accounts', paymentAccountsSchema), ...errors(401) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/settlements',
+    tags: ['admin'],
+    summary: 'Payment submissions to check against the statements, newest first (ADMIN)',
+    security: bearer,
+    request: { query: listSettlementsQuerySchema },
+    responses: {
+      200: { description: 'One page', content: json(paginatedResponse(settlementSchema)) },
+      ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/settlements/{id}/review',
+    tags: ['admin'],
+    summary: 'VERIFIED marks the commissions PAID; REJECTED needs a note (ADMIN, audit logged)',
+    security: bearer,
+    request: {
+      params: z.object({ id: idSchema }),
+      body: { content: json(reviewSettlementBodySchema) },
+    },
+    responses: {
+      200: ok('The settlement', settlementSchema),
+      ...errors(400, 401, 403, 404, 409),
+    },
+  });
+  registry.registerPath({
+    method: 'put',
+    path: '/admin/settings/payment-accounts',
+    tags: ['admin'],
+    summary: 'Replace the platform payment accounts (ADMIN, audit logged)',
+    security: bearer,
+    request: { body: { content: json(paymentAccountsSchema) } },
+    responses: { 200: ok('The accounts', paymentAccountsSchema), ...errors(400, 401, 403) },
   });
 
   return generateOpenApiDocument(registry);

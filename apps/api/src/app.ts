@@ -35,6 +35,12 @@ import { healthRoutes } from './modules/health/health.routes.ts';
 import { createReviewsController } from './modules/reviews/reviews.controller.ts';
 import { reviewRoutes } from './modules/reviews/reviews.routes.ts';
 import { createReviewsService } from './modules/reviews/reviews.service.ts';
+import { createSettlementsController } from './modules/settlements/settlements.controller.ts';
+import {
+  adminSettlementRoutes,
+  settlementRoutes,
+} from './modules/settlements/settlements.routes.ts';
+import { createSettlementsService } from './modules/settlements/settlements.service.ts';
 import { createUploadsController } from './modules/uploads/uploads.controller.ts';
 import { uploadsRoutes } from './modules/uploads/uploads.routes.ts';
 import { createUploadsService } from './modules/uploads/uploads.service.ts';
@@ -145,6 +151,12 @@ export function createApp({
   const commissionsController = createCommissionsController(createCommissionsService({ prisma }));
   app.use('/api/v1/commissions', commissionRoutes(commissionsController, authenticate));
   app.use('/api/v1/admin', adminCommissionRoutes(commissionsController, authenticate));
+
+  const settlementsController = createSettlementsController(
+    createSettlementsService({ prisma, storage }),
+  );
+  app.use('/api/v1', settlementRoutes(settlementsController, authenticate));
+  app.use('/api/v1/admin', adminSettlementRoutes(settlementsController, authenticate));
 
   app.use(notFound);
   app.use(errorHandler);
