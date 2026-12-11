@@ -12,6 +12,7 @@ import bcrypt from 'bcryptjs';
 
 import type { Env } from '../../config/env.ts';
 import {
+  REFRESH_REUSE_GRACE_MS,
   REFRESH_TOKEN_TTL_MS,
   generateRefreshToken,
   hashRefreshToken,
@@ -44,6 +45,13 @@ const userBlocked = () =>
 
 /** Thrown inside the rotation transaction when another request already used the token. */
 class RefreshTokenReused extends Error {}
+
+/** Rotated (not logged out or revoked) within the grace window: a parallel request, not a replay. */
+function isRecentRotation(token: { revokedAt: Date; replacedBy: string | null }): boolean {
+  return (
+    token.replacedBy !== null && Date.now() - token.revokedAt.getTime() < REFRESH_REUSE_GRACE_MS
+  );
+}
 
 export function createAuthService({ prisma, env }: AuthServiceDeps) {
   // Compared against when the phone is unknown, so both paths take the same time.
@@ -154,7 +162,9 @@ export function createAuthService({ prisma, env }: AuthServiceDeps) {
 
     /**
      * Rotate: the old token is revoked and a new one issued in the same family.
-     * Presenting an already revoked token means it was stolen or replayed: the whole family is revoked.
+     * Presenting an already revoked token means it was stolen or replayed: the whole family is
+     * revoked. Exception: a token rotated within REFRESH_REUSE_GRACE_MS is only refused, so two
+     * tabs refreshing at once do not sign the user out.
      */
     async refresh(refreshToken: string, meta: RequestMeta): Promise<Session> {
       const stored = await prisma.refreshToken.findUnique({
@@ -163,7 +173,9 @@ export function createAuthService({ prisma, env }: AuthServiceDeps) {
       });
       if (!stored) throw invalidSession();
       if (stored.revokedAt) {
-        await revokeFamily(stored.familyId);
+        if (!isRecentRotation({ revokedAt: stored.revokedAt, replacedBy: stored.replacedBy })) {
+          await revokeFamily(stored.familyId);
+        }
         throw invalidSession();
       }
       if (stored.expiresAt <= new Date()) throw invalidSession();
@@ -193,10 +205,9 @@ export function createAuthService({ prisma, env }: AuthServiceDeps) {
           if (count === 0) throw new RefreshTokenReused();
         });
       } catch (err) {
-        if (err instanceof RefreshTokenReused) {
-          await revokeFamily(stored.familyId);
-          throw invalidSession();
-        }
+        // Another request revoked it a moment ago (a parallel refresh, logout or password change):
+        // refuse this one, keep the family.
+        if (err instanceof RefreshTokenReused) throw invalidSession();
         throw err;
       }
       return buildSession(stored.user, next);

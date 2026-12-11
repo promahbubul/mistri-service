@@ -9,7 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.ts';
 import { authorize, createAuthenticate, requireAuth } from '../../middlewares/authenticate.ts';
 import { errorHandler } from '../../middlewares/error-handler.ts';
-import { signAccessToken } from '../../lib/tokens.ts';
+import { REFRESH_REUSE_GRACE_MS, signAccessToken } from '../../lib/tokens.ts';
 import {
   createTestPrisma,
   resetAuthTables,
@@ -186,7 +186,11 @@ describe.skipIf(!testDatabaseUrl)('auth (integration, TEST_DATABASE_URL)', () =>
       const second = rotated.body.data.refreshToken as string;
       expect(second).not.toBe(first);
 
-      // Replay of the old token: refused, and the new one dies with it.
+      // Replay of the old token after the grace window: refused, and the new one dies with it.
+      await prisma.refreshToken.updateMany({
+        where: { replacedBy: { not: null } },
+        data: { revokedAt: new Date(Date.now() - REFRESH_REUSE_GRACE_MS - 1000) },
+      });
       const replay = await request(app)
         .post('/api/v1/auth/refresh')
         .set(MOBILE)
@@ -197,6 +201,32 @@ describe.skipIf(!testDatabaseUrl)('auth (integration, TEST_DATABASE_URL)', () =>
         .set(MOBILE)
         .send({ refreshToken: second });
       expect(afterReplay.status).toBe(401);
+    });
+
+    const refreshWith = (refreshToken: string) =>
+      request(app).post('/api/v1/auth/refresh').set(MOBILE).send({ refreshToken });
+
+    it('refuses a token rotated moments ago without revoking the family (second tab)', async () => {
+      await createUser();
+      const first = (await login()).body.data.refreshToken as string;
+      const rotated = await refreshWith(first);
+      expect(rotated.status).toBe(200);
+
+      expect((await refreshWith(first)).status).toBe(401);
+      expect((await refreshWith(rotated.body.data.refreshToken as string)).status).toBe(200);
+    });
+
+    it('keeps the session when two refreshes with the same token race', async () => {
+      await createUser();
+      const first = (await login()).body.data.refreshToken as string;
+
+      const results = await Promise.all([refreshWith(first), refreshWith(first)]);
+      const winners = results.filter((res) => res.status === 200);
+      expect(winners).toHaveLength(1);
+      expect(results.map((res) => res.status).sort()).toEqual([200, 401]);
+      const winner = winners[0];
+      if (!winner) throw new Error('no winner');
+      expect((await refreshWith(winner.body.data.refreshToken as string)).status).toBe(200);
     });
 
     it('works with the cookie for web clients', async () => {

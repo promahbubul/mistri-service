@@ -9,6 +9,11 @@ const AUDIENCE = 'mistri-app';
 
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 export const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/**
+ * A rotated token presented again this soon is most likely a parallel refresh (two browser tabs,
+ * a retried request), not a theft: it is refused, but its family is not revoked.
+ */
+export const REFRESH_REUSE_GRACE_MS = 20_000;
 
 export interface AccessToken {
   token: string;
