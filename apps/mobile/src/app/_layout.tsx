@@ -15,10 +15,6 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const [queryClient] = useState(makeQueryClient);
 
-  useEffect(() => {
-    if (fontsLoaded || fontError) SplashScreen.hideAsync();
-  }, [fontsLoaded, fontError]);
-
   useEffect(syncQueryFocusWithAppState, []);
 
   // Keep the splash screen until the Bangla font is ready. If it fails, carry on with the
@@ -41,20 +37,30 @@ export default function RootLayout() {
  * These guards only shape the UI; the API checks permissions on every request.
  */
 function RootNavigator() {
-  const { role } = useSession();
+  const { status, role, user } = useSession();
+  const mustChangePassword = user?.mustChangePassword ?? false;
+
+  // The splash screen stays up while the saved session is checked, so nobody sees the login
+  // screen flash before their home screen.
+  useEffect(() => {
+    if (status !== 'loading') SplashScreen.hideAsync();
+  }, [status]);
 
   return (
     <Stack
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
     >
       <Stack.Screen name="index" />
-      <Stack.Protected guard={role === null}>
+      <Stack.Protected guard={status === 'signedOut'}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
-      <Stack.Protected guard={role === 'CUSTOMER'}>
+      <Stack.Protected guard={role !== null}>
+        <Stack.Screen name="change-password" />
+      </Stack.Protected>
+      <Stack.Protected guard={role === 'CUSTOMER' && !mustChangePassword}>
         <Stack.Screen name="(customer)" />
       </Stack.Protected>
-      <Stack.Protected guard={role === 'WORKER'}>
+      <Stack.Protected guard={role === 'WORKER' && !mustChangePassword}>
         <Stack.Screen name="(worker)" />
       </Stack.Protected>
     </Stack>

@@ -19,6 +19,8 @@ import { tokenStore } from './token-store';
 /** e.g. http://192.168.0.10:5000/api/v1 in development (the phone must reach your computer). */
 export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:5000/api/v1';
 const TIMEOUT_MS = 15_000;
+/** Tells the API to put the refresh token in the body (the web gets a cookie instead). */
+const CLIENT_HEADERS = { Accept: 'application/json', 'x-client': 'mobile' };
 
 /** Calls that must never trigger a refresh (they ARE the session calls). */
 const NO_REFRESH_PATHS = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout'];
@@ -42,7 +44,7 @@ export function createApiClient({
   const client = create({
     baseURL,
     timeout: TIMEOUT_MS,
-    headers: { Accept: 'application/json' },
+    headers: CLIENT_HEADERS,
   });
 
   client.interceptors.request.use((config) => {
@@ -61,7 +63,7 @@ export function createApiClient({
       const response = await axios.post(
         '/auth/refresh',
         { refreshToken },
-        { baseURL, timeout: TIMEOUT_MS },
+        { baseURL, timeout: TIMEOUT_MS, headers: CLIENT_HEADERS },
       );
       const { data } = refreshResponseSchema.parse(response.data);
       if (!data.refreshToken) throw new Error('Refresh response without a refresh token');
@@ -76,8 +78,10 @@ export function createApiClient({
     const apiError = toApiError(error);
     const config = (isAxiosError(error) ? error.config : undefined) as RetriableConfig | undefined;
 
+    // A wrong password (e.g. the current one on /me/password) is a 401 too, but not an expired session.
     const canRefresh =
       apiError.status === 401 &&
+      apiError.code !== 'INVALID_CREDENTIALS' &&
       config !== undefined &&
       !config._retried &&
       !NO_REFRESH_PATHS.some((path) => config.url?.startsWith(path));
@@ -98,8 +102,14 @@ export function createApiClient({
   return client;
 }
 
+/** Set by the session provider: what to do when the session cannot be refreshed. */
+let sessionExpiredListener: (() => void) | null = null;
+export function onSessionExpired(listener: (() => void) | null): void {
+  sessionExpiredListener = listener;
+}
+
 /** The app-wide client. */
-export const apiClient = createApiClient();
+export const apiClient = createApiClient({ onSessionExpired: () => sessionExpiredListener?.() });
 
 /**
  * Send a request and check the response against a @mistri/shared schema, e.g.

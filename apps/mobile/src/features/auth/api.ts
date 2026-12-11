@@ -1,0 +1,27 @@
+import {
+  authTokensResponseSchema,
+  dataResponse,
+  meResponseSchema,
+  type ChangePasswordBody,
+  type LoginBody,
+  type RegisterBody,
+} from '@mistri/shared';
+
+import { apiClient, apiRequest } from '@/lib/api-client';
+
+const sessionResponseSchema = dataResponse(authTokensResponseSchema);
+
+/** Login, register and a password change all answer with a new token pair and the user. */
+const startSession = async (url: string, data: unknown) =>
+  (await apiRequest({ url, method: 'POST', data }, sessionResponseSchema)).data;
+
+export const authApi = {
+  login: (body: LoginBody) => startSession('/auth/login', body),
+  register: (body: RegisterBody) => startSession('/auth/register', body),
+  changePassword: (body: ChangePasswordBody) => startSession('/me/password', body),
+  me: async () => (await apiRequest({ url: '/me' }, dataResponse(meResponseSchema))).data,
+  /** Revokes the refresh token on the server. */
+  logout: async (refreshToken: string) => {
+    await apiClient.post('/auth/logout', { refreshToken });
+  },
+};
