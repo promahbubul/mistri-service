@@ -3,9 +3,12 @@ import {
   assignBookingBodySchema,
   assignCandidatesQuerySchema,
   bookingReasonBodySchema,
+  completeBookingBodySchema,
   createBookingBodySchema,
+  emptyBookingActionBodySchema,
   idSchema,
   listBookingsQuerySchema,
+  startBookingBodySchema,
 } from '@mistri/shared';
 import { Router } from 'express';
 import { z } from 'zod';
@@ -48,6 +51,31 @@ export function bookingRoutes(
     authorize('CUSTOMER', 'ADMIN'),
     validate({ params, body: bookingReasonBodySchema }),
     actions.cancel,
+  );
+  const worker = authorize('WORKER');
+  router.post(
+    '/:id/accept',
+    worker,
+    validate({ params, body: emptyBookingActionBodySchema }),
+    actions.accept,
+  );
+  router.post(
+    '/:id/reject',
+    worker,
+    validate({ params, body: bookingReasonBodySchema }),
+    actions.reject,
+  );
+  router.post(
+    '/:id/start',
+    worker,
+    validate({ params, body: startBookingBodySchema }),
+    actions.start,
+  );
+  router.post(
+    '/:id/complete',
+    worker,
+    validate({ params, body: completeBookingBodySchema }),
+    actions.complete,
   );
   return router;
 }

@@ -3,9 +3,10 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { Prisma, type PrismaClient } from '@mistri/db';
 import type { Express } from 'express';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../../app.ts';
+import { createStorage, type CloudinaryAdmin } from '../../lib/storage.ts';
 import { signAccessToken } from '../../lib/tokens.ts';
 import {
   createTestPrisma,
@@ -104,7 +105,22 @@ describe.skipIf(!testDatabaseUrl)('bookings: cancel, assign, unassign (integrati
       await prisma.area.create({ data: { nameBn: `ও ${TAG}`, type: 'WARD', parentId: unionId } })
     ).id;
     farUnionId = (await prisma.area.create({ data: { nameBn: `দূর ${TAG}`, type: 'UNION' } })).id;
-    app = createApp({ env: testEnv, logger: testLogger, prisma });
+    // Fake Cloudinary: every uploaded photo exists.
+    const cloudinaryAdmin = {
+      resource: vi.fn<CloudinaryAdmin['resource']>(async (_id, { resourceType }) =>
+        resourceType === 'image' ? { bytes: 100_000, format: 'jpg' } : null,
+      ),
+      destroy: vi.fn<CloudinaryAdmin['destroy']>(async () => {}),
+    };
+    app = createApp({
+      env: testEnv,
+      logger: testLogger,
+      prisma,
+      storage: createStorage(
+        { cloudName: 'demo-cloud', apiKey: '1', apiSecret: 'test-secret', folder: 'mistri-test' },
+        cloudinaryAdmin,
+      ),
+    });
   });
 
   afterAll(async () => {
@@ -329,6 +345,103 @@ describe.skipIf(!testDatabaseUrl)('bookings: cancel, assign, unassign (integrati
         .get(`/api/v1/admin/bookings/${booking.id}/candidates`)
         .set('Authorization', alice.auth);
       expect(res.status).toBe(403);
+    });
+  });
+  describe('worker steps: accept, reject, start, complete', () => {
+    const assigned = () =>
+      createBooking({ workerId: w.inWard, status: 'ASSIGNED', assignedAt: new Date() });
+    const before = () => `booking-before/${workerAccount.id}/${randomUUID()}`;
+    const after = () => `booking-after/${workerAccount.id}/${randomUUID()}`;
+
+    it('runs accept → start → complete with photos and the bill', async () => {
+      const booking = await assigned();
+      const accepted = await action(workerAccount.auth, `/bookings/${booking.id}/accept`);
+      expect(accepted.status).toBe(200);
+      expect(accepted.body.data).toMatchObject({ status: 'ACCEPTED', actions: ['START'] });
+      expect(accepted.body.data.customer.phone).toMatch(/^\+880/);
+
+      const started = await action(workerAccount.auth, `/bookings/${booking.id}/start`, {
+        mediaKeys: [before()],
+      });
+      expect(started.status).toBe(200);
+      expect(started.body.data.status).toBe('IN_PROGRESS');
+      expect(started.body.data.startedAt).not.toBeNull();
+      expect(started.body.data.media.map((m: { kind: string }) => m.kind)).toEqual(['BEFORE']);
+
+      const done = await action(workerAccount.auth, `/bookings/${booking.id}/complete`, {
+        finalAmount: 240_000,
+        mediaKeys: [after(), after()],
+        note: 'পাইপ বদলানো হয়েছে',
+      });
+      expect(done.status).toBe(200);
+      expect(done.body.data).toMatchObject({ status: 'COMPLETED', finalAmount: 240_000 });
+      expect(done.body.data.media).toHaveLength(3);
+      expect(done.body.data.timeline.map((t: { toStatus: string }) => t.toStatus)).toEqual([
+        'ACCEPTED',
+        'IN_PROGRESS',
+        'COMPLETED',
+      ]);
+      expect(done.body.data.timeline.at(-1).note).toBe('পাইপ বদলানো হয়েছে');
+      // The customer may now confirm or dispute.
+      const asCustomer = await request(app)
+        .get(`/api/v1/bookings/${booking.id}`)
+        .set('Authorization', alice.auth);
+      expect(asCustomer.body.data.actions).toEqual(['CONFIRM', 'DISPUTE']);
+    });
+
+    it('rejects with a reason: back to PENDING and out of the worker list', async () => {
+      const booking = await assigned();
+      const res = await action(workerAccount.auth, `/bookings/${booking.id}/reject`, {
+        reason: 'ওই দিন অন্য কাজ আছে',
+      });
+      expect(res.status).toBe(204);
+      const row = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+      expect(row).toMatchObject({ status: 'PENDING', workerId: null, assignedAt: null });
+      expect((await action(workerAccount.auth, `/bookings/${booking.id}/accept`)).status).toBe(404);
+    });
+
+    it('needs photos of the right kind from the worker, and the right order', async () => {
+      const booking = await assigned();
+      const early = await action(workerAccount.auth, `/bookings/${booking.id}/start`, {
+        mediaKeys: [before()],
+      });
+      expect(early.status).toBe(409);
+      expect((await action(workerAccount.auth, `/bookings/${booking.id}/accept`)).status).toBe(200);
+
+      const none = await action(workerAccount.auth, `/bookings/${booking.id}/start`, {
+        mediaKeys: [],
+      });
+      expect(none.status).toBe(400);
+      const wrongKind = await action(workerAccount.auth, `/bookings/${booking.id}/start`, {
+        mediaKeys: [after()],
+      });
+      expect(wrongKind.status).toBe(400);
+      expect(wrongKind.body.error.details[0].path).toBe('body.mediaKeys.0');
+      const notMine = await action(workerAccount.auth, `/bookings/${booking.id}/start`, {
+        mediaKeys: [`booking-before/${alice.id}/${randomUUID()}`],
+      });
+      expect(notMine.status).toBe(400);
+
+      const noBill = await action(workerAccount.auth, `/bookings/${booking.id}/complete`, {
+        mediaKeys: [after()],
+      });
+      expect(noBill.status).toBe(400);
+    });
+
+    it("hides another worker's booking and stops a suspended worker", async () => {
+      const others = await createBooking({ workerId: w.inUnion, status: 'ASSIGNED' });
+      expect((await action(workerAccount.auth, `/bookings/${others.id}/accept`)).status).toBe(404);
+
+      const booking = await assigned();
+      await prisma.worker.update({ where: { id: w.inWard }, data: { status: 'SUSPENDED' } });
+      const res = await action(workerAccount.auth, `/bookings/${booking.id}/accept`);
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('WORKER_NOT_APPROVED');
+    });
+
+    it('returns 403 to a customer', async () => {
+      const booking = await assigned();
+      expect((await action(alice.auth, `/bookings/${booking.id}/accept`)).status).toBe(403);
     });
   });
 });

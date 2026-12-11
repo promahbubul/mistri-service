@@ -14,6 +14,7 @@ import {
   bookingSchema,
   bookingSummarySchema,
   catalogIdSchema,
+  completeBookingBodySchema,
   createAreaBodySchema,
   createBookingBodySchema,
   createPortfolioItemBodySchema,
@@ -21,6 +22,7 @@ import {
   authTokensResponseSchema,
   changePasswordBodySchema,
   dataResponse,
+  emptyBookingActionBodySchema,
   earningsQuerySchema,
   earningsResponseSchema,
   errorResponseSchema,
@@ -39,6 +41,7 @@ import {
   signUploadBodySchema,
   signUploadResponseSchema,
   skillSchema,
+  startBookingBodySchema,
   updateAreaBodySchema,
   updateAvailabilityBodySchema,
   updateMeBodySchema,
@@ -580,6 +583,48 @@ export function buildOpenApiDocument(): OpenApiDocument {
     security: bearer,
     request: { params: bookingParams, body: { content: json(bookingReasonBodySchema) } },
     responses: { 200: ok('The booking', bookingSchema), ...errors(400, 401, 403, 404, 409) },
+  });
+
+  // Booking: the assigned worker's steps
+  registry.registerPath({
+    method: 'post',
+    path: '/bookings/{id}/accept',
+    tags: ['bookings'],
+    summary: 'Accept an assigned job; contacts become visible (WORKER, APPROVED)',
+    security: bearer,
+    request: { params: bookingParams, body: { content: json(emptyBookingActionBodySchema) } },
+    responses: { 200: ok('The booking', bookingSchema), ...errors(401, 403, 404, 409) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/bookings/{id}/reject',
+    tags: ['bookings'],
+    summary: 'Turn down an assigned job with a reason; back to PENDING for the admin (WORKER)',
+    security: bearer,
+    request: { params: bookingParams, body: { content: json(bookingReasonBodySchema) } },
+    responses: {
+      204: { description: 'Rejected; the booking is no longer yours' },
+      ...errors(400, 401, 403, 404, 409),
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/bookings/{id}/start',
+    tags: ['bookings'],
+    summary: 'Start the work with BOOKING_BEFORE photos (WORKER, APPROVED)',
+    security: bearer,
+    request: { params: bookingParams, body: { content: json(startBookingBodySchema) } },
+    responses: { 200: ok('The booking', bookingSchema), ...errors(400, 401, 403, 404, 409, 503) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/bookings/{id}/complete',
+    tags: ['bookings'],
+    summary:
+      'Finish with the final bill and BOOKING_AFTER photos; the customer confirms next (WORKER)',
+    security: bearer,
+    request: { params: bookingParams, body: { content: json(completeBookingBodySchema) } },
+    responses: { 200: ok('The booking', bookingSchema), ...errors(400, 401, 403, 404, 409, 503) },
   });
 
   return generateOpenApiDocument(registry);

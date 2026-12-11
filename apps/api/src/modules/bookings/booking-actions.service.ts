@@ -21,7 +21,7 @@ import type { BookingsService } from './bookings.service.ts';
 
 export interface BookingActionsServiceDeps {
   prisma: PrismaClient;
-  storage: Pick<Storage, 'tryPublicUrl'>;
+  storage: Pick<Storage, 'tryPublicUrl' | 'verifyUpload'>;
   bookings: Pick<BookingsService, 'get'>;
   /** The server clock; tests pass a fixed one. */
   now?: () => Date;
@@ -101,16 +101,21 @@ export function createBookingActionsService({
     meta: RequestMeta,
     options: {
       note?: string | null;
+      /** ACCEPT and START: a suspended or blocked worker cannot take on work. */
+      requireApprovedWorker?: boolean;
       apply?: (
         tx: Prisma.TransactionClient,
         booking: LockedBooking,
         at: Date,
       ) => Promise<Prisma.BookingUncheckedUpdateInput>;
     } = {},
-  ): Promise<Booking> {
+  ): Promise<void> {
     const myWorker =
       auth.role === 'WORKER'
-        ? await prisma.worker.findUnique({ where: { userId: auth.userId }, select: { id: true } })
+        ? await prisma.worker.findUnique({
+            where: { userId: auth.userId },
+            select: { id: true, status: true },
+          })
         : null;
 
     await prisma.$transaction(async (tx) => {
@@ -124,6 +129,9 @@ export function createBookingActionsService({
 
       const next = canTransition(booking.status, action, auth.role);
       if (!next) throw statusConflict(booking.status);
+      if (options.requireApprovedWorker && myWorker?.status !== 'APPROVED') {
+        throw new AppError(403, 'WORKER_NOT_APPROVED', 'আপনার মিস্ত্রী অ্যাকাউন্ট এখন চালু নেই');
+      }
 
       const at = now();
       const data = (await options.apply?.(tx, booking, at)) ?? {};
@@ -157,13 +165,54 @@ export function createBookingActionsService({
         });
       }
     });
+  }
+
+  /** transition, then the booking as the caller now sees it. */
+  async function act(
+    auth: AuthContext,
+    bookingId: string,
+    action: BookingAction,
+    meta: RequestMeta,
+    options: Parameters<typeof transition>[4] = {},
+  ): Promise<Booking> {
+    await transition(auth, bookingId, action, meta, options);
     return bookings.get(auth, bookingId);
+  }
+
+  /** Photos are checked on Cloudinary before the transaction (network calls). */
+  async function verifyPhotos(
+    auth: AuthContext,
+    keys: string[],
+    purpose: 'BOOKING_BEFORE' | 'BOOKING_AFTER',
+  ) {
+    for (const [i, key] of keys.entries()) {
+      await storage.verifyUpload(key, purpose, auth.userId, `body.mediaKeys.${i}`);
+    }
+  }
+
+  function addPhotos(
+    tx: Prisma.TransactionClient,
+    bookingId: string,
+    keys: string[],
+    kind: 'BEFORE' | 'AFTER',
+    auth: AuthContext,
+    at: Date,
+  ) {
+    return tx.bookingMedia.createMany({
+      data: keys.map((mediaKey) => ({
+        bookingId,
+        mediaKey,
+        kind,
+        uploadedById: auth.userId,
+        createdAt: at,
+      })),
+    });
   }
 
   return {
     /** POST /bookings/:id/cancel (customer before work starts; admin also later). */
     cancel(auth: AuthContext, bookingId: string, reason: string, meta: RequestMeta) {
-      return transition(auth, bookingId, 'CANCEL', meta, {
+      return act(auth, bookingId, 'CANCEL', meta, {
         note: reason,
         apply: async (_tx, _booking, at) => ({
           cancelledReason: reason,
@@ -185,7 +234,7 @@ export function createBookingActionsService({
       note: string | undefined,
       meta: RequestMeta,
     ) {
-      return transition(auth, bookingId, 'ASSIGN', meta, {
+      return act(auth, bookingId, 'ASSIGN', meta, {
         note: note ?? null,
         apply: async (tx, booking, at) => {
           const locked = await tx.$queryRaw<{ id: string }[]>`
@@ -222,9 +271,57 @@ export function createBookingActionsService({
       });
     },
 
+    /** POST /bookings/:id/accept (assigned worker). */
+    accept(auth: AuthContext, bookingId: string, meta: RequestMeta) {
+      return act(auth, bookingId, 'ACCEPT', meta, {
+        requireApprovedWorker: true,
+        apply: async (_tx, _booking, at) => ({ acceptedAt: at }),
+      });
+    },
+
+    /**
+     * POST /bookings/:id/reject (assigned worker, with a reason): back to PENDING for the admin.
+     * The worker cannot see the booking afterwards, so nothing is returned (204).
+     */
+    reject(auth: AuthContext, bookingId: string, reason: string, meta: RequestMeta) {
+      return transition(auth, bookingId, 'REJECT', meta, {
+        note: reason,
+        apply: async () => ({ workerId: null, assignedAt: null, acceptedAt: null }),
+      });
+    },
+
+    /** POST /bookings/:id/start with BOOKING_BEFORE photos of the worker. */
+    async start(auth: AuthContext, bookingId: string, mediaKeys: string[], meta: RequestMeta) {
+      await verifyPhotos(auth, mediaKeys, 'BOOKING_BEFORE');
+      return act(auth, bookingId, 'START', meta, {
+        requireApprovedWorker: true,
+        apply: async (tx, booking, at) => {
+          await addPhotos(tx, booking.id, mediaKeys, 'BEFORE', auth, at);
+          return { startedAt: at };
+        },
+      });
+    },
+
+    /** POST /bookings/:id/complete with the final bill and BOOKING_AFTER photos. */
+    async complete(
+      auth: AuthContext,
+      bookingId: string,
+      body: { finalAmount: number; mediaKeys: string[]; note?: string | undefined },
+      meta: RequestMeta,
+    ) {
+      await verifyPhotos(auth, body.mediaKeys, 'BOOKING_AFTER');
+      return act(auth, bookingId, 'COMPLETE', meta, {
+        note: body.note ?? null,
+        apply: async (tx, booking, at) => {
+          await addPhotos(tx, booking.id, body.mediaKeys, 'AFTER', auth, at);
+          return { finalAmount: body.finalAmount, completedAt: at };
+        },
+      });
+    },
+
     /** POST /admin/bookings/:id/unassign: back to PENDING to assign someone else. */
     unassign(auth: AuthContext, bookingId: string, reason: string, meta: RequestMeta) {
-      return transition(auth, bookingId, 'UNASSIGN', meta, {
+      return act(auth, bookingId, 'UNASSIGN', meta, {
         note: reason,
         apply: async () => ({ workerId: null, assignedAt: null, acceptedAt: null }),
       });
