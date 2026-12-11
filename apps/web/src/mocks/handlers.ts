@@ -8,10 +8,20 @@
  * Fake users. They must pass bdPhoneSchema (013–019), so they look like real numbers: they live only
  * in this mock, and nothing ever calls or texts them.
  *   admin +8801300000100, customer +8801300000101, worker +8801300000102,
- *   customer who must change the password +8801300000103; password MOCK_PASSWORD
+ *   customer who must change the password +8801300000103,
+ *   worker whose application was rejected +8801300000104; password MOCK_PASSWORD
+ * NID 1234567890 is taken (by the approved worker), to see NID_ALREADY_REGISTERED.
+ * Uploads are signed but never sent anywhere: lib/upload skips Cloudinary while mocking.
  */
 import {
+  applyWorkerBodySchema,
   areaSchema,
+  buildUploadKey,
+  isUploadKeyOwnedBy,
+  myWorkerProfileSchema,
+  signUploadBodySchema,
+  signUploadResponseSchema,
+  type MyWorkerProfile,
   areaWithDescendants,
   changePasswordBodySchema,
   dataResponse,
@@ -42,11 +52,35 @@ const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
 interface MockUser {
   user: AuthUser;
   password: string;
+  worker?: MyWorkerProfile;
+  /** Plain NID number; the real api stores only ciphertext + hash. */
+  nid?: string;
+}
+
+/** A worker profile for a mock user, starting from the first search worker's details. */
+function workerProfile(user: AuthUser, status: MyWorkerProfile['status']): MyWorkerProfile {
+  const base = MOCK_WORKERS[0]!;
+  const approved = status === 'APPROVED';
+  return {
+    ...base,
+    id: `0193b3c4-0000-7000-8000-000000001${user.phone.slice(-3)}`,
+    name: user.name ?? '',
+    workerCode: approved ? base.workerCode : null,
+    approvedAt: approved ? base.approvedAt : null,
+    availability: approved ? base.availability : 'OFFLINE',
+    avgRating: approved ? base.avgRating : 0,
+    ratingCount: approved ? base.ratingCount : 0,
+    totalJobs: approved ? base.totalJobs : 0,
+    portfolio: approved ? base.portfolio : [],
+    status,
+    rejectionReason: null,
+    createdAt: user.createdAt,
+  };
 }
 
 function seedUsers(): MockUser[] {
   const createdAt = '2026-12-01T04:00:00.000Z';
-  return [
+  const users: MockUser[] = [
     {
       password: MOCK_PASSWORD,
       user: {
@@ -99,7 +133,31 @@ function seedUsers(): MockUser[] {
         createdAt,
       },
     },
+    {
+      password: MOCK_PASSWORD,
+      user: {
+        id: '0193b3c4-0000-7000-8000-000000000104',
+        phone: '+8801300000104',
+        name: 'বাতিল আবেদন',
+        role: 'WORKER',
+        status: 'ACTIVE',
+        avatarUrl: null,
+        mustChangePassword: false,
+        createdAt,
+      },
+    },
   ];
+  const [, , worker, , rejected] = users;
+  if (worker)
+    Object.assign(worker, { nid: '1234567890', worker: workerProfile(worker.user, 'APPROVED') });
+  if (rejected) {
+    rejected.nid = '9876543210';
+    rejected.worker = {
+      ...workerProfile(rejected.user, 'REJECTED'),
+      rejectionReason: 'NID-এর ছবি ঝাপসা। পরিষ্কার ছবি দিয়ে আবার আবেদন করুন।',
+    };
+  }
+  return users;
 }
 
 /** In-memory state behind the handlers. Tests call `resetMockDb()` between cases. */
@@ -172,6 +230,53 @@ const SORT_FIELD = {
 } as const;
 
 const signedInUser = () => db.users.find((u) => u.user.id === db.signedInUserId)?.user;
+const signedInAccount = () => db.users.find((u) => u.user.id === db.signedInUserId);
+const UNAUTHENTICATED = () => error(401, 'UNAUTHENTICATED', 'আবার লগইন করুন');
+
+/** POST /workers/apply: a customer applies, or a REJECTED worker applies again. */
+function applyAsWorker(account: MockUser, body: unknown) {
+  if (account.worker && account.worker.status !== 'REJECTED') {
+    return error(409, 'WORKER_ALREADY_APPLIED', 'আপনার আবেদন আগেই জমা হয়েছে');
+  }
+  const parsed = applyWorkerBodySchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  const data = parsed.data;
+  const keys = [
+    ['nidFrontKey', data.nidFrontKey, 'NID'],
+    ['nidBackKey', data.nidBackKey, 'NID'],
+    ['avatarKey', data.avatarKey, 'AVATAR'],
+  ] as const;
+  const bad = keys.find(
+    ([, key, purpose]) => key !== undefined && !isUploadKeyOwnedBy(key, purpose, account.user.id),
+  );
+  if (bad) {
+    return error(400, 'VALIDATION_ERROR', 'তথ্যে ভুল আছে', [
+      { path: bad[0], message: 'সঠিক ফাইল নয়' },
+    ]);
+  }
+  const skills = MOCK_SKILLS.filter((skill) => data.skillIds.includes(skill.id));
+  const areas = MOCK_AREAS.filter((area) => data.areaIds.includes(area.id));
+  if (skills.length !== data.skillIds.length || areas.length !== data.areaIds.length) {
+    return error(400, 'VALIDATION_ERROR', 'কাজের বিভাগ বা এলাকা পাওয়া যায়নি');
+  }
+  if (db.users.some((other) => other !== account && other.nid === data.nidNumber)) {
+    return error(409, 'NID_ALREADY_REGISTERED', 'এই NID দিয়ে আগেই একজন মিস্ত্রী নিবন্ধিত আছেন');
+  }
+  account.nid = data.nidNumber;
+  account.user = { ...account.user, role: 'WORKER' };
+  account.worker = {
+    ...workerProfile(account.user, 'PENDING_VERIFICATION'),
+    createdAt: account.worker?.createdAt ?? new Date().toISOString(),
+    skills,
+    areas,
+    experienceYears: data.experienceYears,
+    training: data.training ?? null,
+    bio: data.bio ?? null,
+    dailyRate: data.dailyRate ?? null,
+    contractNote: data.contractNote ?? null,
+  };
+  return json(dataResponse(myWorkerProfileSchema), { data: account.worker }, 201);
+}
 
 // ── Handlers ────────────────────────────────────────────────────────────
 
@@ -238,6 +343,47 @@ export function createHandlers(baseUrl: string) {
       current.password = body.data.newPassword;
       current.user = { ...current.user, mustChangePassword: false };
       return session(current.user);
+    }),
+
+    // ── Uploads and the worker's own profile (before /workers/:id, which would match "me") ──
+    http.post(url('/uploads/sign'), async ({ request }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      const body = signUploadBodySchema.safeParse(await request.json());
+      if (!body.success) return validationError(body.error.issues);
+      const key = buildUploadKey(body.data.purpose, account.user.id, crypto.randomUUID());
+      const kind = body.data.contentType.startsWith('video/') ? 'video' : 'image';
+      const isPublic = body.data.purpose === 'AVATAR' || body.data.purpose === 'PORTFOLIO';
+      return json(dataResponse(signUploadResponseSchema), {
+        data: {
+          key,
+          uploadUrl: `https://api.cloudinary.com/v1_1/mock/${kind}/upload`,
+          method: 'POST',
+          fields: {
+            api_key: 'mock',
+            timestamp: String(Math.floor(Date.now() / 1000)),
+            public_id: `mistri-dev/${key}`,
+            type: isPublic ? 'upload' : 'authenticated',
+            allowed_formats: 'jpg,png,webp',
+            overwrite: 'false',
+            signature: 'mock-signature',
+          },
+          expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+        },
+      });
+    }),
+
+    http.post(url('/workers/apply'), async ({ request }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      return applyAsWorker(account, await request.json());
+    }),
+
+    http.get(url('/workers/me'), () => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      if (!account.worker) return error(403, 'FORBIDDEN', 'শুধু মিস্ত্রীদের জন্য');
+      return json(dataResponse(myWorkerProfileSchema), { data: account.worker });
     }),
 
     // ── Public catalog and worker search ──

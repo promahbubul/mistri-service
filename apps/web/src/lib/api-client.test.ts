@@ -1,5 +1,7 @@
 import {
   dataResponse,
+  myWorkerProfileSchema,
+  signUploadResponseSchema,
   meResponseSchema,
   paginatedResponse,
   workerCardSchema,
@@ -246,5 +248,63 @@ describe('mock worker search', () => {
         client,
       ),
     ).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('mock worker application', () => {
+  const sign = (client: Awaited<ReturnType<typeof signIn>>, purpose: 'NID' | 'AVATAR') =>
+    apiRequest(
+      {
+        url: '/uploads/sign',
+        method: 'POST',
+        data: { purpose, contentType: 'image/jpeg', sizeBytes: 200_000 },
+      },
+      dataResponse(signUploadResponseSchema),
+      client,
+    );
+
+  it('signs uploads, takes the application and makes the customer a worker', async () => {
+    const client = await signIn();
+    const front = (await sign(client, 'NID')).data.key;
+    const back = (await sign(client, 'NID')).data.key;
+    const body = {
+      nidNumber: '1990123456',
+      nidFrontKey: front,
+      nidBackKey: back,
+      skillIds: [1],
+      areaIds: [5],
+      experienceYears: 7,
+    };
+    await expect(
+      client.post('/workers/apply', { ...body, nidNumber: '1234567890' }),
+    ).rejects.toMatchObject({ status: 409, code: 'NID_ALREADY_REGISTERED' });
+
+    const created = await apiRequest(
+      { url: '/workers/apply', method: 'POST', data: body },
+      dataResponse(myWorkerProfileSchema),
+      client,
+    );
+    expect(created.data.status).toBe('PENDING_VERIFICATION');
+    const me = await apiRequest({ url: '/me' }, meSchema, client);
+    expect(me.data.role).toBe('WORKER');
+    await expect(client.post('/workers/apply', body)).rejects.toMatchObject({
+      status: 409,
+      code: 'WORKER_ALREADY_APPLIED',
+    });
+  });
+
+  it('refuses an upload key that belongs to someone else', async () => {
+    const client = await signIn();
+    const key = 'nid/0193b3c4-0000-7000-8000-000000000999/0193b3c4-0000-7000-8000-000000000001';
+    await expect(
+      client.post('/workers/apply', {
+        nidNumber: '1990123456',
+        nidFrontKey: key,
+        nidBackKey: (await sign(client, 'NID')).data.key,
+        skillIds: [1],
+        areaIds: [5],
+        experienceYears: 7,
+      }),
+    ).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR' });
   });
 });

@@ -5,7 +5,8 @@ import { parseRole, ROLE_HOME, SESSION_COOKIE } from '@/server/session-cookies';
 /** Pages and the role allowed on them. `null` = any signed-in user. */
 const PROTECTED: { prefix: string; role: 'CUSTOMER' | 'WORKER' | 'ADMIN' | null }[] = [
   { prefix: '/bookings', role: 'CUSTOMER' },
-  { prefix: '/become-worker', role: 'CUSTOMER' },
+  // Customers apply; a rejected worker applies again (the page checks the rest).
+  { prefix: '/become-worker', role: null },
   { prefix: '/dashboard', role: 'WORKER' },
   { prefix: '/admin', role: 'ADMIN' },
   { prefix: '/welcome', role: null },

@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 
-import { PagePlaceholder } from '@/components/layout/page-placeholder';
+import { BecomeWorkerView } from '@/features/worker-apply/components/become-worker-view';
 
-export const metadata: Metadata = { title: 'মিস্ত্রী হিসেবে আবেদন' };
+export const metadata: Metadata = { title: 'মিস্ত্রী হিসেবে যোগ দিন' };
 
 export default function BecomeWorkerPage() {
   return (
-    <PagePlaceholder
-      title="মিস্ত্রী হিসেবে আবেদন"
-      description="NID, দক্ষতা আর এলাকা দিয়ে আবেদনের ফর্ম শীঘ্রই আসছে।"
-    />
+    <section className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
+      <h1 className="text-2xl font-bold">মিস্ত্রী হিসেবে যোগ দিন</h1>
+      <BecomeWorkerView />
+    </section>
   );
 }
