@@ -18,6 +18,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FormError } from '@/components/form/form-error';
 import { Avatar } from '@/components/ui/avatar';
 import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
@@ -30,9 +31,9 @@ import { formatDateTime } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { colors, radius, spacing } from '@/theme';
 
-import { useBooking } from '../hooks';
+import { useBooking, useBookingAction } from '../hooks';
 
-import { ActionSheet, isReasonAction, type ReasonAction } from './action-sheet';
+import { ActionSheet, isSheetAction, type SheetAction } from './action-sheet';
 import { DetailRow } from './booking-review';
 import { BookingStatusBadge } from './status-badge';
 
@@ -61,16 +62,16 @@ const STATUS_HINTS: Partial<Record<Role, Record<BookingStatus, string>>> = {
   },
 };
 
-/** Actions this screen can take; the rest (admin's) never come to a customer or worker. */
-type SheetAction = 'CONFIRM' | ReasonAction;
-const isSheetAction = (action: BookingAction): action is SheetAction =>
-  action === 'CONFIRM' || isReasonAction(action);
+/** The main step of each action goes first and in orange; the way out is a plain button. */
+const PRIMARY_ACTIONS: readonly BookingAction[] = ['ACCEPT', 'START', 'COMPLETE', 'CONFIRM'];
 
 /** One booking: where it stands, who is coming, the details, photos and history. */
 export function BookingDetailView({ id }: { id: string }) {
   const booking = useBooking(id);
   const { role } = useSession();
   const [sheet, setSheet] = useState<SheetAction | null>(null);
+  const accept = useBookingAction(id, 'ACCEPT');
+  const [acceptError, setAcceptError] = useState<string | null>(null);
   const fallback = role === 'WORKER' ? '/jobs' : '/bookings';
 
   if (booking.isPending) {
@@ -97,7 +98,10 @@ export function BookingDetailView({ id }: { id: string }) {
   }
 
   const data = booking.data;
-  const actions = data.actions.filter(isSheetAction);
+  // Admin-only actions never reach a customer or worker; keep only what this screen can do.
+  const actions = data.actions
+    .filter((action) => action === 'ACCEPT' || isSheetAction(action))
+    .sort((a, b) => Number(PRIMARY_ACTIONS.includes(b)) - Number(PRIMARY_ACTIONS.includes(a)));
 
   return (
     <View style={styles.fill}>
@@ -143,16 +147,36 @@ export function BookingDetailView({ id }: { id: string }) {
 
       {actions.length > 0 ? (
         <SafeAreaView edges={['bottom']} style={styles.actionBar}>
-          {actions.map((action) => (
-            <View key={action} style={styles.flex}>
-              <Button
-                title={BOOKING_ACTION_LABELS[action]}
-                variant={action === 'CONFIRM' ? 'action' : 'outline'}
-                fullWidth
-                onPress={() => setSheet(action)}
-              />
-            </View>
-          ))}
+          <FormError message={acceptError} />
+          <View style={styles.actionRow}>
+            {actions.map((action) => (
+              <View key={action} style={styles.flex}>
+                <Button
+                  title={BOOKING_ACTION_LABELS[action]}
+                  variant={PRIMARY_ACTIONS.includes(action) ? 'action' : 'outline'}
+                  fullWidth
+                  loading={action === 'ACCEPT' && accept.isPending}
+                  disabled={accept.isPending && action !== 'ACCEPT'}
+                  onPress={() => {
+                    if (isSheetAction(action)) {
+                      setSheet(action);
+                      return;
+                    }
+                    setAcceptError(null);
+                    accept.mutate(
+                      {},
+                      {
+                        onError: (error) => {
+                          setAcceptError(toApiError(error).message);
+                          void booking.refetch();
+                        },
+                      },
+                    );
+                  }}
+                />
+              </View>
+            ))}
+          </View>
         </SafeAreaView>
       ) : null}
       {sheet ? <ActionSheet booking={data} action={sheet} onClose={() => setSheet(null)} /> : null}
@@ -329,8 +353,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.border,
   },
   dotNow: { backgroundColor: colors.primary },
+  actionRow: { flexDirection: 'row', gap: spacing.sm },
   actionBar: {
-    flexDirection: 'row',
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,

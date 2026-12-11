@@ -83,7 +83,7 @@ const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 const skill = (id: number) => MOCK_SKILLS.find((s) => s.id === id) ?? MOCK_SKILLS[0]!;
 const area = (id: number) => MOCK_AREAS.find((a) => a.id === id) ?? MOCK_AREAS[0]!;
 
-let sequence = 105;
+let sequence = 106;
 const nextBookingNo = () => {
   sequence += 1;
   return `B26-${String(sequence).padStart(6, '0')}`;
@@ -141,10 +141,25 @@ export function seedBookings(
   otherCustomer: BookingPerson,
   worker: BookingWorker,
 ): StoredBooking[] {
-  sequence = 105;
+  sequence = 106;
   const electric = skill(1);
   const ac = skill(6);
   return [
+    seeded(
+      16,
+      customer,
+      {
+        skill: electric,
+        area: area(3),
+        scheduledAt: dhakaAt(4, 11),
+        description: 'নতুন ঘরে তিনটা লাইট আর দুইটা ফ্যানের লাইন টানতে হবে।',
+      },
+      [
+        { to: 'PENDING', at: ago(3 * HOUR), by: 'customer' },
+        { to: 'ASSIGNED', at: ago(30 * 60 * 1000), by: 'admin' },
+      ],
+      worker,
+    ),
     seeded(
       15,
       otherCustomer,

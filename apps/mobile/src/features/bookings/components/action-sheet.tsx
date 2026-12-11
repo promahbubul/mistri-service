@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   BOOKING_ACTION_LABELS,
+  BOOKING_MAX_PHOTOS,
   CUSTOMER_PAYMENT_METHODS,
   PAYMENT_METHOD_LABELS,
   bookingReasonBodySchema,
@@ -11,7 +12,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -32,6 +33,16 @@ import { toApiError, type ApiError } from '@/lib/api-error';
 import { colors, MIN_TOUCH_SIZE, radius, spacing } from '@/theme';
 
 import { bookingQueryKeys, useBookingAction } from '../hooks';
+import {
+  completeFormSchema,
+  startFormSchema,
+  toCompleteBody,
+  type CompleteFormData,
+  type CompleteFormValues,
+  type StartFormValues,
+} from '../schemas';
+
+import { PhotoListField } from './photo-list-field';
 
 /** Actions that ask for a reason, with what the sheet says about them. */
 const REASON_ACTIONS = {
@@ -57,6 +68,11 @@ type CustomerPaymentMethod = (typeof CUSTOMER_PAYMENT_METHODS)[number];
 export const isReasonAction = (action: BookingAction): action is ReasonAction =>
   action in REASON_ACTIONS;
 
+/** Actions that open a sheet. ACCEPT needs nothing and runs straight from its button. */
+export type SheetAction = 'CONFIRM' | 'START' | 'COMPLETE' | ReasonAction;
+export const isSheetAction = (action: BookingAction): action is SheetAction =>
+  action === 'CONFIRM' || action === 'START' || action === 'COMPLETE' || isReasonAction(action);
+
 /** A bottom sheet for one action on a booking. Closes itself once the action went through. */
 export function ActionSheet({
   booking,
@@ -64,7 +80,7 @@ export function ActionSheet({
   onClose,
 }: {
   booking: Booking;
-  action: 'CONFIRM' | ReasonAction;
+  action: SheetAction;
   onClose: () => void;
 }) {
   return (
@@ -91,6 +107,10 @@ export function ActionSheet({
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
             {action === 'CONFIRM' ? (
               <ConfirmForm booking={booking} onDone={onClose} />
+            ) : action === 'START' ? (
+              <StartForm booking={booking} onDone={onClose} />
+            ) : action === 'COMPLETE' ? (
+              <CompleteForm booking={booking} onDone={onClose} />
             ) : (
               <ReasonForm booking={booking} action={action} onDone={onClose} />
             )}
@@ -232,6 +252,149 @@ function ConfirmForm({ booking, onDone }: { booking: Booking; onDone: () => void
         fullWidth
         loading={mutation.isPending}
         onPress={send}
+      />
+    </>
+  );
+}
+
+/** Worker on arrival: photos of the problem before touching anything. */
+function StartForm({ booking, onDone }: { booking: Booking; onDone: () => void }) {
+  const mutation = useBookingAction(booking.id, 'START');
+  const refreshOnConflict = useConflictRefresh(booking.id);
+  const [formError, setFormError] = useState<string | null>(null);
+  const { control, handleSubmit, setError } = useForm<StartFormValues>({
+    resolver: zodResolver(startFormSchema),
+    defaultValues: { photos: [] },
+  });
+
+  const send = handleSubmit(({ photos }) => {
+    setFormError(null);
+    mutation.mutate(
+      { mediaKeys: photos.map((photo) => photo.key) },
+      {
+        onSuccess: onDone,
+        onError: (error) => {
+          const apiError = toApiError(error);
+          refreshOnConflict(apiError);
+          const photoError = Object.entries(apiError.fieldErrors()).find(([path]) =>
+            path.startsWith('mediaKeys'),
+          );
+          if (photoError) setError('photos', { type: 'server', message: photoError[1] });
+          else setFormError(apiError.message);
+        },
+      },
+    );
+  });
+
+  return (
+    <>
+      <Text color="textMuted">
+        কাজ শুরুর আগে সমস্যার জায়গার ছবি তুলুন। পরে কোনো কথা উঠলে এই ছবি আপনাকে রক্ষা করবে।
+      </Text>
+      <FormError message={formError} />
+      <Controller
+        control={control}
+        name="photos"
+        render={({ field, fieldState }) => (
+          <PhotoListField
+            label="কাজের আগের ছবি"
+            purpose="BOOKING_BEFORE"
+            value={field.value}
+            onChange={field.onChange}
+            max={BOOKING_MAX_PHOTOS}
+            error={fieldState.error?.message}
+          />
+        )}
+      />
+      <Button
+        title="কাজ শুরু করুন"
+        variant="action"
+        fullWidth
+        loading={mutation.isPending}
+        onPress={() => void send()}
+      />
+    </>
+  );
+}
+
+/** Worker when done: the bill, photos of the finished work and an optional note. */
+function CompleteForm({ booking, onDone }: { booking: Booking; onDone: () => void }) {
+  const mutation = useBookingAction(booking.id, 'COMPLETE');
+  const refreshOnConflict = useConflictRefresh(booking.id);
+  const [formError, setFormError] = useState<string | null>(null);
+  const { control, handleSubmit, setError } = useForm<
+    CompleteFormValues,
+    unknown,
+    CompleteFormData
+  >({
+    resolver: zodResolver(completeFormSchema),
+    defaultValues: { amount: '', photos: [], note: '' },
+    mode: 'onTouched',
+  });
+
+  const send = handleSubmit((data) => {
+    setFormError(null);
+    mutation.mutate(toCompleteBody(data), {
+      onSuccess: onDone,
+      onError: (error) => {
+        const apiError = toApiError(error);
+        refreshOnConflict(apiError);
+        const fields = { finalAmount: 'amount', mediaKeys: 'photos', note: 'note' } as const;
+        let placed = false;
+        for (const [path, message] of Object.entries(apiError.fieldErrors())) {
+          const field = fields[path.split('.')[0] as keyof typeof fields];
+          if (field) {
+            setError(field, { type: 'server', message });
+            placed = true;
+          }
+        }
+        if (!placed) setFormError(apiError.message);
+      },
+    });
+  });
+
+  return (
+    <>
+      <Text color="textMuted">
+        গ্রাহককে যে বিল বলেছেন সেটাই লিখুন। গ্রাহক নিশ্চিত করলে এই বিলের ওপর প্ল্যাটফর্মের কমিশন হিসাব হবে।
+      </Text>
+      <FormError message={formError} />
+      <FormTextField
+        control={control}
+        name="amount"
+        label="মোট বিল (টাকা)"
+        placeholder="যেমন: ১৫০০"
+        keyboardType="number-pad"
+      />
+      <Controller
+        control={control}
+        name="photos"
+        render={({ field, fieldState }) => (
+          <PhotoListField
+            label="কাজের পরের ছবি"
+            purpose="BOOKING_AFTER"
+            value={field.value}
+            onChange={field.onChange}
+            max={BOOKING_MAX_PHOTOS}
+            error={fieldState.error?.message}
+          />
+        )}
+      />
+      <FormTextField
+        control={control}
+        name="note"
+        label="কী কাজ করলেন (ইচ্ছা হলে)"
+        placeholder="যেমন: নতুন সুইচ বোর্ড লাগানো হয়েছে"
+        multiline
+        textAlignVertical="top"
+        numberOfLines={2}
+      />
+      <Button
+        title="কাজ সম্পন্ন করুন"
+        variant="action"
+        fullWidth
+        loading={mutation.isPending}
+        onPress={() => void send()}
       />
     </>
   );

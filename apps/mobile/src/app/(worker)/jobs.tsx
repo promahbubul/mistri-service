@@ -1,20 +1,24 @@
-import { BriefcaseBusiness } from 'lucide-react-native';
+import { BriefcaseBusiness, History } from 'lucide-react-native';
 
-import { Card } from '@/components/ui/card';
-import { EmptyState } from '@/components/ui/empty-state';
-import { Screen } from '@/components/ui/screen';
+import { BookingListView } from '@/features/bookings/components/booking-list-view';
 
-/** Placeholder: assigned jobs (with loading and error states) come with Phase E. */
+/** Jobs the admin gave this worker; the same list and detail screens as the customer's. */
 export default function WorkerJobsScreen() {
   return (
-    <Screen title="আমার কাজ">
-      <Card>
-        <EmptyState
-          icon={BriefcaseBusiness}
-          title="এখনো কোনো কাজ নেই"
-          description="অ্যাডমিন আপনাকে কাজ দিলে এখানে দেখতে পাবেন।"
-        />
-      </Card>
-    </Screen>
+    <BookingListView
+      title="আমার কাজ"
+      empty={{
+        active: {
+          icon: BriefcaseBusiness,
+          title: 'এখন কোনো কাজ নেই',
+          description: 'অ্যাডমিন আপনাকে কাজ দিলে এখানে দেখতে পাবেন। অনলাইন থাকলে বেশি কাজ পাবেন।',
+        },
+        past: {
+          icon: History,
+          title: 'আগের কোনো কাজ নেই',
+          description: 'শেষ হওয়া বা বাতিল হওয়া কাজ এখানে থাকবে।',
+        },
+      }}
+    />
   );
 }
