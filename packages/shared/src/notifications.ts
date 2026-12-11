@@ -65,6 +65,7 @@ export const NOTIFICATION_TYPES = [
   'SETTLEMENT_VERIFIED',
   'SETTLEMENT_REJECTED',
   'COMMISSION_OVERDUE',
+  'COMMISSION_OVERDUE_SUMMARY',
   'COMMISSION_WAIVED',
   // feedback
   'REVIEW_RECEIVED',
@@ -111,6 +112,7 @@ export const NOTIFICATION_RECIPIENTS: Record<NotificationType, readonly Notifica
   SETTLEMENT_VERIFIED: ['WORKER'],
   SETTLEMENT_REJECTED: ['WORKER'],
   COMMISSION_OVERDUE: ['WORKER'],
+  COMMISSION_OVERDUE_SUMMARY: ['ADMINS'],
   COMMISSION_WAIVED: ['WORKER'],
   REVIEW_RECEIVED: ['WORKER'],
   COMPLAINT_RECEIVED: ['ADMINS'],
@@ -171,6 +173,8 @@ export interface NotificationParams {
   reason?: string;
   rating?: number;
   orderNo?: string;
+  /** How many (e.g. workers in a summary). */
+  count?: number;
 }
 
 const clip = (text: string, max: number) =>
@@ -260,6 +264,10 @@ const TEXTS: Record<NotificationType, (p: NotificationParams) => [string, string
   COMMISSION_OVERDUE: (p) => [
     'কমিশন বকেয়া পরিশোধ করুন',
     `আপনার মোট বকেয়া${p.amount !== undefined ? ` ${formatTaka(p.amount)}` : ''}। দ্রুত পরিশোধ না করলে নতুন কাজ বন্ধ থাকবে।`,
+  ],
+  COMMISSION_OVERDUE_SUMMARY: (p) => [
+    'বকেয়া কমিশনের তালিকা',
+    `${p.count !== undefined ? `${toBanglaDigits(p.count)} জন` : 'কয়েকজন'} মিস্ত্রীর বকেয়া সীমা পার হয়েছে${p.amount !== undefined ? `, মোট ${formatTaka(p.amount)}` : ''}। কমিশন পেজে দেখুন।`,
   ],
   COMMISSION_WAIVED: (p) => ['কমিশন মওকুফ', `${booking(p)}-এর কমিশন মওকুফ করা হয়েছে।`],
   REVIEW_RECEIVED: (p) => [

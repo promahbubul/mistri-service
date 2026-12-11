@@ -69,6 +69,8 @@
 | #30    | M13গ অ্যাডমিন       | `audit.ts` (সব অডিট action আর বাংলা লেবেল, `redactAuditValue`), `admin-stats.ts` (৮টা কার্ড, ৩টা চার্ট), `reports.ts` (৪ ধরনের Excel রিপোর্ট, `REPORT_TOO_LARGE`)                                                                                                              |
 | #31    | M14 শপের টেবিল     | migration `20261211215057_add_shop` (৬টা টেবিল, ৩টা enum, শুধু যোগ), seed-এ ৳৫০ ডেলিভারি চার্জ আর `order_no` কাউন্টার, shared-এ enum আর বাংলা লেবেল                                                                                                                             |
 | #32    | M15 শপের কন্ট্র্যাক্ট  | `shop.ts`: পণ্য, অর্ডার (দাম সার্ভারের, `expectedTotal`), অর্ডারের ধাপ আর পেমেন্ট যাচাই, `O26-000123`, ৮টা error code; `PRODUCT` আপলোড (শুধু অ্যাডমিন), ৭টা অর্ডার নোটিফিকেশন, অডিট action, ড্যাশবোর্ডে শপ                                                                             |
+| #33    | ডক: ডিপ্লয়          | `DEPLOYMENT.md`: কী কোথায় চলছে, কে deploy করবেন, এখনকার ধাপ, repo-তে যা বসাতে হবে (workerThreads, Node 22, API-র build আর `PORT`)                                                                                                                                           |
+| #34    | M16 cron আর health | `system.ts`: ২টা cron কাজ (`commission-reminder`, `cleanup`), `X-Cron-Secret`, ১০০০ সারির batch, মোছার সময়সীমা, `/health` আর `/ready`; `COMMISSION_OVERDUE_SUMMARY`; `ENVIRONMENT_VARIABLES.md`                                                                             |
 
 ### সিদ্ধান্ত যা পরিকল্পনা থেকে আলাদা হয়েছে
 
@@ -115,7 +117,7 @@
 - অ্যাপের সাপোর্ট নম্বর ঠিক করা (পাসওয়ার্ড রিসেটের জন্য)।
 - seed-এ ইউনিয়নগুলোর বাংলা বানান fulbaria.mymensingh.gov.bd-এর সাথে মিলিয়ে দেখা।
 
-**ডকুমেন্ট (প্ল্যানের §১০, এখনো লেখা হয়নি; রুটের `README.md` আর `docs/DEVELOPMENT_GUIDE.md` লেখা হয়েছে PR #15-এ, `docs/DATABASE.md` PR #16-এ):** `CONTRIBUTING.md`, `docs/ENVIRONMENT_VARIABLES.md`, `docs/ARCHITECTURE.md`। `DEPLOYMENT.md`-এর প্রথম অংশ (এখনকার deploy আর জানা সমস্যা) লেখা হয়েছে ২০২৬-১২-১২, বাকিটা Phase J-তে।
+**ডকুমেন্ট (প্ল্যানের §১০, এখনো লেখা হয়নি; রুটের `README.md` আর `docs/DEVELOPMENT_GUIDE.md` লেখা হয়েছে PR #15-এ, `docs/DATABASE.md` PR #16-এ):** `CONTRIBUTING.md`, `docs/ARCHITECTURE.md` (`docs/ENVIRONMENT_VARIABLES.md` লেখা হয়েছে M16-এ)। `DEPLOYMENT.md`-এর প্রথম অংশ (এখনকার deploy আর জানা সমস্যা) লেখা হয়েছে ২০২৬-১২-১২, বাকিটা Phase J-তে।
 
 **জেনে রাখা ভালো:**
 

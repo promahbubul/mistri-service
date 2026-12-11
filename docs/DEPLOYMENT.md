@@ -70,9 +70,28 @@ cp tsconfig.base.json <কপির-ফোল্ডার>/
 - port env থেকে: `const port = Number(process.env.PORT) || 5000;`
 - Hostinger-এ সবসময় চলা timer বা node-cron চলে না। নিয়মিত কাজ Hostinger-এর cron একটা সুরক্ষিত endpoint ডেকে করবে (0003)।
 
+## Cron (hPanel → Advanced → Cron Jobs)
+
+নিয়ম আর সময় `@mistri/shared`-এর `system.ts`-এ (`CRON_SCHEDULES`)। hPanel UTC সময়ে চলে।
+
+| কাজ                   | hPanel-এ (UTC) | ঢাকায় | কী করে                                                                 |
+| --------------------- | -------------- | ----- | ---------------------------------------------------------------------- |
+| `commission-reminder` | `0 4 * * *`    | ১০:০০ | বকেয়া সীমা পার হওয়া মিস্ত্রীদের রিমাইন্ডার, অ্যাডমিনদের একটা সারাংশ        |
+| `cleanup`             | `0 21 * * *`   | ০৩:০০ | ৯০ দিনের পুরনো নোটিফিকেশন, পুরনো refresh token আর অব্যবহৃত push token মোছা |
+
+command (প্রতিটা কাজের জন্য একটা):
+
+```sh
+curl -fsS -X POST -H "X-Cron-Secret: <CRON_SECRET>" https://api.mistri24seven.com/api/v1/internal/cron/commission-reminder
+```
+
+- `<CRON_SECRET>`-এর জায়গায় API-র env-এর মানটাই ([ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md))। cron-এর command শুধু hPanel-এ দেখা যায়।
+- দুবার চললেও ক্ষতি নেই। এক ডাকে সর্বোচ্চ ১০০০ সারি, বাকি থাকলে পরের দিন।
+- API deploy হওয়ার পর একবার হাতে চালিয়ে দেখুন: উত্তরে `{ data: { job, …, hasMore } }`।
+
 ## পরে যা হবে (Phase J)
 
 - **`release` branch থেকে নিজে থেকে deploy** (0003): `main` থেকে `release`-এ merge করলে Hostinger GitHub থেকে build করবে। এর আগে monorepo-র root directory আর build command ঠিক করতে হবে, আর ওপরের বদলগুলো repo-তে বসাতে হবে।
 - production DB-তে deploy-এর আগে `pnpm --filter @mistri/db migrate:deploy`।
-- API-র environment variable (`DATABASE_URL`, JWT, Cloudinary) Hostinger-এ বসানো, আর ওয়েবে API-র ঠিকানা `https://api.mistri24seven.com/api/v1` (env-এর নাম সাকিব ঠিক করবেন; Next.js-এ এটা build-এর সময় বসে, তাই বদলালে নতুন build)।
+- API আর ওয়েবের environment variable Hostinger-এ বসানো। পুরো তালিকা: [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md)।
 - rollback (Hostinger আগের version রাখে, আগের build-এ ফেরা), backup আর restore।
