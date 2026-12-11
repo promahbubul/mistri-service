@@ -115,7 +115,7 @@
 - অ্যাপের সাপোর্ট নম্বর ঠিক করা (পাসওয়ার্ড রিসেটের জন্য)।
 - seed-এ ইউনিয়নগুলোর বাংলা বানান fulbaria.mymensingh.gov.bd-এর সাথে মিলিয়ে দেখা।
 
-**ডকুমেন্ট (প্ল্যানের §১০, এখনো লেখা হয়নি; রুটের `README.md` আর `docs/DEVELOPMENT_GUIDE.md` লেখা হয়েছে PR #15-এ, `docs/DATABASE.md` PR #16-এ):** `CONTRIBUTING.md`, `docs/ENVIRONMENT_VARIABLES.md`, `docs/ARCHITECTURE.md`। `DEPLOYMENT.md` লেখা হবে Phase J-তে।
+**ডকুমেন্ট (প্ল্যানের §১০, এখনো লেখা হয়নি; রুটের `README.md` আর `docs/DEVELOPMENT_GUIDE.md` লেখা হয়েছে PR #15-এ, `docs/DATABASE.md` PR #16-এ):** `CONTRIBUTING.md`, `docs/ENVIRONMENT_VARIABLES.md`, `docs/ARCHITECTURE.md`। `DEPLOYMENT.md`-এর প্রথম অংশ (এখনকার deploy আর জানা সমস্যা) লেখা হয়েছে ২০২৬-১২-১২, বাকিটা Phase J-তে।
 
 **জেনে রাখা ভালো:**
 
