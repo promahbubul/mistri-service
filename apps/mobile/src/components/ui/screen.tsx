@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/theme';
@@ -17,10 +17,20 @@ export interface ScreenProps {
    * handles it.
    */
   edges?: Edge[];
+  /** Pull-to-refresh (scrolling screens only). */
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }
 
 /** Every screen starts with this: safe area, grey background, padding and optional title. */
-export function Screen({ children, title, scroll = true, edges = ['top'] }: ScreenProps) {
+export function Screen({
+  children,
+  title,
+  scroll = true,
+  edges = ['top'],
+  onRefresh,
+  refreshing = false,
+}: ScreenProps) {
   const body = (
     <>
       {title ? <Text variant="title">{title}</Text> : null}
@@ -31,7 +41,20 @@ export function Screen({ children, title, scroll = true, edges = ['top'] }: Scre
   return (
     <SafeAreaView style={styles.safeArea} edges={edges}>
       {scroll ? (
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            onRefresh ? (
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={[colors.primary]}
+                tintColor={colors.primary}
+              />
+            ) : undefined
+          }
+        >
           {body}
         </ScrollView>
       ) : (

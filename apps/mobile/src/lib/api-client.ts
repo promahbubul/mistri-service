@@ -6,12 +6,15 @@
 import { authTokensResponseSchema, dataResponse } from '@mistri/shared';
 import axios, {
   create,
+  type AxiosAdapter,
   isAxiosError,
   type AxiosInstance,
   type AxiosRequestConfig,
   type InternalAxiosRequestConfig,
 } from 'axios';
 import type { z } from 'zod';
+
+import { mockAdapter as fakeApiAdapter } from '../mocks/mock-api';
 
 import { ApiError, toApiError, UNKNOWN_ERROR_MESSAGE } from './api-error';
 import { tokenStore } from './token-store';
@@ -21,6 +24,13 @@ export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost
 const TIMEOUT_MS = 15_000;
 /** Tells the API to put the refresh token in the body (the web gets a cookie instead). */
 const CLIENT_HEADERS = { Accept: 'application/json', 'x-client': 'mobile' };
+
+/**
+ * With EXPO_PUBLIC_API_MOCKING=enabled every call is answered by src/mocks (no apps/api needed).
+ * Otherwise axios uses its normal adapter (the mocks are a few KB of fake data in the bundle).
+ */
+const mockAdapter: AxiosAdapter | undefined =
+  process.env.EXPO_PUBLIC_API_MOCKING === 'enabled' ? fakeApiAdapter : undefined;
 
 /** Calls that must never trigger a refresh (they ARE the session calls). */
 const NO_REFRESH_PATHS = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout'];
@@ -45,6 +55,7 @@ export function createApiClient({
     baseURL,
     timeout: TIMEOUT_MS,
     headers: CLIENT_HEADERS,
+    adapter: mockAdapter,
   });
 
   client.interceptors.request.use((config) => {
@@ -63,7 +74,7 @@ export function createApiClient({
       const response = await axios.post(
         '/auth/refresh',
         { refreshToken },
-        { baseURL, timeout: TIMEOUT_MS, headers: CLIENT_HEADERS },
+        { baseURL, timeout: TIMEOUT_MS, headers: CLIENT_HEADERS, adapter: mockAdapter },
       );
       const { data } = refreshResponseSchema.parse(response.data);
       if (!data.refreshToken) throw new Error('Refresh response without a refresh token');
