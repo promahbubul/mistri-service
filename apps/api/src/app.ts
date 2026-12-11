@@ -7,6 +7,7 @@ import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 
 import type { Env } from './config/env.ts';
+import { createNidCrypto, type NidCrypto } from './lib/nid-crypto.ts';
 import { createStorage, type Storage } from './lib/storage.ts';
 import { createAuthenticate } from './middlewares/authenticate.ts';
 import { errorHandler } from './middlewares/error-handler.ts';
@@ -23,6 +24,9 @@ import { healthRoutes } from './modules/health/health.routes.ts';
 import { createUploadsController } from './modules/uploads/uploads.controller.ts';
 import { uploadsRoutes } from './modules/uploads/uploads.routes.ts';
 import { createUploadsService } from './modules/uploads/uploads.service.ts';
+import { createWorkersController } from './modules/workers/workers.controller.ts';
+import { workerSelfRoutes } from './modules/workers/workers.routes.ts';
+import { createWorkersService } from './modules/workers/workers.service.ts';
 import { createUsersController } from './modules/users/users.controller.ts';
 import { adminUserRoutes, meRoutes } from './modules/users/users.routes.ts';
 import { createUsersService } from './modules/users/users.service.ts';
@@ -35,6 +39,8 @@ export interface AppDeps {
   prisma: PrismaClient;
   /** Cloudinary storage; without it every upload answers 503 (tests that do not upload). */
   storage?: Storage;
+  /** NID encryption; without it worker applications answer 503. */
+  nid?: NidCrypto;
 }
 
 /** Build the Express app. No listen() here, so tests can use it with Supertest. */
@@ -43,6 +49,7 @@ export function createApp({
   logger,
   prisma,
   storage = createStorage(null),
+  nid = createNidCrypto(null),
 }: AppDeps): Express {
   const app = express();
 
@@ -82,6 +89,11 @@ export function createApp({
 
   const uploadsController = createUploadsController(createUploadsService({ storage }));
   app.use('/api/v1/uploads', uploadsRoutes(uploadsController, authenticate));
+
+  const workersController = createWorkersController(
+    createWorkersService({ prisma, storage, nid, logger }),
+  );
+  app.use('/api/v1/workers', workerSelfRoutes(workersController, authenticate));
 
   app.use(notFound);
   app.use(errorHandler);

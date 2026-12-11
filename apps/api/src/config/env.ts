@@ -34,6 +34,19 @@ const envSchema = z.object({
     .string()
     .regex(/^[a-z0-9-]+$/, 'lowercase letters, digits and -')
     .default('mistri-dev'),
+  /**
+   * NID at rest (lib/nid-crypto.ts): 32 random bytes each, base64url. Optional outside production:
+   * worker applications answer 503 without them. Generate each with:
+   *   node -e "console.log(crypto.randomBytes(32).toString('base64url'))"
+   */
+  NID_ENCRYPTION_KEY: z
+    .string()
+    .refine((value) => Buffer.from(value, 'base64url').length === 32, 'must be 32 bytes, base64url')
+    .optional(),
+  NID_HASH_KEY: z
+    .string()
+    .refine((value) => Buffer.from(value, 'base64url').length >= 32, 'must be 32+ bytes, base64url')
+    .optional(),
 });
 
 const CLOUDINARY_KEYS = [
@@ -54,6 +67,14 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
         for (const key of CLOUDINARY_KEYS.filter((k) => !env[k])) {
           ctx.addIssue({ code: 'custom', path: [key], message: 'set all three Cloudinary keys' });
         }
+      }
+      const nidKeys = [env.NID_ENCRYPTION_KEY, env.NID_HASH_KEY].filter(Boolean).length;
+      if (nidKeys === 1 || (nidKeys === 0 && env.NODE_ENV === 'production')) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['NID_ENCRYPTION_KEY'],
+          message: 'set both NID_ENCRYPTION_KEY and NID_HASH_KEY',
+        });
       }
     })
     .safeParse(source);
