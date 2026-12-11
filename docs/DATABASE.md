@@ -143,7 +143,9 @@ erDiagram
 
 - **বুকিংয়ের অবস্থা বদল:** `bookings` আপডেট + `booking_status_logs`-এ সারি + `notifications`-এ সারি। কোন বদল চলবে তা ঠিক করে `@mistri/shared`-এর `canTransition()`। push পাঠানো হবে transaction শেষ হওয়ার পর।
 - **বরাদ্দ (ASSIGN):** মিস্ত্রীর সারি `SELECT … FOR UPDATE` দিয়ে লক করে একই সময়ের অন্য বুকিং আছে কিনা দেখা।
-- **CONFIRMED হলে:** `payments` + `commissions` (হার = বিভাগের `commission_rate_bps`, না থাকলে `app_settings.default_commission_rate_bps`) + `workers.avg_rating`, `rating_count`, `total_jobs` আপডেট।
+- **CONFIRMED হলে:** `payments` + `commissions` (হার = বিভাগের `commission_rate_bps`, না থাকলে `app_settings.default_commission_rate_bps`, হিসাব `calculateCommission()`) + `workers.total_jobs` আপডেট।
+- **রিভিউ দিলে (গ্রাহক):** `reviews` সারি (`booking_id` unique, দ্বিতীয়বার হলে `REVIEW_ALREADY_EXISTS`) → ওই মিস্ত্রীর সব রিভিউ থেকে `rating_count` আর `avg_rating = averageRating(SUM, COUNT)` + `audit_logs`। রেটিং CONFIRMED-এ না, কারণ তখনো রিভিউ থাকে না।
+- **কমিশন মওকুফ (অ্যাডমিন):** সারি `FOR UPDATE` দিয়ে লক → `canWaiveCommission()` (না হলে `COMMISSION_NOT_DUE`) → `WAIVED` + `audit_logs`-এ কারণ।
 - **কমিশন পরিশোধ জমা (মিস্ত্রী):** বাছাই করা `commissions` `FOR UPDATE` দিয়ে লক → সবগুলো ওই মিস্ত্রীর আর `DUE` কিনা, যোগফল `amount`-এর সমান কিনা (না হলে `SETTLEMENT_AMOUNT_MISMATCH`) → একই `method` + `trx_id` আগে `PENDING` বা `VERIFIED` থাকলে `TRX_ID_ALREADY_USED` → `commission_settlements` সারি + কমিশনগুলোতে `settlement_id`।
 - **কমিশন পরিশোধ যাচাই (অ্যাডমিন):** `VERIFIED` হলে কমিশনগুলো `PAID`। `REJECTED` হলে `settlement_id` খালি, কমিশন আবার `DUE`। আগেই যাচাই হয়ে থাকলে `SETTLEMENT_ALREADY_REVIEWED`। দুটোতেই `audit_logs`।
 - **মিস্ত্রী অনুমোদন:** `counters` (`worker_code`) `FOR UPDATE` দিয়ে বাড়িয়ে `M247-NNN` বসানো + `audit_logs`।
