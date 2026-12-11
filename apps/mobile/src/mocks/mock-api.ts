@@ -12,6 +12,8 @@
  *   01300000107 worker whose application was rejected (to try applying again)
  * NID 1234567890 is taken (by the approved worker), to see NID_ALREADY_REGISTERED.
  * Customer 101 has a booking in every status, most with worker 102 (see mock-bookings.ts).
+ * Worker 102 has dues, a payment waiting for the admin and a rejected one; 105's dues are overdue
+ * (mock-commissions.ts). The dashboard's commission numbers come from the same list.
  * Uploads are signed but never sent anywhere: lib/upload skips Cloudinary while mocking.
  */
 import {
@@ -56,6 +58,13 @@ import { z } from 'zod';
 
 import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS, mockReviews } from './catalog-data';
 import { bookingRoute, seedBookings, type StoredBooking } from './mock-bookings';
+import {
+  dashboardCommission,
+  moneyRoute,
+  recordCommission,
+  seedMoney,
+  type MoneyStore,
+} from './mock-commissions';
 import {
   badUploadKey,
   fail,
@@ -221,18 +230,36 @@ function bookingSeed(accounts: MockAccount[]): StoredBooking[] {
   );
 }
 
+/** Commissions of worker 102 (one of them for the confirmed seed booking) and 105. */
+function moneySeed(accounts: MockAccount[], bookings: StoredBooking[]): MoneyStore {
+  const workerOf = (n: number) =>
+    accounts.find((a) => a.user.phone === `+8801300000${n}`)?.worker?.id ?? '';
+  const karim = accounts.find((a) => a.user.phone === '+8801300000102');
+  return seedMoney(
+    {
+      workerId: workerOf(102),
+      phone: karim?.user.phone ?? '',
+      confirmedBooking: bookings.find((b) => b.status === 'CONFIRMED'),
+    },
+    { workerId: workerOf(105) },
+  );
+}
+
 const accounts = seed();
+const bookings = bookingSeed(accounts);
 const db = {
   accounts,
   tokens: new Map<string, MockAccount>(),
   issued: 0,
-  bookings: bookingSeed(accounts),
+  bookings,
+  money: moneySeed(accounts, bookings),
 };
 
 export function resetMockApi(): void {
   db.accounts = seed();
   db.tokens.clear();
   db.bookings = bookingSeed(db.accounts);
+  db.money = moneySeed(db.accounts, db.bookings);
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────
@@ -550,9 +577,23 @@ function route(
       phone: account.user.phone,
       workerId: account.worker?.id,
     };
-    const answer = bookingRoute(method, path, body, query, viewer, db.bookings);
+    const answer = bookingRoute(method, path, body, query, viewer, db.bookings, (booking) =>
+      recordCommission(db.money, booking),
+    );
     if (answer) return answer;
   }
+  const money = moneyRoute(
+    method,
+    path,
+    body,
+    query,
+    {
+      userId: account.user.id,
+      workerId: account.worker?.status === 'APPROVED' ? account.worker.id : null,
+    },
+    db.money,
+  );
+  if (money) return money;
   if (key === 'POST /workers/apply') return applyAsWorker(body, account);
 
   if (path.startsWith('/workers/me')) {
@@ -570,7 +611,12 @@ function route(
         if (!approved || !account.dashboard) {
           return fail(403, 'WORKER_NOT_APPROVED', 'আপনার মিস্ত্রী অ্যাকাউন্ট এখনো অনুমোদিত হয়নি');
         }
-        return ok(dataResponse(workerDashboardSchema), { data: account.dashboard });
+        return ok(dataResponse(workerDashboardSchema), {
+          data: {
+            ...account.dashboard,
+            commission: dashboardCommission(db.money, account.worker.id),
+          },
+        });
       case 'PATCH /workers/me/availability': {
         if (!approved) {
           return fail(403, 'WORKER_NOT_APPROVED', 'আপনার মিস্ত্রী অ্যাকাউন্ট এখনো অনুমোদিত হয়নি');

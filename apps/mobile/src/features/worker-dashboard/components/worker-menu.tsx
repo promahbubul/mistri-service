@@ -1,4 +1,4 @@
-import { toBanglaDigits, type WorkerDashboard } from '@mistri/shared';
+import { formatTaka, toBanglaDigits, type WorkerDashboard } from '@mistri/shared';
 import { router, type Href } from 'expo-router';
 import {
   Bell,
@@ -34,7 +34,7 @@ const MENU: readonly MenuItem[] = [
   { title: 'নতুন বুকিং', icon: CalendarCheck, href: '/jobs' },
   { title: 'কাজের ইতিহাস', icon: ClipboardList },
   { title: 'আয় ও পেমেন্ট হিসাব', icon: Wallet },
-  { title: 'কমিশন ও বকেয়া', icon: ReceiptText },
+  { title: 'কমিশন ও বকেয়া', icon: ReceiptText, href: '/commissions' },
   { title: 'গ্রাহকের রেটিং', icon: Star },
   { title: 'নোটিফিকেশন', icon: Bell },
   { title: 'সেটিংস ও সাহায্য', icon: Settings, href: '/worker-profile' },
@@ -44,6 +44,9 @@ function subtitleFor(title: string, dashboard?: WorkerDashboard): string | undef
   if (!dashboard) return undefined;
   if (title === 'নতুন বুকিং' && dashboard.newBookings > 0) {
     return `${toBanglaDigits(dashboard.newBookings)}টি অপেক্ষায়`;
+  }
+  if (title === 'কমিশন ও বকেয়া' && dashboard.commission.dueTotal > 0) {
+    return `${formatTaka(dashboard.commission.dueTotal)} বকেয়া`;
   }
   if (title === 'গ্রাহকের রেটিং' && dashboard.rating.ratingCount > 0) {
     return `★ ${toBanglaDigits(dashboard.rating.avgRating.toFixed(1))} (${toBanglaDigits(dashboard.rating.ratingCount)}টি রেটিং)`;

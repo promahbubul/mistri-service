@@ -470,6 +470,7 @@ function act(
   body: unknown,
   viewer: BookingViewer,
   booking: StoredBooking,
+  onConfirmed?: (booking: StoredBooking) => void,
 ): MockResult {
   const to = canTransition(booking.status, action, viewer.role);
   if (!to) {
@@ -491,12 +492,13 @@ function act(
       },
     ],
   });
+  if (to === 'CONFIRMED') onConfirmed?.(booking);
   return ok(dataResponse(bookingSchema), { data: view(booking, viewer) });
 }
 
 // ── Routes ──────────────────────────────────────────────────────────────
 
-/** null when the path is not a booking route. */
+/** null when the path is not a booking route. `onConfirmed` adds the commission (mock-commissions). */
 export function bookingRoute(
   method: string,
   path: string,
@@ -504,6 +506,7 @@ export function bookingRoute(
   query: Record<string, unknown>,
   viewer: BookingViewer,
   store: StoredBooking[],
+  onConfirmed?: (booking: StoredBooking) => void,
 ): MockResult | null {
   if (path === '/bookings') {
     if (method === 'POST') return create(body, viewer, store);
@@ -536,5 +539,5 @@ export function bookingRoute(
   const action = BOOKING_ACTIONS.find((a) => a.toLowerCase() === match[2]);
   // ASSIGN, UNASSIGN and RESOLVE live under /admin/bookings, not here.
   if (method !== 'POST' || !action || bookingActionPath(action, booking.id) !== path) return null;
-  return act(action, body, viewer, booking);
+  return act(action, body, viewer, booking, onConfirmed);
 }
