@@ -42,6 +42,9 @@ export function createTestPrisma(): PrismaClient {
 export async function resetAuthTables(prisma: PrismaClient): Promise<void> {
   await prisma.auditLog.deleteMany();
   await prisma.refreshToken.deleteMany();
+  // Reviews and bookings point at workers and users (ON DELETE RESTRICT).
+  await prisma.review.deleteMany();
+  await prisma.booking.deleteMany();
   // Workers point at users (ON DELETE RESTRICT); their skills, areas and portfolio cascade.
   await prisma.worker.deleteMany();
   await prisma.user.deleteMany();

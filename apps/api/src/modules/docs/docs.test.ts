@@ -31,6 +31,14 @@ describe('GET /api/v1/docs', () => {
       '/ready',
       '/skills',
       '/uploads/sign',
+      '/workers',
+      '/workers/apply',
+      '/workers/me',
+      '/workers/me/availability',
+      '/workers/me/portfolio',
+      '/workers/me/portfolio/{id}',
+      '/workers/{id}',
+      '/workers/{id}/reviews',
     ]);
     expect(res.body.components.securitySchemes.bearerAuth.scheme).toBe('bearer');
     expect(res.body.components.schemas).toHaveProperty('ErrorResponse');

@@ -1,6 +1,8 @@
 import type {
   ApplyWorkerData,
   CreatePortfolioItemData,
+  ListWorkerReviewsQuery,
+  ListWorkersQuery,
   UpdateAvailabilityBody,
   UpdateWorkerProfileData,
 } from '@mistri/shared';
@@ -9,9 +11,10 @@ import type { RequestHandler } from 'express';
 import { requireAuth } from '../../middlewares/authenticate.ts';
 import { requestMeta } from '../../shared/request-meta.ts';
 
+import type { WorkerSearchService } from './worker-search.service.ts';
 import type { WorkersService } from './workers.service.ts';
 
-export function createWorkersController(service: WorkersService) {
+export function createWorkersController(service: WorkersService, search: WorkerSearchService) {
   /** 201 for a new application, 200 when a REJECTED worker re-applies. */
   const apply: RequestHandler = async (req, res) => {
     const { created, profile } = await service.apply(
@@ -52,7 +55,35 @@ export function createWorkersController(service: WorkersService) {
     res.status(204).end();
   };
 
-  return { apply, getMe, updateMe, setAvailability, addPortfolioItem, deletePortfolioItem };
+  const list: RequestHandler = async (req, res) => {
+    const { items, nextCursor } = await search.search(req.query as unknown as ListWorkersQuery);
+    res.json({ data: items, meta: { nextCursor } });
+  };
+
+  const getProfile: RequestHandler = async (req, res) => {
+    res.json({ data: await search.getProfile(String(req.params.id)) });
+  };
+
+  const listReviews: RequestHandler = async (req, res) => {
+    res.json(
+      await search.listReviews(
+        String(req.params.id),
+        req.query as unknown as ListWorkerReviewsQuery,
+      ),
+    );
+  };
+
+  return {
+    apply,
+    getMe,
+    updateMe,
+    setAvailability,
+    addPortfolioItem,
+    deletePortfolioItem,
+    list,
+    getProfile,
+    listReviews,
+  };
 }
 
 export type WorkersController = ReturnType<typeof createWorkersController>;

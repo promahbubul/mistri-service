@@ -2,26 +2,38 @@ import {
   adminAreaSchema,
   adminResetPasswordResponseSchema,
   adminSkillSchema,
+  applyWorkerBodySchema,
   areaSchema,
   catalogIdSchema,
   createAreaBodySchema,
+  createPortfolioItemBodySchema,
   createSkillBodySchema,
   authTokensResponseSchema,
   changePasswordBodySchema,
   dataResponse,
   errorResponseSchema,
   idSchema,
+  listWorkerReviewsQuerySchema,
+  listWorkersQuerySchema,
   loginBodySchema,
   logoutBodySchema,
   meResponseSchema,
+  myWorkerProfileSchema,
+  paginatedResponse,
+  portfolioItemSchema,
   refreshBodySchema,
   registerBodySchema,
   signUploadBodySchema,
   signUploadResponseSchema,
   skillSchema,
   updateAreaBodySchema,
+  updateAvailabilityBodySchema,
   updateMeBodySchema,
   updateSkillBodySchema,
+  updateWorkerProfileBodySchema,
+  workerCardSchema,
+  workerProfileSchema,
+  workerReviewsResponseSchema,
 } from '@mistri/shared';
 import {
   createApiRegistry,
@@ -266,6 +278,111 @@ export function buildOpenApiDocument(): OpenApiDocument {
     responses: {
       200: ok('Signed upload (valid 5 minutes)', signUploadResponseSchema),
       ...errors(400, 401, 403, 429, 503),
+    },
+  });
+
+  // Workers: the signed-in worker's own profile
+  registry.registerPath({
+    method: 'post',
+    path: '/workers/apply',
+    tags: ['workers'],
+    summary:
+      'Apply as a worker (CUSTOMER), or re-apply after a rejection: 201 new, 200 re-applied (NID encrypted)',
+    security: bearer,
+    request: { body: { content: json(applyWorkerBodySchema) } },
+    responses: {
+      201: ok('The application (PENDING_VERIFICATION)', myWorkerProfileSchema),
+      200: ok('Re-applied after a rejection', myWorkerProfileSchema),
+      ...errors(400, 401, 403, 409, 429, 503),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/workers/me',
+    tags: ['workers'],
+    summary: 'The signed-in worker, in any status (WORKER)',
+    security: bearer,
+    responses: { 200: ok('The worker', myWorkerProfileSchema), ...errors(401, 403, 404) },
+  });
+  registry.registerPath({
+    method: 'patch',
+    path: '/workers/me',
+    tags: ['workers'],
+    summary: 'Edit the profile, skills and areas; no new review (WORKER, not BLOCKED)',
+    security: bearer,
+    request: { body: { content: json(updateWorkerProfileBodySchema) } },
+    responses: {
+      200: ok('The updated worker', myWorkerProfileSchema),
+      ...errors(400, 401, 403, 404),
+    },
+  });
+  registry.registerPath({
+    method: 'patch',
+    path: '/workers/me/availability',
+    tags: ['workers'],
+    summary: 'Online, busy or on leave (APPROVED workers only, else WORKER_NOT_APPROVED)',
+    security: bearer,
+    request: { body: { content: json(updateAvailabilityBodySchema) } },
+    responses: {
+      200: ok('The updated worker', myWorkerProfileSchema),
+      ...errors(400, 401, 403, 404),
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/workers/me/portfolio',
+    tags: ['workers'],
+    summary: 'Add an uploaded PORTFOLIO photo or video (PORTFOLIO_LIMIT_REACHED at the limit)',
+    security: bearer,
+    request: { body: { content: json(createPortfolioItemBodySchema) } },
+    responses: {
+      201: ok('The new item', portfolioItemSchema),
+      ...errors(400, 401, 403, 404, 409, 503),
+    },
+  });
+  registry.registerPath({
+    method: 'delete',
+    path: '/workers/me/portfolio/{id}',
+    tags: ['workers'],
+    summary: 'Delete a portfolio item and its file',
+    security: bearer,
+    request: { params: z.object({ id: idSchema }) },
+    responses: { 204: { description: 'Deleted' }, ...errors(400, 401, 403, 404) },
+  });
+
+  // Workers: public search and profile (no login, APPROVED workers only)
+  registry.registerPath({
+    method: 'get',
+    path: '/workers',
+    tags: ['workers'],
+    summary:
+      'Search approved workers; `area` includes its sub-areas, pass `meta.nextCursor` back as `cursor`',
+    request: { query: listWorkersQuerySchema },
+    responses: {
+      200: {
+        description: 'One page of workers',
+        content: json(paginatedResponse(workerCardSchema)),
+      },
+      ...errors(400),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/workers/{id}',
+    tags: ['workers'],
+    summary: 'Public profile of an approved worker (404 otherwise)',
+    request: { params: z.object({ id: idSchema }) },
+    responses: { 200: ok('The worker', workerProfileSchema), ...errors(400, 404) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/workers/{id}/reviews',
+    tags: ['workers'],
+    summary: 'Reviews, newest first, with the star breakdown (customer first name only)',
+    request: { params: z.object({ id: idSchema }), query: listWorkerReviewsQuerySchema },
+    responses: {
+      200: { description: 'One page of reviews', content: json(workerReviewsResponseSchema) },
+      ...errors(400, 404),
     },
   });
 

@@ -2,6 +2,8 @@ import {
   applyWorkerBodySchema,
   createPortfolioItemBodySchema,
   idSchema,
+  listWorkerReviewsQuerySchema,
+  listWorkersQuerySchema,
   updateAvailabilityBodySchema,
   updateWorkerProfileBodySchema,
 } from '@mistri/shared';
@@ -55,6 +57,23 @@ export function workerSelfRoutes(
     worker,
     validate({ params: z.object({ id: idSchema }) }),
     controller.deletePortfolioItem,
+  );
+  return router;
+}
+
+/**
+ * Mounted at /api/v1/workers after workerSelfRoutes (so /me is matched first). No login: the
+ * public website and the app search and show approved workers.
+ */
+export function workerPublicRoutes(controller: WorkersController): Router {
+  const router = Router();
+  const params = z.object({ id: idSchema });
+  router.get('/', validate({ query: listWorkersQuerySchema }), controller.list);
+  router.get('/:id', validate({ params }), controller.getProfile);
+  router.get(
+    '/:id/reviews',
+    validate({ params, query: listWorkerReviewsQuerySchema }),
+    controller.listReviews,
   );
   return router;
 }
