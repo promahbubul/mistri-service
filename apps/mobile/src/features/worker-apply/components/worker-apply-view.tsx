@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, type FieldErrors } from 'react-hook-form';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -31,6 +31,8 @@ import { StepProgress } from './step-progress';
 import { WorkStep } from './work-step';
 
 const LAST_STEP = APPLY_STEPS.length - 1;
+/** A double tap on "পরের ধাপ" must not land on "আবেদন জমা দিন" and skip the review. */
+const SUBMIT_GUARD_MS = 700;
 
 /** Messages for the errors a worker can do something about. */
 const APPLY_MESSAGES: Record<string, { field?: ApplyField; message: string }> = {
@@ -56,7 +58,8 @@ export function WorkerApplyView({
   const [step, setStep] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const { control, trigger, handleSubmit, setError } = useForm<
+  const reviewOpenedAt = useRef(0);
+  const { control, trigger, handleSubmit, setError, subscribe, getFieldState } = useForm<
     ApplyFormValues,
     unknown,
     ApplyFormData
@@ -66,7 +69,22 @@ export function WorkerApplyView({
     mode: 'onTouched',
   });
 
+  // Once a field shows a message, check it again on every change, so the message goes away while
+  // typing instead of on blur (which moves the buttons under the next tap).
+  useEffect(
+    () =>
+      subscribe({
+        formState: { values: true },
+        callback: ({ name }) => {
+          const field = name as ApplyField | undefined;
+          if (field && getFieldState(field).error) void trigger(field);
+        },
+      }),
+    [subscribe, getFieldState, trigger],
+  );
+
   const goTo = (next: number) => {
+    if (next === LAST_STEP) reviewOpenedAt.current = Date.now();
     setStep(next);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
@@ -111,7 +129,10 @@ export function WorkerApplyView({
   };
 
   // Built on press, not during render: the callbacks scroll the ScrollView ref.
-  const submit = () => void handleSubmit(onValid, onInvalid)();
+  const submit = () => {
+    if (Date.now() - reviewOpenedAt.current < SUBMIT_GUARD_MS) return;
+    void handleSubmit(onValid, onInvalid)();
+  };
 
   const current = APPLY_STEPS[step] ?? APPLY_STEPS[0]!;
 
@@ -148,6 +169,7 @@ export function WorkerApplyView({
         <View style={styles.flex}>
           {step === LAST_STEP ? (
             <Button
+              key="submit"
               title="আবেদন জমা দিন"
               variant="action"
               fullWidth
@@ -155,7 +177,7 @@ export function WorkerApplyView({
               onPress={submit}
             />
           ) : (
-            <Button title="পরের ধাপ" fullWidth onPress={() => void next()} />
+            <Button key="next" title="পরের ধাপ" fullWidth onPress={() => void next()} />
           )}
         </View>
       </View>
