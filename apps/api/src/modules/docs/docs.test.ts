@@ -17,6 +17,7 @@ describe('GET /api/v1/docs', () => {
     expect(Object.keys(res.body.paths).sort()).toEqual([
       '/admin/areas',
       '/admin/areas/{id}',
+      '/admin/bookings',
       '/admin/skills',
       '/admin/skills/{id}',
       '/admin/users/{id}/reset-password',
@@ -33,6 +34,8 @@ describe('GET /api/v1/docs', () => {
       '/auth/logout',
       '/auth/refresh',
       '/auth/register',
+      '/bookings',
+      '/bookings/{id}',
       '/health',
       '/me',
       '/me/password',

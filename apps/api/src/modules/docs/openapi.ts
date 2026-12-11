@@ -1,13 +1,17 @@
 import {
   adminAreaSchema,
+  adminListBookingsQuerySchema,
   adminListWorkersQuerySchema,
   adminResetPasswordResponseSchema,
   adminSkillSchema,
   adminWorkerSchema,
   applyWorkerBodySchema,
   areaSchema,
+  bookingSchema,
+  bookingSummarySchema,
   catalogIdSchema,
   createAreaBodySchema,
+  createBookingBodySchema,
   createPortfolioItemBodySchema,
   createSkillBodySchema,
   authTokensResponseSchema,
@@ -17,6 +21,7 @@ import {
   earningsResponseSchema,
   errorResponseSchema,
   idSchema,
+  listBookingsQuerySchema,
   listWorkerReviewsQuerySchema,
   listWorkersQuerySchema,
   loginBodySchema,
@@ -477,6 +482,59 @@ export function buildOpenApiDocument(): OpenApiDocument {
       },
     });
   }
+
+  // Bookings
+  registry.registerPath({
+    method: 'post',
+    path: '/bookings',
+    tags: ['bookings'],
+    summary: 'Book a job (CUSTOMER): PENDING until the admin assigns a worker',
+    security: bearer,
+    request: { body: { content: json(createBookingBodySchema) } },
+    responses: {
+      201: ok('The new booking', bookingSchema),
+      ...errors(400, 401, 403, 429, 503),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/bookings',
+    tags: ['bookings'],
+    summary: "The caller's bookings: a customer's own, a worker's assigned (newest first)",
+    security: bearer,
+    request: { query: listBookingsQuerySchema },
+    responses: {
+      200: {
+        description: 'One page of bookings',
+        content: json(paginatedResponse(bookingSummarySchema)),
+      },
+      ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/bookings/{id}',
+    tags: ['bookings'],
+    summary: 'One booking with photos, timeline and the actions the caller may take',
+    security: bearer,
+    request: { params: z.object({ id: idSchema }) },
+    responses: { 200: ok('The booking', bookingSchema), ...errors(400, 401, 404) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/bookings',
+    tags: ['admin'],
+    summary: 'Every booking, newest first; `q` = booking number or customer phone (ADMIN)',
+    security: bearer,
+    request: { query: adminListBookingsQuerySchema },
+    responses: {
+      200: {
+        description: 'One page of bookings',
+        content: json(paginatedResponse(bookingSummarySchema)),
+      },
+      ...errors(400, 401, 403),
+    },
+  });
 
   return generateOpenApiDocument(registry);
 }

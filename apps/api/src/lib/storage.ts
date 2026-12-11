@@ -142,6 +142,29 @@ export function createStorage(config: StorageConfig | null, admin?: CloudinaryAd
     });
   }
 
+  /**
+   * Short-lived download URL of a private image (NID, booking photos, payment proof), valid for
+   * the purpose's readUrlTtlSeconds. Never log or store it. Delivered as JPEG whatever the
+   * uploaded format, because the DB keeps only the key.
+   */
+  function privateUrl(key: string, purpose: UploadPurpose, now: Date = new Date()) {
+    const { cloudName, apiKey, apiSecret } = requireConfig();
+    const ttl = UPLOAD_RULES[purpose].readUrlTtlSeconds;
+    if (ttl === null) throw new Error(`${purpose} files are public: use publicUrl`);
+    const expiresAt = Math.floor(now.getTime() / 1000) + ttl;
+    // The SDK reads the credentials from these options, though its typings leave them out.
+    const options = {
+      cloud_name: cloudName,
+      api_key: apiKey,
+      api_secret: apiSecret,
+      resource_type: 'image' as const,
+      type: 'authenticated' as const,
+      expires_at: expiresAt,
+    };
+    const url = cloudinary.utils.private_download_url(publicIdOf(key), 'jpg', options);
+    return { url, expiresAt: new Date(expiresAt * 1000).toISOString() };
+  }
+
   return {
     /** Signed multipart fields for a direct upload; the bytes never pass through the API. */
     signUpload(
@@ -228,27 +251,12 @@ export function createStorage(config: StorageConfig | null, admin?: CloudinaryAd
       return publicUrl(key, resourceType);
     },
 
-    /**
-     * Short-lived download URL of a private image (NID, booking photos, payment proof), valid for
-     * the purpose's readUrlTtlSeconds. Never log or store it. Delivered as JPEG whatever the
-     * uploaded format, because the DB keeps only the key.
-     */
-    privateUrl(key: string, purpose: UploadPurpose, now: Date = new Date()) {
-      const { cloudName, apiKey, apiSecret } = requireConfig();
-      const ttl = UPLOAD_RULES[purpose].readUrlTtlSeconds;
-      if (ttl === null) throw new Error(`${purpose} files are public: use publicUrl`);
-      const expiresAt = Math.floor(now.getTime() / 1000) + ttl;
-      // The SDK reads the credentials from these options, though its typings leave them out.
-      const options = {
-        cloud_name: cloudName,
-        api_key: apiKey,
-        api_secret: apiSecret,
-        resource_type: 'image' as const,
-        type: 'authenticated' as const,
-        expires_at: expiresAt,
-      };
-      const url = cloudinary.utils.private_download_url(publicIdOf(key), 'jpg', options);
-      return { url, expiresAt: new Date(expiresAt * 1000).toISOString() };
+    privateUrl,
+
+    /** privateUrl's link, or null when Cloudinary is not configured (never throws for that). */
+    tryPrivateUrl(key: string, purpose: UploadPurpose, now: Date = new Date()): string | null {
+      if (!config) return null;
+      return privateUrl(key, purpose, now).url;
     },
   };
 }
