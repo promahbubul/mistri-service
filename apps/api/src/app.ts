@@ -14,6 +14,7 @@ import { requestId } from './middlewares/request-id.ts';
 import { createAuthController } from './modules/auth/auth.controller.ts';
 import { authRoutes } from './modules/auth/auth.routes.ts';
 import { createAuthService } from './modules/auth/auth.service.ts';
+import { docsRoutes } from './modules/docs/docs.routes.ts';
 import { healthRoutes } from './modules/health/health.routes.ts';
 import { createUsersController } from './modules/users/users.controller.ts';
 import { adminUserRoutes, meRoutes } from './modules/users/users.routes.ts';
@@ -48,6 +49,7 @@ export function createApp({ env, logger, prisma }: AppDeps): Express {
   app.use(cookieParser());
 
   app.use(healthRoutes(prisma));
+  app.use('/api/v1/docs', docsRoutes());
 
   const authService = createAuthService({ prisma, env });
   app.use('/api/v1/auth', authRoutes(createAuthController(authService, env)));
