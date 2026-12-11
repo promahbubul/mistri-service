@@ -1,9 +1,11 @@
 import { useFonts } from '@expo-google-fonts/hind-siliguri';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
+import { makeQueryClient, syncQueryFocusWithAppState } from '@/lib/query-client';
 import { SessionProvider, useSession } from '@/lib/session';
 import { colors, fontAssets } from '@/theme';
 
@@ -11,20 +13,25 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
+  const [queryClient] = useState(makeQueryClient);
 
   useEffect(() => {
     if (fontsLoaded || fontError) SplashScreen.hideAsync();
   }, [fontsLoaded, fontError]);
+
+  useEffect(syncQueryFocusWithAppState, []);
 
   // Keep the splash screen until the Bangla font is ready. If it fails, carry on with the
   // system font rather than leaving the user on the splash screen.
   if (!fontsLoaded && !fontError) return null;
 
   return (
-    <SessionProvider>
-      <StatusBar style="dark" />
-      <RootNavigator />
-    </SessionProvider>
+    <QueryClientProvider client={queryClient}>
+      <SessionProvider>
+        <StatusBar style="dark" />
+        <RootNavigator />
+      </SessionProvider>
+    </QueryClientProvider>
   );
 }
 
