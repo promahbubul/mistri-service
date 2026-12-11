@@ -8,6 +8,7 @@ export * from './common.js';
 export * from './enums.js';
 export * from './format.js';
 export * from './labels.js';
+export * from './notifications.js';
 export * from './payments.js';
 export * from './reviews.js';
 export * from './uploads.js';
