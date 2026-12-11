@@ -59,6 +59,8 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={role === 'CUSTOMER' && !mustChangePassword}>
         <Stack.Screen name="(customer)" />
+        {/* Worker list and profile, full screen on top of the tabs. */}
+        <Stack.Screen name="workers" />
       </Stack.Protected>
       <Stack.Protected guard={role === 'WORKER' && !mustChangePassword}>
         <Stack.Screen name="(worker)" />

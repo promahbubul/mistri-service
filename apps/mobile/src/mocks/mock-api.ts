@@ -11,10 +11,18 @@
  *   01300000106 approved worker whose dashboard always fails (to see the error state)
  */
 import {
+  areaSchema,
+  areaWithDescendants,
   authTokensResponseSchema,
   changePasswordBodySchema,
   dataResponse,
   errorResponseSchema,
+  listWorkersQuerySchema,
+  paginatedResponse,
+  skillSchema,
+  workerCardSchema,
+  workerProfileSchema,
+  workerReviewsResponseSchema,
   loginBodySchema,
   meResponseSchema,
   myWorkerProfileSchema,
@@ -33,7 +41,9 @@ import {
   type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from 'axios';
-import type { z } from 'zod';
+import { z } from 'zod';
+
+import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS, mockReviews } from './catalog-data';
 
 export const MOCK_PASSWORD = 'mock-password';
 const DELAY_MS = 400;
@@ -216,10 +226,84 @@ function validationError(issues: z.core.$ZodIssue[]): MockResult {
   );
 }
 
+// ── Public catalog and worker search ────────────────────────────────────
+
+const WORKER_PATH = /^\/workers\/([0-9a-f-]{36})(\/reviews)?$/;
+
+/** Offset-based cursors are enough for fake data; the real api's cursor is opaque too. */
+function page<T>(items: readonly T[], query: { cursor?: string; limit: number }) {
+  const start = query.cursor ? Number(query.cursor) : 0;
+  const slice = items.slice(start, start + query.limit);
+  const next = start + query.limit < items.length ? String(start + query.limit) : null;
+  return { data: slice, meta: { nextCursor: next } };
+}
+
+function publicRoute(
+  method: string,
+  path: string,
+  query: Record<string, unknown>,
+): MockResult | null {
+  if (method !== 'GET') return null;
+  if (path === '/skills') return ok(dataResponse(z.array(skillSchema)), { data: MOCK_SKILLS });
+  if (path === '/areas') return ok(dataResponse(z.array(areaSchema)), { data: MOCK_AREAS });
+
+  if (path === '/workers') {
+    const parsed = listWorkersQuerySchema.safeParse(query);
+    if (!parsed.success) return validationError(parsed.error.issues);
+    const q = parsed.data;
+    const areaIds = q.area === undefined ? null : areaWithDescendants(MOCK_AREAS, q.area);
+    const sortKey = {
+      rating: 'avgRating',
+      jobs: 'totalJobs',
+      experience: 'experienceYears',
+    } as const;
+    const list = MOCK_WORKERS.filter(
+      (w) =>
+        (q.skill === undefined || w.skills.some((s) => s.id === q.skill)) &&
+        (areaIds === null || w.areas.some((a) => areaIds.includes(a.id))) &&
+        (q.online === undefined || (w.availability === 'ONLINE') === q.online),
+    ).sort((a, b) => b[sortKey[q.sort]] - a[sortKey[q.sort]]);
+    const cards = list.map((w) => workerCardSchema.parse(w));
+    return ok(paginatedResponse(workerCardSchema), page(cards, q));
+  }
+
+  const match = WORKER_PATH.exec(path);
+  if (!match) return null;
+  const worker = MOCK_WORKERS.find((w) => w.id === match[1]);
+  if (!worker) return fail(404, 'NOT_FOUND', 'মিস্ত্রী পাওয়া যায়নি');
+  if (!match[2]) return ok(dataResponse(workerProfileSchema), { data: worker });
+
+  const reviews = mockReviews(worker);
+  const limit = Math.min(Number(query.limit ?? 20) || 20, 100);
+  const { data, meta } = page(reviews, { cursor: query.cursor as string | undefined, limit });
+  const share = (part: number) => Math.round(worker.ratingCount * part);
+  const four = share(0.2);
+  const three = share(0.05);
+  return ok(workerReviewsResponseSchema, {
+    data,
+    meta: {
+      ...meta,
+      avgRating: worker.avgRating,
+      ratingCount: worker.ratingCount,
+      breakdown: { '5': worker.ratingCount - four - three, '4': four, '3': three, '2': 0, '1': 0 },
+    },
+  });
+}
+
 // ── Routes ──────────────────────────────────────────────────────────────
 
-function route(method: string, path: string, body: unknown, account?: MockAccount): MockResult {
+function route(
+  method: string,
+  path: string,
+  body: unknown,
+  query: Record<string, unknown>,
+  account?: MockAccount,
+): MockResult {
   const key = `${method} ${path}`;
+  if (!path.startsWith('/workers/me')) {
+    const open = publicRoute(method, path, query);
+    if (open) return open;
+  }
 
   switch (key) {
     case 'POST /auth/login': {
@@ -324,7 +408,22 @@ export const mockAdapter: AxiosAdapter = async (config) => {
   const token = typeof auth === 'string' ? auth.replace(/^Bearer /, '') : undefined;
   const account = token ? db.tokens.get(token) : undefined;
 
-  const result = route((config.method ?? 'get').toUpperCase(), path, parseBody(config), account);
+  const query: Record<string, unknown> = {
+    ...Object.fromEntries(url.searchParams),
+    ...(config.params as Record<string, unknown> | undefined),
+  };
+  // Query values arrive as strings over HTTP; keep the fake API honest about that.
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined) delete query[key];
+    else query[key] = String(value);
+  }
+  const result = route(
+    (config.method ?? 'get').toUpperCase(),
+    path,
+    parseBody(config),
+    query,
+    account,
+  );
   const response: AxiosResponse = {
     data: result.body ?? '',
     status: result.status,
