@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../../app.ts';
+import { loadCommissionSettings } from '../../lib/commission-settings.ts';
 import { createStorage, type CloudinaryAdmin } from '../../lib/storage.ts';
 import { signAccessToken } from '../../lib/tokens.ts';
 import {
@@ -442,6 +443,129 @@ describe.skipIf(!testDatabaseUrl)('bookings: cancel, assign, unassign (integrati
     it('returns 403 to a customer', async () => {
       const booking = await assigned();
       expect((await action(alice.auth, `/bookings/${booking.id}/accept`)).status).toBe(403);
+    });
+  });
+  describe('customer answer: confirm, dispute, resolve', () => {
+    const completed = () =>
+      createBooking({
+        workerId: w.inWard,
+        status: 'COMPLETED',
+        finalAmount: 240_000,
+        completedAt: new Date(),
+      });
+
+    it('confirms: payment PAID, commission DUE at the default rate, one more job', async () => {
+      const { defaultRateBps } = await loadCommissionSettings(prisma);
+      const booking = await completed();
+      const res = await action(alice.auth, `/bookings/${booking.id}/confirm`, {
+        paymentMethod: 'BKASH',
+      });
+      expect(res.status).toBe(200);
+      expect(res.body.data).toMatchObject({ status: 'CONFIRMED', actions: [] });
+      expect(res.body.data.confirmedAt).not.toBeNull();
+
+      const payment = await prisma.payment.findFirstOrThrow({ where: { bookingId: booking.id } });
+      expect(payment).toMatchObject({
+        amount: 240_000,
+        method: 'BKASH',
+        status: 'PAID',
+        recordedById: alice.id,
+      });
+      const commission = await prisma.commission.findUniqueOrThrow({
+        where: { bookingId: booking.id },
+      });
+      expect(commission).toMatchObject({
+        workerId: w.inWard,
+        rateBps: defaultRateBps,
+        baseAmount: 240_000,
+        amount: Math.round((240_000 * defaultRateBps) / 10_000),
+        status: 'DUE',
+      });
+      const worker = await prisma.worker.findUniqueOrThrow({ where: { id: w.inWard } });
+      expect(worker.totalJobs).toBe(1);
+      const log = await prisma.auditLog.findFirstOrThrow({
+        where: { action: 'COMMISSION_CREATED' },
+      });
+      expect(log).toMatchObject({ actorId: alice.id, entityId: commission.id });
+
+      const again = await action(alice.auth, `/bookings/${booking.id}/confirm`, {
+        paymentMethod: 'CASH',
+      });
+      expect(again.status).toBe(409);
+      expect(await prisma.payment.count({ where: { bookingId: booking.id } })).toBe(1);
+    });
+
+    it("uses the skill's own rate, and the admin may confirm for the customer", async () => {
+      await prisma.skill.update({ where: { id: skillId }, data: { commissionRateBps: 1500 } });
+      try {
+        const booking = await completed();
+        const res = await action(admin.auth, `/bookings/${booking.id}/confirm`, {
+          paymentMethod: 'CASH',
+        });
+        expect(res.status).toBe(200);
+        const commission = await prisma.commission.findUniqueOrThrow({
+          where: { bookingId: booking.id },
+        });
+        expect(commission).toMatchObject({ rateBps: 1500, amount: 36_000 });
+        expect(
+          await prisma.auditLog.count({ where: { action: 'BOOKING_CONFIRM', actorId: admin.id } }),
+        ).toBe(1);
+      } finally {
+        await prisma.skill.update({ where: { id: skillId }, data: { commissionRateBps: null } });
+      }
+    });
+
+    it('disputes with a reason, then the admin resolves it with payment and commission', async () => {
+      const booking = await completed();
+      expect((await action(alice.auth, `/bookings/${booking.id}/dispute`, {})).status).toBe(400);
+      const disputed = await action(alice.auth, `/bookings/${booking.id}/dispute`, {
+        reason: 'পানি এখনো পড়ছে',
+      });
+      expect(disputed.status).toBe(200);
+      expect(disputed.body.data.status).toBe('DISPUTED');
+      expect(disputed.body.data.timeline.at(-1).note).toBe('পানি এখনো পড়ছে');
+      expect(await prisma.commission.count()).toBe(0);
+
+      const confirm = await action(alice.auth, `/bookings/${booking.id}/confirm`, {
+        paymentMethod: 'CASH',
+      });
+      expect(confirm.status).toBe(409);
+
+      const noNote = await action(admin.auth, `/admin/bookings/${booking.id}/resolve`, {
+        paymentMethod: 'CASH',
+      });
+      expect(noNote.status).toBe(400);
+      const resolved = await action(admin.auth, `/admin/bookings/${booking.id}/resolve`, {
+        note: 'মিস্ত্রী আবার গিয়ে ঠিক করেছেন',
+        paymentMethod: 'NAGAD',
+      });
+      expect(resolved.status).toBe(200);
+      expect(resolved.body.data.status).toBe('CONFIRMED');
+      expect(await prisma.commission.count({ where: { bookingId: booking.id } })).toBe(1);
+      expect(
+        (await prisma.payment.findFirstOrThrow({ where: { bookingId: booking.id } })).method,
+      ).toBe('NAGAD');
+    });
+
+    it('refuses a worker, another customer and a bank transfer', async () => {
+      const booking = await completed();
+      const body = { paymentMethod: 'CASH' };
+      expect(
+        (await action(workerAccount.auth, `/bookings/${booking.id}/confirm`, body)).status,
+      ).toBe(403);
+      expect((await action(bob.auth, `/bookings/${booking.id}/confirm`, body)).status).toBe(404);
+      const bank = await action(alice.auth, `/bookings/${booking.id}/confirm`, {
+        paymentMethod: 'BANK_TRANSFER',
+      });
+      expect(bank.status).toBe(400);
+      expect(
+        (
+          await action(alice.auth, `/admin/bookings/${booking.id}/resolve`, {
+            note: 'x',
+            paymentMethod: 'CASH',
+          })
+        ).status,
+      ).toBe(403);
     });
   });
 });

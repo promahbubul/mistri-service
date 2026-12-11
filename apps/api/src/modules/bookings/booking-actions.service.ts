@@ -1,7 +1,9 @@
 import { Prisma, type PrismaClient } from '@mistri/db';
 import {
   areaWithDescendants,
+  calculateCommission,
   canTransition,
+  effectiveCommissionRate,
   schedulesClash,
   type Area,
   type AssignCandidate,
@@ -9,8 +11,11 @@ import {
   type Booking,
   type BookingAction,
   type BookingStatus,
+  type CommissionSettings,
+  type CUSTOMER_PAYMENT_METHODS,
 } from '@mistri/shared';
 
+import { loadCommissionSettings } from '../../lib/commission-settings.ts';
 import type { Storage } from '../../lib/storage.ts';
 import { AppError } from '../../shared/app-error.ts';
 import type { AuthContext } from '../../shared/auth-context.ts';
@@ -18,6 +23,9 @@ import type { RequestMeta } from '../../shared/request-meta.ts';
 import { toWorkerCard, workerInclude } from '../workers/workers.mapper.ts';
 
 import type { BookingsService } from './bookings.service.ts';
+
+/** Not exported by @mistri/shared as a type; derived from its list. */
+type CustomerPaymentMethod = (typeof CUSTOMER_PAYMENT_METHODS)[number];
 
 export interface BookingActionsServiceDeps {
   prisma: PrismaClient;
@@ -40,6 +48,7 @@ interface LockedBooking {
   skillId: number;
   areaId: number;
   scheduledAt: Date;
+  finalAmount: number | null;
 }
 
 const bookingNotFound = () => new AppError(404, 'BOOKING_NOT_FOUND', 'বুকিং পাওয়া যায়নি');
@@ -52,11 +61,26 @@ async function lockBooking(
   tx: Prisma.TransactionClient,
   id: string,
 ): Promise<LockedBooking | undefined> {
-  const rows = await tx.$queryRaw<LockedBooking[]>`
+  // Raw queries may return unsigned integer columns as bigint: convert them to numbers.
+  const rows = await tx.$queryRaw<
+    (Omit<LockedBooking, 'skillId' | 'areaId' | 'finalAmount'> & {
+      skillId: number | bigint;
+      areaId: number | bigint;
+      finalAmount: number | bigint | null;
+    })[]
+  >`
     SELECT id, booking_no AS bookingNo, status, customer_id AS customerId, worker_id AS workerId,
-           skill_id AS skillId, area_id AS areaId, scheduled_at AS scheduledAt
+           skill_id AS skillId, area_id AS areaId, scheduled_at AS scheduledAt,
+           final_amount AS finalAmount
     FROM bookings WHERE id = ${id} FOR UPDATE`;
-  return rows[0];
+  const row = rows[0];
+  if (!row) return undefined;
+  return {
+    ...row,
+    skillId: Number(row.skillId),
+    areaId: Number(row.areaId),
+    finalAmount: row.finalAmount === null ? null : Number(row.finalAmount),
+  };
 }
 
 /** The worker's busy bookings, locked, so a parallel assign of the same worker waits for us. */
@@ -209,6 +233,77 @@ export function createBookingActionsService({
     });
   }
 
+  /**
+   * The money side of CONFIRM and RESOLVE, in the same transaction (decision 0004): the customer
+   * paid the worker directly (`payments`, PAID), the worker owes the platform its commission
+   * (`commissions`, DUE, at the skill's rate or the default), the worker gets one more job, and
+   * the amounts go to audit_logs.
+   */
+  async function settle(
+    tx: Prisma.TransactionClient,
+    booking: LockedBooking,
+    paymentMethod: CustomerPaymentMethod,
+    settings: CommissionSettings,
+    auth: AuthContext,
+    meta: RequestMeta,
+    at: Date,
+  ): Promise<Prisma.BookingUncheckedUpdateInput> {
+    if (booking.finalAmount === null || booking.workerId === null) {
+      // COMPLETE always sets both; a row without them was edited by hand.
+      throw statusConflict(booking.status);
+    }
+    const skill = await tx.skill.findUniqueOrThrow({
+      where: { id: booking.skillId },
+      select: { commissionRateBps: true },
+    });
+    const rateBps = effectiveCommissionRate(skill.commissionRateBps, settings.defaultRateBps);
+    const amount = calculateCommission(booking.finalAmount, rateBps);
+
+    await tx.payment.create({
+      data: {
+        bookingId: booking.id,
+        amount: booking.finalAmount,
+        method: paymentMethod,
+        status: 'PAID',
+        paidAt: at,
+        recordedById: auth.userId,
+      },
+    });
+    const commission = await tx.commission.create({
+      data: {
+        bookingId: booking.id,
+        workerId: booking.workerId,
+        rateBps,
+        baseAmount: booking.finalAmount,
+        amount,
+      },
+    });
+    await tx.worker.update({
+      where: { id: booking.workerId },
+      data: { totalJobs: { increment: 1 } },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId: auth.userId,
+        action: 'COMMISSION_CREATED',
+        entity: 'Commission',
+        entityId: commission.id,
+        before: Prisma.DbNull,
+        after: {
+          bookingId: booking.id,
+          workerId: booking.workerId,
+          paymentMethod,
+          baseAmount: booking.finalAmount,
+          rateBps,
+          amount,
+        },
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+      },
+    });
+    return { confirmedAt: at };
+  }
+
   return {
     /** POST /bookings/:id/cancel (customer before work starts; admin also later). */
     cancel(auth: AuthContext, bookingId: string, reason: string, meta: RequestMeta) {
@@ -316,6 +411,39 @@ export function createBookingActionsService({
           await addPhotos(tx, booking.id, body.mediaKeys, 'AFTER', auth, at);
           return { finalAmount: body.finalAmount, completedAt: at };
         },
+      });
+    },
+
+    /** POST /bookings/:id/confirm (customer, or the admin for a customer without the app). */
+    async confirm(
+      auth: AuthContext,
+      bookingId: string,
+      paymentMethod: CustomerPaymentMethod,
+      meta: RequestMeta,
+    ) {
+      const settings = await loadCommissionSettings(prisma);
+      return act(auth, bookingId, 'CONFIRM', meta, {
+        apply: (tx, booking, at) => settle(tx, booking, paymentMethod, settings, auth, meta, at),
+      });
+    },
+
+    /** POST /bookings/:id/dispute (customer, with what went wrong): the admin settles it. */
+    dispute(auth: AuthContext, bookingId: string, reason: string, meta: RequestMeta) {
+      return act(auth, bookingId, 'DISPUTE', meta, { note: reason });
+    },
+
+    /** POST /admin/bookings/:id/resolve: the dispute is settled for the worker, like CONFIRM. */
+    async resolve(
+      auth: AuthContext,
+      bookingId: string,
+      body: { note: string; paymentMethod: CustomerPaymentMethod },
+      meta: RequestMeta,
+    ) {
+      const settings = await loadCommissionSettings(prisma);
+      return act(auth, bookingId, 'RESOLVE', meta, {
+        note: body.note,
+        apply: (tx, booking, at) =>
+          settle(tx, booking, body.paymentMethod, settings, auth, meta, at),
       });
     },
 

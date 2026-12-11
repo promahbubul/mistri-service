@@ -4,10 +4,12 @@ import {
   assignCandidatesQuerySchema,
   bookingReasonBodySchema,
   completeBookingBodySchema,
+  confirmBookingBodySchema,
   createBookingBodySchema,
   emptyBookingActionBodySchema,
   idSchema,
   listBookingsQuerySchema,
+  resolveBookingBodySchema,
   startBookingBodySchema,
 } from '@mistri/shared';
 import { Router } from 'express';
@@ -77,6 +79,18 @@ export function bookingRoutes(
     validate({ params, body: completeBookingBodySchema }),
     actions.complete,
   );
+  router.post(
+    '/:id/confirm',
+    authorize('CUSTOMER', 'ADMIN'),
+    validate({ params, body: confirmBookingBodySchema }),
+    actions.confirm,
+  );
+  router.post(
+    '/:id/dispute',
+    authorize('CUSTOMER'),
+    validate({ params, body: bookingReasonBodySchema }),
+    actions.dispute,
+  );
   return router;
 }
 
@@ -99,6 +113,11 @@ export function adminBookingRoutes(
     '/:id/unassign',
     validate({ params, body: bookingReasonBodySchema }),
     actions.unassign,
+  );
+  router.post(
+    '/:id/resolve',
+    validate({ params, body: resolveBookingBodySchema }),
+    actions.resolve,
   );
   return router;
 }

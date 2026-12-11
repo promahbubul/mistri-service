@@ -82,7 +82,51 @@ export function createBookingActionsController(service: BookingActionsService) {
     res.json({ data });
   };
 
-  return { cancel, assign, unassign, candidates, accept, reject, start, complete };
+  const confirm: RequestHandler = async (req, res) => {
+    const { paymentMethod } = req.body as BookingActionData<'CONFIRM'>;
+    const data = await service.confirm(
+      requireAuth(req),
+      String(req.params.id),
+      paymentMethod,
+      requestMeta(req),
+    );
+    res.json({ data });
+  };
+
+  const dispute: RequestHandler = async (req, res) => {
+    const { reason } = req.body as BookingActionData<'DISPUTE'>;
+    const data = await service.dispute(
+      requireAuth(req),
+      String(req.params.id),
+      reason,
+      requestMeta(req),
+    );
+    res.json({ data });
+  };
+
+  const resolve: RequestHandler = async (req, res) => {
+    const data = await service.resolve(
+      requireAuth(req),
+      String(req.params.id),
+      req.body as BookingActionData<'RESOLVE'>,
+      requestMeta(req),
+    );
+    res.json({ data });
+  };
+
+  return {
+    cancel,
+    assign,
+    unassign,
+    candidates,
+    accept,
+    reject,
+    start,
+    complete,
+    confirm,
+    dispute,
+    resolve,
+  };
 }
 
 export type BookingActionsController = ReturnType<typeof createBookingActionsController>;

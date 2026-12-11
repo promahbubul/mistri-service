@@ -15,6 +15,7 @@ import {
   bookingSummarySchema,
   catalogIdSchema,
   completeBookingBodySchema,
+  confirmBookingBodySchema,
   createAreaBodySchema,
   createBookingBodySchema,
   createPortfolioItemBodySchema,
@@ -38,6 +39,7 @@ import {
   portfolioItemSchema,
   refreshBodySchema,
   registerBodySchema,
+  resolveBookingBodySchema,
   signUploadBodySchema,
   signUploadResponseSchema,
   skillSchema,
@@ -625,6 +627,37 @@ export function buildOpenApiDocument(): OpenApiDocument {
     security: bearer,
     request: { params: bookingParams, body: { content: json(completeBookingBodySchema) } },
     responses: { 200: ok('The booking', bookingSchema), ...errors(400, 401, 403, 404, 409, 503) },
+  });
+
+  // Booking: the customer's answer, and the admin settling a dispute
+  registry.registerPath({
+    method: 'post',
+    path: '/bookings/{id}/confirm',
+    tags: ['bookings'],
+    summary:
+      'Confirm the finished job and how the worker was paid; records the payment and the DUE commission (CUSTOMER or ADMIN)',
+    security: bearer,
+    request: { params: bookingParams, body: { content: json(confirmBookingBodySchema) } },
+    responses: { 200: ok('The booking', bookingSchema), ...errors(400, 401, 403, 404, 409) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/bookings/{id}/dispute',
+    tags: ['bookings'],
+    summary: 'Report a problem with the finished job; the admin settles it (CUSTOMER)',
+    security: bearer,
+    request: { params: bookingParams, body: { content: json(bookingReasonBodySchema) } },
+    responses: { 200: ok('The booking', bookingSchema), ...errors(400, 401, 403, 404, 409) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/bookings/{id}/resolve',
+    tags: ['admin'],
+    summary:
+      'Settle a dispute for the worker: CONFIRMED with payment and commission; "job cancelled" is cancel (ADMIN)',
+    security: bearer,
+    request: { params: bookingParams, body: { content: json(resolveBookingBodySchema) } },
+    responses: { 200: ok('The booking', bookingSchema), ...errors(400, 401, 403, 404, 409) },
   });
 
   return generateOpenApiDocument(registry);
