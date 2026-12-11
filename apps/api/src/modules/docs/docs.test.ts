@@ -46,6 +46,7 @@ describe('GET /api/v1/docs', () => {
       '/bookings/{id}/confirm',
       '/bookings/{id}/dispute',
       '/bookings/{id}/reject',
+      '/bookings/{id}/review',
       '/bookings/{id}/start',
       '/health',
       '/me',

@@ -18,6 +18,7 @@ import {
   confirmBookingBodySchema,
   createAreaBodySchema,
   createBookingBodySchema,
+  createReviewBodySchema,
   createPortfolioItemBodySchema,
   createSkillBodySchema,
   authTokensResponseSchema,
@@ -40,6 +41,7 @@ import {
   refreshBodySchema,
   registerBodySchema,
   resolveBookingBodySchema,
+  reviewSchema,
   signUploadBodySchema,
   signUploadResponseSchema,
   skillSchema,
@@ -658,6 +660,17 @@ export function buildOpenApiDocument(): OpenApiDocument {
     security: bearer,
     request: { params: bookingParams, body: { content: json(resolveBookingBodySchema) } },
     responses: { 200: ok('The booking', bookingSchema), ...errors(400, 401, 403, 404, 409) },
+  });
+
+  // Reviews
+  registry.registerPath({
+    method: 'post',
+    path: '/bookings/{id}/review',
+    tags: ['bookings'],
+    summary: 'Rate the worker once, within 30 days of CONFIRMED (CUSTOMER); 409 REVIEW_* otherwise',
+    security: bearer,
+    request: { params: bookingParams, body: { content: json(createReviewBodySchema) } },
+    responses: { 201: ok('The review', reviewSchema), ...errors(400, 401, 403, 404, 409) },
   });
 
   return generateOpenApiDocument(registry);

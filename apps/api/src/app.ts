@@ -26,6 +26,9 @@ import { adminCatalogRoutes, catalogRoutes } from './modules/catalog/catalog.rou
 import { createCatalogService } from './modules/catalog/catalog.service.ts';
 import { docsRoutes } from './modules/docs/docs.routes.ts';
 import { healthRoutes } from './modules/health/health.routes.ts';
+import { createReviewsController } from './modules/reviews/reviews.controller.ts';
+import { reviewRoutes } from './modules/reviews/reviews.routes.ts';
+import { createReviewsService } from './modules/reviews/reviews.service.ts';
 import { createUploadsController } from './modules/uploads/uploads.controller.ts';
 import { uploadsRoutes } from './modules/uploads/uploads.routes.ts';
 import { createUploadsService } from './modules/uploads/uploads.service.ts';
@@ -119,6 +122,10 @@ export function createApp({
   const bookingsController = createBookingsController(bookingsService);
   const bookingActionsController = createBookingActionsController(
     createBookingActionsService({ prisma, storage, bookings: bookingsService }),
+  );
+  app.use(
+    '/api/v1/bookings',
+    reviewRoutes(createReviewsController(createReviewsService({ prisma })), authenticate),
   );
   app.use(
     '/api/v1/bookings',
