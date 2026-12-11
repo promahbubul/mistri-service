@@ -15,7 +15,7 @@ import { SkillIcon } from '@/features/worker-search/components/skill-icon';
 import { useAreas, useSkills } from '@/features/worker-search/hooks';
 import { toApiError } from '@/lib/api-error';
 
-import type { ApplyForm } from '../schemas';
+import type { ProfileForm } from '../schemas';
 
 import { ChoiceChips, ChoiceCount, type Choice } from './choice-chips';
 
@@ -24,7 +24,7 @@ const descendants = (node: AreaNode): Area[] =>
 const toChoice = (area: Area): Choice => ({ id: area.id, label: area.nameBn });
 
 /** Step 1: what work, and where. */
-export function WorkStep({ form }: { form: ApplyForm }) {
+export function WorkStep({ form }: { form: ProfileForm }) {
   const skills = useSkills();
   const areas = useAreas();
 

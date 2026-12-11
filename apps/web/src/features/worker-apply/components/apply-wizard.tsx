@@ -15,6 +15,7 @@ import {
   API_FIELD_TO_FORM,
   APPLY_STEPS,
   applyFormSchema,
+  asProfileForm,
   stepOfField,
   toApplyBody,
   type ApplyField,
@@ -134,8 +135,8 @@ export function ApplyWizard({ initial, onDone }: { initial: ApplyFormValues; onD
       </div>
 
       {step === LAST_STEP ? <FormError message={formError} /> : null}
-      {step === 0 ? <WorkStep form={form} /> : null}
-      {step === 1 ? <DetailsStep form={form} /> : null}
+      {step === 0 ? <WorkStep form={asProfileForm(form)} /> : null}
+      {step === 1 ? <DetailsStep form={asProfileForm(form)} /> : null}
       {step === 2 ? <IdentityStep form={form} /> : null}
       {step === LAST_STEP ? <ReviewStep form={form} onEdit={goTo} /> : null}
 

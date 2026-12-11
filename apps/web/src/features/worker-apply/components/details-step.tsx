@@ -5,12 +5,12 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 
-import { recheckOnChange, type ApplyForm } from '../schemas';
+import { recheckOnChange, type ProfileForm } from '../schemas';
 
 const RATE_HINT = "খালি রাখলে গ্রাহক দেখবেন 'আলোচনা সাপেক্ষে'";
 
 /** Step 2: experience and price. Only experience is required. */
-export function DetailsStep({ form }: { form: ApplyForm }) {
+export function DetailsStep({ form }: { form: ProfileForm }) {
   const {
     register,
     formState: { errors },

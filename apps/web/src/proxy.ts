@@ -8,6 +8,7 @@ const PROTECTED: { prefix: string; role: 'CUSTOMER' | 'WORKER' | 'ADMIN' | null 
   // Customers apply; a rejected worker applies again (the page checks the rest).
   { prefix: '/become-worker', role: null },
   { prefix: '/dashboard', role: 'WORKER' },
+  { prefix: '/my-work', role: 'WORKER' },
   { prefix: '/admin', role: 'ADMIN' },
   { prefix: '/welcome', role: null },
   { prefix: '/change-password', role: null },

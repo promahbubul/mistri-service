@@ -9,9 +9,10 @@ import {
   nidNumberSchema,
   toBanglaDigits,
   type ApplyWorkerBody,
+  type UpdateWorkerProfileBody,
   type MyWorkerProfile,
 } from '@mistri/shared';
-import type { UseFormReturn } from 'react-hook-form';
+import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 
 const BANGLA_DIGITS = '০১২৩৪৫৬৭৮৯';
@@ -162,8 +163,58 @@ export type ApplyForm = UseFormReturn<ApplyFormValues, unknown, ApplyFormData>;
  * register() options: once a field shows a message, check it again on every keystroke, so the
  * message goes away while typing instead of on blur (which shifts the page under the next tap).
  */
-export const recheckOnChange = (form: ApplyForm, name: ApplyField) => ({
+export const recheckOnChange = <T extends FieldValues, O>(
+  form: UseFormReturn<T, unknown, O>,
+  name: Path<T>,
+) => ({
   onChange: () => {
     if (form.getFieldState(name).error) void form.trigger(name);
   },
 });
+
+// ── Profile fields alone (PATCH /workers/me) ────────────────────────────
+
+/** The part of the application a worker can change later (not the NID). */
+export const profileFormSchema = applyFormSchema.pick({
+  skillIds: true,
+  areaIds: true,
+  experienceYears: true,
+  dailyRate: true,
+  contractNote: true,
+  training: true,
+  bio: true,
+});
+export type ProfileFormValues = z.input<typeof profileFormSchema>;
+export type ProfileFormData = z.output<typeof profileFormSchema>;
+export type ProfileForm = UseFormReturn<ProfileFormValues, unknown, ProfileFormData>;
+
+/**
+ * The application form holds every profile field under the same names, so the profile field
+ * components can drive it too. Only the types differ (the apply form has more fields).
+ */
+export const asProfileForm = (form: ApplyForm) => form as unknown as ProfileForm;
+
+export function profileFormFromProfile(profile: MyWorkerProfile): ProfileFormValues {
+  const form = applyFormFromProfile(profile);
+  return {
+    skillIds: form.skillIds,
+    areaIds: form.areaIds,
+    experienceYears: form.experienceYears,
+    dailyRate: form.dailyRate,
+    contractNote: form.contractNote,
+    training: form.training,
+    bio: form.bio,
+  };
+}
+
+export function toUpdateBody(data: ProfileFormData): UpdateWorkerProfileBody {
+  return {
+    skillIds: data.skillIds,
+    areaIds: data.areaIds,
+    experienceYears: data.experienceYears,
+    dailyRate: data.dailyRate,
+    contractNote: data.contractNote,
+    training: data.training,
+    bio: data.bio,
+  };
+}

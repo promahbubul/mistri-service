@@ -1,6 +1,7 @@
 import {
   dataResponse,
   myWorkerProfileSchema,
+  portfolioItemSchema,
   signUploadResponseSchema,
   meResponseSchema,
   paginatedResponse,
@@ -306,5 +307,60 @@ describe('mock worker application', () => {
         experienceYears: 7,
       }),
     ).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR' });
+  });
+});
+
+describe('mock worker profile and portfolio', () => {
+  const signInWorker = async () => {
+    const client = createApiClient({ baseURL: BASE });
+    await client.post('/auth/login', { phone: '01300000102', password: MOCK_PASSWORD });
+    return client;
+  };
+  const profileSchema = dataResponse(myWorkerProfileSchema);
+
+  it('updates the profile and clears a field sent as empty', async () => {
+    const client = await signInWorker();
+    const updated = await apiRequest(
+      { url: '/workers/me', method: 'PATCH', data: { skillIds: [2, 6], bio: '', dailyRate: null } },
+      profileSchema,
+      client,
+    );
+    expect(updated.data.skills.map((s) => s.id)).toEqual([2, 6]);
+    expect(updated.data.bio).toBeNull();
+    expect(updated.data.dailyRate).toBeNull();
+  });
+
+  it('adds and deletes portfolio items, and stops at the limit', async () => {
+    const client = await signInWorker();
+    const mediaKey = async () =>
+      (
+        await apiRequest(
+          {
+            url: '/uploads/sign',
+            method: 'POST',
+            data: { purpose: 'PORTFOLIO', contentType: 'image/jpeg', sizeBytes: 1000 },
+          },
+          dataResponse(signUploadResponseSchema),
+          client,
+        )
+      ).data.key;
+    const add = async () =>
+      apiRequest(
+        {
+          url: '/workers/me/portfolio',
+          method: 'POST',
+          data: { mediaKey: await mediaKey(), mediaType: 'IMAGE', caption: 'ওয়্যারিং' },
+        },
+        dataResponse(portfolioItemSchema),
+        client,
+      );
+    const first = await add();
+    await client.delete(`/workers/me/portfolio/${first.data.id}`);
+    expect(
+      (await apiRequest({ url: '/workers/me' }, profileSchema, client)).data.portfolio,
+    ).toHaveLength(0);
+
+    for (let i = 0; i < 20; i += 1) await add();
+    await expect(add()).rejects.toMatchObject({ status: 409, code: 'PORTFOLIO_LIMIT_REACHED' });
   });
 });

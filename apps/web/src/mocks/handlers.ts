@@ -15,6 +15,10 @@
  */
 import {
   applyWorkerBodySchema,
+  createPortfolioItemBodySchema,
+  PORTFOLIO_MAX_ITEMS,
+  portfolioItemSchema,
+  updateWorkerProfileBodySchema,
   areaSchema,
   buildUploadKey,
   isUploadKeyOwnedBy,
@@ -45,6 +49,7 @@ import { webSessionResponseSchema } from '@/features/auth/schemas';
 import { SESSION_COOKIE } from '@/server/session-cookies';
 
 import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS, mockReviews } from './catalog-data';
+import { mockUploadUrl } from './uploads';
 
 export const MOCK_PASSWORD = 'mock-password';
 const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
@@ -377,6 +382,72 @@ export function createHandlers(baseUrl: string) {
       const account = signedInAccount();
       if (!account) return UNAUTHENTICATED();
       return applyAsWorker(account, await request.json());
+    }),
+
+    http.patch(url('/workers/me'), async ({ request }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      if (!account.worker) return error(403, 'FORBIDDEN', 'শুধু মিস্ত্রীদের জন্য');
+      const body = updateWorkerProfileBodySchema.safeParse(await request.json());
+      if (!body.success) return validationError(body.error.issues);
+      const { skillIds, areaIds, ...fields } = body.data;
+      const skills = skillIds && MOCK_SKILLS.filter((skill) => skillIds.includes(skill.id));
+      const areas = areaIds && MOCK_AREAS.filter((area) => areaIds.includes(area.id));
+      if (skills?.length !== skillIds?.length || areas?.length !== areaIds?.length) {
+        return error(400, 'VALIDATION_ERROR', 'কাজের বিভাগ বা এলাকা পাওয়া যায়নি');
+      }
+      const changes = Object.fromEntries(
+        Object.entries(fields).filter(([, value]) => value !== undefined),
+      );
+      account.worker = {
+        ...account.worker,
+        ...changes,
+        ...(skills ? { skills } : {}),
+        ...(areas ? { areas } : {}),
+      };
+      return json(dataResponse(myWorkerProfileSchema), { data: account.worker });
+    }),
+
+    http.post(url('/workers/me/portfolio'), async ({ request }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      if (!account.worker) return error(403, 'FORBIDDEN', 'শুধু মিস্ত্রীদের জন্য');
+      const body = createPortfolioItemBodySchema.safeParse(await request.json());
+      if (!body.success) return validationError(body.error.issues);
+      if (!isUploadKeyOwnedBy(body.data.mediaKey, 'PORTFOLIO', account.user.id)) {
+        return error(400, 'VALIDATION_ERROR', 'তথ্যে ভুল আছে', [
+          { path: 'mediaKey', message: 'সঠিক ফাইল নয়' },
+        ]);
+      }
+      if (account.worker.portfolio.length >= PORTFOLIO_MAX_ITEMS) {
+        return error(409, 'PORTFOLIO_LIMIT_REACHED', 'সর্বোচ্চ ২০টা কাজের ছবি বা ভিডিও রাখা যায়');
+      }
+      const item = {
+        id: crypto.randomUUID(),
+        mediaType: body.data.mediaType,
+        url:
+          mockUploadUrl(body.data.mediaKey) ??
+          `https://res.cloudinary.com/mock/${body.data.mediaKey}`,
+        caption: body.data.caption ?? null,
+        sortOrder: account.worker.portfolio.length,
+        createdAt: new Date().toISOString(),
+      };
+      account.worker = { ...account.worker, portfolio: [...account.worker.portfolio, item] };
+      return json(dataResponse(portfolioItemSchema), { data: item }, 201);
+    }),
+
+    http.delete(url('/workers/me/portfolio/:id'), ({ params }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      if (!account.worker) return error(403, 'FORBIDDEN', 'শুধু মিস্ত্রীদের জন্য');
+      if (!account.worker.portfolio.some((item) => item.id === params.id)) {
+        return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+      }
+      account.worker = {
+        ...account.worker,
+        portfolio: account.worker.portfolio.filter((item) => item.id !== params.id),
+      };
+      return new HttpResponse(null, { status: 204 });
     }),
 
     http.get(url('/workers/me'), () => {
