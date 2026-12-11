@@ -340,7 +340,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 - Hostinger (Premium): দুটো Node.js অ্যাপ, `api.<domain>` আর `<domain>`, Node 24, GitHub থেকে deploy। `www` → মূল ডোমেইনে redirect। TLS Hostinger দেয়। ডাটাবেস Hostinger MySQL (MariaDB), `localhost`। বিস্তারিত [0003](decisions/0003-hostinger-hosting.md)।
 - CD: Hostinger দেখবে `release` branch। `main` থেকে `release`-এ merge করলে deploy। migration (`prisma migrate deploy`) চলবে ডিপ্লয়ের আগে। মনোরেপোর root directory আর build command এখানে যাচাই করা হবে।
-- Cron: hPanel-এ কাজগুলো `curl` দিয়ে `/internal/cron/<job>` ডাকবে, হেডারে `X-Cron-Secret`।
+- Cron: hPanel-এ কাজগুলো `curl` দিয়ে `/internal/cron/<job>` ডাকবে, হেডারে `X-Cron-Secret`। দুটো কাজ, `commission-reminder` (ঢাকা ১০টা) আর `cleanup` (ঢাকা রাত ৩টা); নিয়ম `system.ts`-এ (M16), hPanel-এর ধাপ [DEPLOYMENT.md](DEPLOYMENT.md)-এ।
 - ব্যাকআপ: Hostinger-এর নিজস্ব ব্যাকআপ, সাথে নিয়মিত `mysqldump` বাইরে কোথাও রাখা। **প্রতি মাসে একবার ব্যাকআপ থেকে restore করে দেখা।**
 - মনিটরিং: Sentry (api, web, mobile), Uptime Kuma (`/health`), pino লগ ফাইলে + logrotate।
 - মোবাইল: EAS Build → প্রথমে Play Console-এর internal testing, তারপর closed testing, তারপর production।

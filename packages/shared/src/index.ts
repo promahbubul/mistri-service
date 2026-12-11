@@ -16,6 +16,7 @@ export * from './payments.js';
 export * from './reports.js';
 export * from './reviews.js';
 export * from './shop.js';
+export * from './system.js';
 export * from './uploads.js';
 export * from './worker-dashboard.js';
 export * from './worker-status.js';
