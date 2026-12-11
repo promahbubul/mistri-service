@@ -9,9 +9,14 @@ export default function PublicLayout({ children }: LayoutProps<'/'>) {
     <>
       <SiteHeader
         actions={
-          <Button asChild variant="outline">
-            <Link href="/login">লগইন</Link>
-          </Button>
+          <>
+            <Button asChild variant="ghost">
+              <Link href="/workers">মিস্ত্রী খুঁজুন</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/login">লগইন</Link>
+            </Button>
+          </>
         }
       />
       <main className="flex-1">{children}</main>

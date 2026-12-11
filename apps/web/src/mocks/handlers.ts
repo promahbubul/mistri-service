@@ -11,20 +11,30 @@
  *   customer who must change the password +8801300000103; password MOCK_PASSWORD
  */
 import {
+  areaSchema,
+  areaWithDescendants,
   changePasswordBodySchema,
   dataResponse,
   errorResponseSchema,
+  listWorkersQuerySchema,
   loginBodySchema,
   meResponseSchema,
+  paginatedResponse,
   registerBodySchema,
+  skillSchema,
+  workerCardSchema,
+  workerProfileSchema,
+  workerReviewsResponseSchema,
   type ApiErrorCode,
   type AuthUser,
 } from '@mistri/shared';
 import { HttpResponse, http } from 'msw/http';
-import type { z } from 'zod';
+import { z } from 'zod';
 
 import { webSessionResponseSchema } from '@/features/auth/schemas';
 import { SESSION_COOKIE } from '@/server/session-cookies';
+
+import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS, mockReviews } from './catalog-data';
 
 export const MOCK_PASSWORD = 'mock-password';
 const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
@@ -148,6 +158,19 @@ function session(user: AuthUser) {
   );
 }
 
+/** Offset cursors are enough for fake data; the real api's cursor is opaque too. */
+function page<T>(items: readonly T[], cursor: string | undefined, limit: number) {
+  const start = cursor ? Number(cursor) : 0;
+  const next = start + limit < items.length ? String(start + limit) : null;
+  return { data: items.slice(start, start + limit), meta: { nextCursor: next } };
+}
+
+const SORT_FIELD = {
+  rating: 'avgRating',
+  jobs: 'totalJobs',
+  experience: 'experienceYears',
+} as const;
+
 const signedInUser = () => db.users.find((u) => u.user.id === db.signedInUserId)?.user;
 
 // ── Handlers ────────────────────────────────────────────────────────────
@@ -215,6 +238,59 @@ export function createHandlers(baseUrl: string) {
       current.password = body.data.newPassword;
       current.user = { ...current.user, mustChangePassword: false };
       return session(current.user);
+    }),
+
+    // ── Public catalog and worker search ──
+    http.get(url('/skills'), () => json(dataResponse(z.array(skillSchema)), { data: MOCK_SKILLS })),
+    http.get(url('/areas'), () => json(dataResponse(z.array(areaSchema)), { data: MOCK_AREAS })),
+
+    http.get(url('/workers'), ({ request }) => {
+      const query = listWorkersQuerySchema.safeParse(
+        Object.fromEntries(new URL(request.url).searchParams),
+      );
+      if (!query.success) return validationError(query.error.issues);
+      const q = query.data;
+      const areaIds = q.area === undefined ? null : areaWithDescendants(MOCK_AREAS, q.area);
+      const cards = MOCK_WORKERS.filter(
+        (w) =>
+          (q.skill === undefined || w.skills.some((s) => s.id === q.skill)) &&
+          (areaIds === null || w.areas.some((a) => areaIds.includes(a.id))) &&
+          (q.online === undefined || (w.availability === 'ONLINE') === q.online),
+      )
+        .sort((a, b) => b[SORT_FIELD[q.sort]] - a[SORT_FIELD[q.sort]])
+        .map((w) => workerCardSchema.parse(w));
+      return json(paginatedResponse(workerCardSchema), page(cards, q.cursor, q.limit));
+    }),
+
+    http.get(url('/workers/:id'), ({ params }) => {
+      const worker = MOCK_WORKERS.find((w) => w.id === params.id);
+      if (!worker) return error(404, 'NOT_FOUND', 'মিস্ত্রী পাওয়া যায়নি');
+      return json(dataResponse(workerProfileSchema), { data: worker });
+    }),
+
+    http.get(url('/workers/:id/reviews'), ({ params, request }) => {
+      const worker = MOCK_WORKERS.find((w) => w.id === params.id);
+      if (!worker) return error(404, 'NOT_FOUND', 'মিস্ত্রী পাওয়া যায়নি');
+      const search = new URL(request.url).searchParams;
+      const limit = Math.min(Number(search.get('limit') ?? 20) || 20, 100);
+      const { data, meta } = page(mockReviews(worker), search.get('cursor') ?? undefined, limit);
+      const four = Math.round(worker.ratingCount * 0.2);
+      const three = Math.round(worker.ratingCount * 0.05);
+      return json(workerReviewsResponseSchema, {
+        data,
+        meta: {
+          ...meta,
+          avgRating: worker.avgRating,
+          ratingCount: worker.ratingCount,
+          breakdown: {
+            '5': worker.ratingCount - four - three,
+            '4': four,
+            '3': three,
+            '2': 0,
+            '1': 0,
+          },
+        },
+      });
     }),
 
     http.get(url('/me'), () => {

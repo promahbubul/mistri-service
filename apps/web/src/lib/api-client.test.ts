@@ -1,4 +1,11 @@
-import { dataResponse, meResponseSchema } from '@mistri/shared';
+import {
+  dataResponse,
+  meResponseSchema,
+  paginatedResponse,
+  workerCardSchema,
+  workerProfileSchema,
+  workerReviewsResponseSchema,
+} from '@mistri/shared';
 import { HttpResponse, http } from 'msw/http';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -193,5 +200,51 @@ describe('mock API', () => {
       status: 409,
       code: 'PHONE_ALREADY_REGISTERED',
     });
+  });
+});
+
+describe('mock worker search', () => {
+  const list = paginatedResponse(workerCardSchema);
+  const client = createApiClient({ baseURL: BASE });
+
+  it('pages through the workers with a cursor', async () => {
+    const first = await apiRequest({ url: '/workers', params: { limit: 5 } }, list, client);
+    expect(first.data).toHaveLength(5);
+    expect(first.meta.nextCursor).toBeTruthy();
+    const second = await apiRequest(
+      { url: '/workers', params: { limit: 5, cursor: first.meta.nextCursor } },
+      list,
+      client,
+    );
+    expect(second.data[0]?.id).not.toBe(first.data[0]?.id);
+  });
+
+  it('filters by skill and online, sorted by rating', async () => {
+    const page = await apiRequest(
+      { url: '/workers', params: { skill: 1, online: 'true' } },
+      list,
+      client,
+    );
+    expect(page.data.length).toBeGreaterThan(0);
+    for (const worker of page.data) {
+      expect(worker.skills.some((skill) => skill.id === 1)).toBe(true);
+      expect(worker.availability).toBe('ONLINE');
+    }
+    const ratings = page.data.map((worker) => worker.avgRating);
+    expect(ratings).toEqual([...ratings].sort((a, b) => b - a));
+  });
+
+  it('returns a profile and its reviews, and 404 for an unknown worker', async () => {
+    const { data } = await apiRequest({ url: '/workers', params: { limit: 1 } }, list, client);
+    const id = data[0]!.id;
+    await apiRequest({ url: `/workers/${id}` }, dataResponse(workerProfileSchema), client);
+    await apiRequest({ url: `/workers/${id}/reviews` }, workerReviewsResponseSchema, client);
+    await expect(
+      apiRequest(
+        { url: '/workers/0193b3c4-0000-7000-8000-000000009999' },
+        dataResponse(workerProfileSchema),
+        client,
+      ),
+    ).rejects.toMatchObject({ status: 404 });
   });
 });
