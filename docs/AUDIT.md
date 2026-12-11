@@ -72,6 +72,7 @@
 | #33    | ডক: ডিপ্লয়          | `DEPLOYMENT.md`: কী কোথায় চলছে, কে deploy করবেন, এখনকার ধাপ, repo-তে যা বসাতে হবে (workerThreads, Node 22, API-র build আর `PORT`)                                                                                                                                           |
 | #34    | M16 cron আর health | `system.ts`: ২টা cron কাজ (`commission-reminder`, `cleanup`), `X-Cron-Secret`, ১০০০ সারির batch, মোছার সময়সীমা, `/health` আর `/ready`; `COMMISSION_OVERDUE_SUMMARY`; `ENVIRONMENT_VARIABLES.md`                                                                             |
 | #35    | M17 ডক             | `ARCHITECTURE.md` (অংশগুলো, কোন contract কোন ফাইলে, request-এর পথ, আপলোড/নোটিফিকেশন/cron, সবার নিয়ম, সিদ্ধান্তের তালিকা), `CONTRIBUTING.md`, `API_DOCUMENTATION.md` (Swagger, envelope, error আর HTTP status); `admin.test.ts` ভেঙে তিনটা টেস্ট ফাইল                            |
+| #36    | M18 CI-র নিরাপত্তা  | `.github/workflows/security.yml`: gitleaks (PR, `main`, প্রতি সোমবার), `pnpm audit --prod --audit-level=high`; `.gitleaks.toml` (শিহাবের temporary password-এর অক্ষরের তালিকা ভুল করে ধরা পড়েছিল, ছাড় দেওয়া)। চালুর আগে পুরো ইতিহাস স্ক্যান: পরিষ্কার                               |
 
 ### সিদ্ধান্ত যা পরিকল্পনা থেকে আলাদা হয়েছে
 

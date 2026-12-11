@@ -393,6 +393,8 @@ flowchart LR
   TAG --> EAS[EAS Build → Play Console]
 ```
 
+আলাদা workflow `security.yml` (M18): প্রতিটা PR, `main` আর প্রতি সোমবার gitleaks দিয়ে secret খোঁজা আর `pnpm audit --prod --audit-level=high`।
+
 ---
 
 ## ১০. ডকুমেন্টেশন (`docs/` + রুট)
