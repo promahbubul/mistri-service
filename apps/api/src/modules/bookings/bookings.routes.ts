@@ -1,5 +1,8 @@
 import {
   adminListBookingsQuerySchema,
+  assignBookingBodySchema,
+  assignCandidatesQuerySchema,
+  bookingReasonBodySchema,
   createBookingBodySchema,
   idSchema,
   listBookingsQuerySchema,
@@ -11,10 +14,17 @@ import { authorize, type Authenticate } from '../../middlewares/authenticate.ts'
 import { rateLimitPerIp } from '../../middlewares/rate-limit.ts';
 import { validate } from '../../middlewares/validate.ts';
 
+import type { BookingActionsController } from './booking-actions.controller.ts';
 import type { BookingsController } from './bookings.controller.ts';
 
+const params = z.object({ id: idSchema });
+
 /** Mounted at /api/v1/bookings. */
-export function bookingRoutes(controller: BookingsController, authenticate: Authenticate): Router {
+export function bookingRoutes(
+  controller: BookingsController,
+  actions: BookingActionsController,
+  authenticate: Authenticate,
+): Router {
   const router = Router();
   router.use(authenticate());
   router.post(
@@ -31,17 +41,36 @@ export function bookingRoutes(controller: BookingsController, authenticate: Auth
     validate({ query: listBookingsQuerySchema }),
     controller.list,
   );
-  router.get('/:id', validate({ params: z.object({ id: idSchema }) }), controller.get);
+  router.get('/:id', validate({ params }), controller.get);
+  // Status changes; who may take which is in booking-transitions.ts (409 otherwise).
+  router.post(
+    '/:id/cancel',
+    authorize('CUSTOMER', 'ADMIN'),
+    validate({ params, body: bookingReasonBodySchema }),
+    actions.cancel,
+  );
   return router;
 }
 
 /** Mounted at /api/v1/admin/bookings (ADMIN). */
 export function adminBookingRoutes(
   controller: BookingsController,
+  actions: BookingActionsController,
   authenticate: Authenticate,
 ): Router {
   const router = Router();
   router.use(authenticate(), authorize('ADMIN'));
   router.get('/', validate({ query: adminListBookingsQuerySchema }), controller.adminList);
+  router.get(
+    '/:id/candidates',
+    validate({ params, query: assignCandidatesQuerySchema }),
+    actions.candidates,
+  );
+  router.post('/:id/assign', validate({ params, body: assignBookingBodySchema }), actions.assign);
+  router.post(
+    '/:id/unassign',
+    validate({ params, body: bookingReasonBodySchema }),
+    actions.unassign,
+  );
   return router;
 }

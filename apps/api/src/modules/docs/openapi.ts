@@ -7,6 +7,10 @@ import {
   adminWorkerSchema,
   applyWorkerBodySchema,
   areaSchema,
+  assignBookingBodySchema,
+  assignCandidateSchema,
+  assignCandidatesQuerySchema,
+  bookingReasonBodySchema,
   bookingSchema,
   bookingSummarySchema,
   catalogIdSchema,
@@ -534,6 +538,48 @@ export function buildOpenApiDocument(): OpenApiDocument {
       },
       ...errors(400, 401, 403),
     },
+  });
+
+  // Booking status changes (rules: booking-transitions.ts; 409 BOOKING_STATUS_CONFLICT otherwise)
+  const bookingParams = z.object({ id: idSchema });
+  registry.registerPath({
+    method: 'post',
+    path: '/bookings/{id}/cancel',
+    tags: ['bookings'],
+    summary: 'Cancel with a reason (CUSTOMER before work starts, ADMIN also later)',
+    security: bearer,
+    request: { params: bookingParams, body: { content: json(bookingReasonBodySchema) } },
+    responses: { 200: ok('The booking', bookingSchema), ...errors(400, 401, 403, 404, 409) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/bookings/{id}/candidates',
+    tags: ['admin'],
+    summary: 'Workers to assign: requested first, then in area, free, online, best rated (ADMIN)',
+    security: bearer,
+    request: { params: bookingParams, query: assignCandidatesQuerySchema },
+    responses: {
+      200: ok('Candidates', z.array(assignCandidateSchema)),
+      ...errors(400, 401, 403, 404),
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/bookings/{id}/assign',
+    tags: ['admin'],
+    summary: 'Assign an approved worker with the skill; 409 WORKER_SCHEDULE_CLASH if busy (ADMIN)',
+    security: bearer,
+    request: { params: bookingParams, body: { content: json(assignBookingBodySchema) } },
+    responses: { 200: ok('The booking', bookingSchema), ...errors(400, 401, 403, 404, 409) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/bookings/{id}/unassign',
+    tags: ['admin'],
+    summary: 'Take the worker off with a reason; back to PENDING (ADMIN)',
+    security: bearer,
+    request: { params: bookingParams, body: { content: json(bookingReasonBodySchema) } },
+    responses: { 200: ok('The booking', bookingSchema), ...errors(400, 401, 403, 404, 409) },
   });
 
   return generateOpenApiDocument(registry);

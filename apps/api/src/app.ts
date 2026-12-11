@@ -16,6 +16,8 @@ import { requestId } from './middlewares/request-id.ts';
 import { createAuthController } from './modules/auth/auth.controller.ts';
 import { authRoutes } from './modules/auth/auth.routes.ts';
 import { createAuthService } from './modules/auth/auth.service.ts';
+import { createBookingActionsController } from './modules/bookings/booking-actions.controller.ts';
+import { createBookingActionsService } from './modules/bookings/booking-actions.service.ts';
 import { createBookingsController } from './modules/bookings/bookings.controller.ts';
 import { adminBookingRoutes, bookingRoutes } from './modules/bookings/bookings.routes.ts';
 import { createBookingsService } from './modules/bookings/bookings.service.ts';
@@ -113,9 +115,19 @@ export function createApp({
   );
   app.use('/api/v1/admin/workers', adminWorkerRoutes(adminWorkersController, authenticate));
 
-  const bookingsController = createBookingsController(createBookingsService({ prisma, storage }));
-  app.use('/api/v1/bookings', bookingRoutes(bookingsController, authenticate));
-  app.use('/api/v1/admin/bookings', adminBookingRoutes(bookingsController, authenticate));
+  const bookingsService = createBookingsService({ prisma, storage });
+  const bookingsController = createBookingsController(bookingsService);
+  const bookingActionsController = createBookingActionsController(
+    createBookingActionsService({ prisma, storage, bookings: bookingsService }),
+  );
+  app.use(
+    '/api/v1/bookings',
+    bookingRoutes(bookingsController, bookingActionsController, authenticate),
+  );
+  app.use(
+    '/api/v1/admin/bookings',
+    adminBookingRoutes(bookingsController, bookingActionsController, authenticate),
+  );
 
   app.use(notFound);
   app.use(errorHandler);

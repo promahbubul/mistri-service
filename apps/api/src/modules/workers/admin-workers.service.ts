@@ -5,8 +5,10 @@ import {
   idSchema,
   type AdminListWorkersQuery,
   type AdminWorker,
+  type Availability,
   type WorkerAction,
   type WorkerNidResponse,
+  type WorkerStatus,
 } from '@mistri/shared';
 import { z } from 'zod';
 
@@ -118,9 +120,17 @@ export function createAdminWorkersService({ prisma, storage, nid }: AdminWorkers
       meta: RequestMeta,
     ): Promise<AdminWorker> {
       await prisma.$transaction(async (tx) => {
-        // Two admins pressing a button at once: the second waits here and then sees the new status.
-        await tx.$queryRaw`SELECT id FROM workers WHERE id = ${workerId} FOR UPDATE`;
-        const worker = await tx.worker.findUnique({ where: { id: workerId } });
+        // Two admins pressing a button at once: the second waits here and then reads the new
+        // status. A locking read returns the latest committed row, a plain read may not.
+        const [worker] = await tx.$queryRaw<
+          {
+            status: WorkerStatus;
+            availability: Availability;
+            workerCode: string | null;
+            userId: string;
+          }[]
+        >`SELECT status, availability, worker_code AS workerCode, user_id AS userId
+          FROM workers WHERE id = ${workerId} FOR UPDATE`;
         if (!worker) throw workerNotFound();
         const next = canChangeWorkerStatus(worker.status, action, 'ADMIN');
         if (!next) {
