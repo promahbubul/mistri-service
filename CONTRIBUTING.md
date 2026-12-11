@@ -29,7 +29,7 @@
 
 ## কখনো না
 
-- secret, token, আসল ফোন নম্বর বা NID কোড, টেস্ট, লগ বা commit-এ। `.env` git-এ যায় না; নতুন env হলে `.env.example` আর [docs/ENVIRONMENT_VARIABLES.md](docs/ENVIRONMENT_VARIABLES.md) দুটোই বদলান।
+- secret, token, আসল ফোন নম্বর বা NID কোড, টেস্ট, লগ বা commit-এ। `.env` git-এ যায় না; নতুন env হলে `.env.example` আর [docs/ENVIRONMENT_VARIABLES.md](docs/ENVIRONMENT_VARIABLES.md) দুটোই বদলান। CI-র gitleaks secret পেলে PR লাল হয়। সত্যিই secret হলে **সেটা বদলে ফেলুন** (নতুন key), শুধু commit থেকে মুছলে ইতিহাসে থেকে যায়। ভুল করে ধরলে মাহবুবকে বলুন, তিনি `.gitleaks.toml`-এ ছাড় দেবেন।
 - [docs/TECH_STACK.md](docs/TECH_STACK.md)-এ নেই এমন package অনুমতি ছাড়া। মোবাইলে `pnpm expo install`।
 - `any`, `// @ts-ignore`, মন্তব্য করে রাখা কোড, `console.log` (logger ব্যবহার করুন)।
 - Hostinger-এ নিজে কিছু আপলোড বা deploy। deploy শুধু মাহবুব করেন ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md))।
