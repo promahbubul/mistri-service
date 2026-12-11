@@ -71,6 +71,11 @@ export const API_ERROR_CODES = [
   'TRX_ID_ALREADY_USED',
   'SETTLEMENT_AMOUNT_MISMATCH',
   'SETTLEMENT_ALREADY_REVIEWED',
+  // reviews and commissions (Phase F, M12a)
+  'REVIEW_ALREADY_EXISTS',
+  'REVIEW_NOT_ALLOWED',
+  'REVIEW_WINDOW_CLOSED',
+  'COMMISSION_NOT_DUE',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

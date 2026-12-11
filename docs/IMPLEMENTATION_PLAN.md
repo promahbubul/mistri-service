@@ -65,6 +65,7 @@
 | D6  | SMS গেটওয়ে    | ⏸️ দরকার নেই: খরচের কারণে OTP বাদ, লগইন ফোন + পাসওয়ার্ড ([0002](decisions/0002-password-login.md))। আগের তুলনা: [0001](decisions/0001-sms-gateway.md)       |
 | D7  | হোস্টিং        | ✅ Hostinger web hosting (Premium, Node.js)। production DB Hostinger MySQL, dev TiDB Cloud, ফাইল Cloudinary ([0003](decisions/0003-hostinger-hosting.md)) |
 | D8  | pnpm ভার্সন    | ✅ সবাই `corepack` দিয়ে `packageManager`-এ লেখা ভার্সন ব্যবহার করবেন                                                                                        |
+| D9  | পণ্য বিক্রি     | ✅ "মিস্ত্রী শপ": বিক্রেতা শুধু প্ল্যাটফর্ম, বিভাগ = skills, পিকআপ বা হোম ডেলিভারি, ক্যাশ বা TrxID ([0006](decisions/0006-product-shop.md))                        |
 
 ---
 
@@ -271,16 +272,16 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 ### Phase D — মিস্ত্রী, বিভাগ, এলাকা (Sprint 3–4)
 
-| API (শিহাব)                                                                                                                                                                               | Web/Mobile (সাকিব)                                     |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `GET /skills`, `GET /areas` (`catalog.ts`)                                                                                                                                                | বিভাগ আর এলাকা বাছাইয়ের UI                             |
-| `POST /uploads/sign` (নিয়ম: `UPLOAD_RULES` আর [STORAGE.md](STORAGE.md)। NID আর বুকিংয়ের ছবি `authenticated`)                                                                               | ছবি তোলা বা বাছা, ছোট করা, সরাসরি Cloudinary-তে আপলোড  |
-| `POST /workers/apply`, `GET/PATCH /workers/me`, `PATCH /workers/me/availability` (`workers.ts`)                                                                                           | মিস্ত্রী নিবন্ধন wizard (ধাপে ধাপে), অনলাইন/ব্যস্ত/ছুটি সুইচ  |
-| `POST/DELETE /workers/me/portfolio`                                                                                                                                                       | "আমার দক্ষতা ও কাজের ছবি"                               |
-| `GET /workers?skill=&area=&online=&sort=rating&cursor=` (`listWorkersQuerySchema`)                                                                                                        | মিস্ত্রী খোঁজা আর তালিকা (ফিল্টার bottom sheet)            |
-| `GET /workers/:id`, `GET /workers/:id/reviews`                                                                                                                                            | মিস্ত্রীর প্রোফাইল (মোবাইল আর SEO পেজ)                    |
-| `GET /workers/me/dashboard`                                                                                                                                                               | মিস্ত্রীর ড্যাশবোর্ড (চারটা কার্ড, স্ক্রিনশট অনুযায়ী)          |
-| Admin: `GET /admin/workers?status=`, `POST /admin/workers/:id/approve\|reject\|suspend\|reinstate\|block` (নিয়ম: `worker-status.ts`), `GET /admin/workers/:id/nid` (Audit Log-এ লেখা হবে) | অ্যাডমিন: আবেদনের তালিকা, NID দেখা, অনুমোদন বা প্রত্যাখ্যান |
+| API (শিহাব)                                                                                                                                                                               | Web/Mobile (সাকিব)                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `GET /skills`, `GET /areas` (`catalog.ts`)                                                                                                                                                | বিভাগ আর এলাকা বাছাইয়ের UI                                             |
+| `POST /uploads/sign` (নিয়ম: `UPLOAD_RULES` আর [STORAGE.md](STORAGE.md)। NID আর বুকিংয়ের ছবি `authenticated`)                                                                               | ছবি তোলা বা বাছা, ছোট করা, সরাসরি Cloudinary-তে আপলোড                  |
+| `POST /workers/apply`, `GET/PATCH /workers/me`, `PATCH /workers/me/availability` (`workers.ts`)                                                                                           | মিস্ত্রী নিবন্ধন wizard (ধাপে ধাপে), অনলাইন/ব্যস্ত/ছুটি সুইচ                  |
+| `POST/DELETE /workers/me/portfolio`                                                                                                                                                       | "আমার দক্ষতা ও কাজের ছবি"                                               |
+| `GET /workers?skill=&area=&online=&sort=rating&cursor=` (`listWorkersQuerySchema`)                                                                                                        | মিস্ত্রী খোঁজা আর তালিকা (ফিল্টার bottom sheet)                            |
+| `GET /workers/:id`, `GET /workers/:id/reviews`                                                                                                                                            | মিস্ত্রীর প্রোফাইল (মোবাইল আর SEO পেজ)                                    |
+| `GET /workers/me/dashboard`, `GET /workers/me/earnings?from=&to=` (`worker-dashboard.ts`, ঢাকার সময়ের মাস ধরে)                                                                            | মিস্ত্রীর ড্যাশবোর্ড (চারটা কার্ড, ৩০ সেকেন্ডে polling), "আয় ও পেমেন্ট হিসাব" |
+| Admin: `GET /admin/workers?status=`, `POST /admin/workers/:id/approve\|reject\|suspend\|reinstate\|block` (নিয়ম: `worker-status.ts`), `GET /admin/workers/:id/nid` (Audit Log-এ লেখা হবে) | অ্যাডমিন: আবেদনের তালিকা, NID দেখা, অনুমোদন বা প্রত্যাখ্যান                 |
 
 `worker_code` (`M247-001`) তৈরি হবে অনুমোদনের সময়, transaction-এর ভেতরে একটা counter থেকে।
 
@@ -296,12 +297,21 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 ### Phase F — পেমেন্ট, কমিশন, রেটিং (Sprint 7)
 
-- `CONFIRMED` হলে একই transaction-এ: `payments` রেকর্ড + `commissions` (হার = বিভাগের হার, না থাকলে ডিফল্ট) + মিস্ত্রীর `avg_rating` আর `total_jobs` আপডেট।
+- `CONFIRMED` হলে একই transaction-এ: `payments` রেকর্ড + `commissions` (হার = বিভাগের হার, না থাকলে ডিফল্ট) + মিস্ত্রীর `total_jobs` আপডেট। `avg_rating` আর `rating_count` বদলায় রিভিউ দেওয়ার সময় (`reviews.ts`)।
 - গ্রাহক মিস্ত্রীকে সরাসরি দেন, তাই কমিশন `DUE` হবে। মিস্ত্রী প্ল্যাটফর্মের বিকাশ/নগদ/রকেট/ব্যাংকে পাঠিয়ে TrxID, কোন অ্যাকাউন্ট থেকে, আর ঐচ্ছিক স্ক্রিনশট দিয়ে `POST /commissions/settlements` → অ্যাডমিন যাচাই করে `PAID` ([0004](decisions/0004-manual-payments.md))। প্ল্যাটফর্মের অ্যাকাউন্ট নম্বর `app_settings`-এ, অ্যাপ পায় `GET /payment-accounts` থেকে।
 - Hostinger cron প্রতিদিন `POST /internal/cron/commission-reminder` ডাকবে: বকেয়া > ৳৫,০০০ বা ৩০ দিন পার হলে রিমাইন্ডার, আর অ্যাডমিনকে তালিকা।
-- `POST /bookings/:id/review` (একটা বুকিংয়ে একটাই রিভিউ, শুধু `CONFIRMED` হলে)।
+- `POST /bookings/:id/review` (একটা বুকিংয়ে একটাই রিভিউ, শুধু `CONFIRMED` হলে, নিশ্চিত হওয়ার ৩০ দিনের মধ্যে, পরে বদলানো যায় না) আর `GET /workers/:id/reviews` (গ্রাহকের নামের শুধু প্রথম অংশ, তারার ভাগসহ)। schema: `reviews.ts`।
+- কমিশন (`commissions.ts`): মিস্ত্রীর `GET /commissions` (মোট বকেয়া আর সীমা পার হয়েছে কিনা), অ্যাডমিনের `GET /admin/commissions?status=&workerId=&overdueOnly=`, `POST /admin/commissions/:id/waive` (কারণসহ, শুধু `DUE`), `GET/PATCH /admin/settings/commission` (হার ০–৫০%, বকেয়ার সীমা, দিন ১–৩৬৫; বদল শুধু নতুন কমিশনে)। হিসাব `calculateCommission()` (সবচেয়ে কাছের পয়সা), সীমা পার `isCommissionOverdue()`।
 - **UI:** "আয় ও পেমেন্ট হিসাব", "কমিশন ও বকেয়া", "গ্রাহকের রেটিং"। অ্যাডমিনের কমিশন সেটিং আর বকেয়া আদায়ের পেজ।
 - টাকা সংক্রান্ত প্রতিটা পরিবর্তন `audit_logs`-এ (আগের আর পরের মান)।
+
+### Phase S — মিস্ত্রী শপ (Sprint 8) · সিদ্ধান্ত [0006](decisions/0006-product-shop.md)
+
+- **মাহবুব:** M14 migration (`products`, `product_images`, `product_skills`, `orders`, `order_items`, `order_status_logs`, শুধু যোগ), M15 `packages/shared`-এ `shop.ts` (পণ্য, অর্ডার, অর্ডারের অবস্থা বদলের নিয়ম, বাংলা লেবেল), `PRODUCT` আপলোড।
+- **API (শিহাব):** `GET /products?skill=&q=&cursor=` · `GET /products/:id` · `POST /orders` · `GET /orders` · `GET /orders/:id` · `POST /orders/:id/cancel` · Admin `POST/PATCH /admin/products` · `GET /admin/orders?status=` · `POST /admin/orders/:id/confirm|ready|dispatch|deliver|cancel` · `POST /admin/orders/:id/payment` (যাচাই)
+- অর্ডার দেওয়ার সময় দাম সার্ভারে `products` থেকে নেওয়া হবে (client-এর দাম কখনো না), `order_items`-এ কপি। নিশ্চিত করার সময় transaction-এ সারি লক করে স্টক কমানো, বাতিলে ফেরত। প্রতিটা বদল `order_status_logs`-এ, টাকা `audit_logs`-এ।
+- **UI (সাকিব):** গ্রাহক আর মিস্ত্রীর শপ, পণ্যের বিস্তারিত, কার্ট (ডিভাইসে, Zustand + AsyncStorage), চেকআউট, আমার অর্ডার। অ্যাডমিনের পণ্য, স্টক আর অর্ডারের পেজ।
+- **টেস্ট:** স্টক শেষ হলে নিশ্চিত না হওয়া, দুজন একসাথে শেষ পণ্য কিনলে, client ভুল দাম পাঠালে, অন্যের অর্ডার দেখলে ৪০৪।
 
 ### Phase G — নোটিফিকেশন, অভিযোগ, রিপোর্ট (Sprint 8)
 
@@ -399,16 +409,17 @@ flowchart LR
 
 ## ১১. ঝুঁকির তালিকা
 
-| ঝুঁকি                                             | প্রভাব    | কীভাবে কমাবো                                                                      |
-| ----------------------------------------------- | -------- | --------------------------------------------------------------------------------- |
-| মনোরেপোতে সরানোর সময় কারো কাজ হারানো বা কনফ্লিক্ট | মাঝারি   | আগে সব branch merge, `git mv` দিয়ে ইতিহাস রাখা, এক দিনের মধ্যে শেষ                 |
-| মনোরেপোতে Expo-র Metro ঝামেলা                   | মাঝারি   | Expo-র মনোরেপো গাইড মানা, A1-এ অ্যান্ড্রয়েডে চালিয়ে দেখা                             |
-| API contract বদলালে frontend ভেঙে যাওয়া         | বেশি     | শেয়ার্ড zod, OpenAPI থেকে টাইপ, breaking change-এ আলাদা PR                         |
-| AI-এর লেখা কোডের মান অসমান                      | মাঝারি   | `AGENTS.md`, lint, রিভিউ বাধ্যতামূলক, ছোট PR                                        |
-| অন্যের নম্বরে রেজিস্ট্রেশন (OTP নেই)                | মাঝারি   | মিস্ত্রীর ফোন আর NID অ্যাডমিন যাচাই করেন, সাপোর্টে অভিযোগ এলে অ্যাডমিন ব্লক বা ফেরত দেন |
-| NID ফাঁস হওয়া                                    | খুব বেশি  | এনক্রিপশন, প্রাইভেট bucket, শুধু অ্যাডমিন, Audit Log                                   |
-| কমিশন আদায় না হওয়া                              | ব্যবসায়িক | বকেয়ার সীমা, রিমাইন্ডার, সাময়িক নিষ্ক্রিয় করা                                        |
-| Hostinger shared hosting-এ ভিড়ে 503 বা ধীর      | মাঝারি   | `www` redirect, polling কম, uptime অ্যালার্ট, দরকার হলে Business প্ল্যান              |
+| ঝুঁকি                                             | প্রভাব    | কীভাবে কমাবো                                                                                                    |
+| ----------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------- |
+| মনোরেপোতে সরানোর সময় কারো কাজ হারানো বা কনফ্লিক্ট | মাঝারি   | আগে সব branch merge, `git mv` দিয়ে ইতিহাস রাখা, এক দিনের মধ্যে শেষ                                               |
+| মনোরেপোতে Expo-র Metro ঝামেলা                   | মাঝারি   | Expo-র মনোরেপো গাইড মানা, A1-এ অ্যান্ড্রয়েডে চালিয়ে দেখা                                                           |
+| API contract বদলালে frontend ভেঙে যাওয়া         | বেশি     | শেয়ার্ড zod, OpenAPI থেকে টাইপ, breaking change-এ আলাদা PR                                                       |
+| AI-এর লেখা কোডের মান অসমান                      | মাঝারি   | `AGENTS.md`, lint, রিভিউ বাধ্যতামূলক, ছোট PR                                                                      |
+| অন্যের নম্বরে রেজিস্ট্রেশন (OTP নেই)                | মাঝারি   | মিস্ত্রীর ফোন আর NID অ্যাডমিন যাচাই করেন, সাপোর্টে অভিযোগ এলে অ্যাডমিন ব্লক বা ফেরত দেন                               |
+| NID ফাঁস হওয়া                                    | খুব বেশি  | এনক্রিপশন, প্রাইভেট bucket, শুধু অ্যাডমিন, Audit Log                                                                 |
+| শপের স্টক মাইনাস বা ভুয়া TrxID                    | মাঝারি   | নিশ্চিতের সময় সারি লক আর স্টক যাচাই, পেমেন্ট যাচাইয়ের আগে অর্ডার নিশ্চিত না ([0006](decisions/0006-product-shop.md)) |
+| কমিশন আদায় না হওয়া                              | ব্যবসায়িক | বকেয়ার সীমা, রিমাইন্ডার, সাময়িক নিষ্ক্রিয় করা                                                                      |
+| Hostinger shared hosting-এ ভিড়ে 503 বা ধীর      | মাঝারি   | `www` redirect, polling কম, uptime অ্যালার্ট, দরকার হলে Business প্ল্যান                                            |
 
 ---
 
@@ -430,16 +441,16 @@ flowchart LR
 
 প্রতি sprint দুই সপ্তাহের। Sprint 1-এর পর গতি দেখে সময়সূচি ঠিক করা হবে।
 
-| Sprint      | মাহবুব                          | শিহাব                      | সাকিব                                   |
-| ----------- | ------------------------------ | -------------------------- | --------------------------------------- |
-| 0 (১ সপ্তাহ) | Phase A                        | স্থানীয় সেটআপ, B1 শুরু        | Figma-তে মূল স্ক্রিন, ডিজাইন token         |
-| 1           | DB schema, shared, Swagger     | B1–B3, B6                  | UI kit (web + mobile), লেআউট, MSW       |
-| 2           | রিভিউ, auth-এর নিরাপত্তা        | Auth আর RBAC               | লগইন আর রেজিস্ট্রেশনের UI                 |
-| 3–4         | আপলোড আর Cloudinary, রিভিউ     | মিস্ত্রী আর ক্যাটালগের API    | নিবন্ধন, খোঁজা, প্রোফাইল, অ্যাডমিনের অনুমোদন |
-| 5–6         | booking state machine-এর রিভিউ | বুকিংয়ের API                | বুকিংয়ের পুরো UI (৩টা রোল)                |
-| 7           | কমিশনের নিয়ম আর audit          | পেমেন্ট আর কমিশন            | আয়, বকেয়া আর রেটিংয়ের স্ক্রিন             |
-| 8           | মনিটরিং আর staging             | নোটিফিকেশন, অভিযোগ, রিপোর্ট | পাবলিক সাইট, নোটিফিকেশন                 |
-| 9           | নিরাপত্তা যাচাই, লোড টেস্ট       | বাগ ঠিক করা                | E2E, ডিভাইসে টেস্ট                       |
-| 10          | production আর backup           | রিলিজ সাপোর্ট               | Play Store রিলিজ                        |
+| Sprint      | মাহবুব                                      | শিহাব                                      | সাকিব                                   |
+| ----------- | ------------------------------------------ | ------------------------------------------ | --------------------------------------- |
+| 0 (১ সপ্তাহ) | Phase A                                    | স্থানীয় সেটআপ, B1 শুরু                        | Figma-তে মূল স্ক্রিন, ডিজাইন token         |
+| 1           | DB schema, shared, Swagger                 | B1–B3, B6                                  | UI kit (web + mobile), লেআউট, MSW       |
+| 2           | রিভিউ, auth-এর নিরাপত্তা                    | Auth আর RBAC                               | লগইন আর রেজিস্ট্রেশনের UI                 |
+| 3–4         | আপলোড আর Cloudinary, রিভিউ                 | মিস্ত্রী আর ক্যাটালগের API                    | নিবন্ধন, খোঁজা, প্রোফাইল, অ্যাডমিনের অনুমোদন |
+| 5–6         | booking state machine-এর রিভিউ             | বুকিংয়ের API                                | বুকিংয়ের পুরো UI (৩টা রোল)                |
+| 7           | কমিশনের নিয়ম আর audit                      | পেমেন্ট আর কমিশন                            | আয়, বকেয়া আর রেটিংয়ের স্ক্রিন             |
+| 8           | মনিটরিং, staging, শপের migration আর schema | শপের API, তারপর নোটিফিকেশন, অভিযোগ, রিপোর্ট | শপের UI, পাবলিক সাইট, নোটিফিকেশন        |
+| 9           | নিরাপত্তা যাচাই, লোড টেস্ট                   | বাগ ঠিক করা                                | E2E, ডিভাইসে টেস্ট                       |
+| 10          | production আর backup                       | রিলিজ সাপোর্ট                               | Play Store রিলিজ                        |
 
-মোট প্রায় **২০–২২ সপ্তাহ**, তারপর ফুলবাড়িয়ায় লঞ্চ।
+মোট প্রায় **২১–২৩ সপ্তাহ** (শপের জন্য প্রায় ১ সপ্তাহ বেশি), তারপর ফুলবাড়িয়ায় লঞ্চ।

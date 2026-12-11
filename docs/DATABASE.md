@@ -36,6 +36,15 @@ erDiagram
   commission_settlements |o--o{ commissions : "পরিশোধ"
   workers ||--o{ reviews : ""
 
+  %% পরিকল্পিত: মিস্ত্রী শপ (M14, সিদ্ধান্ত 0006)
+  products ||--o{ product_images : ""
+  products ||--o{ product_skills : ""
+  skills   ||--o{ product_skills : ""
+  users    ||--o{ orders : "ক্রেতা"
+  orders   ||--o{ order_items : ""
+  products ||--o{ order_items : ""
+  orders   ||--o{ order_status_logs : ""
+
   users {
     char36 id PK
     varchar phone UK "E.164"
@@ -81,14 +90,15 @@ erDiagram
 
 ## ২. টেবিল (৫টা ভাগে)
 
-| ভাগ               | টেবিল                                                                            | কাজ                                                                                                                   |
-| ----------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| পরিচয় আর লগইন     | `users`, `refresh_tokens`                                                        | ফোন + পাসওয়ার্ড লগইন ([0002](decisions/0002-password-login.md)), ঘোরানো refresh token (`family_id` দিয়ে পুনর্ব্যবহার ধরা) |
-| মিস্ত্রী আর ক্যাটালগ | `workers`, `skills`, `worker_skills`, `areas`, `worker_areas`, `portfolio_items` | মিস্ত্রীর প্রোফাইল আর যাচাই, কাজের বিভাগ, এলাকার গাছ (পৌরসভা → ওয়ার্ড, ইউনিয়ন → গ্রাম/বাজার)                               |
-| বুকিং              | `bookings`, `booking_media`, `booking_status_logs`                               | বুকিং, ছবি, আর প্রতিটা অবস্থা বদলের ইতিহাস                                                                               |
-| টাকা              | `payments`, `commissions`, `commission_settlements`                              | গ্রাহকের পেমেন্ট, প্রতি বুকিংয়ে একটা কমিশন, মিস্ত্রীর বকেয়া পরিশোধ (বিকাশ/নগদ/রকেট/ব্যাংকের TrxID, অ্যাডমিন যাচাই)            |
-| মতামত আর সাপোর্ট   | `reviews`, `complaints`, `notifications`, `push_tokens`                          | রেটিং (প্রতি বুকিংয়ে একটা), অভিযোগ, অ্যাপের নোটিফিকেশন, Expo push token                                                  |
-| সিস্টেম            | `audit_logs`, `counters`, `app_settings`                                         | সংবেদনশীল কাজের রেকর্ড, `M247-001` আর বুকিং নম্বরের ক্রম, অ্যাডমিনের সেটিং                                                 |
+| ভাগ                | টেবিল                                                                                        | কাজ                                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| পরিচয় আর লগইন      | `users`, `refresh_tokens`                                                                    | ফোন + পাসওয়ার্ড লগইন ([0002](decisions/0002-password-login.md)), ঘোরানো refresh token (`family_id` দিয়ে পুনর্ব্যবহার ধরা)  |
+| মিস্ত্রী আর ক্যাটালগ  | `workers`, `skills`, `worker_skills`, `areas`, `worker_areas`, `portfolio_items`             | মিস্ত্রীর প্রোফাইল আর যাচাই, কাজের বিভাগ, এলাকার গাছ (পৌরসভা → ওয়ার্ড, ইউনিয়ন → গ্রাম/বাজার)                                |
+| বুকিং               | `bookings`, `booking_media`, `booking_status_logs`                                           | বুকিং, ছবি, আর প্রতিটা অবস্থা বদলের ইতিহাস                                                                                |
+| টাকা               | `payments`, `commissions`, `commission_settlements`                                          | গ্রাহকের পেমেন্ট, প্রতি বুকিংয়ে একটা কমিশন, মিস্ত্রীর বকেয়া পরিশোধ (বিকাশ/নগদ/রকেট/ব্যাংকের TrxID, অ্যাডমিন যাচাই)             |
+| মতামত আর সাপোর্ট    | `reviews`, `complaints`, `notifications`, `push_tokens`                                      | রেটিং (প্রতি বুকিংয়ে একটা), অভিযোগ, অ্যাপের নোটিফিকেশন, Expo push token                                                   |
+| শপ (পরিকল্পিত, M14) | `products`, `product_images`, `product_skills`, `orders`, `order_items`, `order_status_logs` | প্ল্যাটফর্মের পণ্য, ছবি আর বিভাগ, অর্ডার (দাম কপি করে রাখা), অর্ডারের অবস্থার ইতিহাস ([0006](decisions/0006-product-shop.md)) |
+| সিস্টেম             | `audit_logs`, `counters`, `app_settings`                                                     | সংবেদনশীল কাজের রেকর্ড, `M247-001` আর বুকিং নম্বরের ক্রম, অ্যাডমিনের সেটিং                                                  |
 
 ## ৩. কনভেনশন
 
@@ -133,7 +143,9 @@ erDiagram
 
 - **বুকিংয়ের অবস্থা বদল:** `bookings` আপডেট + `booking_status_logs`-এ সারি + `notifications`-এ সারি। কোন বদল চলবে তা ঠিক করে `@mistri/shared`-এর `canTransition()`। push পাঠানো হবে transaction শেষ হওয়ার পর।
 - **বরাদ্দ (ASSIGN):** মিস্ত্রীর সারি `SELECT … FOR UPDATE` দিয়ে লক করে একই সময়ের অন্য বুকিং আছে কিনা দেখা।
-- **CONFIRMED হলে:** `payments` + `commissions` (হার = বিভাগের `commission_rate_bps`, না থাকলে `app_settings.default_commission_rate_bps`) + `workers.avg_rating`, `rating_count`, `total_jobs` আপডেট।
+- **CONFIRMED হলে:** `payments` + `commissions` (হার = বিভাগের `commission_rate_bps`, না থাকলে `app_settings.default_commission_rate_bps`, হিসাব `calculateCommission()`) + `workers.total_jobs` আপডেট।
+- **রিভিউ দিলে (গ্রাহক):** `reviews` সারি (`booking_id` unique, দ্বিতীয়বার হলে `REVIEW_ALREADY_EXISTS`) → ওই মিস্ত্রীর সব রিভিউ থেকে `rating_count` আর `avg_rating = averageRating(SUM, COUNT)` + `audit_logs`। রেটিং CONFIRMED-এ না, কারণ তখনো রিভিউ থাকে না।
+- **কমিশন মওকুফ (অ্যাডমিন):** সারি `FOR UPDATE` দিয়ে লক → `canWaiveCommission()` (না হলে `COMMISSION_NOT_DUE`) → `WAIVED` + `audit_logs`-এ কারণ।
 - **কমিশন পরিশোধ জমা (মিস্ত্রী):** বাছাই করা `commissions` `FOR UPDATE` দিয়ে লক → সবগুলো ওই মিস্ত্রীর আর `DUE` কিনা, যোগফল `amount`-এর সমান কিনা (না হলে `SETTLEMENT_AMOUNT_MISMATCH`) → একই `method` + `trx_id` আগে `PENDING` বা `VERIFIED` থাকলে `TRX_ID_ALREADY_USED` → `commission_settlements` সারি + কমিশনগুলোতে `settlement_id`।
 - **কমিশন পরিশোধ যাচাই (অ্যাডমিন):** `VERIFIED` হলে কমিশনগুলো `PAID`। `REJECTED` হলে `settlement_id` খালি, কমিশন আবার `DUE`। আগেই যাচাই হয়ে থাকলে `SETTLEMENT_ALREADY_REVIEWED`। দুটোতেই `audit_logs`।
 - **মিস্ত্রী অনুমোদন:** `counters` (`worker_code`) `FOR UPDATE` দিয়ে বাড়িয়ে `M247-NNN` বসানো + `audit_logs`।
