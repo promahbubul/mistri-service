@@ -2,6 +2,7 @@
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Suspense, use, useState, type ReactNode } from 'react';
+import { Toaster } from 'sonner';
 
 import { makeQueryClient } from '@/lib/query-client';
 
@@ -30,6 +31,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <Suspense>
         <WaitForMocking>{children}</WaitForMocking>
       </Suspense>
+      <Toaster position="top-center" closeButton />
     </QueryClientProvider>
   );
 }

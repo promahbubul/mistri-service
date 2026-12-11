@@ -139,9 +139,47 @@ describe('401 handling', () => {
     ).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
     expect(onSessionExpired).not.toHaveBeenCalled();
   });
+
+  it('does not refresh when the current password is wrong', async () => {
+    const client = await signIn();
+    let refreshCalls = 0;
+    server.use(
+      http.post(`${BASE}/auth/refresh`, () => {
+        refreshCalls += 1;
+        return undefined;
+      }),
+    );
+    await expect(
+      client.post('/me/password', { currentPassword: 'wrong', newPassword: 'new-secret' }),
+    ).rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIALS' });
+    expect(refreshCalls).toBe(0);
+  });
 });
 
 describe('mock API', () => {
+  it('answers like the BFF: the user and a role cookie, never a token', async () => {
+    const client = createApiClient({ baseURL: BASE });
+    const response = await client.post('/auth/login', {
+      phone: '01300000102',
+      password: MOCK_PASSWORD,
+    });
+    expect(JSON.stringify(response.data)).not.toMatch(/token"/i);
+    expect(response.data.data.user.role).toBe('WORKER');
+    expect(response.headers['set-cookie']).toEqual(
+      expect.arrayContaining([expect.stringContaining('mistri_session=WORKER')]),
+    );
+  });
+
+  it('changes the password and clears mustChangePassword', async () => {
+    const client = createApiClient({ baseURL: BASE });
+    await client.post('/auth/login', { phone: '01300000103', password: MOCK_PASSWORD });
+    const changed = await client.post('/me/password', {
+      currentPassword: MOCK_PASSWORD,
+      newPassword: 'new-secret',
+    });
+    expect(changed.data.data.user.mustChangePassword).toBe(false);
+  });
+
   it('registers a new customer and refuses the same phone twice', async () => {
     const client = createApiClient({ baseURL: BASE });
     const body = { phone: '01300000199', name: 'নতুন গ্রাহক', password: 'secret-1' };

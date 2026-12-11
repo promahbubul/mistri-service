@@ -1,14 +1,17 @@
 /**
  * Fake API for development and tests, built from the @mistri/shared contract (MSW).
+ * It answers like the web BFF (src/server/bff.ts), not like the raw API: session routes return the
+ * user without tokens and set the `mistri_session` cookie that proxy.ts reads.
  * Every response is parsed with the shared schema before it is sent, so a mock can never drift
  * from what the real API promises. Data is in memory and resets on reload.
  *
  * Fake users. They must pass bdPhoneSchema (013–019), so they look like real numbers: they live only
  * in this mock, and nothing ever calls or texts them.
- *   customer +8801300000101, worker +8801300000102, password MOCK_PASSWORD
+ *   admin +8801300000100, customer +8801300000101, worker +8801300000102,
+ *   customer who must change the password +8801300000103; password MOCK_PASSWORD
  */
 import {
-  authTokensResponseSchema,
+  changePasswordBodySchema,
   dataResponse,
   errorResponseSchema,
   loginBodySchema,
@@ -19,6 +22,9 @@ import {
 } from '@mistri/shared';
 import { HttpResponse, http } from 'msw/http';
 import type { z } from 'zod';
+
+import { webSessionResponseSchema } from '@/features/auth/schemas';
+import { SESSION_COOKIE } from '@/server/session-cookies';
 
 export const MOCK_PASSWORD = 'mock-password';
 const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
@@ -31,6 +37,19 @@ interface MockUser {
 function seedUsers(): MockUser[] {
   const createdAt = '2026-12-01T04:00:00.000Z';
   return [
+    {
+      password: MOCK_PASSWORD,
+      user: {
+        id: '0193b3c4-0000-7000-8000-000000000100',
+        phone: '+8801300000100',
+        name: 'নকল অ্যাডমিন',
+        role: 'ADMIN',
+        status: 'ACTIVE',
+        avatarUrl: null,
+        mustChangePassword: false,
+        createdAt,
+      },
+    },
     {
       password: MOCK_PASSWORD,
       user: {
@@ -57,6 +76,19 @@ function seedUsers(): MockUser[] {
         createdAt,
       },
     },
+    {
+      password: MOCK_PASSWORD,
+      user: {
+        id: '0193b3c4-0000-7000-8000-000000000103',
+        phone: '+8801300000103',
+        name: 'নতুন পাসওয়ার্ড দরকার',
+        role: 'CUSTOMER',
+        status: 'ACTIVE',
+        avatarUrl: null,
+        mustChangePassword: true,
+        createdAt,
+      },
+    },
   ];
 }
 
@@ -77,8 +109,9 @@ function json<S extends z.ZodType<Record<string, unknown>>>(
   schema: S,
   body: z.input<S>,
   status = 200,
+  headers?: HeadersInit,
 ) {
-  return HttpResponse.json(schema.parse(body), { status });
+  return HttpResponse.json(schema.parse(body), { status, headers });
 }
 
 function error(
@@ -99,14 +132,20 @@ function validationError(issues: z.core.$ZodIssue[]) {
   );
 }
 
-function tokens(user: AuthUser) {
-  return json(dataResponse(authTokensResponseSchema), {
-    data: {
-      accessToken: `mock-access-${user.id}`,
-      accessTokenExpiresAt: new Date(Date.now() + ACCESS_TOKEN_TTL_MS).toISOString(),
-      user,
+/** A signed-in response, as the BFF sends it: no tokens, and the role cookie for proxy.ts. */
+function session(user: AuthUser) {
+  // MSW copies Set-Cookie to document.cookie only when it is given here, at creation.
+  return json(
+    webSessionResponseSchema,
+    {
+      data: {
+        accessTokenExpiresAt: new Date(Date.now() + ACCESS_TOKEN_TTL_MS).toISOString(),
+        user,
+      },
     },
-  });
+    200,
+    { 'Set-Cookie': `${SESSION_COOKIE}=${user.role}; Path=/; SameSite=Lax` },
+  );
 }
 
 const signedInUser = () => db.users.find((u) => u.user.id === db.signedInUserId)?.user;
@@ -127,7 +166,7 @@ export function createHandlers(baseUrl: string) {
       // Same message for an unknown phone and a wrong password (decision 0002).
       if (!match) return error(401, 'INVALID_CREDENTIALS', 'ফোন নম্বর বা পাসওয়ার্ড ভুল');
       db.signedInUserId = match.user.id;
-      return tokens(match.user);
+      return session(match.user);
     }),
 
     http.post(url('/auth/register'), async ({ request }) => {
@@ -148,18 +187,34 @@ export function createHandlers(baseUrl: string) {
       };
       db.users.push({ user, password: body.data.password });
       db.signedInUserId = user.id;
-      return tokens(user);
+      return session(user);
     }),
 
     http.post(url('/auth/refresh'), () => {
       const user = signedInUser();
       if (!user) return error(401, 'UNAUTHENTICATED', 'আবার লগইন করুন');
-      return tokens(user);
+      return session(user);
     }),
 
     http.post(url('/auth/logout'), () => {
       db.signedInUserId = null;
-      return new HttpResponse(null, { status: 204 });
+      return new HttpResponse(null, {
+        status: 204,
+        headers: { 'Set-Cookie': `${SESSION_COOKIE}=; Path=/; Max-Age=0` },
+      });
+    }),
+
+    http.post(url('/me/password'), async ({ request }) => {
+      const current = db.users.find((u) => u.user.id === db.signedInUserId);
+      if (!current) return error(401, 'UNAUTHENTICATED', 'আবার লগইন করুন');
+      const body = changePasswordBodySchema.safeParse(await request.json());
+      if (!body.success) return validationError(body.error.issues);
+      if (body.data.currentPassword !== current.password) {
+        return error(401, 'INVALID_CREDENTIALS', 'বর্তমান পাসওয়ার্ড ভুল');
+      }
+      current.password = body.data.newPassword;
+      current.user = { ...current.user, mustChangePassword: false };
+      return session(current.user);
     }),
 
     http.get(url('/me'), () => {

@@ -59,8 +59,10 @@ export function createApiClient({
     const config = (axios.isAxiosError(error) ? error.config : undefined) as
       RetriableConfig | undefined;
 
+    // A wrong password (e.g. the current one on /me/password) is a 401 too, but not an expired session.
     const canRefresh =
       apiError.status === 401 &&
+      apiError.code !== 'INVALID_CREDENTIALS' &&
       config !== undefined &&
       !config._retried &&
       !NO_REFRESH_PATHS.some((path) => config.url?.startsWith(path));
@@ -80,8 +82,17 @@ export function createApiClient({
   return client;
 }
 
-/** The app-wide client. */
-export const apiClient = createApiClient();
+/**
+ * The app-wide client. When the session cannot be refreshed, a full page load to /login
+ * drops all cached data, and proxy.ts sees the cleared session cookie.
+ */
+export const apiClient = createApiClient({
+  onSessionExpired: () => {
+    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+      window.location.replace('/login');
+    }
+  },
+});
 
 /**
  * Send a request and check the response against a @mistri/shared schema, e.g.
