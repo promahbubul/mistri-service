@@ -23,6 +23,8 @@ export const colors = {
   textMuted: '#5F6368',
   border: '#D9DCE1',
   muted: '#E8EAED',
+  /** Dims the screen behind a bottom sheet (text colour at 45%). */
+  overlay: 'rgba(31, 35, 40, 0.45)',
 } as const;
 
 export type ColorName = keyof typeof colors;

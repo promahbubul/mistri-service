@@ -1,5 +1,6 @@
 import { toBanglaDigits, type WorkerProfile } from '@mistri/shared';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { BadgeCheck, CalendarPlus, MapPin, Star } from 'lucide-react-native';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -58,15 +59,23 @@ export function WorkerProfileView({ id }: { id: string }) {
         <WorkerReviews workerId={worker.id} />
       </Screen>
       <SafeAreaView edges={['bottom']} style={styles.bookBar}>
-        <Text variant="caption" color="textMuted" style={styles.center}>
-          বুকিং খুব শীঘ্রই চালু হবে
-        </Text>
         <Button
           title="বুক করুন"
           variant="action"
           fullWidth
-          disabled
           icon={<CalendarPlus size={18} color={colors.actionForeground} />}
+          onPress={() =>
+            router.push({
+              pathname: '/book',
+              params: {
+                worker: worker.id,
+                // One skill: nothing to choose.
+                ...(worker.skills.length === 1 && worker.skills[0]
+                  ? { skill: String(worker.skills[0].id) }
+                  : {}),
+              },
+            })
+          }
         />
       </SafeAreaView>
     </View>

@@ -1,0 +1,341 @@
+import {
+  BOOKING_ACTION_LABELS,
+  BOOKING_MEDIA_KINDS,
+  BOOKING_MEDIA_KIND_LABELS,
+  BOOKING_STATUS_LABELS,
+  ROLE_LABELS,
+  formatPhoneLocal,
+  formatTaka,
+  type Booking,
+  type BookingAction,
+  type BookingStatus,
+  type BookingWorker,
+  type Role,
+} from '@mistri/shared';
+import { Image } from 'expo-image';
+import { Phone } from 'lucide-react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Avatar } from '@/components/ui/avatar';
+import { BackButton } from '@/components/ui/back-button';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { ErrorState } from '@/components/ui/error-state';
+import { Screen } from '@/components/ui/screen';
+import { Text } from '@/components/ui/text';
+import { toApiError } from '@/lib/api-error';
+import { formatDateTime } from '@/lib/format';
+import { useSession } from '@/lib/session';
+import { colors, radius, spacing } from '@/theme';
+
+import { useBooking } from '../hooks';
+
+import { ActionSheet, isReasonAction, type ReasonAction } from './action-sheet';
+import { DetailRow } from './booking-review';
+import { BookingStatusBadge } from './status-badge';
+
+/** What the status means for the person looking at it. */
+const STATUS_HINTS: Partial<Record<Role, Record<BookingStatus, string>>> = {
+  CUSTOMER: {
+    PENDING: 'অ্যাডমিন আপনার কাজের জন্য একজন মিস্ত্রী ঠিক করছেন।',
+    ASSIGNED: 'মিস্ত্রী ঠিক হয়েছে। তিনি কাজটা নিলে তার ফোন নম্বর এখানে দেখতে পাবেন।',
+    ACCEPTED: 'মিস্ত্রী কাজটা নিয়েছেন, ঠিক করা সময়ে আসবেন। দরকার হলে ফোন করুন।',
+    IN_PROGRESS: 'মিস্ত্রী কাজ শুরু করেছেন।',
+    COMPLETED: 'মিস্ত্রী কাজ শেষ করেছেন। সব ঠিক থাকলে নিশ্চিত করুন, সমস্যা থাকলে অভিযোগ করুন।',
+    CONFIRMED: 'কাজ শেষ, আপনি নিশ্চিত করেছেন। মিস্ত্রী ২৪/৭ ব্যবহারের জন্য ধন্যবাদ।',
+    DISPUTED: 'আপনার অভিযোগ অ্যাডমিন দেখছেন। তিনি দুই পক্ষের সাথে কথা বলবেন।',
+    CANCELLED: 'বুকিংটা বাতিল হয়েছে।',
+  },
+  WORKER: {
+    PENDING: 'এই কাজ এখন আর আপনার নামে নেই।',
+    ASSIGNED:
+      'অ্যাডমিন এই কাজ আপনাকে দিয়েছেন। নিতে পারলে গ্রহণ করুন, না পারলে কারণ লিখে প্রত্যাখ্যান করুন।',
+    ACCEPTED: 'আপনি কাজটা নিয়েছেন। পৌঁছে কাজের আগের ছবি তুলে কাজ শুরু করুন।',
+    IN_PROGRESS: 'কাজ চলছে। শেষ হলে পরের ছবি আর মোট বিল দিয়ে কাজ সম্পন্ন করুন।',
+    COMPLETED: 'গ্রাহক নিশ্চিত করার অপেক্ষায়।',
+    CONFIRMED: 'গ্রাহক কাজ নিশ্চিত করেছেন।',
+    DISPUTED: 'গ্রাহক অভিযোগ করেছেন। অ্যাডমিন আপনার সাথে যোগাযোগ করবেন।',
+    CANCELLED: 'বুকিংটা বাতিল হয়েছে।',
+  },
+};
+
+/** Actions this screen can take; the rest (admin's) never come to a customer or worker. */
+type SheetAction = 'CONFIRM' | ReasonAction;
+const isSheetAction = (action: BookingAction): action is SheetAction =>
+  action === 'CONFIRM' || isReasonAction(action);
+
+/** One booking: where it stands, who is coming, the details, photos and history. */
+export function BookingDetailView({ id }: { id: string }) {
+  const booking = useBooking(id);
+  const { role } = useSession();
+  const [sheet, setSheet] = useState<SheetAction | null>(null);
+  const fallback = role === 'WORKER' ? '/jobs' : '/bookings';
+
+  if (booking.isPending) {
+    return (
+      <Screen scroll={false}>
+        <BackButton fallback={fallback} />
+        <ActivityIndicator style={styles.loading} size="large" color={colors.primary} />
+      </Screen>
+    );
+  }
+  if (booking.isError) {
+    const error = toApiError(booking.error);
+    const notFound = error.status === 404;
+    return (
+      <Screen scroll={false}>
+        <BackButton fallback={fallback} />
+        <ErrorState
+          message={notFound ? 'এই বুকিং পাওয়া যায়নি।' : error.message}
+          onRetry={notFound ? undefined : () => void booking.refetch()}
+          retrying={booking.isRefetching}
+        />
+      </Screen>
+    );
+  }
+
+  const data = booking.data;
+  const actions = data.actions.filter(isSheetAction);
+
+  return (
+    <View style={styles.fill}>
+      <Screen onRefresh={() => void booking.refetch()} refreshing={booking.isRefetching}>
+        <BackButton fallback={fallback} />
+        <View style={styles.titleRow}>
+          <Text variant="title" style={styles.flex}>
+            {data.skill.nameBn}
+          </Text>
+          <BookingStatusBadge status={data.status} />
+        </View>
+        <Text variant="caption" color="textMuted">
+          বুকিং নম্বর {data.bookingNo}
+        </Text>
+
+        <StatusCard booking={data} role={role} />
+        {role === 'WORKER' ? (
+          <PersonCard
+            title="গ্রাহক"
+            name={data.customer.name}
+            phone={data.customer.phone}
+            hiddenPhone="কাজটা গ্রহণ করলে গ্রাহকের ফোন নম্বর দেখতে পাবেন।"
+          />
+        ) : (
+          <WorkerCard booking={data} />
+        )}
+        <Card>
+          <Text variant="heading">কাজের তথ্য</Text>
+          <DetailRow label="কখন" value={formatDateTime(data.scheduledAt)} />
+          <DetailRow label="এলাকা" value={data.area.nameBn} />
+          <DetailRow label="ঠিকানা" value={data.address} />
+          <DetailRow label="কাজের বিবরণ" value={data.description} />
+          {data.requestedWorker && role !== 'WORKER' ? (
+            <DetailRow
+              label="যে মিস্ত্রীকে চেয়েছিলেন"
+              value={data.requestedWorker.name ?? data.requestedWorker.workerCode ?? '—'}
+            />
+          ) : null}
+        </Card>
+        <Photos booking={data} />
+        <Timeline booking={data} />
+      </Screen>
+
+      {actions.length > 0 ? (
+        <SafeAreaView edges={['bottom']} style={styles.actionBar}>
+          {actions.map((action) => (
+            <View key={action} style={styles.flex}>
+              <Button
+                title={BOOKING_ACTION_LABELS[action]}
+                variant={action === 'CONFIRM' ? 'action' : 'outline'}
+                fullWidth
+                onPress={() => setSheet(action)}
+              />
+            </View>
+          ))}
+        </SafeAreaView>
+      ) : null}
+      {sheet ? <ActionSheet booking={data} action={sheet} onClose={() => setSheet(null)} /> : null}
+    </View>
+  );
+}
+
+function StatusCard({ booking, role }: { booking: Booking; role: Role | null }) {
+  const hint = role ? STATUS_HINTS[role]?.[booking.status] : undefined;
+  if (!hint && booking.finalAmount === null) return null;
+  return (
+    <Card style={booking.status === 'COMPLETED' ? styles.highlight : undefined}>
+      {hint ? <Text>{hint}</Text> : null}
+      {booking.finalAmount !== null ? (
+        <View style={styles.bill}>
+          <Text color="textMuted">মোট বিল</Text>
+          <Text variant="title" color="primary">
+            {formatTaka(booking.finalAmount)}
+          </Text>
+        </View>
+      ) : null}
+      {booking.cancelledReason ? (
+        <Text color="textMuted">কারণ: {booking.cancelledReason}</Text>
+      ) : null}
+    </Card>
+  );
+}
+
+function WorkerCard({ booking }: { booking: Booking }) {
+  const worker: BookingWorker | null = booking.worker;
+  if (!worker) {
+    return (
+      <Card>
+        <Text variant="heading">মিস্ত্রী</Text>
+        <Text color="textMuted">এখনো ঠিক হয়নি।</Text>
+      </Card>
+    );
+  }
+  return (
+    <PersonCard
+      title="মিস্ত্রী"
+      name={worker.name}
+      code={worker.workerCode}
+      avatarUrl={worker.avatarUrl}
+      phone={worker.phone}
+      hiddenPhone="মিস্ত্রী কাজটা গ্রহণ করলে তার ফোন নম্বর দেখতে পাবেন।"
+    />
+  );
+}
+
+function PersonCard({
+  title,
+  name,
+  code,
+  avatarUrl = null,
+  phone,
+  hiddenPhone,
+}: {
+  title: string;
+  name: string | null;
+  code?: string | null;
+  avatarUrl?: string | null;
+  phone: string | null;
+  hiddenPhone: string;
+}) {
+  return (
+    <Card>
+      <Text variant="heading">{title}</Text>
+      <View style={styles.person}>
+        <Avatar uri={avatarUrl} name={name ?? title} size={48} />
+        <View style={styles.flex}>
+          <Text variant="label" weight="semibold">
+            {name ?? '—'}
+          </Text>
+          {code ? (
+            <Text variant="caption" color="textMuted">
+              {code}
+            </Text>
+          ) : null}
+          {phone ? (
+            <Text variant="caption" color="textMuted">
+              {formatPhoneLocal(phone)}
+            </Text>
+          ) : null}
+        </View>
+        {phone ? (
+          <Button
+            title="ফোন করুন"
+            variant="outline"
+            icon={<Phone size={16} color={colors.text} />}
+            onPress={() => void Linking.openURL(`tel:${phone}`)}
+          />
+        ) : null}
+      </View>
+      {phone ? null : (
+        <Text variant="caption" color="textMuted">
+          {hiddenPhone}
+        </Text>
+      )}
+    </Card>
+  );
+}
+
+function Photos({ booking }: { booking: Booking }) {
+  if (booking.media.length === 0) return null;
+  return (
+    <Card>
+      {BOOKING_MEDIA_KINDS.map((kind) => {
+        const items = booking.media.filter((item) => item.kind === kind);
+        if (items.length === 0) return null;
+        return (
+          <View key={kind} style={styles.group}>
+            <Text variant="heading">{BOOKING_MEDIA_KIND_LABELS[kind]}</Text>
+            <View style={styles.gallery}>
+              {items.map((item) => (
+                <Image
+                  key={item.id}
+                  source={{ uri: item.url }}
+                  style={styles.photo}
+                  contentFit="cover"
+                  accessibilityLabel={BOOKING_MEDIA_KIND_LABELS[kind]}
+                />
+              ))}
+            </View>
+          </View>
+        );
+      })}
+    </Card>
+  );
+}
+
+function Timeline({ booking }: { booking: Booking }) {
+  return (
+    <Card>
+      <Text variant="heading">ইতিহাস</Text>
+      {booking.timeline.map((entry, i) => (
+        <View key={`${entry.toStatus}-${entry.createdAt}-${i}`} style={styles.entry}>
+          <View style={[styles.dot, i === booking.timeline.length - 1 && styles.dotNow]} />
+          <View style={styles.flex}>
+            <Text variant="label" weight="semibold">
+              {BOOKING_STATUS_LABELS[entry.toStatus]}
+            </Text>
+            <Text variant="caption" color="textMuted">
+              {formatDateTime(entry.createdAt)}
+              {entry.changedBy
+                ? ` · ${entry.changedBy.role === 'ADMIN' ? ROLE_LABELS.ADMIN : (entry.changedBy.name ?? ROLE_LABELS[entry.changedBy.role])}`
+                : ''}
+            </Text>
+            {entry.note ? <Text variant="caption">{entry.note}</Text> : null}
+          </View>
+        </View>
+      ))}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
+  loading: { flex: 1 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  highlight: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  bill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  person: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  group: { gap: spacing.sm },
+  gallery: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  photo: { width: '31%', aspectRatio: 1, borderRadius: radius.md, backgroundColor: colors.muted },
+  entry: { flexDirection: 'row', gap: spacing.sm },
+  dot: {
+    width: 10,
+    height: 10,
+    marginTop: 6,
+    borderRadius: radius.full,
+    backgroundColor: colors.border,
+  },
+  dotNow: { backgroundColor: colors.primary },
+  actionBar: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.card,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+});

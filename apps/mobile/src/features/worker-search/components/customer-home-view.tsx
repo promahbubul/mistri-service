@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import { BadgeCheck, ChevronRight, Search } from 'lucide-react-native';
+import { BadgeCheck, CalendarPlus, ChevronRight, Search } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
@@ -66,6 +67,22 @@ export function CustomerHomeView() {
         <Search size={20} color={colors.textMuted} />
         <Text color="textMuted">কী কাজের মিস্ত্রী দরকার?</Text>
       </Pressable>
+
+      <Card style={styles.book}>
+        <Text variant="heading">মিস্ত্রী বাছাই করতে চান না?</Text>
+        <Text color="textMuted">
+          কাজের কথা লিখে দিন, অ্যাডমিন আপনার এলাকার যাচাই করা মিস্ত্রী পাঠাবেন।
+        </Text>
+        <Button
+          title="সরাসরি বুক করুন"
+          variant="action"
+          fullWidth
+          icon={<CalendarPlus size={18} color={colors.actionForeground} />}
+          onPress={() =>
+            router.push({ pathname: '/book', params: area ? { area: String(area) } : {} })
+          }
+        />
+      </Card>
 
       <Card>
         <Text variant="heading">কাজের বিভাগ</Text>
@@ -134,5 +151,6 @@ const styles = StyleSheet.create({
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   seeAll: { flexDirection: 'row', alignItems: 'center', minHeight: MIN_TOUCH_SIZE },
   list: { gap: spacing.sm },
+  book: { backgroundColor: colors.actionSoft, borderColor: colors.action },
   pressed: { opacity: 0.8 },
 });

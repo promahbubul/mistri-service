@@ -11,6 +11,7 @@
  *   01300000106 approved worker whose dashboard always fails (to see the error state)
  *   01300000107 worker whose application was rejected (to try applying again)
  * NID 1234567890 is taken (by the approved worker), to see NID_ALREADY_REGISTERED.
+ * Customer 101 has a booking in every status, most with worker 102 (see mock-bookings.ts).
  * Uploads are signed but never sent anywhere: lib/upload skips Cloudinary while mocking.
  */
 import {
@@ -27,7 +28,6 @@ import {
   authTokensResponseSchema,
   changePasswordBodySchema,
   dataResponse,
-  errorResponseSchema,
   listWorkersQuerySchema,
   paginatedResponse,
   portfolioItemSchema,
@@ -41,7 +41,6 @@ import {
   registerBodySchema,
   updateAvailabilityBodySchema,
   workerDashboardSchema,
-  type ApiErrorCode,
   type AuthUser,
   type MyWorkerProfile,
   type WorkerDashboard,
@@ -56,6 +55,19 @@ import {
 import { z } from 'zod';
 
 import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS, mockReviews } from './catalog-data';
+import { bookingRoute, seedBookings, type StoredBooking } from './mock-bookings';
+import {
+  badUploadKey,
+  fail,
+  fakeUuid,
+  mockUploadUrl,
+  ok,
+  page,
+  validationError,
+  type MockResult,
+} from './mock-http';
+
+export { rememberMockUpload } from './mock-http';
 
 export const MOCK_PASSWORD = 'mock-password';
 const DELAY_MS = 400;
@@ -186,35 +198,44 @@ function seed(): MockAccount[] {
   ];
 }
 
-const db = { accounts: seed(), tokens: new Map<string, MockAccount>(), issued: 0 };
-
-/** Upload key → the local file it came from, so fake portfolio items show the real picture. */
-const uploads = new Map<string, string>();
-
-/** lib/upload calls this instead of sending the file to Cloudinary while mocking. */
-export function rememberMockUpload(key: string, uri: string): void {
-  uploads.set(key, uri);
+/** Bookings of the fake customer (101), most of them with the approved worker (102). */
+function bookingSeed(accounts: MockAccount[]): StoredBooking[] {
+  const person = (n: number) => {
+    const found = accounts.find((a) => a.user.phone === `+8801300000${n}`);
+    if (!found) throw new Error(`No mock account ${n}`);
+    return found;
+  };
+  const customer = person(101).user;
+  const other = person(103).user;
+  const karim = person(102);
+  return seedBookings(
+    { id: customer.id, name: customer.name, phone: customer.phone },
+    { id: other.id, name: other.name, phone: other.phone },
+    {
+      id: karim.worker?.id ?? '',
+      workerCode: karim.worker?.workerCode ?? null,
+      name: karim.user.name,
+      avatarUrl: null,
+      phone: karim.user.phone,
+    },
+  );
 }
+
+const accounts = seed();
+const db = {
+  accounts,
+  tokens: new Map<string, MockAccount>(),
+  issued: 0,
+  bookings: bookingSeed(accounts),
+};
 
 export function resetMockApi(): void {
   db.accounts = seed();
   db.tokens.clear();
+  db.bookings = bookingSeed(db.accounts);
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────
-
-interface MockResult {
-  status: number;
-  body?: unknown;
-}
-
-const ok = <S extends z.ZodType>(schema: S, body: z.input<S>, status = 200): MockResult => ({
-  status,
-  body: schema.parse(body),
-});
-
-const fail = (status: number, code: ApiErrorCode, message: string): MockResult =>
-  ok(errorResponseSchema, { error: { code, message } }, status);
 
 const UNAUTHENTICATED = () => fail(401, 'UNAUTHENTICATED', 'আবার লগইন করুন');
 
@@ -247,31 +268,9 @@ function parseBody(config: InternalAxiosRequestConfig): unknown {
   }
 }
 
-function validationError(issues: z.core.$ZodIssue[]): MockResult {
-  return ok(
-    errorResponseSchema,
-    {
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'তথ্যে ভুল আছে',
-        details: issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message })),
-      },
-    },
-    400,
-  );
-}
-
 // ── Public catalog and worker search ────────────────────────────────────
 
 const WORKER_PATH = /^\/workers\/([0-9a-f-]{36})(\/reviews)?$/;
-
-/** Offset-based cursors are enough for fake data; the real api's cursor is opaque too. */
-function page<T>(items: readonly T[], query: { cursor?: string; limit: number }) {
-  const start = query.cursor ? Number(query.cursor) : 0;
-  const slice = items.slice(start, start + query.limit);
-  const next = start + query.limit < items.length ? String(start + query.limit) : null;
-  return { data: slice, meta: { nextCursor: next } };
-}
 
 function publicRoute(
   method: string,
@@ -326,14 +325,6 @@ function publicRoute(
 }
 
 // ── Uploads and applying as a worker ────────────────────────────────────
-
-/** Random UUID v4 (Hermes has no crypto.randomUUID). Fake data only, so Math.random is fine. */
-function fakeUuid(): string {
-  const hex = Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16));
-  hex[12] = '4';
-  hex[16] = '89ab'[Math.floor(Math.random() * 4)] ?? '8';
-  return `${hex.slice(0, 8).join('')}-${hex.slice(8, 12).join('')}-${hex.slice(12, 16).join('')}-${hex.slice(16, 20).join('')}-${hex.slice(20).join('')}`;
-}
 
 function signUpload(body: unknown, account: MockAccount): MockResult {
   const parsed = signUploadBodySchema.safeParse(body);
@@ -446,14 +437,7 @@ function ownProfileRoute(
     const parsed = createPortfolioItemBodySchema.safeParse(body);
     if (!parsed.success) return validationError(parsed.error.issues);
     if (!isUploadKeyOwnedBy(parsed.data.mediaKey, 'PORTFOLIO', account.user.id)) {
-      return validationError([
-        {
-          code: 'custom',
-          path: ['mediaKey'],
-          message: 'সঠিক ফাইল নয়',
-          input: parsed.data.mediaKey,
-        },
-      ]);
+      return badUploadKey(['mediaKey'], parsed.data.mediaKey);
     }
     if (worker.portfolio.length >= PORTFOLIO_MAX_ITEMS) {
       return fail(409, 'PORTFOLIO_LIMIT_REACHED', 'সর্বোচ্চ ২০টা কাজের ছবি বা ভিডিও রাখা যায়');
@@ -461,9 +445,7 @@ function ownProfileRoute(
     const item = {
       id: fakeUuid(),
       mediaType: parsed.data.mediaType,
-      url:
-        uploads.get(parsed.data.mediaKey) ??
-        `https://res.cloudinary.com/mock/${parsed.data.mediaKey}`,
+      url: mockUploadUrl(parsed.data.mediaKey),
       caption: parsed.data.caption ?? null,
       sortOrder: worker.portfolio.length,
       createdAt: new Date().toISOString(),
@@ -556,6 +538,21 @@ function route(
   }
 
   if (key === 'POST /uploads/sign') return signUpload(body, account);
+
+  if (path === '/bookings' || path.startsWith('/bookings/')) {
+    if (account.user.role === 'WORKER' && account.worker?.status !== 'APPROVED') {
+      return fail(403, 'WORKER_NOT_APPROVED', 'আপনার মিস্ত্রী অ্যাকাউন্ট এখনো অনুমোদিত হয়নি');
+    }
+    const viewer = {
+      userId: account.user.id,
+      role: account.user.role,
+      name: account.user.name,
+      phone: account.user.phone,
+      workerId: account.worker?.id,
+    };
+    const answer = bookingRoute(method, path, body, query, viewer, db.bookings);
+    if (answer) return answer;
+  }
   if (key === 'POST /workers/apply') return applyAsWorker(body, account);
 
   if (path.startsWith('/workers/me')) {

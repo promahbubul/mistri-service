@@ -9,23 +9,28 @@ import { Text } from './text';
 export function Chip({
   label,
   selected = false,
+  disabled = false,
   icon,
   onPress,
 }: {
   label: string;
   selected?: boolean;
+  /** Shown faded and cannot be pressed (e.g. a time that is already too soon). */
+  disabled?: boolean;
   icon?: ReactNode;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
         selected ? styles.selected : styles.idle,
         pressed && styles.pressed,
+        disabled && styles.disabled,
       ]}
     >
       {icon}
@@ -49,4 +54,5 @@ const styles = StyleSheet.create({
   idle: { backgroundColor: colors.card, borderColor: colors.border },
   selected: { backgroundColor: colors.primary, borderColor: colors.primary },
   pressed: { opacity: 0.8 },
+  disabled: { opacity: 0.4 },
 });

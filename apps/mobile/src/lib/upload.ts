@@ -17,7 +17,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
-import { rememberMockUpload } from '../mocks/mock-api';
+import { rememberMockUpload } from '../mocks/mock-http';
 
 import { API_MOCKING, apiRequest } from './api-client';
 import { ApiError } from './api-error';

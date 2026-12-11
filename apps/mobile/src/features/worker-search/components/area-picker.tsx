@@ -21,10 +21,16 @@ export function AreaPicker({
   areas,
   value,
   onChange,
+  emptyLabel = 'সব এলাকা',
+  invalid = false,
 }: {
   areas: Area[];
   value: number | undefined;
   onChange: (areaId: number | undefined) => void;
+  /** What "no area" is called: সব এলাকা in search, "এলাকা বাছুন" in a form. */
+  emptyLabel?: string;
+  /** Red border, for a form field with a message under it. */
+  invalid?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const rows = useMemo<Row[]>(
@@ -42,13 +48,17 @@ export function AreaPicker({
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`এলাকা: ${selected?.nameBn ?? 'সব এলাকা'}। বদলাতে চাপুন`}
+        accessibilityLabel={`এলাকা: ${selected?.nameBn ?? emptyLabel}। বদলাতে চাপুন`}
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.trigger, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.trigger,
+          invalid && styles.invalid,
+          pressed && styles.pressed,
+        ]}
       >
         <MapPin size={18} color={colors.primary} />
         <Text variant="label" style={styles.flex} numberOfLines={1}>
-          {selected?.nameBn ?? 'সব এলাকা'}
+          {selected?.nameBn ?? emptyLabel}
         </Text>
         <ChevronDown size={18} color={colors.textMuted} />
       </Pressable>
@@ -84,7 +94,7 @@ export function AreaPicker({
                 >
                   <View style={styles.flex}>
                     <Text weight={item.depth === 0 ? 'semibold' : 'regular'}>
-                      {item.area?.nameBn ?? 'সব এলাকা'}
+                      {item.area?.nameBn ?? emptyLabel}
                     </Text>
                     {item.area ? (
                       <Text variant="caption" color="textMuted">
@@ -115,6 +125,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.md,
   },
+  invalid: { borderColor: colors.danger },
   sheet: { flex: 1, backgroundColor: colors.card },
   header: {
     flexDirection: 'row',
