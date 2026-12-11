@@ -25,16 +25,16 @@ sequenceDiagram
 
 ## নিয়ম
 
-| purpose              | Cloudinary `type` | ধরন                  | সর্বোচ্চ সাইজ           | দেখার URL                                                                              |
-| -------------------- | ----------------- | -------------------- | --------------------- | -------------------------------------------------------------------------------------- |
-| `AVATAR`             | `upload` (public) | jpeg, png, webp      | ৫ MB                  | Cloudinary CDN-এর স্থায়ী URL                                                            |
-| `PORTFOLIO`          | `upload` (public) | jpeg, png, webp, mp4 | ছবি ৫ MB, ভিডিও ৫০ MB | Cloudinary CDN-এর স্থায়ী URL                                                            |
-| `PRODUCT` (পরিকল্পিত) | `upload` (public) | jpeg, png, webp      | ৫ MB                  | Cloudinary CDN-এর স্থায়ী URL। আপলোড শুধু অ্যাডমিন ([0006](decisions/0006-product-shop.md)) |
-| `NID`                | `authenticated`   | jpeg, png, webp      | ৫ MB                  | শুধু অ্যাডমিন, ৫ মিনিটের লিংক। প্রতিবার দেখা `audit_logs`-এ                                |
-| `BOOKING_REQUEST`    | `authenticated`   | jpeg, png, webp      | ৫ MB                  | ওই বুকিংয়ের গ্রাহক, মিস্ত্রী আর অ্যাডমিন, ১৫ মিনিটের লিংক                                   |
-| `BOOKING_BEFORE`     | `authenticated`   | jpeg, png, webp      | ৫ MB                  | ওই একই                                                                                 |
-| `BOOKING_AFTER`      | `authenticated`   | jpeg, png, webp      | ৫ MB                  | ওই একই                                                                                 |
-| `PAYMENT_PROOF`      | `authenticated`   | jpeg, png, webp      | ৫ MB                  | যিনি জমা দিলেন আর অ্যাডমিন, ১৫ মিনিটের লিংক ([0004](decisions/0004-manual-payments.md)) |
+| purpose           | Cloudinary `type` | ধরন                  | সর্বোচ্চ সাইজ           | দেখার URL                                                                              |
+| ----------------- | ----------------- | -------------------- | --------------------- | -------------------------------------------------------------------------------------- |
+| `AVATAR`          | `upload` (public) | jpeg, png, webp      | ৫ MB                  | Cloudinary CDN-এর স্থায়ী URL                                                            |
+| `PORTFOLIO`       | `upload` (public) | jpeg, png, webp, mp4 | ছবি ৫ MB, ভিডিও ৫০ MB | Cloudinary CDN-এর স্থায়ী URL                                                            |
+| `PRODUCT`         | `upload` (public) | jpeg, png, webp      | ৫ MB                  | Cloudinary CDN-এর স্থায়ী URL। আপলোড শুধু অ্যাডমিন ([0006](decisions/0006-product-shop.md)) |
+| `NID`             | `authenticated`   | jpeg, png, webp      | ৫ MB                  | শুধু অ্যাডমিন, ৫ মিনিটের লিংক। প্রতিবার দেখা `audit_logs`-এ                                |
+| `BOOKING_REQUEST` | `authenticated`   | jpeg, png, webp      | ৫ MB                  | ওই বুকিংয়ের গ্রাহক, মিস্ত্রী আর অ্যাডমিন, ১৫ মিনিটের লিংক                                   |
+| `BOOKING_BEFORE`  | `authenticated`   | jpeg, png, webp      | ৫ MB                  | ওই একই                                                                                 |
+| `BOOKING_AFTER`   | `authenticated`   | jpeg, png, webp      | ৫ MB                  | ওই একই                                                                                 |
+| `PAYMENT_PROOF`   | `authenticated`   | jpeg, png, webp      | ৫ MB                  | যিনি জমা দিলেন আর অ্যাডমিন, ১৫ মিনিটের লিংক ([0004](decisions/0004-manual-payments.md)) |
 
 - বুকিংয়ের ছবি private, কারণ এগুলো মানুষের বাড়ির ভেতরের ছবি। পেমেন্টের স্ক্রিনশটে অ্যাকাউন্ট নম্বর থাকে, তাই ওটাও private।
 - ভিডিও শুধু portfolio-তে। `booking_media` টেবিলে media type-এর কলাম নেই, তাই বুকিংয়ে শুধু ছবি।
@@ -44,7 +44,7 @@ sequenceDiagram
 
 `<prefix>/<userId>/<fileId>`, যেমন `avatars/0193…/0194…` (শেষে extension নেই, Cloudinary-র `public_id`-তে লাগে না)
 
-- `prefix` purpose থেকে আসে (`avatars`, `portfolio`, `nid`, `booking-request`, `booking-before`, `booking-after`, `payment-proof`, শপ চালু হলে `products`)।
+- `prefix` purpose থেকে আসে (`avatars`, `portfolio`, `nid`, `booking-request`, `booking-before`, `booking-after`, `payment-proof`, `products`)।
 - `userId` হলো আপলোড যিনি করলেন তাঁর UUID। `fileId` সার্ভারের বানানো নতুন র‍্যান্ডম UUID।
 - ফোন নম্বর, নাম বা আসল ফাইলের নামের মতো কোনো ব্যক্তিগত তথ্য key-তে থাকবে না।
 - Cloudinary-তে আসল `public_id` হয় `<CLOUDINARY_FOLDER>/<key>` (যেমন `mistri-prod/avatars/…`)। ফোল্ডার যোগ করে শুধু API। DB আর client শুধু key জানে।
