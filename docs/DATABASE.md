@@ -1,7 +1,7 @@
 # ডাটাবেস
 
 > মূল সূত্র: [`packages/db/prisma/schema.prisma`](../packages/db/prisma/schema.prisma)। এই ডক schema-র সারাংশ। দুটোর মধ্যে অমিল হলে schema ঠিক ধরবেন, আর এই ডক আপডেট করবেন।
-> ডাটাবেস: dev-এ **TiDB Cloud** (TLS বাধ্যতামূলক), production-এ **Hostinger MySQL (MariaDB)** `localhost`-এ ([0003](decisions/0003-hostinger-hosting.md))। CI প্রতিটা PR-এ MariaDB-তে migration আর seed চালায় · Prisma 7 · migration: `packages/db/prisma/migrations/` · অবস্থা: ২১টা টেবিল, ৩টা migration (২০২৬-১২-১০)
+> ডাটাবেস: dev-এ **TiDB Cloud** (TLS বাধ্যতামূলক), production-এ **Hostinger MySQL (MariaDB)** `localhost`-এ ([0003](decisions/0003-hostinger-hosting.md))। CI প্রতিটা PR-এ MariaDB-তে migration আর seed চালায় · Prisma 7 · migration: `packages/db/prisma/migrations/` · অবস্থা: ২৭টা টেবিল, ৪টা migration (২০২৬-১২-১২, শপ যোগ হয়েছে M14-এ)
 
 ## ১. সম্পর্কের ডায়াগ্রাম (ER)
 
@@ -36,7 +36,8 @@ erDiagram
   commission_settlements |o--o{ commissions : "পরিশোধ"
   workers ||--o{ reviews : ""
 
-  %% পরিকল্পিত: মিস্ত্রী শপ (M14, সিদ্ধান্ত 0006)
+  %% মিস্ত্রী শপ (M14, সিদ্ধান্ত 0006)
+  areas    ||--o{ orders : "ডেলিভারির এলাকা"
   products ||--o{ product_images : ""
   products ||--o{ product_skills : ""
   skills   ||--o{ product_skills : ""
@@ -90,15 +91,15 @@ erDiagram
 
 ## ২. টেবিল (৫টা ভাগে)
 
-| ভাগ                | টেবিল                                                                                        | কাজ                                                                                                                    |
-| ------------------ | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| পরিচয় আর লগইন      | `users`, `refresh_tokens`                                                                    | ফোন + পাসওয়ার্ড লগইন ([0002](decisions/0002-password-login.md)), ঘোরানো refresh token (`family_id` দিয়ে পুনর্ব্যবহার ধরা)  |
-| মিস্ত্রী আর ক্যাটালগ  | `workers`, `skills`, `worker_skills`, `areas`, `worker_areas`, `portfolio_items`             | মিস্ত্রীর প্রোফাইল আর যাচাই, কাজের বিভাগ, এলাকার গাছ (পৌরসভা → ওয়ার্ড, ইউনিয়ন → গ্রাম/বাজার)                                |
-| বুকিং               | `bookings`, `booking_media`, `booking_status_logs`                                           | বুকিং, ছবি, আর প্রতিটা অবস্থা বদলের ইতিহাস                                                                                |
-| টাকা               | `payments`, `commissions`, `commission_settlements`                                          | গ্রাহকের পেমেন্ট, প্রতি বুকিংয়ে একটা কমিশন, মিস্ত্রীর বকেয়া পরিশোধ (বিকাশ/নগদ/রকেট/ব্যাংকের TrxID, অ্যাডমিন যাচাই)             |
-| মতামত আর সাপোর্ট    | `reviews`, `complaints`, `notifications`, `push_tokens`                                      | রেটিং (প্রতি বুকিংয়ে একটা), অভিযোগ, অ্যাপের নোটিফিকেশন, Expo push token                                                   |
-| শপ (পরিকল্পিত, M14) | `products`, `product_images`, `product_skills`, `orders`, `order_items`, `order_status_logs` | প্ল্যাটফর্মের পণ্য, ছবি আর বিভাগ, অর্ডার (দাম কপি করে রাখা), অর্ডারের অবস্থার ইতিহাস ([0006](decisions/0006-product-shop.md)) |
-| সিস্টেম             | `audit_logs`, `counters`, `app_settings`                                                     | সংবেদনশীল কাজের রেকর্ড, `M247-001` আর বুকিং নম্বরের ক্রম, অ্যাডমিনের সেটিং                                                  |
+| ভাগ               | টেবিল                                                                                        | কাজ                                                                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| পরিচয় আর লগইন     | `users`, `refresh_tokens`                                                                    | ফোন + পাসওয়ার্ড লগইন ([0002](decisions/0002-password-login.md)), ঘোরানো refresh token (`family_id` দিয়ে পুনর্ব্যবহার ধরা)  |
+| মিস্ত্রী আর ক্যাটালগ | `workers`, `skills`, `worker_skills`, `areas`, `worker_areas`, `portfolio_items`             | মিস্ত্রীর প্রোফাইল আর যাচাই, কাজের বিভাগ, এলাকার গাছ (পৌরসভা → ওয়ার্ড, ইউনিয়ন → গ্রাম/বাজার)                                |
+| বুকিং              | `bookings`, `booking_media`, `booking_status_logs`                                           | বুকিং, ছবি, আর প্রতিটা অবস্থা বদলের ইতিহাস                                                                                |
+| টাকা              | `payments`, `commissions`, `commission_settlements`                                          | গ্রাহকের পেমেন্ট, প্রতি বুকিংয়ে একটা কমিশন, মিস্ত্রীর বকেয়া পরিশোধ (বিকাশ/নগদ/রকেট/ব্যাংকের TrxID, অ্যাডমিন যাচাই)             |
+| মতামত আর সাপোর্ট   | `reviews`, `complaints`, `notifications`, `push_tokens`                                      | রেটিং (প্রতি বুকিংয়ে একটা), অভিযোগ, অ্যাপের নোটিফিকেশন, Expo push token                                                   |
+| শপ (M14)          | `products`, `product_images`, `product_skills`, `orders`, `order_items`, `order_status_logs` | প্ল্যাটফর্মের পণ্য, ছবি আর বিভাগ, অর্ডার (দাম কপি করে রাখা), অর্ডারের অবস্থার ইতিহাস ([0006](decisions/0006-product-shop.md)) |
+| সিস্টেম            | `audit_logs`, `counters`, `app_settings`                                                     | সংবেদনশীল কাজের রেকর্ড, `M247-001` আর বুকিং নম্বরের ক্রম, অ্যাডমিনের সেটিং                                                  |
 
 ## ৩. কনভেনশন
 
@@ -123,17 +124,21 @@ erDiagram
 
 ## ৫. গুরুত্বপূর্ণ index আর কোন কুয়েরির জন্য
 
-| Index                                                                    | কুয়েরি                                       |
-| ------------------------------------------------------------------------ | ------------------------------------------- |
-| `workers(status, availability, avg_rating)`                              | মিস্ত্রী খোঁজা: অনুমোদিত + অনলাইন, রেটিং অনুযায়ী |
-| `worker_skills(skill_id, worker_id)`, `worker_areas(area_id, worker_id)` | বিভাগ আর এলাকা দিয়ে ফিল্টার                  |
-| `bookings(customer_id, created_at)`                                      | গ্রাহকের "আমার বুকিং"                         |
-| `bookings(worker_id, status)`                                            | মিস্ত্রীর নতুন বা চলমান বুকিং                   |
-| `bookings(status, created_at)`                                           | অ্যাডমিনের বুকিং টেবিল                        |
-| `bookings(worker_id, scheduled_at)`                                      | বরাদ্দের সময় একই সময়ে দুটো বুকিং ঠেকানো        |
-| `commissions(worker_id, status)`                                         | মিস্ত্রীর বকেয়া                               |
-| `notifications(user_id, read_at)`                                        | না-পড়া নোটিফিকেশন                           |
-| `audit_logs(entity, entity_id)`                                          | একটা জিনিসের পুরো ইতিহাস                     |
+| Index                                                                     | কুয়েরি                                                            |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `workers(status, availability, avg_rating)`                               | মিস্ত্রী খোঁজা: অনুমোদিত + অনলাইন, রেটিং অনুযায়ী                      |
+| `worker_skills(skill_id, worker_id)`, `worker_areas(area_id, worker_id)`  | বিভাগ আর এলাকা দিয়ে ফিল্টার                                       |
+| `bookings(customer_id, created_at)`                                       | গ্রাহকের "আমার বুকিং"                                              |
+| `bookings(worker_id, status)`                                             | মিস্ত্রীর নতুন বা চলমান বুকিং                                        |
+| `bookings(status, created_at)`                                            | অ্যাডমিনের বুকিং টেবিল                                             |
+| `bookings(worker_id, scheduled_at)`                                       | বরাদ্দের সময় একই সময়ে দুটো বুকিং ঠেকানো                             |
+| `commissions(worker_id, status)`                                          | মিস্ত্রীর বকেয়া                                                    |
+| `notifications(user_id, read_at)`                                         | না-পড়া নোটিফিকেশন                                                |
+| `audit_logs(entity, entity_id)`                                           | একটা জিনিসের পুরো ইতিহাস                                          |
+| `products(is_active, sort_order)`, `product_skills(skill_id, product_id)` | শপের তালিকা, বিভাগ দিয়ে ফিল্টার                                   |
+| `orders(buyer_id, created_at)`                                            | ক্রেতার "আমার অর্ডার"                                              |
+| `orders(status, created_at)`                                              | অ্যাডমিনের অর্ডার টেবিল                                            |
+| `orders(payment_method, trx_id)`                                          | একই TrxID দুবার ঠেকানো (`commission_settlements`-এর সাথেও মিলিয়ে) |
 
 সব তালিকায় cursor pagination (`id` বা `created_at` দিয়ে)। নতুন তালিকা বানালে আগে দেখুন কোন index লাগবে।
 
@@ -150,6 +155,8 @@ erDiagram
 - **কমিশন পরিশোধ যাচাই (অ্যাডমিন):** `VERIFIED` হলে কমিশনগুলো `PAID`। `REJECTED` হলে `settlement_id` খালি, কমিশন আবার `DUE`। আগেই যাচাই হয়ে থাকলে `SETTLEMENT_ALREADY_REVIEWED`। দুটোতেই `audit_logs`।
 - **বিরোধ (DISPUTE):** বুকিং `DISPUTED` + `complaints` সারি (গ্রাহক → বরাদ্দকৃত মিস্ত্রী, বিবরণ = কারণ)। `RESOLVE` বা `DISPUTED` থেকে `CANCEL` হলে ওই অভিযোগ `RESOLVED`, `resolution` = নোট বা কারণ।
 - **অভিযোগের অবস্থা বদল (অ্যাডমিন):** সারি `FOR UPDATE` দিয়ে লক → `canChangeComplaintStatus()` আর `canCloseComplaint()` (না হলে `COMPLAINT_STATUS_CONFLICT`) → `resolved_by_id`, `resolved_at` + `audit_logs`।
+- **অর্ডার দেওয়া (শপ):** দাম `products` থেকে (client-এর দাম কখনো না) → `order_items`-এ নাম আর দাম কপি → `counters` (`order_no`) `FOR UPDATE` → `O26-000123` + প্রথম `order_status_logs` সারি।
+- **অর্ডার নিশ্চিত (অ্যাডমিন):** অর্ডারের পণ্যগুলো `FOR UPDATE` দিয়ে লক → স্টক যথেষ্ট কিনা দেখে কমানো → `CONFIRMED` + `order_status_logs`। অনলাইন পেমেন্ট যাচাই (`PAID`) না হলে নিশ্চিত হবে না। বাতিল হলে স্টক ফেরত। TrxID যাচাই `orders` আর `commission_settlements` দুই জায়গায়।
 - **মিস্ত্রী অনুমোদন:** `counters` (`worker_code`) `FOR UPDATE` দিয়ে বাড়িয়ে `M247-NNN` বসানো + `audit_logs`।
 - **টাকা বা অ্যাডমিনের যেকোনো কাজ** (কমিশন পরিশোধ, ব্লক, পাসওয়ার্ড রিসেট, NID দেখা): `audit_logs`-এ আগের আর পরের মান। action-এর নাম `@mistri/shared`-এর `AUDIT_ACTIONS` থেকে; `before`/`after` লেখার আগে `redactAuditValue()`।
 

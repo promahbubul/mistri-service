@@ -13,10 +13,13 @@ import type {
   BookingStatus,
   CommissionStatus,
   ComplaintStatus,
+  DeliveryMethod,
   DevicePlatform,
   MediaType,
+  OrderStatus,
   PaymentMethod,
   PaymentStatus,
+  ProductUnit,
   Role,
   SettlementStatus,
   UserStatus,
@@ -117,6 +120,31 @@ export const DEVICE_PLATFORM_LABELS: Record<DevicePlatform, string> = {
   ANDROID: 'Android',
   IOS: 'iOS',
   WEB: 'ওয়েব',
+};
+
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  PLACED: 'অর্ডার দেওয়া হয়েছে',
+  CONFIRMED: 'নিশ্চিত',
+  READY_FOR_PICKUP: 'নেওয়ার জন্য প্রস্তুত',
+  OUT_FOR_DELIVERY: 'ডেলিভারির পথে',
+  DELIVERED: 'পৌঁছে গেছে',
+  CANCELLED: 'বাতিল',
+};
+
+export const DELIVERY_METHOD_LABELS: Record<DeliveryMethod, string> = {
+  PICKUP: 'দোকান থেকে নেব',
+  HOME_DELIVERY: 'বাসায় পৌঁছে দিন',
+};
+
+/** Unit after a quantity, e.g. "৫ মিটার". */
+export const PRODUCT_UNIT_LABELS: Record<ProductUnit, string> = {
+  PIECE: 'পিস',
+  METER: 'মিটার',
+  KG: 'কেজি',
+  FOOT: 'ফুট',
+  LITER: 'লিটার',
+  BAG: 'বস্তা',
+  SET: 'সেট',
 };
 
 /** Button text for booking actions (web and mobile). */

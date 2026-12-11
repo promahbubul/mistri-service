@@ -3,6 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
   BOOKING_STATUSES,
   BOOKING_STATUS_LABELS,
+  DELIVERY_METHODS,
+  DELIVERY_METHOD_LABELS,
+  ORDER_STATUSES,
+  ORDER_STATUS_LABELS,
+  PRODUCT_UNITS,
+  PRODUCT_UNIT_LABELS,
   bdPhoneSchema,
   errorResponseSchema,
   formatPhoneLocal,
@@ -114,6 +120,13 @@ describe('small helpers', () => {
 
   it('every booking status has a Bangla label', () => {
     for (const status of BOOKING_STATUSES) expect(BOOKING_STATUS_LABELS[status]).toBeTruthy();
+  });
+
+  it('every shop enum value has a Bangla label', () => {
+    for (const status of ORDER_STATUSES) expect(ORDER_STATUS_LABELS[status]).toBeTruthy();
+    for (const method of DELIVERY_METHODS) expect(DELIVERY_METHOD_LABELS[method]).toBeTruthy();
+    for (const unit of PRODUCT_UNITS) expect(PRODUCT_UNIT_LABELS[unit]).toBeTruthy();
+    expect(PRODUCT_UNIT_LABELS.BAG).toBe('বস্তা');
   });
 });
 
