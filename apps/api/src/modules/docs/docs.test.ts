@@ -15,7 +15,12 @@ describe('GET /api/v1/docs', () => {
     expect(res.body.openapi).toBe('3.1.0');
     expect(res.body.servers).toEqual([{ url: '/api/v1' }]);
     expect(Object.keys(res.body.paths).sort()).toEqual([
+      '/admin/areas',
+      '/admin/areas/{id}',
+      '/admin/skills',
+      '/admin/skills/{id}',
       '/admin/users/{id}/reset-password',
+      '/areas',
       '/auth/login',
       '/auth/logout',
       '/auth/refresh',
@@ -24,6 +29,7 @@ describe('GET /api/v1/docs', () => {
       '/me',
       '/me/password',
       '/ready',
+      '/skills',
     ]);
     expect(res.body.components.securitySchemes.bearerAuth.scheme).toBe('bearer');
     expect(res.body.components.schemas).toHaveProperty('ErrorResponse');

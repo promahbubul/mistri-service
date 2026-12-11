@@ -1,5 +1,11 @@
 import {
+  adminAreaSchema,
   adminResetPasswordResponseSchema,
+  adminSkillSchema,
+  areaSchema,
+  catalogIdSchema,
+  createAreaBodySchema,
+  createSkillBodySchema,
   authTokensResponseSchema,
   changePasswordBodySchema,
   dataResponse,
@@ -10,7 +16,10 @@ import {
   meResponseSchema,
   refreshBodySchema,
   registerBodySchema,
+  skillSchema,
+  updateAreaBodySchema,
   updateMeBodySchema,
+  updateSkillBodySchema,
 } from '@mistri/shared';
 import {
   createApiRegistry,
@@ -158,6 +167,88 @@ export function buildOpenApiDocument(): OpenApiDocument {
     responses: {
       200: ok('The temporary password', adminResetPasswordResponseSchema),
       ...errors(400, 401, 403, 404),
+    },
+  });
+
+  // Catalog
+  registry.registerPath({
+    method: 'get',
+    path: '/skills',
+    tags: ['catalog'],
+    summary: 'Active skills in display order (public, cached 5 minutes)',
+    responses: { 200: ok('Skills', z.array(skillSchema)) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/areas',
+    tags: ['catalog'],
+    summary: 'Active areas, flat; build the tree with buildAreaTree (public, cached 5 minutes)',
+    responses: { 200: ok('Areas', z.array(areaSchema)) },
+  });
+
+  const catalogParams = z.object({ id: catalogIdSchema });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/skills',
+    tags: ['admin'],
+    summary: 'Every skill, hidden ones and commission rates included (ADMIN)',
+    security: bearer,
+    responses: { 200: ok('Skills', z.array(adminSkillSchema)), ...errors(401, 403) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/skills',
+    tags: ['admin'],
+    summary: 'Add a skill (ADMIN)',
+    security: bearer,
+    request: { body: { content: json(createSkillBodySchema) } },
+    responses: {
+      201: ok('The new skill', adminSkillSchema),
+      ...errors(400, 401, 403, 409),
+    },
+  });
+  registry.registerPath({
+    method: 'patch',
+    path: '/admin/skills/{id}',
+    tags: ['admin'],
+    summary: 'Edit a skill; the slug cannot change (ADMIN, audit logged)',
+    security: bearer,
+    request: { params: catalogParams, body: { content: json(updateSkillBodySchema) } },
+    responses: {
+      200: ok('The updated skill', adminSkillSchema),
+      ...errors(400, 401, 403, 404),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/areas',
+    tags: ['admin'],
+    summary: 'Every area, hidden ones included (ADMIN)',
+    security: bearer,
+    responses: { 200: ok('Areas', z.array(adminAreaSchema)), ...errors(401, 403) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/areas',
+    tags: ['admin'],
+    summary: 'Add an area under an allowed parent (AREA_PARENT_TYPES) (ADMIN)',
+    security: bearer,
+    request: { body: { content: json(createAreaBodySchema) } },
+    responses: {
+      201: ok('The new area', adminAreaSchema),
+      ...errors(400, 401, 403, 409),
+    },
+  });
+  registry.registerPath({
+    method: 'patch',
+    path: '/admin/areas/{id}',
+    tags: ['admin'],
+    summary: 'Rename or hide an area; type and parent cannot change (ADMIN, audit logged)',
+    security: bearer,
+    request: { params: catalogParams, body: { content: json(updateAreaBodySchema) } },
+    responses: {
+      200: ok('The updated area', adminAreaSchema),
+      ...errors(400, 401, 403, 404, 409),
     },
   });
 

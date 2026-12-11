@@ -14,6 +14,9 @@ import { requestId } from './middlewares/request-id.ts';
 import { createAuthController } from './modules/auth/auth.controller.ts';
 import { authRoutes } from './modules/auth/auth.routes.ts';
 import { createAuthService } from './modules/auth/auth.service.ts';
+import { createCatalogController } from './modules/catalog/catalog.controller.ts';
+import { adminCatalogRoutes, catalogRoutes } from './modules/catalog/catalog.routes.ts';
+import { createCatalogService } from './modules/catalog/catalog.service.ts';
 import { docsRoutes } from './modules/docs/docs.routes.ts';
 import { healthRoutes } from './modules/health/health.routes.ts';
 import { createUsersController } from './modules/users/users.controller.ts';
@@ -61,6 +64,10 @@ export function createApp({ env, logger, prisma }: AppDeps): Express {
   );
   app.use('/api/v1/me', meRoutes(usersController, authenticate));
   app.use('/api/v1/admin/users', adminUserRoutes(usersController, authenticate));
+
+  const catalogController = createCatalogController(createCatalogService({ prisma }));
+  app.use('/api/v1', catalogRoutes(catalogController));
+  app.use('/api/v1/admin', adminCatalogRoutes(catalogController, authenticate));
 
   app.use(notFound);
   app.use(errorHandler);
