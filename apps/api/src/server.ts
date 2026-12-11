@@ -3,6 +3,7 @@ import { createPrismaClient } from '@mistri/db';
 import { createApp } from './app.ts';
 import { loadEnv } from './config/env.ts';
 import { createLogger } from './lib/logger.ts';
+import { createStorage, storageConfigFromEnv } from './lib/storage.ts';
 
 /** How long in-flight requests get to finish after SIGTERM before the process is killed. */
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -14,7 +15,9 @@ const prisma = createPrismaClient({
   databaseUrl: env.DATABASE_URL,
   connectionLimit: env.DB_CONNECTION_LIMIT,
 });
-const app = createApp({ env, logger, prisma });
+const storageConfig = storageConfigFromEnv(env);
+if (!storageConfig) logger.warn('Cloudinary keys are not set: uploads answer 503');
+const app = createApp({ env, logger, prisma, storage: createStorage(storageConfig) });
 
 const server = app.listen(env.PORT, (error) => {
   if (error) {

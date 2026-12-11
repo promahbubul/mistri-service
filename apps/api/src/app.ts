@@ -7,6 +7,7 @@ import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 
 import type { Env } from './config/env.ts';
+import { createStorage, type Storage } from './lib/storage.ts';
 import { createAuthenticate } from './middlewares/authenticate.ts';
 import { errorHandler } from './middlewares/error-handler.ts';
 import { notFound } from './middlewares/not-found.ts';
@@ -19,6 +20,9 @@ import { adminCatalogRoutes, catalogRoutes } from './modules/catalog/catalog.rou
 import { createCatalogService } from './modules/catalog/catalog.service.ts';
 import { docsRoutes } from './modules/docs/docs.routes.ts';
 import { healthRoutes } from './modules/health/health.routes.ts';
+import { createUploadsController } from './modules/uploads/uploads.controller.ts';
+import { uploadsRoutes } from './modules/uploads/uploads.routes.ts';
+import { createUploadsService } from './modules/uploads/uploads.service.ts';
 import { createUsersController } from './modules/users/users.controller.ts';
 import { adminUserRoutes, meRoutes } from './modules/users/users.routes.ts';
 import { createUsersService } from './modules/users/users.service.ts';
@@ -29,10 +33,17 @@ export interface AppDeps {
   env: AppEnv;
   logger: Logger;
   prisma: PrismaClient;
+  /** Cloudinary storage; without it every upload answers 503 (tests that do not upload). */
+  storage?: Storage;
 }
 
 /** Build the Express app. No listen() here, so tests can use it with Supertest. */
-export function createApp({ env, logger, prisma }: AppDeps): Express {
+export function createApp({
+  env,
+  logger,
+  prisma,
+  storage = createStorage(null),
+}: AppDeps): Express {
   const app = express();
 
   // Hostinger runs the app behind one proxy: trust it so req.ip is the client's address.
@@ -68,6 +79,9 @@ export function createApp({ env, logger, prisma }: AppDeps): Express {
   const catalogController = createCatalogController(createCatalogService({ prisma }));
   app.use('/api/v1', catalogRoutes(catalogController));
   app.use('/api/v1/admin', adminCatalogRoutes(catalogController, authenticate));
+
+  const uploadsController = createUploadsController(createUploadsService({ storage }));
+  app.use('/api/v1/uploads', uploadsRoutes(uploadsController, authenticate));
 
   app.use(notFound);
   app.use(errorHandler);

@@ -16,6 +16,8 @@ import {
   meResponseSchema,
   refreshBodySchema,
   registerBodySchema,
+  signUploadBodySchema,
+  signUploadResponseSchema,
   skillSchema,
   updateAreaBodySchema,
   updateMeBodySchema,
@@ -249,6 +251,21 @@ export function buildOpenApiDocument(): OpenApiDocument {
     responses: {
       200: ok('The updated area', adminAreaSchema),
       ...errors(400, 401, 403, 404, 409),
+    },
+  });
+
+  // Uploads
+  registry.registerPath({
+    method: 'post',
+    path: '/uploads/sign',
+    tags: ['uploads'],
+    summary:
+      'Sign a direct upload to Cloudinary: POST `fields` + `file` to `uploadUrl`, then send `key` where the file is used',
+    security: bearer,
+    request: { body: { content: json(signUploadBodySchema) } },
+    responses: {
+      200: ok('Signed upload (valid 5 minutes)', signUploadResponseSchema),
+      ...errors(400, 401, 403, 429, 503),
     },
   });
 
