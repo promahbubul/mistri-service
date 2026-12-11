@@ -297,10 +297,11 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 ### Phase F — পেমেন্ট, কমিশন, রেটিং (Sprint 7)
 
-- `CONFIRMED` হলে একই transaction-এ: `payments` রেকর্ড + `commissions` (হার = বিভাগের হার, না থাকলে ডিফল্ট) + মিস্ত্রীর `avg_rating` আর `total_jobs` আপডেট।
+- `CONFIRMED` হলে একই transaction-এ: `payments` রেকর্ড + `commissions` (হার = বিভাগের হার, না থাকলে ডিফল্ট) + মিস্ত্রীর `total_jobs` আপডেট। `avg_rating` আর `rating_count` বদলায় রিভিউ দেওয়ার সময় (`reviews.ts`)।
 - গ্রাহক মিস্ত্রীকে সরাসরি দেন, তাই কমিশন `DUE` হবে। মিস্ত্রী প্ল্যাটফর্মের বিকাশ/নগদ/রকেট/ব্যাংকে পাঠিয়ে TrxID, কোন অ্যাকাউন্ট থেকে, আর ঐচ্ছিক স্ক্রিনশট দিয়ে `POST /commissions/settlements` → অ্যাডমিন যাচাই করে `PAID` ([0004](decisions/0004-manual-payments.md))। প্ল্যাটফর্মের অ্যাকাউন্ট নম্বর `app_settings`-এ, অ্যাপ পায় `GET /payment-accounts` থেকে।
 - Hostinger cron প্রতিদিন `POST /internal/cron/commission-reminder` ডাকবে: বকেয়া > ৳৫,০০০ বা ৩০ দিন পার হলে রিমাইন্ডার, আর অ্যাডমিনকে তালিকা।
-- `POST /bookings/:id/review` (একটা বুকিংয়ে একটাই রিভিউ, শুধু `CONFIRMED` হলে)।
+- `POST /bookings/:id/review` (একটা বুকিংয়ে একটাই রিভিউ, শুধু `CONFIRMED` হলে, নিশ্চিত হওয়ার ৩০ দিনের মধ্যে, পরে বদলানো যায় না) আর `GET /workers/:id/reviews` (গ্রাহকের নামের শুধু প্রথম অংশ, তারার ভাগসহ)। schema: `reviews.ts`।
+- কমিশন (`commissions.ts`): মিস্ত্রীর `GET /commissions` (মোট বকেয়া আর সীমা পার হয়েছে কিনা), অ্যাডমিনের `GET /admin/commissions?status=&workerId=&overdueOnly=`, `POST /admin/commissions/:id/waive` (কারণসহ, শুধু `DUE`), `GET/PATCH /admin/settings/commission` (হার ০–৫০%, বকেয়ার সীমা, দিন ১–৩৬৫; বদল শুধু নতুন কমিশনে)। হিসাব `calculateCommission()` (সবচেয়ে কাছের পয়সা), সীমা পার `isCommissionOverdue()`।
 - **UI:** "আয় ও পেমেন্ট হিসাব", "কমিশন ও বকেয়া", "গ্রাহকের রেটিং"। অ্যাডমিনের কমিশন সেটিং আর বকেয়া আদায়ের পেজ।
 - টাকা সংক্রান্ত প্রতিটা পরিবর্তন `audit_logs`-এ (আগের আর পরের মান)।
 
