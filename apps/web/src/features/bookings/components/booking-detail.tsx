@@ -20,6 +20,7 @@ import { useState } from 'react';
 
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
+import { FormError } from '@/components/form/form-error';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -28,7 +29,7 @@ import { toApiError } from '@/lib/api-error';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-import { useBooking } from '../hooks';
+import { useBooking, useBookingAction } from '../hooks';
 
 import { ActionPanel, isPanelAction, type PanelAction } from './action-panel';
 import { DetailRow } from './detail-row';
@@ -73,6 +74,7 @@ export function BookingDetail({ id }: { id: string }) {
   const booking = useBooking(id);
   const role = useMe().data?.role ?? null;
   const [panel, setPanel] = useState<PanelAction | null>(null);
+  const accept = useBookingAction(id, 'ACCEPT');
   const back =
     role === 'WORKER'
       ? { href: '/jobs', label: 'আমার কাজ' }
@@ -125,7 +127,7 @@ export function BookingDetail({ id }: { id: string }) {
   const data = booking.data;
   // Admin-only actions never reach a customer or worker; keep only what this page can do.
   const actions = data.actions
-    .filter(isPanelAction)
+    .filter((action) => action === 'ACCEPT' || isPanelAction(action))
     .sort((a, b) => Number(PRIMARY_ACTIONS.includes(b)) - Number(PRIMARY_ACTIONS.includes(a)));
   const hint = role ? STATUS_HINTS[role]?.[data.status] : undefined;
 
@@ -167,14 +169,26 @@ export function BookingDetail({ id }: { id: string }) {
                   size="lg"
                   variant={PRIMARY_ACTIONS.includes(action) ? 'action' : 'outline'}
                   className="h-11 flex-1 sm:flex-none"
-                  aria-expanded={panel === action}
-                  onClick={() => setPanel(panel === action ? null : action)}
+                  aria-expanded={isPanelAction(action) ? panel === action : undefined}
+                  disabled={accept.isPending}
+                  onClick={() => {
+                    if (isPanelAction(action)) {
+                      setPanel(panel === action ? null : action);
+                      return;
+                    }
+                    // Accept has no form: it goes at once. A failure shows above, fresh data below.
+                    setPanel(null);
+                    accept.mutate({}, { onError: () => void booking.refetch() });
+                  }}
                 >
-                  {BOOKING_ACTION_LABELS[action]}
+                  {action === 'ACCEPT' && accept.isPending
+                    ? 'পাঠানো হচ্ছে…'
+                    : BOOKING_ACTION_LABELS[action]}
                 </Button>
               ))}
             </div>
           ) : null}
+          {accept.isError ? <FormError message={toApiError(accept.error).message} /> : null}
           {panel && actions.includes(panel) ? (
             <ActionPanel key={panel} booking={data} action={panel} onClose={() => setPanel(null)} />
           ) : null}
