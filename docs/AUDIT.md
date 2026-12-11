@@ -71,6 +71,7 @@
 | #32    | M15 শপের কন্ট্র্যাক্ট  | `shop.ts`: পণ্য, অর্ডার (দাম সার্ভারের, `expectedTotal`), অর্ডারের ধাপ আর পেমেন্ট যাচাই, `O26-000123`, ৮টা error code; `PRODUCT` আপলোড (শুধু অ্যাডমিন), ৭টা অর্ডার নোটিফিকেশন, অডিট action, ড্যাশবোর্ডে শপ                                                                             |
 | #33    | ডক: ডিপ্লয়          | `DEPLOYMENT.md`: কী কোথায় চলছে, কে deploy করবেন, এখনকার ধাপ, repo-তে যা বসাতে হবে (workerThreads, Node 22, API-র build আর `PORT`)                                                                                                                                           |
 | #34    | M16 cron আর health | `system.ts`: ২টা cron কাজ (`commission-reminder`, `cleanup`), `X-Cron-Secret`, ১০০০ সারির batch, মোছার সময়সীমা, `/health` আর `/ready`; `COMMISSION_OVERDUE_SUMMARY`; `ENVIRONMENT_VARIABLES.md`                                                                             |
+| #35    | M17 ডক             | `ARCHITECTURE.md` (অংশগুলো, কোন contract কোন ফাইলে, request-এর পথ, আপলোড/নোটিফিকেশন/cron, সবার নিয়ম, সিদ্ধান্তের তালিকা), `CONTRIBUTING.md`, `API_DOCUMENTATION.md` (Swagger, envelope, error আর HTTP status); `admin.test.ts` ভেঙে তিনটা টেস্ট ফাইল                            |
 
 ### সিদ্ধান্ত যা পরিকল্পনা থেকে আলাদা হয়েছে
 
@@ -117,7 +118,7 @@
 - অ্যাপের সাপোর্ট নম্বর ঠিক করা (পাসওয়ার্ড রিসেটের জন্য)।
 - seed-এ ইউনিয়নগুলোর বাংলা বানান fulbaria.mymensingh.gov.bd-এর সাথে মিলিয়ে দেখা।
 
-**ডকুমেন্ট (প্ল্যানের §১০, এখনো লেখা হয়নি; রুটের `README.md` আর `docs/DEVELOPMENT_GUIDE.md` লেখা হয়েছে PR #15-এ, `docs/DATABASE.md` PR #16-এ):** `CONTRIBUTING.md`, `docs/ARCHITECTURE.md` (`docs/ENVIRONMENT_VARIABLES.md` লেখা হয়েছে M16-এ)। `DEPLOYMENT.md`-এর প্রথম অংশ (এখনকার deploy আর জানা সমস্যা) লেখা হয়েছে ২০২৬-১২-১২, বাকিটা Phase J-তে।
+**ডকুমেন্ট (প্ল্যানের §১০):** সব লেখা হয়েছে। `README.md` আর `docs/DEVELOPMENT_GUIDE.md` PR #15-এ, `docs/DATABASE.md` PR #16-এ, `docs/ENVIRONMENT_VARIABLES.md` M16-এ (#34), `CONTRIBUTING.md`, `docs/ARCHITECTURE.md` আর `docs/API_DOCUMENTATION.md` M17-এ (#35)। `DEPLOYMENT.md`-এর প্রথম অংশ লেখা হয়েছে ২০২৬-১২-১২ (#33), rollback আর backup-এর অংশ Phase J-তে।
 
 **জেনে রাখা ভালো:**
 
