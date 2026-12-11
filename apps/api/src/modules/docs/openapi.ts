@@ -1,5 +1,13 @@
 import {
   adminAreaSchema,
+  adminCommissionSchema,
+  adminCommissionsResponseSchema,
+  adminListCommissionsQuerySchema,
+  commissionSettingsSchema,
+  commissionsResponseSchema,
+  listCommissionsQuerySchema,
+  updateCommissionSettingsBodySchema,
+  waiveCommissionBodySchema,
   adminListBookingsQuerySchema,
   adminListWorkersQuerySchema,
   adminResetPasswordResponseSchema,
@@ -671,6 +679,68 @@ export function buildOpenApiDocument(): OpenApiDocument {
     security: bearer,
     request: { params: bookingParams, body: { content: json(createReviewBodySchema) } },
     responses: { 201: ok('The review', reviewSchema), ...errors(400, 401, 403, 404, 409) },
+  });
+
+  // Commissions (decision 0004: the worker owes the platform per confirmed job)
+  registry.registerPath({
+    method: 'get',
+    path: '/commissions',
+    tags: ['commissions'],
+    summary: "The worker's commissions; meta has all their dues and the overdue flag (WORKER)",
+    security: bearer,
+    request: { query: listCommissionsQuerySchema },
+    responses: {
+      200: { description: 'One page of commissions', content: json(commissionsResponseSchema) },
+      ...errors(400, 401, 403, 404),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/commissions',
+    tags: ['admin'],
+    summary: 'Every commission; meta totals cover the whole filter (ADMIN)',
+    security: bearer,
+    request: { query: adminListCommissionsQuerySchema },
+    responses: {
+      200: {
+        description: 'One page of commissions',
+        content: json(adminCommissionsResponseSchema),
+      },
+      ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/commissions/{id}/waive',
+    tags: ['admin'],
+    summary: 'Waive a DUE commission with a reason; 409 COMMISSION_NOT_DUE otherwise (ADMIN)',
+    security: bearer,
+    request: {
+      params: z.object({ id: idSchema }),
+      body: { content: json(waiveCommissionBodySchema) },
+    },
+    responses: {
+      200: ok('The commission', adminCommissionSchema),
+      ...errors(400, 401, 403, 404, 409),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/settings/commission',
+    tags: ['admin'],
+    summary: 'Default rate, due limit and due days (ADMIN)',
+    security: bearer,
+    responses: { 200: ok('The settings', commissionSettingsSchema), ...errors(401, 403) },
+  });
+  registry.registerPath({
+    method: 'patch',
+    path: '/admin/settings/commission',
+    tags: ['admin'],
+    summary:
+      'Change any of the settings; only new commissions use a new rate (ADMIN, audit logged)',
+    security: bearer,
+    request: { body: { content: json(updateCommissionSettingsBodySchema) } },
+    responses: { 200: ok('The settings', commissionSettingsSchema), ...errors(400, 401, 403) },
   });
 
   return generateOpenApiDocument(registry);

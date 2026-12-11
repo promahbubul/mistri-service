@@ -24,6 +24,12 @@ import { createBookingsService } from './modules/bookings/bookings.service.ts';
 import { createCatalogController } from './modules/catalog/catalog.controller.ts';
 import { adminCatalogRoutes, catalogRoutes } from './modules/catalog/catalog.routes.ts';
 import { createCatalogService } from './modules/catalog/catalog.service.ts';
+import { createCommissionsController } from './modules/commissions/commissions.controller.ts';
+import {
+  adminCommissionRoutes,
+  commissionRoutes,
+} from './modules/commissions/commissions.routes.ts';
+import { createCommissionsService } from './modules/commissions/commissions.service.ts';
 import { docsRoutes } from './modules/docs/docs.routes.ts';
 import { healthRoutes } from './modules/health/health.routes.ts';
 import { createReviewsController } from './modules/reviews/reviews.controller.ts';
@@ -135,6 +141,10 @@ export function createApp({
     '/api/v1/admin/bookings',
     adminBookingRoutes(bookingsController, bookingActionsController, authenticate),
   );
+
+  const commissionsController = createCommissionsController(createCommissionsService({ prisma }));
+  app.use('/api/v1/commissions', commissionRoutes(commissionsController, authenticate));
+  app.use('/api/v1/admin', adminCommissionRoutes(commissionsController, authenticate));
 
   app.use(notFound);
   app.use(errorHandler);
