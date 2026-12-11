@@ -1,4 +1,5 @@
 import {
+  adminListWorkersQuerySchema,
   applyWorkerBodySchema,
   createPortfolioItemBodySchema,
   earningsQuerySchema,
@@ -7,6 +8,7 @@ import {
   listWorkersQuerySchema,
   updateAvailabilityBodySchema,
   updateWorkerProfileBodySchema,
+  workerReasonBodySchema,
 } from '@mistri/shared';
 import { Router } from 'express';
 import { z } from 'zod';
@@ -15,6 +17,7 @@ import { authorize, type Authenticate } from '../../middlewares/authenticate.ts'
 import { rateLimitPerIp } from '../../middlewares/rate-limit.ts';
 import { validate } from '../../middlewares/validate.ts';
 
+import type { AdminWorkersController } from './admin-workers.controller.ts';
 import type { WorkersController } from './workers.controller.ts';
 
 /** Mounted at /api/v1/workers: the signed-in worker's own routes. */
@@ -83,5 +86,25 @@ export function workerPublicRoutes(controller: WorkersController): Router {
     validate({ params, query: listWorkerReviewsQuerySchema }),
     controller.listReviews,
   );
+  return router;
+}
+
+/** Mounted at /api/v1/admin/workers (ADMIN). Status rules: worker-status.ts. */
+export function adminWorkerRoutes(
+  controller: AdminWorkersController,
+  authenticate: Authenticate,
+): Router {
+  const router = Router();
+  const params = z.object({ id: idSchema });
+  router.use(authenticate(), authorize('ADMIN'));
+  router.get('/', validate({ query: adminListWorkersQuerySchema }), controller.list);
+  router.get('/:id', validate({ params }), controller.get);
+  router.get('/:id/nid', validate({ params }), controller.viewNid);
+  router.post('/:id/approve', validate({ params }), controller.changeStatus('APPROVE'));
+  router.post('/:id/reinstate', validate({ params }), controller.changeStatus('REINSTATE'));
+  const withReason = validate({ params, body: workerReasonBodySchema });
+  router.post('/:id/reject', withReason, controller.changeStatus('REJECT'));
+  router.post('/:id/suspend', withReason, controller.changeStatus('SUSPEND'));
+  router.post('/:id/block', withReason, controller.changeStatus('BLOCK'));
   return router;
 }

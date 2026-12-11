@@ -1,7 +1,9 @@
 import {
   adminAreaSchema,
+  adminListWorkersQuerySchema,
   adminResetPasswordResponseSchema,
   adminSkillSchema,
+  adminWorkerSchema,
   applyWorkerBodySchema,
   areaSchema,
   catalogIdSchema,
@@ -36,6 +38,8 @@ import {
   workerCardSchema,
   workerDashboardSchema,
   workerProfileSchema,
+  workerNidResponseSchema,
+  workerReasonBodySchema,
   workerReviewsResponseSchema,
 } from '@mistri/shared';
 import {
@@ -410,6 +414,69 @@ export function buildOpenApiDocument(): OpenApiDocument {
       ...errors(400, 404),
     },
   });
+
+  // Admin: workers (status rules: worker-status.ts)
+  const workerParams = z.object({ id: idSchema });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/workers',
+    tags: ['admin'],
+    summary: 'Workers in any status, newest first; `q` matches name, phone or worker code (ADMIN)',
+    security: bearer,
+    request: { query: adminListWorkersQuerySchema },
+    responses: {
+      200: {
+        description: 'One page of workers',
+        content: json(paginatedResponse(adminWorkerSchema)),
+      },
+      ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/workers/{id}',
+    tags: ['admin'],
+    summary: 'One worker with the phone number, never the NID (ADMIN)',
+    security: bearer,
+    request: { params: workerParams },
+    responses: { 200: ok('The worker', adminWorkerSchema), ...errors(400, 401, 403, 404) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/workers/{id}/nid',
+    tags: ['admin'],
+    summary: 'The NID number and 5-minute image links (ADMIN, every view audit logged)',
+    security: bearer,
+    request: { params: workerParams },
+    responses: {
+      200: ok('The NID', workerNidResponseSchema),
+      ...errors(400, 401, 403, 404, 503),
+    },
+  });
+  const workerActions = [
+    ['approve', 'Approve: sets the M247 code on first approval (ADMIN)', false],
+    ['reinstate', 'Reinstate a suspended worker (ADMIN)', false],
+    ['reject', 'Reject the application with a reason shown to the worker (ADMIN)', true],
+    ['suspend', 'Suspend with a reason; the worker goes OFFLINE (ADMIN)', true],
+    ['block', 'Block for good with a reason; the login is blocked too (ADMIN)', true],
+  ] as const;
+  for (const [action, summary, needsReason] of workerActions) {
+    registry.registerPath({
+      method: 'post',
+      path: `/admin/workers/{id}/${action}`,
+      tags: ['admin'],
+      summary: `${summary}. 409 when the current status does not allow it`,
+      security: bearer,
+      request: {
+        params: workerParams,
+        ...(needsReason ? { body: { content: json(workerReasonBodySchema) } } : {}),
+      },
+      responses: {
+        200: ok('The updated worker', adminWorkerSchema),
+        ...errors(400, 401, 403, 404, 409),
+      },
+    });
+  }
 
   return generateOpenApiDocument(registry);
 }

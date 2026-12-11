@@ -24,10 +24,16 @@ import { healthRoutes } from './modules/health/health.routes.ts';
 import { createUploadsController } from './modules/uploads/uploads.controller.ts';
 import { uploadsRoutes } from './modules/uploads/uploads.routes.ts';
 import { createUploadsService } from './modules/uploads/uploads.service.ts';
+import { createAdminWorkersController } from './modules/workers/admin-workers.controller.ts';
+import { createAdminWorkersService } from './modules/workers/admin-workers.service.ts';
 import { createWorkerDashboardService } from './modules/workers/worker-dashboard.service.ts';
 import { createWorkerSearchService } from './modules/workers/worker-search.service.ts';
 import { createWorkersController } from './modules/workers/workers.controller.ts';
-import { workerPublicRoutes, workerSelfRoutes } from './modules/workers/workers.routes.ts';
+import {
+  adminWorkerRoutes,
+  workerPublicRoutes,
+  workerSelfRoutes,
+} from './modules/workers/workers.routes.ts';
 import { createWorkersService } from './modules/workers/workers.service.ts';
 import { createUsersController } from './modules/users/users.controller.ts';
 import { adminUserRoutes, meRoutes } from './modules/users/users.routes.ts';
@@ -99,6 +105,10 @@ export function createApp({
   );
   app.use('/api/v1/workers', workerSelfRoutes(workersController, authenticate));
   app.use('/api/v1/workers', workerPublicRoutes(workersController));
+  const adminWorkersController = createAdminWorkersController(
+    createAdminWorkersService({ prisma, storage, nid }),
+  );
+  app.use('/api/v1/admin/workers', adminWorkerRoutes(adminWorkersController, authenticate));
 
   app.use(notFound);
   app.use(errorHandler);
