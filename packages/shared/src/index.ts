@@ -5,6 +5,7 @@ export * from './bookings.js';
 export * from './catalog.js';
 export * from './commissions.js';
 export * from './common.js';
+export * from './complaints.js';
 export * from './enums.js';
 export * from './format.js';
 export * from './labels.js';

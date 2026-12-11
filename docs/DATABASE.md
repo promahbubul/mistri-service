@@ -148,6 +148,8 @@ erDiagram
 - **কমিশন মওকুফ (অ্যাডমিন):** সারি `FOR UPDATE` দিয়ে লক → `canWaiveCommission()` (না হলে `COMMISSION_NOT_DUE`) → `WAIVED` + `audit_logs`-এ কারণ।
 - **কমিশন পরিশোধ জমা (মিস্ত্রী):** বাছাই করা `commissions` `FOR UPDATE` দিয়ে লক → সবগুলো ওই মিস্ত্রীর আর `DUE` কিনা, যোগফল `amount`-এর সমান কিনা (না হলে `SETTLEMENT_AMOUNT_MISMATCH`) → একই `method` + `trx_id` আগে `PENDING` বা `VERIFIED` থাকলে `TRX_ID_ALREADY_USED` → `commission_settlements` সারি + কমিশনগুলোতে `settlement_id`।
 - **কমিশন পরিশোধ যাচাই (অ্যাডমিন):** `VERIFIED` হলে কমিশনগুলো `PAID`। `REJECTED` হলে `settlement_id` খালি, কমিশন আবার `DUE`। আগেই যাচাই হয়ে থাকলে `SETTLEMENT_ALREADY_REVIEWED`। দুটোতেই `audit_logs`।
+- **বিরোধ (DISPUTE):** বুকিং `DISPUTED` + `complaints` সারি (গ্রাহক → বরাদ্দকৃত মিস্ত্রী, বিবরণ = কারণ)। `RESOLVE` বা `DISPUTED` থেকে `CANCEL` হলে ওই অভিযোগ `RESOLVED`, `resolution` = নোট বা কারণ।
+- **অভিযোগের অবস্থা বদল (অ্যাডমিন):** সারি `FOR UPDATE` দিয়ে লক → `canChangeComplaintStatus()` আর `canCloseComplaint()` (না হলে `COMPLAINT_STATUS_CONFLICT`) → `resolved_by_id`, `resolved_at` + `audit_logs`।
 - **মিস্ত্রী অনুমোদন:** `counters` (`worker_code`) `FOR UPDATE` দিয়ে বাড়িয়ে `M247-NNN` বসানো + `audit_logs`।
 - **টাকা বা অ্যাডমিনের যেকোনো কাজ** (কমিশন পরিশোধ, ব্লক, পাসওয়ার্ড রিসেট, NID দেখা): `audit_logs`-এ আগের আর পরের মান।
 

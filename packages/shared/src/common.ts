@@ -76,6 +76,9 @@ export const API_ERROR_CODES = [
   'REVIEW_NOT_ALLOWED',
   'REVIEW_WINDOW_CLOSED',
   'COMMISSION_NOT_DUE',
+  // complaints (Phase G, M13b)
+  'COMPLAINT_ALREADY_OPEN',
+  'COMPLAINT_STATUS_CONFLICT',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
