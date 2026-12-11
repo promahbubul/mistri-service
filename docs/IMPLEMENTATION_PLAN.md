@@ -319,7 +319,8 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 - API: `GET /notifications?unreadOnly=&cursor=`, `GET /notifications/unread-count` (৩০ সেকেন্ডে polling), `POST /notifications/:id/read`, `POST /notifications/read-all`, `POST /push-tokens`, `DELETE /push-tokens/:token` (লগআউটে)।
 - Expo Push: সর্বোচ্চ ৩ বার চেষ্টা, `DeviceNotRegistered` হলে token মুছে ফেলা, একজনের সর্বোচ্চ ৫টা ডিভাইস। push ব্যর্থ হলেও অ্যাপের নোটিফিকেশন থাকে। ৯০ দিনের পুরনো নোটিফিকেশন দৈনিক cron মুছে দেয়।
 - রিয়েল-টাইম আপডেট (Socket.IO নেই, Hostinger-এ WebSocket চলে না): অ্যাপ খোলা থাকলে TanStack Query polling (বুকিং ৩০ সেকেন্ড, অ্যাডমিন ড্যাশবোর্ড ৬০ সেকেন্ড, পেছনে গেলে বন্ধ), বন্ধ থাকলে Expo Push।
-- অভিযোগ: `POST /complaints`, অ্যাডমিনের নিষ্পত্তি ফ্লো, বুকিং `DISPUTED` থেকে বের হওয়া।
+- অভিযোগ (`complaints.ts`): গ্রাহক বা মিস্ত্রী `POST /complaints` (বুকিং ঐচ্ছিক, বুকিং থাকলে অন্য পক্ষের বিরুদ্ধে, একই বুকিংয়ে একজনের একটাই খোলা অভিযোগ), `GET /complaints`, অ্যাডমিনের `GET /admin/complaints?status=&userId=` আর `PATCH /admin/complaints/:id` (OPEN → IN_REVIEW → RESOLVED/REJECTED, বন্ধ করতে সিদ্ধান্ত লেখা বাধ্যতামূলক)।
+- বিরোধ মানেই অভিযোগ: `DISPUTE`-এ একই transaction-এ অভিযোগ তৈরি হয়। বুকিং `DISPUTED` থাকা পর্যন্ত ওই অভিযোগ সরাসরি বন্ধ হয় না; বুকিং `RESOLVE` বা `CANCEL` হলে অভিযোগও `RESOLVED`।
 - রিপোর্ট: `GET /admin/reports/:type?from=&to=&format=xlsx|pdf` (বুকিং, আয়, কমিশন, মিস্ত্রী)। তারিখের সীমা বেঁধে রিপোর্ট ছোট রাখা হবে, সরাসরি stream করে ডাউনলোড।
 - `GET /admin/stats` (ড্যাশবোর্ডের চার্ট) আর `GET /admin/audit-logs`।
 
