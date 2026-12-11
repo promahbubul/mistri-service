@@ -7,6 +7,7 @@ import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 
 import type { Env } from './config/env.ts';
+import { redactUrl } from './lib/logger.ts';
 import { createNidCrypto, type NidCrypto } from './lib/nid-crypto.ts';
 import { createStorage, type Storage } from './lib/storage.ts';
 import { createAuthenticate } from './middlewares/authenticate.ts';
@@ -90,6 +91,10 @@ export function createApp({
       logger,
       genReqId: (req) => req.id,
       autoLogging: { ignore: (req) => req.url === '/health' },
+      // The URL carries the query string: mask search terms that may be phone numbers.
+      serializers: {
+        req: (req: { url?: string }) => ({ ...req, url: req.url && redactUrl(req.url) }),
+      },
     }),
   );
   app.use(helmet());
