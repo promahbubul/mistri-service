@@ -1,4 +1,5 @@
 import type { MyWorkerProfile } from '@mistri/shared';
+import { router } from 'expo-router';
 import { Clock, ShieldAlert } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
@@ -50,6 +51,14 @@ export function StatusNotice({ profile }: { profile: MyWorkerProfile }) {
       <Text color="textMuted">{notice.body}</Text>
       {profile.status === 'REJECTED' && profile.rejectionReason ? (
         <Text>কারণ: {profile.rejectionReason}</Text>
+      ) : null}
+      {profile.status === 'REJECTED' ? (
+        <Button
+          title="তথ্য ঠিক করে আবার আবেদন করুন"
+          variant="action"
+          fullWidth
+          onPress={() => router.push('/worker-apply')}
+        />
       ) : null}
       {waiting ? null : (
         <Button title="সাপোর্টে ফোন করুন" variant="outline" fullWidth onPress={callSupport} />

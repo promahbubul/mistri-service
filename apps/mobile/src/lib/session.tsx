@@ -35,6 +35,8 @@ interface Session {
   signOut: () => Promise<void>;
   /** Try GET /me again after `offline`. */
   retry: () => void;
+  /** Read the user again (GET /me), e.g. after applying as a worker changed the role. */
+  refresh: () => Promise<void>;
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -129,6 +131,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setAttempt((n) => n + 1);
   }, []);
 
+  const refresh = useCallback(async () => {
+    const me = await authApi.me();
+    if (isMobileRole(me.role)) setUser(me);
+  }, []);
+
   const value = useMemo<Session>(
     () => ({
       status,
@@ -137,8 +144,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       startSession,
       signOut,
       retry,
+      refresh,
     }),
-    [status, user, startSession, signOut, retry],
+    [status, user, startSession, signOut, retry, refresh],
   );
   return <SessionContext value={value}>{children}</SessionContext>;
 }

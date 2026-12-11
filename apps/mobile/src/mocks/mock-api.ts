@@ -9,10 +9,18 @@
  *   01300000102 approved worker · 01300000104 worker waiting for approval
  *   01300000105 approved worker with overdue commission
  *   01300000106 approved worker whose dashboard always fails (to see the error state)
+ *   01300000107 worker whose application was rejected (to try applying again)
+ * NID 1234567890 is taken (by the approved worker), to see NID_ALREADY_REGISTERED.
+ * Uploads are signed but never sent anywhere: lib/upload skips Cloudinary while mocking.
  */
 import {
+  applyWorkerBodySchema,
   areaSchema,
   areaWithDescendants,
+  buildUploadKey,
+  isUploadKeyOwnedBy,
+  signUploadBodySchema,
+  signUploadResponseSchema,
   authTokensResponseSchema,
   changePasswordBodySchema,
   dataResponse,
@@ -52,6 +60,8 @@ const createdAt = '2026-12-01T04:00:00.000Z';
 interface MockAccount {
   user: AuthUser;
   password: string;
+  /** Plain NID number; the real api stores only ciphertext + hash. */
+  nid?: string;
   worker?: MyWorkerProfile;
   dashboard?: WorkerDashboard;
 }
@@ -119,12 +129,14 @@ function seed(): MockAccount[] {
   const pending = user(104, 'WORKER', 'নতুন মিস্ত্রী');
   const overdue = user(105, 'WORKER', 'রফিক মিয়া');
   const broken = user(106, 'WORKER', 'সার্ভার সমস্যা');
+  const rejected = user(107, 'WORKER', 'বাতিল আবেদন');
   return [
     { user: user(101, 'CUSTOMER', 'নকল গ্রাহক'), password: MOCK_PASSWORD },
     { user: user(103, 'CUSTOMER', 'নতুন পাসওয়ার্ড দরকার', true), password: MOCK_PASSWORD },
     {
       user: karim,
       password: MOCK_PASSWORD,
+      nid: '1234567890',
       worker: worker(karim, 'APPROVED', 'M247-001'),
       dashboard: {
         newBookings: 5,
@@ -156,6 +168,17 @@ function seed(): MockAccount[] {
       },
     },
     { user: broken, password: MOCK_PASSWORD, worker: worker(broken, 'APPROVED', 'M247-003') },
+    {
+      user: rejected,
+      password: MOCK_PASSWORD,
+      nid: '9876543210',
+      worker: {
+        ...worker(rejected, 'REJECTED', null),
+        training: 'যুব উন্নয়ন অধিদপ্তরের ইলেকট্রিক কোর্স',
+        bio: 'বাসা-বাড়ির ওয়্যারিংয়ের কাজ করি।',
+        rejectionReason: 'NID-এর ছবি ঝাপসা। পরিষ্কার ছবি দিয়ে আবার আবেদন করুন।',
+      },
+    },
   ];
 }
 
@@ -290,6 +313,88 @@ function publicRoute(
   });
 }
 
+// ── Uploads and applying as a worker ────────────────────────────────────
+
+/** Random UUID v4 (Hermes has no crypto.randomUUID). Fake data only, so Math.random is fine. */
+function fakeUuid(): string {
+  const hex = Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16));
+  hex[12] = '4';
+  return `${hex.slice(0, 8).join('')}-${hex.slice(8, 12).join('')}-${hex.slice(12, 16).join('')}-${hex.slice(16, 20).join('')}-${hex.slice(20).join('')}`;
+}
+
+function signUpload(body: unknown, account: MockAccount): MockResult {
+  const parsed = signUploadBodySchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  const key = buildUploadKey(parsed.data.purpose, account.user.id, fakeUuid());
+  const kind = parsed.data.contentType.startsWith('video/') ? 'video' : 'image';
+  return ok(dataResponse(signUploadResponseSchema), {
+    data: {
+      key,
+      uploadUrl: `https://api.cloudinary.com/v1_1/mock/${kind}/upload`,
+      method: 'POST',
+      fields: {
+        api_key: 'mock',
+        timestamp: String(Math.floor(Date.now() / 1000)),
+        public_id: `mistri-dev/${key}`,
+        type:
+          parsed.data.purpose === 'AVATAR' || parsed.data.purpose === 'PORTFOLIO'
+            ? 'upload'
+            : 'authenticated',
+        allowed_formats: 'jpg,png,webp',
+        overwrite: 'false',
+        signature: 'mock-signature',
+      },
+      expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+    },
+  });
+}
+
+/** POST /workers/apply: a customer applies, or a REJECTED worker applies again. */
+function applyAsWorker(body: unknown, account: MockAccount): MockResult {
+  if (account.worker && account.worker.status !== 'REJECTED') {
+    return fail(409, 'WORKER_ALREADY_APPLIED', 'আপনার আবেদন আগেই জমা হয়েছে');
+  }
+  const parsed = applyWorkerBodySchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  const data = parsed.data;
+  const userId = account.user.id;
+  const badKey = (
+    [
+      ['nidFrontKey', data.nidFrontKey, 'NID'],
+      ['nidBackKey', data.nidBackKey, 'NID'],
+      ['avatarKey', data.avatarKey, 'AVATAR'],
+    ] as const
+  ).find(([, key, purpose]) => key !== undefined && !isUploadKeyOwnedBy(key, purpose, userId));
+  if (badKey) {
+    return validationError([
+      { code: 'custom', path: [badKey[0]], message: 'সঠিক ফাইল নয়', input: badKey[1] },
+    ]);
+  }
+  const skills = MOCK_SKILLS.filter((skill) => data.skillIds.includes(skill.id));
+  const areas = MOCK_AREAS.filter((area) => data.areaIds.includes(area.id));
+  if (skills.length !== data.skillIds.length || areas.length !== data.areaIds.length) {
+    return fail(400, 'VALIDATION_ERROR', 'কাজের বিভাগ বা এলাকা পাওয়া যায়নি');
+  }
+  if (db.accounts.some((other) => other !== account && other.nid === data.nidNumber)) {
+    return fail(409, 'NID_ALREADY_REGISTERED', 'এই NID দিয়ে আগেই একজন মিস্ত্রী নিবন্ধিত আছেন');
+  }
+  const now = new Date().toISOString();
+  account.nid = data.nidNumber;
+  account.user = { ...account.user, role: 'WORKER' };
+  account.worker = {
+    ...worker(account.user, 'PENDING_VERIFICATION', null),
+    createdAt: account.worker?.createdAt ?? now,
+    skills,
+    areas,
+    experienceYears: data.experienceYears,
+    training: data.training ?? null,
+    bio: data.bio ?? null,
+    dailyRate: data.dailyRate ?? null,
+    contractNote: data.contractNote ?? null,
+  };
+  return ok(dataResponse(myWorkerProfileSchema), { data: account.worker }, 201);
+}
+
 // ── Routes ──────────────────────────────────────────────────────────────
 
 function route(
@@ -362,6 +467,9 @@ function route(
       return issueTokens(account);
     }
   }
+
+  if (key === 'POST /uploads/sign') return signUpload(body, account);
+  if (key === 'POST /workers/apply') return applyAsWorker(body, account);
 
   if (path.startsWith('/workers/me')) {
     if (!account.worker) return fail(403, 'FORBIDDEN', 'শুধু মিস্ত্রীদের জন্য');

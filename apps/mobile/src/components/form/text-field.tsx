@@ -77,13 +77,14 @@ export function TextField({ label, error, hint, secure = false, ref, ...props }:
 }
 
 /** TextField wired to react-hook-form. */
-export function FormTextField<T extends FieldValues>({
+export function FormTextField<T extends FieldValues, TOutput = T>({
   control,
   name,
   inputRef,
   ...props
 }: Omit<TextFieldProps, 'value' | 'onChangeText' | 'error' | 'ref'> & {
-  control: Control<T>;
+  /** TOutput: what the resolver turns the values into (e.g. text → number). */
+  control: Control<T, unknown, TOutput>;
   name: FieldPath<T>;
   /** To move focus here from the previous field. */
   inputRef?: RefObject<TextInputInstance | null>;

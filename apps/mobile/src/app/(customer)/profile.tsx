@@ -1,4 +1,4 @@
-import { Info, KeyRound, Phone } from 'lucide-react-native';
+import { HardHat, Info, KeyRound, Phone } from 'lucide-react-native';
 
 import { router } from 'expo-router';
 
@@ -15,6 +15,14 @@ export default function CustomerProfileScreen() {
   return (
     <Screen title="প্রোফাইল">
       <AccountCard />
+      <Card>
+        <ListItem
+          title="মিস্ত্রী হিসেবে যোগ দিন"
+          subtitle="NID দিয়ে নিবন্ধন করে কাজ পান"
+          icon={<HardHat size={20} color={colors.action} />}
+          onPress={() => router.push('/worker-apply')}
+        />
+      </Card>
       <Card>
         <ListItem
           title="পাসওয়ার্ড বদলান"

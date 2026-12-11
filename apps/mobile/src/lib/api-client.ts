@@ -29,8 +29,8 @@ const CLIENT_HEADERS = { Accept: 'application/json', 'x-client': 'mobile' };
  * With EXPO_PUBLIC_API_MOCKING=enabled every call is answered by src/mocks (no apps/api needed).
  * Otherwise axios uses its normal adapter (the mocks are a few KB of fake data in the bundle).
  */
-const mockAdapter: AxiosAdapter | undefined =
-  process.env.EXPO_PUBLIC_API_MOCKING === 'enabled' ? fakeApiAdapter : undefined;
+export const API_MOCKING = process.env.EXPO_PUBLIC_API_MOCKING === 'enabled';
+const mockAdapter: AxiosAdapter | undefined = API_MOCKING ? fakeApiAdapter : undefined;
 
 /** Calls that must never trigger a refresh (they ARE the session calls). */
 const NO_REFRESH_PATHS = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout'];
