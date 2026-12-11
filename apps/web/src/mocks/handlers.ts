@@ -11,6 +11,7 @@
  *   customer who must change the password +8801300000103,
  *   worker whose application was rejected +8801300000104; password MOCK_PASSWORD
  * NID 1234567890 is taken (by the approved worker), to see NID_ALREADY_REGISTERED.
+ * The customer has a booking in every status, most with the worker (see bookings.ts).
  * Uploads are signed but never sent anywhere: lib/upload skips Cloudinary while mocking.
  */
 import {
@@ -48,6 +49,7 @@ import { z } from 'zod';
 import { webSessionResponseSchema } from '@/features/auth/schemas';
 import { SESSION_COOKIE } from '@/server/session-cookies';
 
+import { bookingRoute, seedBookings, type StoredBooking } from './bookings';
 import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS, mockReviews } from './catalog-data';
 import { mockUploadUrl } from './uploads';
 
@@ -165,15 +167,36 @@ function seedUsers(): MockUser[] {
   return users;
 }
 
+/** Bookings of the customer (…101), most of them with the approved worker (…102). */
+function seedBookingsFor(users: MockUser[]): StoredBooking[] {
+  const person = (n: number) => {
+    const found = users.find((u) => u.user.phone === `+8801300000${n}`);
+    if (!found) throw new Error(`No mock user ${n}`);
+    return found;
+  };
+  const contact = ({ user }: MockUser) => ({ id: user.id, name: user.name, phone: user.phone });
+  const worker = person(102);
+  return seedBookings(contact(person(101)), contact(person(103)), {
+    id: worker.worker?.id ?? '',
+    workerCode: worker.worker?.workerCode ?? null,
+    name: worker.user.name,
+    avatarUrl: null,
+    phone: worker.user.phone,
+  });
+}
+
 /** In-memory state behind the handlers. Tests call `resetMockDb()` between cases. */
-const db: { users: MockUser[]; signedInUserId: string | null } = {
+const db: { users: MockUser[]; signedInUserId: string | null; bookings: StoredBooking[] } = {
   users: seedUsers(),
   signedInUserId: null,
+  bookings: [],
 };
+db.bookings = seedBookingsFor(db.users);
 
 export function resetMockDb(): void {
   db.users = seedUsers();
   db.signedInUserId = null;
+  db.bookings = seedBookingsFor(db.users);
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────
@@ -281,6 +304,32 @@ function applyAsWorker(account: MockUser, body: unknown) {
     contractNote: data.contractNote ?? null,
   };
   return json(dataResponse(myWorkerProfileSchema), { data: account.worker }, 201);
+}
+
+/** Every /bookings route: the caller's own bookings (customer) or jobs (worker). */
+async function bookingsRoute(request: Request, path: string) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role === 'WORKER' && account.worker?.status !== 'APPROVED') {
+    return error(403, 'WORKER_NOT_APPROVED', 'আপনার মিস্ত্রী অ্যাকাউন্ট এখনো অনুমোদিত হয়নি');
+  }
+  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const result = bookingRoute(
+    request.method,
+    path,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    {
+      userId: account.user.id,
+      role: account.user.role,
+      name: account.user.name,
+      phone: account.user.phone,
+      workerId: account.worker?.id,
+    },
+    db.bookings,
+  );
+  if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
 // ── Handlers ────────────────────────────────────────────────────────────
@@ -509,6 +558,16 @@ export function createHandlers(baseUrl: string) {
         },
       });
     }),
+
+    // ── Bookings ──
+    http.get(url('/bookings'), ({ request }) => bookingsRoute(request, '/bookings')),
+    http.post(url('/bookings'), ({ request }) => bookingsRoute(request, '/bookings')),
+    http.get(url('/bookings/:id'), ({ request, params }) =>
+      bookingsRoute(request, `/bookings/${String(params.id)}`),
+    ),
+    http.post(url('/bookings/:id/:action'), ({ request, params }) =>
+      bookingsRoute(request, `/bookings/${String(params.id)}/${String(params.action)}`),
+    ),
 
     http.get(url('/me'), () => {
       const user = signedInUser();

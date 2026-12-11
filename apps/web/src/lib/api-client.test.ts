@@ -1,4 +1,6 @@
 import {
+  bookingSchema,
+  bookingSummarySchema,
   dataResponse,
   myWorkerProfileSchema,
   portfolioItemSchema,
@@ -363,4 +365,116 @@ describe('mock worker profile and portfolio', () => {
     for (let i = 0; i < 20; i += 1) await add();
     await expect(add()).rejects.toMatchObject({ status: 409, code: 'PORTFOLIO_LIMIT_REACHED' });
   });
+});
+
+describe('mock bookings', () => {
+  const login = async (phone: string) => {
+    const client = createApiClient({ baseURL: BASE });
+    await client.post('/auth/login', { phone, password: MOCK_PASSWORD });
+    return client;
+  };
+  const bookingResponse = dataResponse(bookingSchema);
+  const list = (client: Awaited<ReturnType<typeof login>>, scope: 'active' | 'past') =>
+    apiRequest(
+      { url: '/bookings', params: { scope } },
+      paginatedResponse(bookingSummarySchema),
+      client,
+    );
+  const act = (
+    client: Awaited<ReturnType<typeof login>>,
+    id: string,
+    action: string,
+    data: unknown = {},
+  ) =>
+    apiRequest({ url: `/bookings/${id}/${action}`, method: 'POST', data }, bookingResponse, client);
+  const key = async (client: Awaited<ReturnType<typeof login>>, purpose: string) =>
+    (
+      await apiRequest(
+        {
+          url: '/uploads/sign',
+          method: 'POST',
+          data: { purpose, contentType: 'image/jpeg', sizeBytes: 1000 },
+        },
+        dataResponse(signUploadResponseSchema),
+        client,
+      )
+    ).data.key;
+
+  it('lists the customer bookings by scope and hides the phone until accepted', async () => {
+    const client = await login('01300000101');
+    const active = (await list(client, 'active')).data;
+    expect(active.map((b) => b.status)).not.toContain('CONFIRMED');
+    expect((await list(client, 'past')).data.map((b) => b.status).sort()).toEqual([
+      'CANCELLED',
+      'CONFIRMED',
+    ]);
+    const assigned = active.find((b) => b.status === 'ASSIGNED');
+    expect(assigned?.worker?.phone).toBeNull();
+    const accepted = active.find((b) => b.status === 'ACCEPTED');
+    expect(accepted?.worker?.phone).toBe('+8801300000102');
+  });
+
+  it('creates a booking, then refuses a time too soon', async () => {
+    const client = await login('01300000101');
+    const body = {
+      skillId: 2,
+      areaId: 2,
+      address: 'বাসা ৫, কলেজ রোড',
+      description: 'বাথরুমের কল দিয়ে পানি পড়ে।',
+      scheduledAt: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
+      mediaKeys: [await key(client, 'BOOKING_REQUEST')],
+    };
+    const created = await apiRequest(
+      { url: '/bookings', method: 'POST', data: body },
+      bookingResponse,
+      client,
+    );
+    expect(created.data).toMatchObject({ status: 'PENDING', actions: ['CANCEL'] });
+    expect(created.data.media).toHaveLength(1);
+    await expect(
+      client.post('/bookings', { ...body, scheduledAt: new Date().toISOString() }),
+    ).rejects.toMatchObject({ status: 400, details: [{ path: 'scheduledAt' }] });
+  });
+
+  it('walks a job from accept to confirm, and refuses a wrong step', async () => {
+    const worker = await login('01300000102');
+    const job = (await list(worker, 'active')).data.find(
+      (b) => b.status === 'ASSIGNED' && b.bookingNo === 'B26-000106',
+    );
+    if (!job) throw new Error('no assigned job');
+    await expect(
+      act(worker, job.id, 'complete', { finalAmount: 100, mediaKeys: [] }),
+    ).rejects.toMatchObject({ status: 409, code: 'BOOKING_STATUS_CONFLICT' });
+    expect((await act(worker, job.id, 'accept')).data.customer.phone).toBe('+8801300000101');
+    await act(worker, job.id, 'start', { mediaKeys: [await key(worker, 'BOOKING_BEFORE')] });
+    const done = await act(worker, job.id, 'complete', {
+      finalAmount: 150_000,
+      mediaKeys: [await key(worker, 'BOOKING_AFTER')],
+    });
+    expect(done.data).toMatchObject({ status: 'COMPLETED', finalAmount: 150_000 });
+
+    const customer = await login('01300000101');
+    const confirmed = await act(customer, job.id, 'confirm', { paymentMethod: 'BKASH' });
+    expect(confirmed.data.status).toBe('CONFIRMED');
+    expect(confirmed.data.timeline.at(-1)?.note).toBe('পেমেন্ট: বিকাশ');
+  });
+
+  it('lets a worker reject with a reason, after which the job is gone', async () => {
+    const worker = await login('01300000102');
+    const job = (await list(worker, 'active')).data.find((b) => b.bookingNo === 'B26-000106');
+    if (!job) throw new Error('no assigned job');
+    await expect(act(worker, job.id, 'reject', { reason: '' })).rejects.toMatchObject({
+      status: 400,
+    });
+    expect((await act(worker, job.id, 'reject', { reason: 'অন্য কাজ আছে' })).data.status).toBe(
+      'PENDING',
+    );
+    await expect(getBooking(worker, job.id)).rejects.toMatchObject({
+      status: 404,
+      code: 'BOOKING_NOT_FOUND',
+    });
+  });
+
+  const getBooking = (client: Awaited<ReturnType<typeof login>>, id: string) =>
+    apiRequest({ url: `/bookings/${id}` }, bookingResponse, client);
 });

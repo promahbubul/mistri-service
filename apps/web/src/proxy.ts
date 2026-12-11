@@ -1,17 +1,22 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+import type { Role } from '@mistri/shared';
+
 import { parseRole, ROLE_HOME, SESSION_COOKIE } from '@/server/session-cookies';
 
-/** Pages and the role allowed on them. `null` = any signed-in user. */
-const PROTECTED: { prefix: string; role: 'CUSTOMER' | 'WORKER' | 'ADMIN' | null }[] = [
-  { prefix: '/bookings', role: 'CUSTOMER' },
+/** Pages and the roles allowed on them. `null` = any signed-in user. */
+const PROTECTED: { prefix: string; roles: Role[] | null }[] = [
+  { prefix: '/bookings', roles: ['CUSTOMER'] },
+  { prefix: '/book', roles: ['CUSTOMER'] },
+  // One booking: the customer's own, or a job given to the worker (the api checks which).
+  { prefix: '/booking', roles: ['CUSTOMER', 'WORKER'] },
   // Customers apply; a rejected worker applies again (the page checks the rest).
-  { prefix: '/become-worker', role: null },
-  { prefix: '/dashboard', role: 'WORKER' },
-  { prefix: '/my-work', role: 'WORKER' },
-  { prefix: '/admin', role: 'ADMIN' },
-  { prefix: '/welcome', role: null },
-  { prefix: '/change-password', role: null },
+  { prefix: '/become-worker', roles: null },
+  { prefix: '/dashboard', roles: ['WORKER'] },
+  { prefix: '/my-work', roles: ['WORKER'] },
+  { prefix: '/admin', roles: ['ADMIN'] },
+  { prefix: '/welcome', roles: null },
+  { prefix: '/change-password', roles: null },
 ];
 
 /** Pages for signed-out users only. */
@@ -41,7 +46,7 @@ export function proxy(request: NextRequest) {
     login.searchParams.set('next', `${pathname}${search}`);
     return NextResponse.redirect(login);
   }
-  if (rule.role && rule.role !== role) {
+  if (rule.roles && !rule.roles.includes(role)) {
     return NextResponse.redirect(new URL(ROLE_HOME[role], request.url));
   }
   return NextResponse.next();

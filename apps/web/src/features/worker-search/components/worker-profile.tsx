@@ -67,6 +67,15 @@ export function WorkerProfile({ id }: { id: string }) {
   );
 }
 
+/** The booking form with this worker asked for (and the skill, when there is only one). */
+function bookHref(worker: WorkerProfileData): string {
+  const params = new URLSearchParams({ worker: worker.id });
+  if (worker.skills.length === 1 && worker.skills[0]) {
+    params.set('skill', String(worker.skills[0].id));
+  }
+  return `/book?${params.toString()}`;
+}
+
 function Summary({ worker }: { worker: WorkerProfileData }) {
   const rate = dailyRateText(worker.dailyRate);
   return (
@@ -109,11 +118,13 @@ function Summary({ worker }: { worker: WorkerProfileData }) {
         ) : (
           <p className="text-muted-foreground">দাম কাজ দেখে ঠিক হবে</p>
         )}
-        <Button variant="action" size="lg" className="h-11 w-full text-base" disabled>
-          <CalendarPlus aria-hidden />
-          বুক করুন
+        <Button asChild variant="action" size="lg" className="h-11 w-full text-base">
+          {/* Signed out: proxy.ts sends them to login first, then back here. */}
+          <Link href={bookHref(worker)}>
+            <CalendarPlus aria-hidden />
+            বুক করুন
+          </Link>
         </Button>
-        <p className="text-xs text-muted-foreground">বুকিং খুব শীঘ্রই চালু হবে</p>
       </CardContent>
     </Card>
   );
