@@ -1,26 +1,122 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Mistri 24/7 theme (PROJECT_STORY §10). This file is the ONLY place colours are written as hex;
+ * components use the tokens (bg-primary, text-action, …), never raw colours.
+ *
+ * No dark mode for now: `dark:` only applies inside a `.dark` element, which we never set,
+ * so a phone in dark mode still gets the light theme the tokens below describe.
+ */
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-hind-siliguri), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-hind-siliguri), ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand */
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-action: var(--action);
+  --color-action-foreground: var(--action-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  /* shadcn/ui */
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  /* সবুজ: brand, verified, online */
+  --primary: #0b7d45;
+  --primary-foreground: #ffffff;
+  /* কমলা: booking and call-to-action buttons. Dark text: white on this orange is hard to read. */
+  --action: #f28c1b;
+  --action-foreground: #1f2328;
+  /* লাল: urgent warnings and dues */
+  --destructive: #d62828;
+  --destructive-foreground: #ffffff;
+  /* সাদা-ধূসর: page background; cards stay white on top of it */
+  --background: #f2f3f5;
+  --foreground: #1f2328;
+
+  --card: #ffffff;
+  --card-foreground: #1f2328;
+  --popover: #ffffff;
+  --popover-foreground: #1f2328;
+  --secondary: #e6f2ec;
+  --secondary-foreground: #0b7d45;
+  --muted: #e8eaed;
+  --muted-foreground: #5f6368;
+  /* shadcn uses "accent" for subtle hover backgrounds, not for the brand orange (that is --action). */
+  --accent: #e8eaed;
+  --accent-foreground: #1f2328;
+  --border: #d9dce1;
+  --input: #d9dce1;
+  --ring: #0b7d45;
+
+  --chart-1: #0b7d45;
+  --chart-2: #f28c1b;
+  --chart-3: #d62828;
+  --chart-4: #5f6368;
+  --chart-5: #7fc4a1;
+
+  --radius: 0.625rem;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1f2328;
+  --sidebar-primary: #0b7d45;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6f2ec;
+  --sidebar-accent-foreground: #0b7d45;
+  --sidebar-border: #d9dce1;
+  --sidebar-ring: #0b7d45;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
 }
