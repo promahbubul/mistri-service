@@ -321,8 +321,9 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 - রিয়েল-টাইম আপডেট (Socket.IO নেই, Hostinger-এ WebSocket চলে না): অ্যাপ খোলা থাকলে TanStack Query polling (বুকিং ৩০ সেকেন্ড, অ্যাডমিন ড্যাশবোর্ড ৬০ সেকেন্ড, পেছনে গেলে বন্ধ), বন্ধ থাকলে Expo Push।
 - অভিযোগ (`complaints.ts`): গ্রাহক বা মিস্ত্রী `POST /complaints` (বুকিং ঐচ্ছিক, বুকিং থাকলে অন্য পক্ষের বিরুদ্ধে, একই বুকিংয়ে একজনের একটাই খোলা অভিযোগ), `GET /complaints`, অ্যাডমিনের `GET /admin/complaints?status=&userId=` আর `PATCH /admin/complaints/:id` (OPEN → IN_REVIEW → RESOLVED/REJECTED, বন্ধ করতে সিদ্ধান্ত লেখা বাধ্যতামূলক)।
 - বিরোধ মানেই অভিযোগ: `DISPUTE`-এ একই transaction-এ অভিযোগ তৈরি হয়। বুকিং `DISPUTED` থাকা পর্যন্ত ওই অভিযোগ সরাসরি বন্ধ হয় না; বুকিং `RESOLVE` বা `CANCEL` হলে অভিযোগও `RESOLVED`।
-- রিপোর্ট: `GET /admin/reports/:type?from=&to=&format=xlsx|pdf` (বুকিং, আয়, কমিশন, মিস্ত্রী)। তারিখের সীমা বেঁধে রিপোর্ট ছোট রাখা হবে, সরাসরি stream করে ডাউনলোড।
-- `GET /admin/stats` (ড্যাশবোর্ডের চার্ট) আর `GET /admin/audit-logs`।
+- রিপোর্ট (`reports.ts`): `GET /admin/reports/:type?from=&to=&format=xlsx` (বুকিং, কমিশন, মিস্ত্রী, মাসিক আয়)। কলাম আর বাংলা হেডার `REPORT_COLUMNS`-এ। ঢাকার তারিখ, সর্বোচ্চ ৩৬৬ দিন আর ১০,০০০ সারি (বেশি হলে `REPORT_TOO_LARGE`), exceljs দিয়ে stream। PDF আসবে pdfkit-এ বাংলা ঠিক দেখায় প্রমাণ হলে।
+- `GET /admin/stats` (`admin-stats.ts`): ৮টা কার্ড, গত ৩০ দিনের বুকিং, গত ৬ মাসের কমিশন, বিভাগ ধরে বুকিং; ৬০ সেকেন্ডে polling।
+- `GET /admin/audit-logs?action=&entity=&entityId=&actorId=&from=&to=` (`audit.ts`): শুধু পড়া যায়। সব action-এর নাম আর বাংলা লেবেল `AUDIT_ACTION_LABELS`-এ; লেখা আর দেখানোর আগে `redactAuditValue()` পাসওয়ার্ড, NID আর token লুকায়।
 
 ### Phase H — পাবলিক ওয়েবসাইট (Sprint 8, সমান্তরালে) · সাকিব
 

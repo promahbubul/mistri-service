@@ -40,12 +40,14 @@ export const dhakaDateSchema = z
   }, 'সঠিক তারিখ নয়')
   .meta({ id: 'DhakaDate', example: '2026-12-01' });
 
-const toDhakaDate = (at: Date) =>
-  new Date(at.getTime() + DHAKA_OFFSET_MS).toISOString().slice(0, 10);
+/** Calendar day of `at` in Asia/Dhaka, e.g. "2026-12-01". */
+export function dhakaDateOf(at: Date | string): string {
+  return new Date(new Date(at).getTime() + DHAKA_OFFSET_MS).toISOString().slice(0, 10);
+}
 
 /** Month of `at` in Asia/Dhaka, e.g. "2026-12". */
 export function dhakaMonthKey(at: Date | string): string {
-  return toDhakaDate(new Date(at)).slice(0, 7);
+  return dhakaDateOf(at).slice(0, 7);
 }
 
 /** First and last day of the Asia/Dhaka month that contains `now`. */
