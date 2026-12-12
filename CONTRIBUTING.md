@@ -8,7 +8,7 @@
 
 ## ধাপগুলো
 
-1. **একটা issue = একটা branch = একটা PR।** `main` থেকে branch নিন: `feat/<issue>-short-name`, `fix/…` বা `chore/…`। `main`-এ সরাসরি push নয়।
+1. **একটা issue = একটা branch = একটা PR।** `main` থেকে branch নিন: `feat/<issue>-short-name`, `fix/…` বা `chore/…`। `main`-এ সরাসরি push নয়। GitHub এখন এটা আটকায় না (Free প্ল্যান), কিন্তু main guard ধরে ফেলে আর issue খোলে। লাল CI নিয়ে merge করলেও একই।
 2. **শুধু নিজের অংশ।** `apps/api` শিহাব, `apps/web` আর `apps/mobile` সাকিব, `packages/*`, `.github/`, রুটের config আর `docs/` মাহবুব। অন্যের অংশে কিছু বদলাতে হলে আগে তাঁকে বলুন, নিজে বদলাবেন না।
 3. **commit:** Conventional Commits: `feat(api): add complaint routes`, `fix(mobile): …`, `docs: …`। scope দিলে এগুলোর একটা: `api`, `web`, `mobile`, `db`, `shared`, `config`, `ci`, `docs`, `deps`, `repo`। Husky প্রতিটা commit-এ Prettier চালায় আর commitlint মেসেজ দেখে (প্রতিটা লাইন ১০০ অক্ষরের মধ্যে)। hook কখনো `--no-verify` দিয়ে এড়াবেন না।
 4. **PR খোলার আগে নিজে চালান** (রুট থেকে):
