@@ -18,6 +18,8 @@ import { skillHref } from '../filters';
 import { priceText } from '../format';
 import { useProduct } from '../hooks';
 
+import { AddToCart } from './add-to-cart';
+import { CartLink } from './cart-link';
 import { ProductImage } from './product-image';
 import { StockBadge } from './stock-badge';
 
@@ -28,13 +30,16 @@ export function ProductDetail() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Link
-        href="/shop"
-        className="flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        সব পণ্য
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          href="/shop"
+          className="flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          সব পণ্য
+        </Link>
+        <CartLink />
+      </div>
       {product.isPending ? (
         <div aria-busy className="h-96 animate-pulse rounded-xl bg-muted">
           <span className="sr-only">লোড হচ্ছে…</span>
@@ -110,10 +115,7 @@ function Info({ product }: { product: Product }) {
           <p className="text-2xl font-semibold text-primary">{priceText(product)}</p>
           <StockBadge product={product} />
         </div>
-        {/* The cart comes with the next part of the shop (Phase S). */}
-        <p role="note" className="rounded-lg bg-muted px-3 py-2 text-sm">
-          অনলাইনে অর্ডার দেওয়ার সুযোগ শীঘ্রই আসছে।
-        </p>
+        <AddToCart key={product.id} product={product} />
         {product.description ? (
           <section className="flex flex-col gap-1">
             <h2 className="font-semibold">বিবরণ</h2>

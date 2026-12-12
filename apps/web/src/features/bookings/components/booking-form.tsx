@@ -1,14 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  BOOKING_MAX_PHOTOS,
-  buildAreaTree,
-  toBanglaDigits,
-  type Area,
-  type AreaNode,
-  type Skill,
-} from '@mistri/shared';
+import { BOOKING_MAX_PHOTOS, toBanglaDigits, type Skill } from '@mistri/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -21,6 +14,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { recheckOnChange } from '@/features/worker-apply/schemas';
 import { SkillIcon } from '@/features/worker-search/components/skill-icon';
+import { areaRows } from '@/features/worker-search/area-rows';
 import { useAreas, useSkills, useWorkerProfile } from '@/features/worker-search/hooks';
 import { toApiError } from '@/lib/api-error';
 import { formatDateTime } from '@/lib/format';
@@ -184,15 +178,10 @@ export function BookingForm({ start }: { start: Parameters<typeof emptyBookingFo
   );
 }
 
-/** Parents before children; children are indented in the <select>. */
-function flatten(nodes: AreaNode[], depth = 0): { area: Area; depth: number }[] {
-  return nodes.flatMap((node) => [{ area: node, depth }, ...flatten(node.children, depth + 1)]);
-}
-
 function Fields({ form }: { form: BookingFormApi }) {
   const skills = useSkills();
   const areas = useAreas();
-  const areaRows = useMemo(() => flatten(buildAreaTree(areas.data ?? [])), [areas.data]);
+  const rows = useMemo(() => areaRows(areas.data ?? []), [areas.data]);
   const workerId = useWatch({ control: form.control, name: 'requestedWorkerId' });
   const { register, formState } = form;
   const errors = formState.errors;
@@ -246,7 +235,7 @@ function Fields({ form }: { form: BookingFormApi }) {
                   onBlur={field.onBlur}
                 >
                   <option value="">এলাকা বাছুন</option>
-                  {areaRows.map(({ area, depth }) => (
+                  {rows.map(({ area, depth }) => (
                     <option key={area.id} value={area.id}>
                       {'  '.repeat(depth)}
                       {area.nameBn}

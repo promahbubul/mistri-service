@@ -1,4 +1,11 @@
-import { dataResponse, paginatedResponse, productSchema } from '@mistri/shared';
+import {
+  dataResponse,
+  orderSchema,
+  paginatedResponse,
+  productSchema,
+  shopSettingsSchema,
+  type CreateOrderBody,
+} from '@mistri/shared';
 
 import { apiRequest } from '@/lib/api-client';
 
@@ -24,5 +31,11 @@ export const shopApi = {
     ),
   product: async (id: string) =>
     (await apiRequest({ url: `/products/${encodeURIComponent(id)}` }, dataResponse(productSchema)))
+      .data,
+  /** The one home delivery fee. */
+  settings: async () =>
+    (await apiRequest({ url: '/shop/settings' }, dataResponse(shopSettingsSchema))).data,
+  createOrder: async (body: CreateOrderBody) =>
+    (await apiRequest({ url: '/orders', method: 'POST', data: body }, dataResponse(orderSchema)))
       .data,
 };

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+import { safeNextPath } from '@/features/auth/navigation';
 import { GUEST_ONLY, PROTECTED } from '@/server/page-access';
 import { parseRole, ROLE_HOME, SESSION_COOKIE } from '@/server/session-cookies';
 
@@ -16,7 +17,8 @@ export function proxy(request: NextRequest) {
   const role = parseRole(request.cookies.get(SESSION_COOKIE)?.value);
 
   if (role && GUEST_ONLY.some((prefix) => matches(pathname, prefix))) {
-    return NextResponse.redirect(new URL(ROLE_HOME[role], request.url));
+    const next = safeNextPath(request.nextUrl.searchParams.get('next'));
+    return NextResponse.redirect(new URL(next ?? ROLE_HOME[role], request.url));
   }
 
   const rule = PROTECTED.find(({ prefix }) => matches(pathname, prefix));

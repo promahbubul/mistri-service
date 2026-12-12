@@ -45,6 +45,7 @@ import {
   paginatedResponse,
   registerBodySchema,
   SHOP_ERROR_MESSAGES,
+  shopSettingsSchema,
   skillSchema,
   workerCardSchema,
   workerProfileSchema,
@@ -78,7 +79,8 @@ import {
   type MoneyStore,
 } from './commissions';
 import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS, mockReviews } from './catalog-data';
-import { productById, productPage } from './shop';
+import { MOCK_SHOP_SETTINGS, productById, productPage } from './shop';
+import { createOrder, type StoredOrder } from './shop-orders';
 import { mockUploadUrl } from './uploads';
 
 export const MOCK_PASSWORD = 'mock-password';
@@ -276,6 +278,7 @@ const db: {
   bookings: StoredBooking[];
   complaints: StoredComplaint[];
   money: MoneyStore;
+  orders: StoredOrder[];
 } = {
   users: seedUsers(),
   signedInUserId: null,
@@ -287,6 +290,7 @@ const db: {
     settings: DEFAULT_COMMISSION_SETTINGS,
     paymentAccounts: {},
   },
+  orders: [],
 };
 resetMockDb();
 
@@ -296,6 +300,7 @@ export function resetMockDb(): void {
   db.bookings = seedBookingsFor(db.users);
   db.complaints = seedComplaints(db.users, db.bookings);
   db.money = seedMoneyFor(db.users, db.bookings);
+  db.orders = [];
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────
@@ -732,6 +737,17 @@ export function createHandlers(baseUrl: string) {
       return body
         ? HttpResponse.json(body)
         : error(404, 'PRODUCT_NOT_FOUND', SHOP_ERROR_MESSAGES.PRODUCT_NOT_FOUND);
+    }),
+
+    http.get(url('/shop/settings'), () =>
+      json(dataResponse(shopSettingsSchema), { data: MOCK_SHOP_SETTINGS }),
+    ),
+    http.post(url('/orders'), async ({ request }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      const body: unknown = await request.json().catch(() => ({}));
+      const result = createOrder(body, account.user, db.orders, db.money);
+      return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
     }),
 
     http.get(url('/workers'), ({ request }) => {

@@ -40,7 +40,13 @@ export function LoginForm() {
   const onSubmit = handleSubmit((body) => {
     setFormError(null);
     login.mutate(body, {
-      onSuccess: ({ user }) => startNavigation(() => router.replace(pathAfterSignIn(user, next))),
+      onSuccess: ({ user }) =>
+        startNavigation(() => {
+          router.replace(pathAfterSignIn(user, next));
+          // A link pressed while signed out is remembered as "goes to /login", and would lead
+          // straight back here. This forgets it; proxy.ts then sends them on to ?next=.
+          router.refresh();
+        }),
       onError: (error) => setFormError(applyApiError(error, ['phone', 'password'], setError)),
     });
   });

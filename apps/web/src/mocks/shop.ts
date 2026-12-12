@@ -1,11 +1,13 @@
 /** Fake shop for the mock API: products of the platform (decision 0006), with drawn pictures. */
 import {
   dataResponse,
+  DEFAULT_SHOP_DELIVERY_FEE,
   listProductsQuerySchema,
   paginatedResponse,
   productSchema,
   type Product,
   type ProductUnit,
+  type ShopSettings,
 } from '@mistri/shared';
 
 import { MOCK_SKILLS } from './catalog-data';
@@ -63,6 +65,8 @@ export const MOCK_PRODUCTS: Product[] = SEEDS.map(
     skills: MOCK_SKILLS.filter((skill) => skillIds.includes(skill.id)),
   }),
 );
+
+export const MOCK_SHOP_SETTINGS: ShopSettings = { homeDeliveryFee: DEFAULT_SHOP_DELIVERY_FEE };
 
 /** GET /products; `null` when the query is not allowed. */
 export function productPage(search: Record<string, string>) {

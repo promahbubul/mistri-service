@@ -1,18 +1,14 @@
 'use client';
 
-import { buildAreaTree, WORKER_SORTS, type Area, type AreaNode, type Skill } from '@mistri/shared';
+import { WORKER_SORTS, type Area, type Skill } from '@mistri/shared';
 import { MapPin } from 'lucide-react';
 import { useMemo } from 'react';
 
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
+import { areaRows } from '../area-rows';
 import { SORT_LABELS, type WorkerFilters } from '../filters';
-
-/** Parents before children; children are indented in the <select> with spaces. */
-function flatten(nodes: AreaNode[], depth = 0): { area: Area; depth: number }[] {
-  return nodes.flatMap((node) => [{ area: node, depth }, ...flatten(node.children, depth + 1)]);
-}
 
 const chip = (selected: boolean) =>
   cn(
@@ -36,7 +32,7 @@ export function WorkerFiltersBar({
   areas: Area[];
   onChange: (change: Partial<WorkerFilters>) => void;
 }) {
-  const areaRows = useMemo(() => flatten(buildAreaTree(areas)), [areas]);
+  const rows = useMemo(() => areaRows(areas), [areas]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -55,7 +51,7 @@ export function WorkerFiltersBar({
             }
           >
             <option value="">সব এলাকা</option>
-            {areaRows.map(({ area, depth }) => (
+            {rows.map(({ area, depth }) => (
               <option key={area.id} value={area.id}>
                 {'   '.repeat(depth)}
                 {area.nameBn}
