@@ -1,7 +1,12 @@
 import { randomInt } from 'node:crypto';
 
 import type { PrismaClient } from '@mistri/db';
-import type { AuthUser, ChangePasswordBody, UpdateMeBody } from '@mistri/shared';
+import type {
+  AuthUser,
+  ChangePasswordBody,
+  UpdateMeBody,
+  UpdateTwoFactorBody,
+} from '@mistri/shared';
 import bcrypt from 'bcryptjs';
 import type { Logger } from 'pino';
 
@@ -33,6 +38,12 @@ function generateTemporaryPassword(): string {
 }
 
 const userNotFound = () => new AppError(404, 'NOT_FOUND', 'ইউজার পাওয়া যায়নি');
+
+/** 400, not 401: a 401 would make the apps drop the session and refresh. */
+const wrongPassword = (path: string) =>
+  new AppError(400, 'VALIDATION_ERROR', 'দেওয়া তথ্য সঠিক নয়', [
+    { path, message: 'বর্তমান পাসওয়ার্ড ভুল' },
+  ]);
 
 export function createUsersService({ prisma, env, auth, storage, logger }: UsersServiceDeps) {
   async function findUser(userId: string) {
@@ -83,10 +94,7 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
     ): Promise<Session> {
       const user = await findUser(userId);
       if (!user.passwordHash || !(await bcrypt.compare(body.currentPassword, user.passwordHash))) {
-        // 400, not 401: a 401 would make the apps drop the session and refresh.
-        throw new AppError(400, 'VALIDATION_ERROR', 'দেওয়া তথ্য সঠিক নয়', [
-          { path: 'body.currentPassword', message: 'বর্তমান পাসওয়ার্ড ভুল' },
-        ]);
+        throw wrongPassword('body.currentPassword');
       }
       const passwordHash = await bcrypt.hash(body.newPassword, env.BCRYPT_COST);
       const updated = await prisma.$transaction(async (tx) => {
@@ -115,7 +123,46 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
     },
 
     /**
-     * Forgotten password (decision 0002): the admin verified the caller on the phone.
+     * Turn the login 2FA (an emailed code on every login) on or off. Needs the current password,
+     * so a stolen access token alone cannot switch it off, and a verified email to send codes to.
+     */
+    async updateTwoFactor(
+      userId: string,
+      body: UpdateTwoFactorBody,
+      meta: RequestMeta,
+    ): Promise<AuthUser> {
+      const user = await findUser(userId);
+      if (!user.passwordHash || !(await bcrypt.compare(body.password, user.passwordHash))) {
+        throw wrongPassword('body.password');
+      }
+      if (body.enabled && (!user.email || !user.emailVerifiedAt)) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'আগে ইমেইল যাচাই করুন');
+      }
+      if (user.twoFactorEnabled === body.enabled) return toAuthUser(user, storage);
+
+      const updated = await prisma.$transaction(async (tx) => {
+        await tx.auditLog.create({
+          data: {
+            actorId: userId,
+            action: body.enabled ? 'USER_TWO_FACTOR_ENABLED' : 'USER_TWO_FACTOR_DISABLED',
+            entity: 'User',
+            entityId: userId,
+            before: { twoFactorEnabled: user.twoFactorEnabled },
+            after: { twoFactorEnabled: body.enabled },
+            ip: meta.ip,
+            userAgent: meta.userAgent,
+          },
+        });
+        return tx.user.update({
+          where: { id: userId },
+          data: { twoFactorEnabled: body.enabled },
+        });
+      });
+      return toAuthUser(updated, storage);
+    },
+
+    /**
+     * Forgotten password, without email (decision 0002): the admin verified the caller on the phone.
      * Returns a temporary password shown once; it is never stored in plain text or logged.
      */
     async adminResetPassword(

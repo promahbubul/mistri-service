@@ -17,6 +17,8 @@ import {
 // Fake numbers only (AGENTS.md hard rule 3).
 const USER_PHONE = '+8801700000011';
 const ADMIN_PHONE = '+8801700000012';
+const USER_EMAIL = 'user@example.com';
+const ADMIN_EMAIL = 'admin@example.com';
 const PASSWORD = 'correct-horse-1';
 const MOBILE = { 'X-Client': 'mobile' };
 
@@ -63,18 +65,32 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
     const passwordHash = await bcrypt.hash(PASSWORD, 10);
     userId = (
       await prisma.user.create({
-        data: { phone: USER_PHONE, name: 'Test User', role: 'CUSTOMER', passwordHash },
+        data: {
+          phone: USER_PHONE,
+          email: USER_EMAIL,
+          emailVerifiedAt: new Date(),
+          name: 'Test User',
+          role: 'CUSTOMER',
+          passwordHash,
+        },
       })
     ).id;
     adminId = (
       await prisma.user.create({
-        data: { phone: ADMIN_PHONE, name: 'Test Admin', role: 'ADMIN', passwordHash },
+        data: {
+          phone: ADMIN_PHONE,
+          email: ADMIN_EMAIL,
+          emailVerifiedAt: new Date(),
+          name: 'Test Admin',
+          role: 'ADMIN',
+          passwordHash,
+        },
       })
     ).id;
   });
 
-  async function login(phone: string, password = PASSWORD): Promise<Tokens> {
-    const res = await request(app).post('/api/v1/auth/login').set(MOBILE).send({ phone, password });
+  async function login(email: string, password = PASSWORD): Promise<Tokens> {
+    const res = await request(app).post('/api/v1/auth/login').set(MOBILE).send({ email, password });
     expect(res.status).toBe(200);
     return res.body.data as Tokens;
   }
@@ -92,9 +108,15 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
     it('returns the signed-in user', async () => {
       const res = await request(app)
         .get('/api/v1/me')
-        .set(bearer(await login(USER_PHONE)));
+        .set(bearer(await login(USER_EMAIL)));
       expect(res.status).toBe(200);
-      expect(res.body.data).toMatchObject({ id: userId, phone: USER_PHONE, role: 'CUSTOMER' });
+      expect(res.body.data).toMatchObject({
+        id: userId,
+        email: USER_EMAIL,
+        phone: USER_PHONE,
+        role: 'CUSTOMER',
+        twoFactorEnabled: false,
+      });
       expect(res.body.data).not.toHaveProperty('passwordHash');
     });
 
@@ -107,14 +129,14 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
     it('updates the name', async () => {
       const res = await request(app)
         .patch('/api/v1/me')
-        .set(bearer(await login(USER_PHONE)))
+        .set(bearer(await login(USER_EMAIL)))
         .send({ name: '  নতুন নাম  ' });
       expect(res.status).toBe(200);
       expect(res.body.data.name).toBe('নতুন নাম');
     });
 
     it('returns 400 for an empty body and a malformed avatarKey', async () => {
-      const tokens = await login(USER_PHONE);
+      const tokens = await login(USER_EMAIL);
       const empty = await request(app).patch('/api/v1/me').set(bearer(tokens)).send({});
       expect(empty.status).toBe(400);
       const avatar = await request(app)
@@ -134,7 +156,7 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
     }
 
     it('sets an uploaded avatar, then replaces it and deletes the old file', async () => {
-      const tokens = await login(USER_PHONE);
+      const tokens = await login(USER_EMAIL);
       const first = await signAvatar(tokens);
       const set = await request(app)
         .patch('/api/v1/me')
@@ -163,8 +185,8 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
     });
 
     it("refuses another user's avatar key and one that was never uploaded", async () => {
-      const adminKey = await signAvatar(await login(ADMIN_PHONE));
-      const tokens = await login(USER_PHONE);
+      const adminKey = await signAvatar(await login(ADMIN_EMAIL));
+      const tokens = await login(USER_EMAIL);
       const stolen = await request(app)
         .patch('/api/v1/me')
         .set(bearer(tokens))
@@ -186,7 +208,7 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
     it('returns 400 (not 401) for a wrong current password', async () => {
       const res = await request(app)
         .post('/api/v1/me/password')
-        .set(bearer(await login(USER_PHONE)))
+        .set(bearer(await login(USER_EMAIL)))
         .send({ currentPassword: 'wrong-password', newPassword: 'brand-new-pass' });
       expect(res.status).toBe(400);
       expect(res.body.error.details).toEqual([
@@ -195,8 +217,8 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
     });
 
     it('changes the password, ends every other session and keeps this device signed in', async () => {
-      const phone = await login(USER_PHONE);
-      const laptop = await login(USER_PHONE);
+      const phone = await login(USER_EMAIL);
+      const laptop = await login(USER_EMAIL);
 
       const res = await request(app)
         .post('/api/v1/me/password')
@@ -210,10 +232,10 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
       expect((await refresh(phone)).status).toBe(401);
       expect((await refresh(fresh)).status).toBe(200);
 
-      await login(USER_PHONE, 'brand-new-pass');
+      await login(USER_EMAIL, 'brand-new-pass');
       const old = await request(app)
         .post('/api/v1/auth/login')
-        .send({ phone: USER_PHONE, password: PASSWORD });
+        .send({ email: USER_EMAIL, password: PASSWORD });
       expect(old.status).toBe(401);
 
       const audit = await prisma.auditLog.findFirstOrThrow({ where: { entityId: userId } });
@@ -221,10 +243,65 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
     });
   });
 
+  describe('PATCH /me/two-factor', () => {
+    const setTwoFactor = (tokens: Tokens, enabled: boolean, password = PASSWORD) =>
+      request(app).patch('/api/v1/me/two-factor').set(bearer(tokens)).send({ enabled, password });
+
+    it('turns 2FA on, so login asks for a code, and off again', async () => {
+      const tokens = await login(USER_EMAIL);
+      const on = await setTwoFactor(tokens, true);
+      expect(on.status).toBe(200);
+      expect(on.body.data.twoFactorEnabled).toBe(true);
+
+      const challenge = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ email: USER_EMAIL, password: PASSWORD });
+      expect(challenge.body.data.twoFactorRequired).toBe(true);
+
+      const off = await setTwoFactor(tokens, false);
+      expect(off.body.data.twoFactorEnabled).toBe(false);
+      await login(USER_EMAIL);
+
+      const actions = await prisma.auditLog.findMany({
+        where: { entityId: userId },
+        orderBy: { createdAt: 'asc' },
+        select: { action: true },
+      });
+      expect(actions.map((row) => row.action)).toEqual([
+        'USER_TWO_FACTOR_ENABLED',
+        'USER_TWO_FACTOR_DISABLED',
+      ]);
+    });
+
+    it('needs the current password', async () => {
+      const res = await setTwoFactor(await login(USER_EMAIL), true, 'wrong-password');
+      expect(res.status).toBe(400);
+      expect(res.body.error.details[0].path).toBe('body.password');
+      const stored = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+      expect(stored.twoFactorEnabled).toBe(false);
+    });
+
+    it('returns 400 for a missing field and 401 without a token', async () => {
+      const tokens = await login(USER_EMAIL);
+      expect(
+        (
+          await request(app)
+            .patch('/api/v1/me/two-factor')
+            .set(bearer(tokens))
+            .send({ password: PASSWORD })
+        ).status,
+      ).toBe(400);
+      expect(
+        (await request(app).patch('/api/v1/me/two-factor').send({ enabled: true, password: 'x' }))
+          .status,
+      ).toBe(401);
+    });
+  });
+
   describe('POST /admin/users/:id/reset-password', () => {
     it('runs the whole forgotten-password flow', async () => {
-      const userSession = await login(USER_PHONE);
-      const admin = await login(ADMIN_PHONE);
+      const userSession = await login(USER_EMAIL);
+      const admin = await login(ADMIN_EMAIL);
 
       // 1. Admin resets: a temporary password, shown once and not cached.
       const reset = await resetPassword(admin, userId);
@@ -239,12 +316,12 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
         (
           await request(app)
             .post('/api/v1/auth/login')
-            .send({ phone: USER_PHONE, password: PASSWORD })
+            .send({ email: USER_EMAIL, password: PASSWORD })
         ).status,
       ).toBe(401);
 
       // 3. Logging in with the temporary password: only the password routes are open.
-      const temp = await login(USER_PHONE, temporaryPassword);
+      const temp = await login(USER_EMAIL, temporaryPassword);
       const me = await request(app).get('/api/v1/me').set(bearer(temp));
       expect(me.body.data.mustChangePassword).toBe(true);
       expect(
@@ -277,18 +354,18 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
         where: { id: userId },
         data: { lockedUntil: new Date(Date.now() + 60_000), failedLoginCount: 2 },
       });
-      const reset = await resetPassword(await login(ADMIN_PHONE), userId);
-      await login(USER_PHONE, reset.body.data.temporaryPassword as string);
+      const reset = await resetPassword(await login(ADMIN_EMAIL), userId);
+      await login(USER_EMAIL, reset.body.data.temporaryPassword as string);
     });
 
     it('returns 403 for a non-admin', async () => {
-      const res = await resetPassword(await login(USER_PHONE), adminId);
+      const res = await resetPassword(await login(USER_EMAIL), adminId);
       expect(res.status).toBe(403);
       expect(res.body.error.code).toBe('FORBIDDEN');
     });
 
     it('returns 404 for an unknown user, 400 for a bad id and 400 for oneself', async () => {
-      const admin = await login(ADMIN_PHONE);
+      const admin = await login(ADMIN_EMAIL);
       expect((await resetPassword(admin, '0190b5a0-0000-7000-8000-000000000000')).status).toBe(404);
       expect((await resetPassword(admin, 'not-a-uuid')).status).toBe(400);
       expect((await resetPassword(admin, adminId)).status).toBe(400);

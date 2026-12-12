@@ -9,11 +9,13 @@ const SENSITIVE_KEYS = [
   'newPassword',
   'passwordHash',
   'phone',
+  'email',
   'nid',
   'nidNumber',
   'token',
   'accessToken',
   'refreshToken',
+  'challengeToken',
 ];
 
 /**

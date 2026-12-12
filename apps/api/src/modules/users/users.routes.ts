@@ -1,4 +1,9 @@
-import { changePasswordBodySchema, idSchema, updateMeBodySchema } from '@mistri/shared';
+import {
+  changePasswordBodySchema,
+  idSchema,
+  updateMeBodySchema,
+  updateTwoFactorBodySchema,
+} from '@mistri/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -23,6 +28,14 @@ export function meRoutes(controller: UsersController, authenticate: Authenticate
     rateLimitPerIp({ windowMinutes: 15, limit: 10 }),
     validate({ body: changePasswordBodySchema }),
     controller.changePassword,
+  );
+  router.patch(
+    '/two-factor',
+    authenticate(),
+    // Guessing the password with a stolen access token is limited here too.
+    rateLimitPerIp({ windowMinutes: 15, limit: 10 }),
+    validate({ body: updateTwoFactorBodySchema }),
+    controller.updateTwoFactor,
   );
   return router;
 }

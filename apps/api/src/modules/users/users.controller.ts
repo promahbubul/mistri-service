@@ -3,6 +3,7 @@ import type {
   ChangePasswordBody,
   MeResponse,
   UpdateMeBody,
+  UpdateTwoFactorBody,
 } from '@mistri/shared';
 import type { RequestHandler } from 'express';
 
@@ -37,6 +38,15 @@ export function createUsersController(service: UsersService, env: Pick<Env, 'NOD
     sendSession(req, res, session, 200, env);
   };
 
+  const updateTwoFactor: RequestHandler = async (req, res) => {
+    const data: MeResponse = await service.updateTwoFactor(
+      requireAuth(req).userId,
+      req.body as UpdateTwoFactorBody,
+      requestMeta(req),
+    );
+    res.json({ data });
+  };
+
   const adminResetPassword: RequestHandler = async (req, res) => {
     const data: AdminResetPasswordResponse = await service.adminResetPassword(
       requireAuth(req).userId,
@@ -48,5 +58,5 @@ export function createUsersController(service: UsersService, env: Pick<Env, 'NOD
     res.json({ data });
   };
 
-  return { getMe, updateMe, changePassword, adminResetPassword };
+  return { getMe, updateMe, changePassword, updateTwoFactor, adminResetPassword };
 }

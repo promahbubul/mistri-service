@@ -3,6 +3,7 @@ import { createPrismaClient } from '@mistri/db';
 import { createApp } from './app.ts';
 import { loadEnv } from './config/env.ts';
 import { createLogger } from './lib/logger.ts';
+import { createMailer, createSmtpTransport, smtpConfigFromEnv } from './lib/mailer.ts';
 import { createNidCrypto, nidKeysFromEnv } from './lib/nid-crypto.ts';
 import { createExpoTransport, createPushSender } from './lib/push.ts';
 import { createStorage, storageConfigFromEnv } from './lib/storage.ts';
@@ -21,6 +22,8 @@ const storageConfig = storageConfigFromEnv(env);
 if (!storageConfig) logger.warn('Cloudinary keys are not set: uploads answer 503');
 const nidKeys = nidKeysFromEnv(env);
 if (!nidKeys) logger.warn('NID keys are not set: worker applications answer 503');
+const smtpConfig = smtpConfigFromEnv(env);
+if (!smtpConfig) logger.warn('SMTP is not set: OTP emails are only logged');
 const app = createApp({
   env,
   logger,
@@ -28,6 +31,11 @@ const app = createApp({
   storage: createStorage(storageConfig),
   nid: createNidCrypto(nidKeys),
   push: createPushSender({ transport: createExpoTransport(env.EXPO_ACCESS_TOKEN), logger }),
+  mailer: createMailer({
+    transport: smtpConfig && createSmtpTransport(smtpConfig),
+    from: smtpConfig?.from ?? '',
+    logger,
+  }),
 });
 
 const server = app.listen(env.PORT, (error) => {

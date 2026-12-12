@@ -7,11 +7,13 @@ import type { Storage } from '../../lib/storage.ts';
 export function toAuthUser(user: User, storage: Pick<Storage, 'tryPublicUrl'>): AuthUser {
   return {
     id: user.id,
+    email: user.email,
     phone: user.phone,
     name: user.name,
     role: user.role,
     status: user.status,
     avatarUrl: storage.tryPublicUrl(user.avatarKey),
+    twoFactorEnabled: user.twoFactorEnabled,
     mustChangePassword: user.mustChangePassword,
     createdAt: user.createdAt.toISOString(),
   };

@@ -3,6 +3,12 @@ import { z } from 'zod';
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 
+/** An empty value in .env means "not set". */
+const optionalString = z
+  .string()
+  .optional()
+  .transform((value) => value || undefined);
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65_535).default(5000),
@@ -65,6 +71,21 @@ const envSchema = z.object({
     .optional()
     .transform((value) => value || undefined)
     .pipe(cronSecretSchema.optional()),
+  /**
+   * SMTP for OTP emails (decision 0007), e.g. Hostinger: smtp.hostinger.com, 465, secure.
+   * Optional outside production: without them emails are only logged (the code shows in the log).
+   */
+  SMTP_HOST: optionalString,
+  SMTP_PORT: z.coerce.number().int().min(1).max(65_535).default(465),
+  /** true = TLS from the start (port 465); false = STARTTLS (port 587). */
+  SMTP_SECURE: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+  SMTP_USER: optionalString,
+  SMTP_PASS: optionalString,
+  /** Sender shown to users, e.g. "মিস্ত্রী ২৪/৭ <no-reply@mistri247.com>". */
+  MAIL_FROM: optionalString,
 });
 
 const CLOUDINARY_KEYS = [
@@ -72,6 +93,8 @@ const CLOUDINARY_KEYS = [
   'CLOUDINARY_API_KEY',
   'CLOUDINARY_API_SECRET',
 ] as const;
+
+const SMTP_KEYS = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM'] as const;
 
 export type Env = z.infer<typeof envSchema>;
 
@@ -96,6 +119,15 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       }
       if (!env.CRON_SECRET && env.NODE_ENV === 'production') {
         ctx.addIssue({ code: 'custom', path: ['CRON_SECRET'], message: 'required in production' });
+      }
+      const smtpSet = SMTP_KEYS.filter((key) => env[key]);
+      if (
+        smtpSet.length !== SMTP_KEYS.length &&
+        (smtpSet.length > 0 || env.NODE_ENV === 'production')
+      ) {
+        for (const key of SMTP_KEYS.filter((k) => !env[k])) {
+          ctx.addIssue({ code: 'custom', path: [key], message: 'set all SMTP keys and MAIL_FROM' });
+        }
       }
     })
     .safeParse(source);

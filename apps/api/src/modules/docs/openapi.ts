@@ -76,6 +76,15 @@ import {
   createSkillBodySchema,
   authTokensResponseSchema,
   changePasswordBodySchema,
+  forgotPasswordBodySchema,
+  login2faBodySchema,
+  loginResponseSchema,
+  otpSentResponseSchema,
+  resendOtpBodySchema,
+  resetPasswordBodySchema,
+  twoFactorChallengeBodySchema,
+  updateTwoFactorBodySchema,
+  verifyEmailBodySchema,
   dataResponse,
   emptyBookingActionBodySchema,
   earningsQuerySchema,
@@ -185,23 +194,74 @@ export function buildOpenApiDocument(): OpenApiDocument {
     method: 'post',
     path: '/auth/register',
     tags: ['auth'],
-    summary: 'Create a CUSTOMER account and sign in',
-    request: { headers: MOBILE_HEADER, body: { content: json(registerBodySchema) } },
+    summary: 'Create a CUSTOMER account and email a SIGNUP code (no session until it is entered)',
+    request: { body: { content: json(registerBodySchema) } },
+    responses: { 201: ok('Code sent', otpSentResponseSchema), ...errors(400, 409, 429, 503) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/auth/verify-email',
+    tags: ['auth'],
+    summary: 'Enter the SIGNUP code: activates the account and signs in',
+    request: { headers: MOBILE_HEADER, body: { content: json(verifyEmailBodySchema) } },
     responses: {
-      201: ok(
+      200: ok(
         'Signed in; refresh token in the cookie (and body for mobile)',
         authTokensResponseSchema,
       ),
-      ...errors(400, 409, 429),
+      ...errors(400, 403, 429),
     },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/auth/resend-otp',
+    tags: ['auth'],
+    summary: 'A new SIGNUP or PASSWORD_RESET code (same answer for unknown emails)',
+    request: { body: { content: json(resendOtpBodySchema) } },
+    responses: { 200: ok('Code sent', otpSentResponseSchema), ...errors(400, 429, 503) },
   });
   registry.registerPath({
     method: 'post',
     path: '/auth/login',
     tags: ['auth'],
-    summary: 'Sign in with phone and password',
+    summary: 'Sign in with email and password; with 2FA on, answers a challenge and emails a code',
     request: { headers: MOBILE_HEADER, body: { content: json(loginBodySchema) } },
+    responses: {
+      200: ok('Signed in, or twoFactorRequired', loginResponseSchema),
+      ...errors(400, 401, 403, 429, 503),
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/auth/login/2fa',
+    tags: ['auth'],
+    summary: 'Second login step: the emailed LOGIN_2FA code for the challenge',
+    request: { headers: MOBILE_HEADER, body: { content: json(login2faBodySchema) } },
     responses: { 200: ok('Signed in', authTokensResponseSchema), ...errors(400, 401, 403, 429) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/auth/login/2fa/resend',
+    tags: ['auth'],
+    summary: 'A new LOGIN_2FA code for the same challenge',
+    request: { body: { content: json(twoFactorChallengeBodySchema) } },
+    responses: { 200: ok('Code sent', otpSentResponseSchema), ...errors(400, 401, 429, 503) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/auth/forgot-password',
+    tags: ['auth'],
+    summary: 'Email a PASSWORD_RESET code (same answer for unknown emails)',
+    request: { body: { content: json(forgotPasswordBodySchema) } },
+    responses: { 200: ok('Code sent', otpSentResponseSchema), ...errors(400, 429, 503) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/auth/reset-password',
+    tags: ['auth'],
+    summary: 'Set a new password with the code: every session ends, this device signs in',
+    request: { headers: MOBILE_HEADER, body: { content: json(resetPasswordBodySchema) } },
+    responses: { 200: ok('Signed in', authTokensResponseSchema), ...errors(400, 403, 429) },
   });
   registry.registerPath({
     method: 'post',
@@ -246,6 +306,15 @@ export function buildOpenApiDocument(): OpenApiDocument {
     security: bearer,
     request: { headers: MOBILE_HEADER, body: { content: json(changePasswordBodySchema) } },
     responses: { 200: ok('New tokens', authTokensResponseSchema), ...errors(400, 401, 403, 429) },
+  });
+  registry.registerPath({
+    method: 'patch',
+    path: '/me/two-factor',
+    tags: ['me'],
+    summary: 'Turn the login 2FA (emailed code) on or off; needs the current password',
+    security: bearer,
+    request: { body: { content: json(updateTwoFactorBodySchema) } },
+    responses: { 200: ok('The updated user', meResponseSchema), ...errors(400, 401, 403, 429) },
   });
 
   // Admin
