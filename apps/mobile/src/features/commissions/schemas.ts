@@ -20,6 +20,13 @@ export const isPayable = (commission: Commission) =>
 export const sumAmounts = (commissions: readonly Commission[]) =>
   commissions.reduce((total, commission) => total + commission.amount, 0);
 
+/**
+ * The ticked dues that can still be paid. A due that was waived or paid while the form was open is
+ * gone from `payable`, so it is neither counted nor sent.
+ */
+export const chosenCommissions = (payable: readonly Commission[], ids: readonly string[]) =>
+  payable.filter((commission) => ids.includes(commission.id));
+
 export interface SettlementFormValues {
   commissionIds: string[];
   method: SettlementMethod | null;
@@ -39,10 +46,10 @@ export const emptySettlementForm = (commissionIds: string[]): SettlementFormValu
 });
 
 /** The request body; the amount is always the sum of the chosen dues, never typed. */
-function toBody(values: SettlementFormValues, due: readonly Commission[]) {
-  const chosen = due.filter((commission) => values.commissionIds.includes(commission.id));
+function toBody(values: SettlementFormValues, payable: readonly Commission[]) {
+  const chosen = chosenCommissions(payable, values.commissionIds);
   return {
-    commissionIds: values.commissionIds,
+    commissionIds: chosen.map((commission) => commission.id),
     amount: sumAmounts(chosen),
     // Checked with any method first, so the other fields still get their messages.
     method: values.method ?? 'BANK_TRANSFER',
@@ -59,7 +66,7 @@ const FIELDS = ['commissionIds', 'trxId', 'senderAccount'] as const;
  * The pay form. Every rule is the api's own (createSettlementBodySchema): the TrxID, and the
  * sender number for bKash/Nagad/Rocket. Its output is the body to send.
  */
-export function settlementFormSchema(due: readonly Commission[]) {
+export function settlementFormSchema(payable: readonly Commission[]) {
   return z
     .custom<SettlementFormValues>()
     .superRefine((values, ctx) => {
@@ -73,7 +80,7 @@ export function settlementFormSchema(due: readonly Commission[]) {
           message: `${toBanglaDigits(NOTE_MAX_LENGTH)} অক্ষরের বেশি লেখা যাবে না`,
         });
       }
-      const parsed = createSettlementBodySchema.safeParse(toBody(values, due));
+      const parsed = createSettlementBodySchema.safeParse(toBody(values, payable));
       if (parsed.success) return;
       const seen = new Set<string>();
       for (const issue of parsed.error.issues) {
@@ -85,6 +92,6 @@ export function settlementFormSchema(due: readonly Commission[]) {
       }
     })
     .transform((values): CreateSettlementData =>
-      createSettlementBodySchema.parse(toBody(values, due)),
+      createSettlementBodySchema.parse(toBody(values, payable)),
     );
 }

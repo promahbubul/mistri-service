@@ -41,6 +41,7 @@ import {
   usePaymentAccounts,
 } from '../hooks';
 import {
+  chosenCommissions,
   emptySettlementForm,
   isPayable,
   settlementFormSchema,
@@ -78,7 +79,9 @@ export function SettlementView() {
       </Screen>
     );
   }
-  if (due.isPending || accounts.isPending) {
+  // Checked by data, not by status: a failed refetch must not throw away a half-filled form.
+  const failed = [due, accounts].filter((query) => !query.data && query.isError);
+  if (failed.length === 0 && (!due.data || !accounts.data)) {
     return (
       <Screen>
         {header}
@@ -90,26 +93,23 @@ export function SettlementView() {
       </Screen>
     );
   }
-  if (due.isError || accounts.isError) {
-    const failed = due.isError ? due : accounts;
+  if (!due.data || !accounts.data) {
     return (
       <Screen>
         {header}
         <ErrorState
-          message={toApiError(failed.error).message}
-          onRetry={() => {
-            if (due.isError) void due.refetch();
-            if (accounts.isError) void accounts.refetch();
-          }}
-          retrying={due.isRefetching || accounts.isRefetching}
+          message={toApiError(failed[0]?.error).message}
+          onRetry={() => failed.forEach((query) => void query.refetch())}
+          retrying={failed.some((query) => query.isRefetching)}
         />
       </Screen>
     );
   }
 
+  const paymentAccounts = accounts.data;
   const payable = due.data.data.filter(isPayable);
   const waiting = due.data.data.filter((commission) => !isPayable(commission));
-  const methods = SETTLEMENT_METHODS.filter((method) => accounts.data[method] !== undefined);
+  const methods = SETTLEMENT_METHODS.filter((method) => paymentAccounts[method] !== undefined);
 
   return (
     <Screen>
@@ -134,11 +134,10 @@ export function SettlementView() {
         />
       ) : (
         <PayForm
-          due={due.data.data}
           payable={payable}
           waitingCount={waiting.length}
           methods={methods}
-          accounts={accounts.data}
+          accounts={paymentAccounts}
           onDone={setDone}
         />
       )}
@@ -147,14 +146,12 @@ export function SettlementView() {
 }
 
 function PayForm({
-  due,
   payable,
   waitingCount,
   methods,
   accounts,
   onDone,
 }: {
-  due: Commission[];
   payable: Commission[];
   waitingCount: number;
   methods: SettlementMethod[];
@@ -169,12 +166,12 @@ function PayForm({
     unknown,
     CreateSettlementData
   >({
-    resolver: zodResolver(settlementFormSchema(due)),
+    resolver: zodResolver(settlementFormSchema(payable)),
     defaultValues: emptySettlementForm(payable.map((commission) => commission.id)),
     mode: 'onTouched',
   });
   const [commissionIds, method] = useWatch({ control, name: ['commissionIds', 'method'] });
-  const amount = sumAmounts(payable.filter((commission) => commissionIds.includes(commission.id)));
+  const amount = sumAmounts(chosenCommissions(payable, commissionIds));
   const wallet = isWallet(method);
 
   const send = handleSubmit((body) => {
