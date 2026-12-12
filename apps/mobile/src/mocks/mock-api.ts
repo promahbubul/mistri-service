@@ -13,7 +13,7 @@
  * NID 1234567890 is taken (by the approved worker), to see NID_ALREADY_REGISTERED.
  * Customer 101 has a booking in every status, most with worker 102 (see mock-bookings.ts).
  * Worker 102 has dues, a payment waiting for the admin and a rejected one; 105's dues are overdue
- * (mock-commissions.ts). The dashboard's commission numbers come from the same list.
+ * (mock-commissions.ts). The dashboard's money and the earnings report come from the same list.
  * Uploads are signed but never sent anywhere: lib/upload skips Cloudinary while mocking.
  */
 import {
@@ -30,6 +30,8 @@ import {
   authTokensResponseSchema,
   changePasswordBodySchema,
   dataResponse,
+  earningsQuerySchema,
+  earningsResponseSchema,
   listWorkersQuerySchema,
   paginatedResponse,
   portfolioItemSchema,
@@ -60,6 +62,7 @@ import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS, mockReviews } from './catalog-da
 import { bookingRoute, seedBookings, type StoredBooking } from './mock-bookings';
 import {
   dashboardCommission,
+  earningsReport,
   moneyRoute,
   recordCommission,
   seedMoney,
@@ -614,9 +617,21 @@ function route(
         return ok(dataResponse(workerDashboardSchema), {
           data: {
             ...account.dashboard,
+            thisMonthEarnings: earningsReport(db.money, account.worker.id, {}).summary.net,
             commission: dashboardCommission(db.money, account.worker.id),
           },
         });
+      case 'GET /workers/me/earnings': {
+        if (approved && !account.dashboard) {
+          return fail(500, 'INTERNAL_ERROR', 'সার্ভারে সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করুন।');
+        }
+        if (!approved) return fail(403, 'WORKER_NOT_APPROVED', 'অনুমোদনের পরে এটা দেখা যাবে');
+        const parsed = earningsQuerySchema.safeParse(query);
+        if (!parsed.success) return validationError(parsed.error.issues);
+        return ok(dataResponse(earningsResponseSchema), {
+          data: earningsReport(db.money, account.worker.id, parsed.data),
+        });
+      }
       case 'PATCH /workers/me/availability': {
         if (!approved) {
           return fail(403, 'WORKER_NOT_APPROVED', 'আপনার মিস্ত্রী অ্যাকাউন্ট এখনো অনুমোদিত হয়নি');

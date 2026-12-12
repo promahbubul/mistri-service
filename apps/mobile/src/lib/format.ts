@@ -57,6 +57,14 @@ export function formatDate(value: Date | string): string {
   return toBanglaDigits(`${day} ${BN_MONTHS[month]} ${year}`);
 }
 
+/** A month key from the API: "2026-12" → "ডিসেম্বর ২০২৬" */
+export function formatMonth(monthKey: string): string {
+  const [year, month] = monthKey.split('-').map(Number);
+  const name = BN_MONTHS[(month ?? 0) - 1];
+  if (!year || !name) throw new TypeError(`Not a valid month: ${monthKey}`);
+  return `${name} ${toBanglaDigits(String(year))}`;
+}
+
 /** "2026-12-12T09:30:00Z" → "বিকাল ৩:৩০" */
 export function formatTime(value: Date | string): string {
   const { hour, minute } = dhakaParts(value);

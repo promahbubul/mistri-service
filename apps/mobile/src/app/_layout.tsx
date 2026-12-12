@@ -69,6 +69,8 @@ function RootNavigator() {
         <Stack.Screen name="my-work" />
         {/* Commission dues and paying them. */}
         <Stack.Screen name="commissions" />
+        {/* Earnings by month and the commission payments sent. */}
+        <Stack.Screen name="earnings" />
       </Stack.Protected>
       {/* One booking: the customer's own, or a job given to the worker. */}
       <Stack.Protected guard={(role === 'CUSTOMER' || role === 'WORKER') && !mustChangePassword}>

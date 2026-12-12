@@ -33,7 +33,7 @@ const MENU: readonly MenuItem[] = [
   { title: 'আমার দক্ষতা ও কাজের ছবি', icon: BriefcaseBusiness, href: '/my-work' },
   { title: 'নতুন বুকিং', icon: CalendarCheck, href: '/jobs' },
   { title: 'কাজের ইতিহাস', icon: ClipboardList },
-  { title: 'আয় ও পেমেন্ট হিসাব', icon: Wallet },
+  { title: 'আয় ও পেমেন্ট হিসাব', icon: Wallet, href: '/earnings' },
   { title: 'কমিশন ও বকেয়া', icon: ReceiptText, href: '/commissions' },
   { title: 'গ্রাহকের রেটিং', icon: Star },
   { title: 'নোটিফিকেশন', icon: Bell },
