@@ -1,5 +1,11 @@
 'use client';
 
+import type {
+  CancelOrderBody,
+  OrderDetail,
+  OrderStatus,
+  ResubmitOrderPaymentBody,
+} from '@mistri/shared';
 import {
   queryOptions,
   useInfiniteQuery,
@@ -8,6 +14,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { toast } from 'sonner';
 
 import { toApiError } from '@/lib/api-error';
 
@@ -22,6 +29,10 @@ export const shopQueryKeys = {
     ['shop', 'products', filters, limit] as const,
   product: (id: string) => ['shop', 'product', id] as const,
   settings: ['shop', 'settings'] as const,
+  // Not under 'shop': a changed price reloads the products, never the orders.
+  orders: ['orders', 'list'] as const,
+  orderList: (status: OrderStatus | undefined) => ['orders', 'list', status ?? 'ALL'] as const,
+  order: (id: string) => ['orders', 'detail', id] as const,
 };
 
 /** One page at a time (cursor); "আরও পণ্য দেখুন" loads the next. */
@@ -73,7 +84,10 @@ export function useCreateOrder() {
   return useMutation({
     mutationFn: shopApi.createOrder,
     // Here and not in the page: the cart must be emptied even if the buyer has left the page.
-    onSuccess: () => useCart.getState().clear(),
+    onSuccess: () => {
+      useCart.getState().clear();
+      void queryClient.invalidateQueries({ queryKey: shopQueryKeys.orders });
+    },
     onError: (error) => {
       const { code } = toApiError(error);
       if (code === 'ORDER_PRICE_CHANGED' || code === 'PRODUCT_UNAVAILABLE') {
@@ -82,3 +96,42 @@ export function useCreateOrder() {
     },
   });
 }
+
+/** "আমার অর্ডার", one page at a time. */
+export function useOrderList(status: OrderStatus | undefined) {
+  return useInfiniteQuery({
+    queryKey: shopQueryKeys.orderList(status),
+    queryFn: ({ pageParam }) => shopApi.orders(status, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
+  });
+}
+
+export function useOrder(id: string) {
+  return useQuery({ queryKey: shopQueryKeys.order(id), queryFn: () => shopApi.order(id) });
+}
+
+/** Shows the changed order at once. When the admin was faster (409), reads it again. */
+function useOrderChange<Body>(id: string, send: (id: string, body: Body) => Promise<OrderDetail>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Body) => send(id, body),
+    onSuccess: (order) => {
+      queryClient.setQueryData(shopQueryKeys.order(id), order);
+      void queryClient.invalidateQueries({ queryKey: shopQueryKeys.orders });
+    },
+    onError: (error) => {
+      if (toApiError(error).code !== 'ORDER_STATUS_CONFLICT') return;
+      // The form disappears with the fresh order, so the reason is said here.
+      toast.error(toApiError(error).message);
+      void queryClient.invalidateQueries({ queryKey: shopQueryKeys.order(id) });
+      void queryClient.invalidateQueries({ queryKey: shopQueryKeys.orders });
+    },
+  });
+}
+
+export const useCancelOrder = (id: string) =>
+  useOrderChange<CancelOrderBody>(id, shopApi.cancelOrder);
+
+export const useResubmitPayment = (id: string) =>
+  useOrderChange<ResubmitOrderPaymentBody>(id, shopApi.resubmitPayment);

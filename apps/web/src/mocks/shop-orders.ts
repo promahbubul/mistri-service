@@ -1,34 +1,232 @@
-/** Fake orders for the mock API: POST /orders with the rules written in @mistri/shared shop.ts. */
+/**
+ * Fake orders for the mock API: the buyer's routes (POST/GET /orders, one order, cancel, a new
+ * TrxID) with the rules written in @mistri/shared shop.ts. The admin has no route here yet, so the
+ * seed already has orders in every status.
+ */
 import {
   buildOrderNo,
+  cancelOrderBodySchema,
+  canResubmitOrderPayment,
   calculateOrderTotals,
   createOrderBodySchema,
   dataResponse,
   isUploadKeyOwnedBy,
+  listOrdersQuerySchema,
+  nextOrderStatus,
+  orderDetailSchema,
   orderSchema,
+  paginatedResponse,
+  paymentStatusAfterAction,
+  resubmitOrderPaymentBodySchema,
   SHOP_ERROR_MESSAGES,
   availableOrderActions,
   type AuthUser,
-  type Order,
+  type OrderDetail,
+  type OrderStatus,
+  type PaymentMethod,
 } from '@mistri/shared';
 
-import { badUploadKey, fail, ok, validationError, type MockResult } from './bookings';
+import { badUploadKey, fail, ok, page, validationError, type MockResult } from './bookings';
 import { MOCK_AREAS } from './catalog-data';
 import type { MoneyStore } from './commissions';
 import { MOCK_PRODUCTS, MOCK_SHOP_SETTINGS } from './shop';
 
-export interface StoredOrder extends Omit<Order, 'actions'> {
+export interface StoredOrder extends Omit<OrderDetail, 'actions'> {
   buyerId: string;
   proofKey: string | null;
 }
 
-export function createOrder(
+// ── Seed ────────────────────────────────────────────────────────────────
+
+const HOUR = 60 * 60 * 1000;
+
+interface SeedOrder {
+  buyer: AuthUser;
+  /** [index in MOCK_PRODUCTS, quantity] */
+  items: [number, number][];
+  home: boolean;
+  payment: Pick<OrderDetail, 'paymentMethod' | 'paymentStatus'> & { trxId?: string };
+  /** Every status the order went through, the first one placed `hoursAgo`; 20 hours between them. */
+  steps: OrderStatus[];
+  hoursAgo: number;
+  cancelledReason?: string;
+}
+
+function seeded(seed: SeedOrder, index: number): StoredOrder {
+  const start = Date.now() - seed.hoursAgo * HOUR;
+  const at = (step: number) => new Date(start + step * 20 * HOUR).toISOString();
+  const timeOf = (status: OrderStatus) => {
+    const step = seed.steps.indexOf(status);
+    return step < 0 ? null : at(step);
+  };
+  const lines = seed.items.map(([product, quantity]) => ({
+    product: MOCK_PRODUCTS[product]!,
+    quantity,
+  }));
+  const deliveryMethod = seed.home ? 'HOME_DELIVERY' : 'PICKUP';
+  const { lineTotals, ...totals } = calculateOrderTotals(
+    lines.map(({ product, quantity }) => ({ unitPrice: product.price, quantity })),
+    deliveryMethod,
+    MOCK_SHOP_SETTINGS.homeDeliveryFee,
+  );
+  const id = (kind: number, n = 0) =>
+    `0193b3c4-0000-7000-8000-0000000${kind}${String(index + 1).padStart(2, '0')}${String(n).padStart(2, '0')}`;
+  return {
+    id: id(1),
+    buyerId: seed.buyer.id,
+    orderNo: buildOrderNo(index + 1, new Date(start)),
+    status: seed.steps.at(-1) ?? 'PLACED',
+    deliveryMethod,
+    address: seed.home ? 'কলেজ রোড, বাড়ি ৫' : null,
+    area: seed.home ? (MOCK_AREAS[1] ?? null) : null,
+    phone: seed.buyer.phone,
+    note: null,
+    items: lines.map(({ product, quantity }, i) => ({
+      id: id(2, i),
+      productId: product.id,
+      nameBn: product.nameBn,
+      unitPrice: product.price,
+      quantity,
+      lineTotal: lineTotals[i] ?? 0,
+      imageUrl: product.images[0]?.url ?? null,
+    })),
+    ...totals,
+    paymentMethod: seed.payment.paymentMethod,
+    paymentStatus: seed.payment.paymentStatus,
+    trxId: seed.payment.trxId ?? null,
+    senderAccount: seed.payment.trxId ? seed.buyer.phone : null,
+    proofKey: null,
+    cancelledReason: seed.cancelledReason ?? null,
+    confirmedAt: timeOf('CONFIRMED'),
+    deliveredAt: timeOf('DELIVERED'),
+    cancelledAt: timeOf('CANCELLED'),
+    createdAt: at(0),
+    updatedAt: at(seed.steps.length - 1),
+    history: seed.steps.map((status, i) => ({
+      fromStatus: seed.steps[i - 1] ?? null,
+      toStatus: status,
+      note: status === 'CANCELLED' ? (seed.cancelledReason ?? null) : null,
+      createdAt: at(i),
+    })),
+  };
+}
+
+/** Orders of the customer in every status (one with a rejected TrxID), and one of the worker. */
+export function seedOrders(customer: AuthUser, worker: AuthUser): StoredOrder[] {
+  const seeds: SeedOrder[] = [
+    {
+      buyer: customer,
+      items: [
+        [0, 20],
+        [2, 4],
+        [3, 2],
+      ],
+      home: true,
+      payment: { paymentMethod: 'CASH', paymentStatus: 'PAID' },
+      steps: ['PLACED', 'CONFIRMED', 'OUT_FOR_DELIVERY', 'DELIVERED'],
+      hoursAgo: 480,
+    },
+    {
+      buyer: worker,
+      items: [[0, 50]],
+      home: false,
+      payment: { paymentMethod: 'CASH', paymentStatus: 'PAID' },
+      steps: ['PLACED', 'CONFIRMED', 'READY_FOR_PICKUP', 'DELIVERED'],
+      hoursAgo: 400,
+    },
+    {
+      buyer: customer,
+      items: [[14, 2]],
+      home: true,
+      payment: { paymentMethod: 'BKASH', paymentStatus: 'REFUNDED', trxId: 'SH2R4T6Y8U' },
+      steps: ['PLACED', 'CONFIRMED', 'CANCELLED'],
+      hoursAgo: 300,
+      cancelledReason: 'রঙের বালতি দোকানে ফুটো পাওয়া গেছে, এখন আর স্টক নেই।',
+    },
+    {
+      buyer: customer,
+      items: [
+        [7, 1],
+        [8, 2],
+      ],
+      home: true,
+      payment: { paymentMethod: 'NAGAD', paymentStatus: 'PAID', trxId: 'SH3N5M7K9J' },
+      steps: ['PLACED', 'CONFIRMED', 'OUT_FOR_DELIVERY'],
+      hoursAgo: 60,
+    },
+    {
+      buyer: customer,
+      items: [[11, 1]],
+      home: false,
+      payment: { paymentMethod: 'CASH', paymentStatus: 'PENDING' },
+      steps: ['PLACED', 'CONFIRMED', 'READY_FOR_PICKUP'],
+      hoursAgo: 50,
+    },
+    {
+      buyer: customer,
+      items: [[12, 2]],
+      home: true,
+      payment: { paymentMethod: 'BKASH', paymentStatus: 'PAID', trxId: 'SH4B6V8C2X' },
+      steps: ['PLACED', 'CONFIRMED'],
+      hoursAgo: 30,
+    },
+    {
+      buyer: customer,
+      items: [
+        [3, 3],
+        [4, 1],
+      ],
+      home: true,
+      payment: { paymentMethod: 'BKASH', paymentStatus: 'FAILED', trxId: 'SH5Q7W9E3R' },
+      steps: ['PLACED'],
+      hoursAgo: 8,
+    },
+    {
+      buyer: customer,
+      items: [[2, 2]],
+      home: false,
+      payment: { paymentMethod: 'CASH', paymentStatus: 'PENDING' },
+      steps: ['PLACED'],
+      hoursAgo: 3,
+    },
+  ];
+  return seeds.map(seeded).reverse();
+}
+
+// ── Rules ───────────────────────────────────────────────────────────────
+
+/** One transfer pays for one thing. A rejected TrxID never matched any money, so it is free. */
+function trxIdTaken(
+  method: PaymentMethod,
+  trxId: string,
+  orders: StoredOrder[],
+  money: MoneyStore,
+): boolean {
+  return (
+    orders.some(
+      (o) => o.trxId === trxId && o.paymentMethod === method && o.paymentStatus !== 'FAILED',
+    ) ||
+    money.settlements.some(
+      (s) => s.trxId === trxId && s.method === method && s.status !== 'REJECTED',
+    )
+  );
+}
+
+const TRX_ID_TAKEN = () => fail(409, 'TRX_ID_ALREADY_USED', 'এই TrxID আগেই ব্যবহার হয়েছে');
+
+const detail = (order: StoredOrder, status = 200) =>
+  ok(
+    dataResponse(orderDetailSchema),
+    { data: { ...order, actions: availableOrderActions(order, 'BUYER') } },
+    status,
+  );
+
+function createOrder(
   body: unknown,
   buyer: AuthUser,
   orders: StoredOrder[],
   money: MoneyStore,
 ): MockResult {
-  if (buyer.role === 'ADMIN') return fail(403, 'FORBIDDEN', 'অ্যাডমিন অর্ডার দিতে পারেন না');
   const parsed = createOrderBodySchema.safeParse(body);
   if (!parsed.success) return validationError(parsed.error.issues);
   const data = parsed.data;
@@ -48,15 +246,8 @@ export function createOrder(
   if (totals.total !== data.expectedTotal) {
     return fail(409, 'ORDER_PRICE_CHANGED', SHOP_ERROR_MESSAGES.ORDER_PRICE_CHANGED);
   }
-  if (
-    data.trxId !== null &&
-    [...orders, ...money.settlements].some(
-      (paid) =>
-        paid.trxId === data.trxId &&
-        ('method' in paid ? paid.method : paid.paymentMethod) === data.paymentMethod,
-    )
-  ) {
-    return fail(409, 'TRX_ID_ALREADY_USED', 'এই TrxID আগেই ব্যবহার হয়েছে');
+  if (data.trxId !== null && trxIdTaken(data.paymentMethod, data.trxId, orders, money)) {
+    return TRX_ID_TAKEN();
   }
   if (data.proofKey && !isUploadKeyOwnedBy(data.proofKey, 'PAYMENT_PROOF', buyer.id)) {
     return badUploadKey(['proofKey'], data.proofKey);
@@ -94,11 +285,84 @@ export function createOrder(
     cancelledAt: null,
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
+    history: [{ fromStatus: null, toStatus: 'PLACED', note: null, createdAt: now.toISOString() }],
   };
   orders.unshift(order);
-  return ok(
-    dataResponse(orderSchema),
-    { data: { ...order, actions: availableOrderActions(order, 'BUYER') } },
-    201,
-  );
+  return detail(order, 201);
+}
+
+const STATUS_CONFLICT = () =>
+  fail(409, 'ORDER_STATUS_CONFLICT', SHOP_ERROR_MESSAGES.ORDER_STATUS_CONFLICT);
+
+function cancel(order: StoredOrder, body: unknown): MockResult {
+  const parsed = cancelOrderBodySchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  const to = nextOrderStatus(order, 'CANCEL', 'BUYER');
+  if (!to) return STATUS_CONFLICT();
+  const { reason } = parsed.data;
+  const now = new Date().toISOString();
+  Object.assign(order, {
+    status: to,
+    paymentStatus: paymentStatusAfterAction('CANCEL', order) ?? order.paymentStatus,
+    cancelledReason: reason,
+    cancelledAt: now,
+    updatedAt: now,
+    history: [
+      ...order.history,
+      { fromStatus: order.status, toStatus: to, note: reason, createdAt: now },
+    ],
+  });
+  return detail(order);
+}
+
+function resubmitPayment(
+  order: StoredOrder,
+  body: unknown,
+  orders: StoredOrder[],
+  money: MoneyStore,
+): MockResult {
+  const parsed = resubmitOrderPaymentBodySchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  const { data } = parsed;
+  if (data.proofKey && !isUploadKeyOwnedBy(data.proofKey, 'PAYMENT_PROOF', order.buyerId)) {
+    return badUploadKey(['proofKey'], data.proofKey);
+  }
+  if (!canResubmitOrderPayment(order)) return STATUS_CONFLICT();
+  if (trxIdTaken(data.paymentMethod, data.trxId, orders, money)) return TRX_ID_TAKEN();
+  Object.assign(order, data, { paymentStatus: 'PENDING', updatedAt: new Date().toISOString() });
+  return detail(order);
+}
+
+// ── Routes ──────────────────────────────────────────────────────────────
+
+const ORDER_PATH = /^\/orders\/([0-9a-f-]{36})(?:\/(cancel|payment))?$/;
+
+/** Every /orders route of a buyer (customer or worker). */
+export function orderRoute(
+  method: string,
+  path: string,
+  body: unknown,
+  query: Record<string, string>,
+  buyer: AuthUser,
+  orders: StoredOrder[],
+  money: MoneyStore,
+): MockResult {
+  if (buyer.role === 'ADMIN') return fail(403, 'FORBIDDEN', 'অ্যাডমিনের নিজের অর্ডার নেই');
+  if (path === '/orders') {
+    if (method === 'POST') return createOrder(body, buyer, orders, money);
+    const parsed = listOrdersQuerySchema.safeParse(query);
+    if (!parsed.success) return validationError(parsed.error.issues);
+    const { status } = parsed.data;
+    const mine = orders
+      .filter((o) => o.buyerId === buyer.id && (!status || o.status === status))
+      .map((o) => ({ ...o, actions: availableOrderActions(o, 'BUYER') }));
+    return ok(paginatedResponse(orderSchema), page(mine, parsed.data));
+  }
+  const match = ORDER_PATH.exec(path);
+  const order = orders.find((o) => o.id === match?.[1] && o.buyerId === buyer.id);
+  if (!order) return fail(404, 'ORDER_NOT_FOUND', SHOP_ERROR_MESSAGES.ORDER_NOT_FOUND);
+  if (method === 'GET') return detail(order);
+  return match?.[2] === 'cancel'
+    ? cancel(order, body)
+    : resubmitPayment(order, body, orders, money);
 }

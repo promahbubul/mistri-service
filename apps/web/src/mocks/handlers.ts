@@ -80,7 +80,7 @@ import {
 } from './commissions';
 import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS, mockReviews } from './catalog-data';
 import { MOCK_SHOP_SETTINGS, productById, productPage } from './shop';
-import { createOrder, type StoredOrder } from './shop-orders';
+import { orderRoute, seedOrders, type StoredOrder } from './shop-orders';
 import { mockUploadUrl } from './uploads';
 
 export const MOCK_PASSWORD = 'mock-password';
@@ -271,6 +271,12 @@ function seedMoneyFor(users: MockUser[], bookings: StoredBooking[]): MoneyStore 
   );
 }
 
+/** Shop orders of the customer (101) and the approved worker (102). */
+function seedOrdersFor(users: MockUser[]): StoredOrder[] {
+  const account = (n: number) => users.find((u) => u.user.phone === `+8801300000${n}`)!.user;
+  return seedOrders(account(101), account(102));
+}
+
 /** In-memory state behind the handlers. Tests call `resetMockDb()` between cases. */
 const db: {
   users: MockUser[];
@@ -300,7 +306,7 @@ export function resetMockDb(): void {
   db.bookings = seedBookingsFor(db.users);
   db.complaints = seedComplaints(db.users, db.bookings);
   db.money = seedMoneyFor(db.users, db.bookings);
-  db.orders = [];
+  db.orders = seedOrdersFor(db.users);
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────
@@ -408,6 +414,23 @@ function applyAsWorker(account: MockUser, body: unknown) {
     contractNote: data.contractNote ?? null,
   };
   return json(dataResponse(myWorkerProfileSchema), { data: account.worker }, 201);
+}
+
+/** Every /orders route: the caller's own shop orders. */
+async function ordersRoute(request: Request, path: string) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const result = orderRoute(
+    request.method,
+    path,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    account.user,
+    db.orders,
+    db.money,
+  );
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
 /** Every /bookings route: the caller's own bookings (customer) or jobs (worker). */
@@ -742,13 +765,14 @@ export function createHandlers(baseUrl: string) {
     http.get(url('/shop/settings'), () =>
       json(dataResponse(shopSettingsSchema), { data: MOCK_SHOP_SETTINGS }),
     ),
-    http.post(url('/orders'), async ({ request }) => {
-      const account = signedInAccount();
-      if (!account) return UNAUTHENTICATED();
-      const body: unknown = await request.json().catch(() => ({}));
-      const result = createOrder(body, account.user, db.orders, db.money);
-      return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
-    }),
+    http.get(url('/orders'), ({ request }) => ordersRoute(request, '/orders')),
+    http.post(url('/orders'), ({ request }) => ordersRoute(request, '/orders')),
+    http.get(url('/orders/:id'), ({ request, params }) =>
+      ordersRoute(request, `/orders/${String(params.id)}`),
+    ),
+    http.post(url('/orders/:id/:action'), ({ request, params }) =>
+      ordersRoute(request, `/orders/${String(params.id)}/${String(params.action)}`),
+    ),
 
     http.get(url('/workers'), ({ request }) => {
       const query = listWorkersQuerySchema.safeParse(

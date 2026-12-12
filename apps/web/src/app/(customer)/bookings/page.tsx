@@ -12,7 +12,10 @@ export default function CustomerBookingsPage() {
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">আমার বুকিং</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" className="h-10">
+            <Link href="/orders">শপের অর্ডার</Link>
+          </Button>
           <Button asChild variant="outline" className="h-10">
             <Link href="/workers">মিস্ত্রী খুঁজুন</Link>
           </Button>

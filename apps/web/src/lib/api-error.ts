@@ -31,9 +31,14 @@ export class ApiError extends Error {
     this.details = options.details ?? [];
   }
 
-  /** Field errors keyed by path, ready for react-hook-form's setError. */
+  /**
+   * Field errors keyed by path, ready for react-hook-form's setError. The api names the part of the
+   * request first ("body.trxId"); forms only know the field ("trxId").
+   */
   fieldErrors(): Record<string, string> {
-    return Object.fromEntries(this.details.map((d) => [d.path, d.message]));
+    return Object.fromEntries(
+      this.details.map((d) => [d.path.replace(/^(body|query|params)\./, ''), d.message]),
+    );
   }
 }
 

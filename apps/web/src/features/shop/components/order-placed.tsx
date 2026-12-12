@@ -34,9 +34,14 @@ export function OrderPlaced({ order }: { order: Order }) {
             ? `আপনার ঠিকানায় পৌঁছে দেওয়া হবে। দরকার হলে ${phone} নম্বরে ফোন করা হবে।`
             : `নেওয়ার জন্য তৈরি হলে ${phone} নম্বরে জানানো হবে।${OFFICE_ADDRESS ? ` ঠিকানা: ${OFFICE_ADDRESS}।` : ''}`}
         </p>
-        <Button asChild className="h-11 px-5">
-          <Link href="/shop">শপে ফিরুন</Link>
-        </Button>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button asChild className="h-11 px-5">
+            <Link href={`/orders/${order.id}`}>অর্ডার দেখুন</Link>
+          </Button>
+          <Button asChild variant="outline" className="h-11 px-5">
+            <Link href="/shop">শপে ফিরুন</Link>
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );
