@@ -174,6 +174,7 @@ Show the table for review before writing code.
 | M17 | [ARCHITECTURE.md](ARCHITECTURE.md), [API_DOCUMENTATION.md](API_DOCUMENTATION.md), [CONTRIBUTING.md](../CONTRIBUTING.md) | #35      |
 | M18 | CI-তে gitleaks আর `pnpm audit` (`security.yml`)                                                                         | #36      |
 | M19 | এই গাইড নতুন করা                                                                                                         | #37      |
+| M20 | `main`-এর পাহারা (`main-guard.yml`): PR ছাড়া push বা লাল CI নিয়ে merge হলে issue                                        | #38      |
 
 এর বাইরে: প্রথম deploy (ওয়েব আর API, [DEPLOYMENT.md](DEPLOYMENT.md), #33)।
 
@@ -443,15 +444,16 @@ without it, see DEPLOYMENT.md). Scope: apps/web only. Show the plan first.
 
 ## ৭. কোনো সমস্যা হলে
 
-| সমস্যা                            | কী করবেন                                                                                                                                                   |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| merge conflict                   | `git pull --rebase origin main`। lockfile-এ কনফ্লিক্ট হলে `main`-এর ভার্সন নিয়ে `pnpm install`। বুঝতে না পারলে মাহবুবকে ডাকবেন, AI-কে দিয়ে আন্দাজে ঠিক করাবেন না |
-| AI অন্যের ফোল্ডারে হাত দিয়েছে      | `git restore <path>` দিয়ে ফেরত আনুন, prompt-এ Scope আরও পরিষ্কার করে লিখুন                                                                                    |
-| API-তে নতুন field লাগবে           | Issue খুলে শিহাব আর মাহবুবকে tag করুন, নিজে `packages/shared` বদলাবেন না                                                                                      |
-| CI লাল                           | লগ পড়ুন, নিজের মেশিনে একই কমান্ড চালান। CI বন্ধ করে merge করবেন না                                                                                            |
-| AI বলছে "done" কিন্তু টেস্ট চালায়নি | বিশ্বাস করবেন না। "Run the tests and show me the output" বলুন                                                                                                |
-| gitleaks PR লাল করেছে            | log-এ কোন ফাইল আর লাইন দেখুন। সত্যিই secret হলে সেটা বদলে ফেলুন (নতুন key), শুধু মুছলে ইতিহাসে থাকে। ভুল করে ধরলে মাহবুবকে বলুন, তিনি `.gitleaks.toml`-এ ছাড় দেবেন   |
-| deploy করতে চাই                  | নিজে করবেন না। মাহবুবকে বলুন ([DEPLOYMENT.md](DEPLOYMENT.md))                                                                                                |
+| সমস্যা                            | কী করবেন                                                                                                                                                                                                |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| merge conflict                   | `git pull --rebase origin main`। lockfile-এ কনফ্লিক্ট হলে `main`-এর ভার্সন নিয়ে `pnpm install`। বুঝতে না পারলে মাহবুবকে ডাকবেন, AI-কে দিয়ে আন্দাজে ঠিক করাবেন না                                              |
+| AI অন্যের ফোল্ডারে হাত দিয়েছে      | `git restore <path>` দিয়ে ফেরত আনুন, prompt-এ Scope আরও পরিষ্কার করে লিখুন                                                                                                                                 |
+| API-তে নতুন field লাগবে           | Issue খুলে শিহাব আর মাহবুবকে tag করুন, নিজে `packages/shared` বদলাবেন না                                                                                                                                   |
+| CI লাল                           | লগ পড়ুন, নিজের মেশিনে একই কমান্ড চালান। CI বন্ধ করে merge করবেন না                                                                                                                                         |
+| AI বলছে "done" কিন্তু টেস্ট চালায়নি | বিশ্বাস করবেন না। "Run the tests and show me the output" বলুন                                                                                                                                             |
+| gitleaks PR লাল করেছে            | log-এ কোন ফাইল আর লাইন দেখুন। সত্যিই secret হলে সেটা বদলে ফেলুন (নতুন key), শুধু মুছলে ইতিহাসে থাকে। ভুল করে ধরলে মাহবুবকে বলুন, তিনি `.gitleaks.toml`-এ ছাড় দেবেন                                                |
+| `main-guard` issue খুলেছে         | `main`-এ নিয়ম ভেঙে কিছু এসেছে (PR ছাড়া push, force push, বা লাল CI নিয়ে merge)। কে করেছে issue-তে লেখা। বদলটা দেখে দরকার হলে নতুন PR দিয়ে ঠিক করুন, তারপর issue বন্ধ করুন। `main`-এ আবার force push করবেন না |
+| deploy করতে চাই                  | নিজে করবেন না। মাহবুবকে বলুন ([DEPLOYMENT.md](DEPLOYMENT.md))                                                                                                                                             |
 
 ## ৮. প্যাকেজ আপডেট (Renovate)
 

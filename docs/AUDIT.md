@@ -74,6 +74,7 @@
 | #35    | M17 ডক             | `ARCHITECTURE.md` (অংশগুলো, কোন contract কোন ফাইলে, request-এর পথ, আপলোড/নোটিফিকেশন/cron, সবার নিয়ম, সিদ্ধান্তের তালিকা), `CONTRIBUTING.md`, `API_DOCUMENTATION.md` (Swagger, envelope, error আর HTTP status); `admin.test.ts` ভেঙে তিনটা টেস্ট ফাইল                            |
 | #36    | M18 CI-র নিরাপত্তা  | `.github/workflows/security.yml`: gitleaks (PR, `main`, প্রতি সোমবার), `pnpm audit --prod --audit-level=high`; `.gitleaks.toml` (শিহাবের temporary password-এর অক্ষরের তালিকা ভুল করে ধরা পড়েছিল, ছাড় দেওয়া)। চালুর আগে পুরো ইতিহাস স্ক্যান: পরিষ্কার                               |
 | #37    | M19 টিম গাইড       | TEAM_GUIDE: M10–M19-এর তালিকা, শিহাব আর সাকিবের push করা branch কোন ক্রমে PR হবে, নতুন prompt S5–S9 (নোটিফিকেশন, অভিযোগ, অ্যাডমিন, শপ, cron আর deploy) আর K9 (web)–K14 (নোটিফিকেশন, অভিযোগ, অ্যাডমিন প্যানেল, শপ, পাবলিক সাইট)                                                   |
+| #38    | M20 main-এর পাহারা | `.github/workflows/main-guard.yml` আর `.github/scripts/main-guard.sh`: `main`-এ প্রতিটা push-এর পর দেখে, push টা merge হওয়া PR থেকে এসেছে কিনা, force push কিনা, আর PR-এর check সবুজ ছিল কিনা। নিয়ম ভাঙলে `main-guard` লেবেলসহ issue খুলে মাহবুবকে দেয়। আটকাতে পারে না, শুধু ধরে  |
 
 ### সিদ্ধান্ত যা পরিকল্পনা থেকে আলাদা হয়েছে
 
@@ -108,7 +109,7 @@
 
 **GitHub-এ (করবেন শিহাব, কারণ তিনি রিপোর admin):**
 
-- `main`-এ branch protection চালু হয়নি। এখন `main`-এ সরাসরি push করা যায়, আর অনুমোদন ছাড়াই merge হয়। এটাই এখন সবচেয়ে বড় ঝুঁকি।
+- `main`-এ branch protection বা ruleset চালু করা যায় না: রিপো private আর GitHub-এর Free প্ল্যান (API ৪০৩ দেয়, "Upgrade to GitHub Pro")। তাই সরাসরি push বা লাল CI নিয়ে merge আটকানো যায় না। এখন শুধু main guard (#38) সেটা ধরে issue খোলে। আসল সুরক্ষা লাগলে: মাহবুবের অ্যাকাউন্টে GitHub Pro (বা রিপো Organization-এ নিয়ে Team প্ল্যান), তারপর `main`-এ ruleset: PR লাগবে, CODEOWNER-এর অনুমোদন, CI আর gitleaks সবুজ, force push নিষেধ।
 - Renovate GitHub App ইনস্টল হয়নি, তাই `renovate.json` এখনো কাজ করছে না।
 - "Automatically delete head branches" চালু হয়নি। merge হওয়া পুরনো branch-গুলো রয়ে গেছে।
 
