@@ -2,8 +2,10 @@ import {
   commissionSettingsSchema,
   dataResponse,
   paymentAccountsSchema,
+  shopSettingsSchema,
   type PaymentAccounts,
   type UpdateCommissionSettingsBody,
+  type UpdateShopSettingsBody,
 } from '@mistri/shared';
 
 import { apiRequest } from '@/lib/api-client';
@@ -27,6 +29,14 @@ export const adminSettingsApi = {
       await apiRequest(
         { url: '/admin/settings/payment-accounts', method: 'PUT', data: accounts },
         dataResponse(paymentAccountsSchema),
+      )
+    ).data,
+  /** Orders that already exist keep their delivery charge. Reading it is shopApi's. */
+  updateShop: async (body: UpdateShopSettingsBody) =>
+    (
+      await apiRequest(
+        { url: '/admin/shop/settings', method: 'PATCH', data: body },
+        dataResponse(shopSettingsSchema),
       )
     ).data,
 };

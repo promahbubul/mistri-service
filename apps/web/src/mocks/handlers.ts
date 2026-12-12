@@ -47,6 +47,8 @@ import {
   registerBodySchema,
   SHOP_ERROR_MESSAGES,
   shopSettingsSchema,
+  updateShopSettingsBodySchema,
+  adminResetPasswordResponseSchema,
   skillSchema,
   workerCardSchema,
   workerProfileSchema,
@@ -107,7 +109,13 @@ import {
   type NotifyInput,
   type StoredNotification,
 } from './notifications';
-import { MOCK_PRODUCTS, MOCK_SHOP_SETTINGS, productById, productPage } from './shop';
+import {
+  MOCK_PRODUCTS,
+  MOCK_SHOP_SETTINGS,
+  productById,
+  productPage,
+  resetMockShopSettings,
+} from './shop';
 import { reviewRoute } from './reviews';
 import { orderRoute, seedOrders, type StoredOrder } from './shop-orders';
 import { mockUploadUrl } from './uploads';
@@ -337,6 +345,7 @@ resetMockDb();
 
 export function resetMockDb(): void {
   resetMockCatalog();
+  resetMockShopSettings();
   db.users = seedUsers();
   db.signedInUserId = null;
   db.bookings = seedBookingsFor(db.users);
@@ -690,6 +699,32 @@ async function adminCatalogRequest(request: Request, kind: 'skills' | 'areas', i
   const body: unknown = request.method === 'GET' ? {} : await request.json().catch(() => ({}));
   const result = adminCatalogRoute(kind, request.method, id, body);
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** A new temporary password; the old one stops working. */
+function resetPasswordRequest(userId: string) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  if (account.user.id === userId) {
+    return error(400, 'VALIDATION_ERROR', 'নিজের পাসওয়ার্ড প্রোফাইল থেকে বদলান');
+  }
+  const target = db.users.find(({ user }) => user.id === userId);
+  if (!target) return error(404, 'NOT_FOUND', 'ইউজার পাওয়া যায়নি');
+  const temporaryPassword = `mock${crypto.randomUUID().slice(0, 6)}`;
+  target.password = temporaryPassword;
+  target.user = { ...target.user, mustChangePassword: true };
+  return json(dataResponse(adminResetPasswordResponseSchema), { data: { temporaryPassword } });
+}
+
+async function shopSettingsRequest(request: Request) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body = updateShopSettingsBodySchema.safeParse(await request.json().catch(() => ({})));
+  if (!body.success) return validationError(body.error.issues);
+  Object.assign(MOCK_SHOP_SETTINGS, body.data);
+  return json(dataResponse(shopSettingsSchema), { data: MOCK_SHOP_SETTINGS });
 }
 
 /** The admin's audit log. */
@@ -1155,6 +1190,10 @@ export function createHandlers(baseUrl: string) {
         adminCatalogRequest(request, kind, String(params.id)),
       ),
     ]),
+    http.post(url('/admin/users/:id/reset-password'), ({ params }) =>
+      resetPasswordRequest(String(params.id)),
+    ),
+    http.patch(url('/admin/shop/settings'), ({ request }) => shopSettingsRequest(request)),
     http.get(url('/admin/audit-logs'), ({ request }) => adminAuditRequest(request)),
     http.get(url('/admin/reports/:type'), ({ request, params }) =>
       adminReportRequest(request, String(params.type)),

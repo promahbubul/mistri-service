@@ -83,7 +83,11 @@ export const MOCK_PRODUCTS: readonly AdminProduct[] = SEEDS.map(
   }),
 );
 
+/** Changed in place by the admin's settings page. */
 export const MOCK_SHOP_SETTINGS: ShopSettings = { homeDeliveryFee: DEFAULT_SHOP_DELIVERY_FEE };
+export const resetMockShopSettings = () => {
+  MOCK_SHOP_SETTINGS.homeDeliveryFee = DEFAULT_SHOP_DELIVERY_FEE;
+};
 
 /** What both product lists (the shop's and the admin's) filter by, in the api's order. */
 export const matchingProducts = (

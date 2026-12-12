@@ -1,6 +1,8 @@
 import {
   commissionSettingsSchema,
+  updateShopSettingsBodySchema,
   type CommissionSettings,
+  type ShopSettings,
   type UpdateCommissionSettingsBody,
 } from '@mistri/shared';
 import { z } from 'zod';
@@ -43,6 +45,18 @@ export const toFormValues = (settings: CommissionSettings): CommissionSettingsFo
   defaultRateBps: String(settings.defaultRateBps / 100),
   dueLimitPoisha: String(settings.dueLimitPoisha / 100),
   dueMaxDays: String(settings.dueMaxDays),
+});
+
+/** The form types taka; the output is the api's, with its own limit. */
+export const shopSettingsFormSchema = z.object({
+  homeDeliveryFee: typed(UP_TO_2_DECIMALS, 'টাকার পরিমাণ সংখ্যায় লিখুন, যেমন ৬০')
+    .transform(hundredths)
+    .pipe(updateShopSettingsBodySchema.shape.homeDeliveryFee),
+});
+export type ShopSettingsFormValues = z.input<typeof shopSettingsFormSchema>;
+
+export const toShopForm = ({ homeDeliveryFee }: ShopSettings): ShopSettingsFormValues => ({
+  homeDeliveryFee: String(homeDeliveryFee / 100),
 });
 
 /** Only what differs, so another admin's change to the other fields is kept. Null when nothing. */

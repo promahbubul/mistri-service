@@ -122,6 +122,7 @@ const KEY_LABELS: Labels = {
   branch: 'শাখা',
   accountName: 'অ্যাকাউন্টের নাম',
   accountNumber: 'অ্যাকাউন্ট নম্বর',
+  routingNumber: 'রাউটিং নম্বর',
   ...PAYMENT_METHOD_LABELS,
 };
 

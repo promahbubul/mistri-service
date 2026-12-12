@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Avatar } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
+import { ResetPasswordCard } from '@/features/admin-users/components/reset-password-card';
 import { DetailRow } from '@/features/bookings/components/detail-row';
 import { AvailabilityBadge } from '@/features/worker-search/components/availability-badge';
 import { Portfolio } from '@/features/worker-search/components/worker-profile';
@@ -48,6 +49,7 @@ function AdminWorkerDetail({ id }: { id: string }) {
           <NidPanel workerId={worker.id} workerName={worker.name} />
           <Details worker={worker} />
           <Portfolio worker={worker} />
+          <ResetPasswordCard userId={worker.userId} name={worker.name} phone={worker.phone} />
         </>
       ) : query.isError ? (
         // A malformed id in the address is a 400 from the api.

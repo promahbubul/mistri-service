@@ -12,6 +12,7 @@ import { useParams } from 'next/navigation';
 
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
+import { ResetPasswordCard } from '@/features/admin-users/components/reset-password-card';
 import { Person } from '@/features/bookings/components/booking-parts';
 import { DetailRow } from '@/features/bookings/components/detail-row';
 import { OrderHistory, OrderItems, Section } from '@/features/shop/components/order-parts';
@@ -117,6 +118,11 @@ function Details({ order }: { order: OrderData }) {
             </dl>
           </Section>
           <OrderHistory history={order.history} />
+          <ResetPasswordCard
+            userId={order.buyer.id}
+            name={order.buyer.name}
+            phone={order.buyer.phone}
+          />
         </div>
       </div>
     </>
