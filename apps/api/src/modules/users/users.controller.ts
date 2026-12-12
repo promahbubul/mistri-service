@@ -1,0 +1,52 @@
+import type {
+  AdminResetPasswordResponse,
+  ChangePasswordBody,
+  MeResponse,
+  UpdateMeBody,
+} from '@mistri/shared';
+import type { RequestHandler } from 'express';
+
+import type { Env } from '../../config/env.ts';
+import { requireAuth } from '../../middlewares/authenticate.ts';
+import { requestMeta } from '../../shared/request-meta.ts';
+import { sendSession } from '../auth/auth.controller.ts';
+
+import type { UsersService } from './users.service.ts';
+
+export function createUsersController(service: UsersService, env: Pick<Env, 'NODE_ENV'>) {
+  const getMe: RequestHandler = async (req, res) => {
+    const data: MeResponse = await service.getMe(requireAuth(req).userId);
+    res.json({ data });
+  };
+
+  const updateMe: RequestHandler = async (req, res) => {
+    const data: MeResponse = await service.updateMe(
+      requireAuth(req).userId,
+      req.body as UpdateMeBody,
+    );
+    res.json({ data });
+  };
+
+  /** Responds like login: new tokens for this device, every other session is gone. */
+  const changePassword: RequestHandler = async (req, res) => {
+    const session = await service.changePassword(
+      requireAuth(req).userId,
+      req.body as ChangePasswordBody,
+      requestMeta(req),
+    );
+    sendSession(req, res, session, 200, env);
+  };
+
+  const adminResetPassword: RequestHandler = async (req, res) => {
+    const data: AdminResetPasswordResponse = await service.adminResetPassword(
+      requireAuth(req).userId,
+      String(req.params.id),
+      requestMeta(req),
+    );
+    // The temporary password must not be kept by any cache.
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ data });
+  };
+
+  return { getMe, updateMe, changePassword, adminResetPassword };
+}
