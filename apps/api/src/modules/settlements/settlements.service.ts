@@ -15,6 +15,7 @@ import { z } from 'zod';
 
 import { decodeCursor, paginate } from '../../lib/cursor.ts';
 import type { Storage } from '../../lib/storage.ts';
+import { assertTrxIdUnused } from '../../lib/trx-id.ts';
 import { AppError } from '../../shared/app-error.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';
 import type { CreatedNotification, Notifier } from '../notifications/notifier.ts';
@@ -105,15 +106,7 @@ export function createSettlementsService({ prisma, storage, notifier }: Settleme
         // One submission per worker at a time, so the checks below cannot race.
         await tx.$queryRaw`SELECT id FROM workers WHERE id = ${worker.id} FOR UPDATE`;
 
-        const [used] = await tx.$queryRaw<{ id: string }[]>`
-          SELECT id FROM commission_settlements
-          WHERE method = ${body.method} AND trx_id = ${body.trxId} AND status <> 'REJECTED'
-          LIMIT 1 FOR UPDATE`;
-        if (used) {
-          throw new AppError(409, 'TRX_ID_ALREADY_USED', 'এই TrxID দিয়ে আগেই পরিশোধ জমা হয়েছে', [
-            { path: 'body.trxId', message: 'এই TrxID আগেই ব্যবহার হয়েছে' },
-          ]);
-        }
+        await assertTrxIdUnused(tx, body.method, body.trxId);
 
         const rows = await tx.$queryRaw<
           {

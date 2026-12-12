@@ -50,6 +50,8 @@ export async function resetAuthTables(prisma: PrismaClient): Promise<void> {
   await prisma.review.deleteMany();
   await prisma.payment.deleteMany();
   await prisma.booking.deleteMany();
+  // Orders point at their buyer (ON DELETE RESTRICT); items and status logs cascade.
+  await prisma.order.deleteMany();
   // Workers point at users (ON DELETE RESTRICT); their skills, areas and portfolio cascade.
   await prisma.worker.deleteMany();
   await prisma.user.deleteMany();

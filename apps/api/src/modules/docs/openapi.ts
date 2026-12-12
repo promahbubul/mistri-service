@@ -1,4 +1,10 @@
 import {
+  cancelOrderBodySchema,
+  createOrderBodySchema,
+  listOrdersQuerySchema,
+  orderDetailSchema,
+  orderSchema,
+  resubmitOrderPaymentBodySchema,
   adminListProductsQuerySchema,
   adminProductSchema,
   createProductBodySchema,
@@ -1046,6 +1052,63 @@ export function buildOpenApiDocument(): OpenApiDocument {
     security: bearer,
     request: { body: { content: json(updateShopSettingsBodySchema) } },
     responses: { 200: ok('The settings', shopSettingsSchema), ...errors(400, 401, 403) },
+  });
+
+  // Mistri Shop: the buyer's orders (Phase S, decision 0006)
+  registry.registerPath({
+    method: 'post',
+    path: '/orders',
+    tags: ['shop'],
+    summary:
+      'Place an order; prices from the database, 409 ORDER_PRICE_CHANGED if expectedTotal differs (CUSTOMER, WORKER)',
+    security: bearer,
+    request: { body: { content: json(createOrderBodySchema) } },
+    responses: { 201: ok('The order', orderDetailSchema), ...errors(400, 401, 403, 409, 503) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/orders',
+    tags: ['shop'],
+    summary: 'My orders, newest first (CUSTOMER, WORKER)',
+    security: bearer,
+    request: { query: listOrdersQuerySchema },
+    responses: {
+      200: { description: 'One page', content: json(paginatedResponse(orderSchema)) },
+      ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/orders/{id}',
+    tags: ['shop'],
+    summary: 'One of my orders with its history (CUSTOMER, WORKER)',
+    security: bearer,
+    request: { params: z.object({ id: idSchema }) },
+    responses: { 200: ok('The order', orderDetailSchema), ...errors(400, 401, 403, 404) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/orders/{id}/cancel',
+    tags: ['shop'],
+    summary: 'Cancel my order while it is PLACED (CUSTOMER, WORKER)',
+    security: bearer,
+    request: {
+      params: z.object({ id: idSchema }),
+      body: { content: json(cancelOrderBodySchema) },
+    },
+    responses: { 200: ok('The order', orderDetailSchema), ...errors(400, 401, 403, 404, 409) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/orders/{id}/payment',
+    tags: ['shop'],
+    summary: 'Send a new TrxID after the admin rejected the payment (CUSTOMER, WORKER)',
+    security: bearer,
+    request: {
+      params: z.object({ id: idSchema }),
+      body: { content: json(resubmitOrderPaymentBodySchema) },
+    },
+    responses: { 200: ok('The order', orderDetailSchema), ...errors(400, 401, 403, 404, 409, 503) },
   });
 
   registry.registerPath({

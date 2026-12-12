@@ -36,7 +36,7 @@ function toAdminSkill(row: SkillRow): AdminSkill {
   };
 }
 
-function toArea(row: AreaRow): Area {
+export function toArea(row: AreaRow): Area {
   return {
     id: row.id,
     nameBn: row.nameBn,
