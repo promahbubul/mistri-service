@@ -44,6 +44,7 @@ import {
   meResponseSchema,
   paginatedResponse,
   registerBodySchema,
+  SHOP_ERROR_MESSAGES,
   skillSchema,
   workerCardSchema,
   workerProfileSchema,
@@ -77,6 +78,7 @@ import {
   type MoneyStore,
 } from './commissions';
 import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS, mockReviews } from './catalog-data';
+import { productById, productPage } from './shop';
 import { mockUploadUrl } from './uploads';
 
 export const MOCK_PASSWORD = 'mock-password';
@@ -720,6 +722,17 @@ export function createHandlers(baseUrl: string) {
     // ── Public catalog and worker search ──
     http.get(url('/skills'), () => json(dataResponse(z.array(skillSchema)), { data: MOCK_SKILLS })),
     http.get(url('/areas'), () => json(dataResponse(z.array(areaSchema)), { data: MOCK_AREAS })),
+
+    http.get(url('/products'), ({ request }) => {
+      const body = productPage(Object.fromEntries(new URL(request.url).searchParams));
+      return body ? HttpResponse.json(body) : validationError([]);
+    }),
+    http.get(url('/products/:id'), ({ params }) => {
+      const body = productById(String(params.id));
+      return body
+        ? HttpResponse.json(body)
+        : error(404, 'PRODUCT_NOT_FOUND', SHOP_ERROR_MESSAGES.PRODUCT_NOT_FOUND);
+    }),
 
     http.get(url('/workers'), ({ request }) => {
       const query = listWorkersQuerySchema.safeParse(

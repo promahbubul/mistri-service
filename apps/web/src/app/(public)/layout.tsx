@@ -12,7 +12,12 @@ export default function PublicLayout({ children }: LayoutProps<'/'>) {
         actions={
           <>
             <Button asChild variant="ghost" size="lg">
-              <Link href="/workers">মিস্ত্রী খুঁজুন</Link>
+              <Link href="/workers">
+                মিস্ত্রী<span className="max-sm:sr-only"> খুঁজুন</span>
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="lg">
+              <Link href="/shop">শপ</Link>
             </Button>
             <AccountLink />
           </>

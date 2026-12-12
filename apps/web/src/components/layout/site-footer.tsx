@@ -4,6 +4,7 @@ import { Brand } from './brand';
 
 const LINKS = [
   { href: '/workers', label: 'মিস্ত্রী খুঁজুন' },
+  { href: '/shop', label: 'শপ' },
   { href: '/book', label: 'বুকিং দিন' },
   { href: '/become-worker', label: 'মিস্ত্রী হিসেবে যোগ দিন' },
   { href: '/contact', label: 'যোগাযোগ' },

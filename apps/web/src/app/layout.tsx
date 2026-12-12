@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Hind_Siliguri } from 'next/font/google';
 
 import { Providers } from '@/components/providers';
-import { SITE_URL } from '@/server/site-url';
+import { SITE_OPEN_GRAPH, SITE_URL } from '@/server/site';
 
 import './globals.css';
 
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   // "./" is the address of the page itself, without filters such as ?skill=.
   alternates: { canonical: './' },
   // Next.js copies each page's own title and description into these.
-  openGraph: { type: 'website', siteName: 'মিস্ত্রী ২৪/৭', locale: 'bn_BD', url: './' },
+  openGraph: SITE_OPEN_GRAPH,
   twitter: { card: 'summary_large_image' },
 };
 

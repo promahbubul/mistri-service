@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MOCK_WORKERS } from '@/mocks/catalog-data';
+import { MOCK_PRODUCTS } from '@/mocks/shop';
 
-import { listWorkerIds, lookUpWorker } from './public-api';
+import { listWorkerIds, lookUpProduct, lookUpWorker } from './public-api';
 
 const worker = MOCK_WORKERS[0]!;
 const fetchMock = vi.fn<(url: URL) => Promise<Response>>();
@@ -23,7 +24,7 @@ describe('lookUpWorker', () => {
     fetchMock.mockResolvedValue(Response.json({ data: worker }));
     expect(await lookUpWorker(worker.id)).toMatchObject({
       status: 'found',
-      worker: { name: worker.name },
+      item: { name: worker.name },
     });
     expect(String(fetchMock.mock.calls[0]![0])).toBe(`http://api.test/api/v1/workers/${worker.id}`);
   });
@@ -44,6 +45,17 @@ describe('lookUpWorker', () => {
     vi.stubEnv('API_URL', '');
     expect(await lookUpWorker(worker.id)).toEqual({ status: 'unavailable' });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('lookUpProduct', () => {
+  it('reads a product by its id', async () => {
+    const product = MOCK_PRODUCTS[0]!;
+    fetchMock.mockResolvedValue(Response.json({ data: product }));
+    expect(await lookUpProduct(product.id)).toEqual({ status: 'found', item: product });
+    expect(String(fetchMock.mock.calls[0]![0])).toBe(
+      `http://api.test/api/v1/products/${product.id}`,
+    );
   });
 });
 

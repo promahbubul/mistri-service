@@ -4,6 +4,7 @@ import {
   ChevronRight,
   ClipboardList,
   ReceiptText,
+  ShoppingBag,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
@@ -15,6 +16,8 @@ interface MenuItem {
   icon: LucideIcon;
   note?: string;
 }
+
+const SHOP: MenuItem = { href: '/shop', title: 'শপ: কাজের জিনিস', icon: ShoppingBag };
 
 const MY_WORK: MenuItem = {
   href: '/my-work',
@@ -49,8 +52,9 @@ export function WorkerMenu({
         ? `${formatTaka(dashboard.commission.dueTotal)} বকেয়া`
         : undefined,
     },
+    SHOP,
   ];
-  const items = approved ? all : [MY_WORK];
+  const items = approved ? all : [MY_WORK, SHOP];
   return (
     <nav aria-labelledby="worker-menu" className="flex flex-col gap-2">
       <h2 id="worker-menu" className="text-lg font-semibold">

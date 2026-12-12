@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 import { PROTECTED } from '@/server/page-access';
-import { SITE_URL } from '@/server/site-url';
+import { SITE_URL } from '@/server/site';
 
 /** Search engines get the public pages only, and nothing from a copy that runs on the fake API. */
 export default function robots(): MetadataRoute.Robots {

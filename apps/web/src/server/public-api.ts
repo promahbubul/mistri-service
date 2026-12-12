@@ -7,20 +7,19 @@ import {
   dataResponse,
   idSchema,
   paginatedResponse,
-  workerCardSchema,
+  productSchema,
   workerProfileSchema,
-  type WorkerProfile,
 } from '@mistri/shared';
-import type { z } from 'zod';
+import { z } from 'zod';
 
 const TIMEOUT_MS = 5_000;
 const PAGE_SIZE = 100;
 /** A sitemap may hold 50,000 addresses; this stops far earlier if the cursor never ends. */
 const MAX_PAGES = 50;
 
-/** `missing` = the API says there is no such worker (or the id cannot be one). */
-export type WorkerLookup =
-  { status: 'found'; worker: WorkerProfile } | { status: 'missing' } | { status: 'unavailable' };
+/** `missing` = the API says there is no such item (or the id cannot be one). */
+export type Lookup<T> =
+  { status: 'found'; item: T } | { status: 'missing' } | { status: 'unavailable' };
 
 /** The HTTP status and, when it is 200 and has the agreed shape, the body. */
 async function get<T extends z.ZodType>(path: string, schema: T) {
@@ -39,15 +38,25 @@ async function get<T extends z.ZodType>(path: string, schema: T) {
   }
 }
 
-export async function lookUpWorker(id: string): Promise<WorkerLookup> {
+async function lookUp<T>(
+  path: string,
+  id: string,
+  schema: z.ZodType<{ data: T }>,
+): Promise<Lookup<T>> {
   if (!idSchema.safeParse(id).success) return { status: 'missing' };
-  const result = await get(`/workers/${id}`, dataResponse(workerProfileSchema));
-  if (result?.body) return { status: 'found', worker: result.body.data };
+  const result = await get(`${path}/${id}`, schema);
+  if (result?.body) return { status: 'found', item: result.body.data };
   return { status: result?.status === 404 ? 'missing' : 'unavailable' };
 }
 
-/** Every approved worker's id. `complete` is false when the API stopped answering on the way. */
-export async function listWorkerIds(): Promise<{ ids: string[]; complete: boolean }> {
+export const lookUpWorker = (id: string) =>
+  lookUp('/workers', id, dataResponse(workerProfileSchema));
+export const lookUpProduct = (id: string) => lookUp('/products', id, dataResponse(productSchema));
+
+const withId = z.object({ id: idSchema });
+
+/** Every id of a list. `complete` is false when the API stopped answering on the way. */
+async function listIds(path: string): Promise<{ ids: string[]; complete: boolean }> {
   const ids: string[] = [];
   let cursor: string | null = null;
   for (let page = 0; page < MAX_PAGES; page += 1) {
@@ -55,11 +64,16 @@ export async function listWorkerIds(): Promise<{ ids: string[]; complete: boolea
       limit: String(PAGE_SIZE),
       ...(cursor && { cursor }),
     });
-    const result = await get(`/workers?${query}`, paginatedResponse(workerCardSchema));
+    const result = await get(`${path}?${query}`, paginatedResponse(withId));
     if (!result?.body) return { ids, complete: false };
-    ids.push(...result.body.data.map((worker) => worker.id));
+    ids.push(...result.body.data.map((item) => item.id));
     cursor = result.body.meta.nextCursor;
     if (!cursor) break;
   }
   return { ids, complete: true };
 }
+
+/** Approved workers. */
+export const listWorkerIds = () => listIds('/workers');
+/** Products on sale. */
+export const listProductIds = () => listIds('/products');

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { cacheLife } from 'next/cache';
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 
+import { TitleAtRequestTime } from '@/components/layout/title-at-request-time';
 import { WorkerProfilePage } from '@/features/worker-search/components/worker-profile-page';
 import { workerMetadata } from '@/features/worker-search/seo';
 import { lookUpWorker } from '@/server/public-api';
@@ -18,12 +18,6 @@ async function cachedWorker(id: string) {
 
 export async function generateMetadata({ params }: PageProps<'/workers/[id]'>): Promise<Metadata> {
   return workerMetadata(await cachedWorker((await params).id));
-}
-
-/** Tells Next.js that the title arriving after the static page is intended (it depends on the id). */
-async function TitleAtRequestTime() {
-  await connection();
-  return null;
 }
 
 /** The server only names the page, for search engines and shared links; the browser loads the rest. */

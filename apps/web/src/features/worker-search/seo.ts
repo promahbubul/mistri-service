@@ -1,7 +1,7 @@
 import { toBanglaDigits, type WorkerProfile } from '@mistri/shared';
 import type { Metadata } from 'next';
 
-import type { WorkerLookup } from '@/server/public-api';
+import type { Lookup } from '@/server/public-api';
 
 import { experienceText, jobsText, ratingText } from './format';
 
@@ -28,14 +28,14 @@ function describe(worker: WorkerProfile): string {
 }
 
 /** Title and description of a worker's profile page, general ones when the API did not answer. */
-export function workerMetadata(lookup: WorkerLookup): Metadata {
+export function workerMetadata(lookup: Lookup<WorkerProfile>): Metadata {
   if (lookup.status !== 'found') {
     return {
       title: 'মিস্ত্রীর প্রোফাইল',
       ...(lookup.status === 'missing' && { robots: { index: false } }),
     };
   }
-  const { worker } = lookup;
+  const worker = lookup.item;
   const skills = names(worker.skills, 2);
   return {
     title: skills ? `${worker.name}, ${skills}` : worker.name,
