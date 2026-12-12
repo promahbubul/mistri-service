@@ -8,6 +8,7 @@ import {
   MessageSquareWarning,
   Package,
   Settings,
+  Shapes,
   ShoppingBag,
   Users,
   Wrench,
@@ -34,6 +35,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'কমিশন', icon: HandCoins, href: '/admin/commissions' },
   { label: 'অর্ডার', icon: ShoppingBag, href: '/admin/orders' },
   { label: 'পণ্য', icon: Package, href: '/admin/products' },
+  { label: 'বিভাগ ও এলাকা', icon: Shapes, href: '/admin/catalog' },
   { label: 'অভিযোগ', icon: MessageSquareWarning, href: '/admin/complaints' },
   { label: 'সেটিং', icon: Settings, href: '/admin/settings' },
 ];

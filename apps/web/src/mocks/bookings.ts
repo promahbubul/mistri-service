@@ -404,8 +404,8 @@ function create(
     (key) => !isUploadKeyOwnedBy(key, 'BOOKING_REQUEST', viewer.userId),
   );
   if (badKey >= 0) return badUploadKey(['mediaKeys', badKey], data.mediaKeys[badKey] ?? '');
-  const bookedSkill = MOCK_SKILLS.find((s) => s.id === data.skillId);
-  const bookedArea = MOCK_AREAS.find((a) => a.id === data.areaId);
+  const bookedSkill = MOCK_SKILLS.find((s) => s.id === data.skillId && s.isActive);
+  const bookedArea = MOCK_AREAS.find((a) => a.id === data.areaId && a.isActive);
   if (!bookedSkill || !bookedArea) {
     return fail(400, 'VALIDATION_ERROR', 'কাজের বিভাগ বা এলাকা পাওয়া যায়নি');
   }

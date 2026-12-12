@@ -64,6 +64,7 @@ import { z } from 'zod';
 import { webSessionResponseSchema } from '@/features/auth/schemas';
 import { SESSION_COOKIE } from '@/server/session-cookies';
 
+import { adminCatalogRoute } from './admin-catalog';
 import {
   adminComplaintRoute,
   complaintRoute,
@@ -86,7 +87,14 @@ import {
   seedMoney,
   type MoneyStore,
 } from './commissions';
-import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS, mockReviews } from './catalog-data';
+import {
+  bySortOrder,
+  MOCK_AREAS,
+  MOCK_SKILLS,
+  MOCK_WORKERS,
+  mockReviews,
+  resetMockCatalog,
+} from './catalog-data';
 import {
   bookingEvent,
   complaintEvent,
@@ -326,6 +334,7 @@ const db: {
 resetMockDb();
 
 export function resetMockDb(): void {
+  resetMockCatalog();
   db.users = seedUsers();
   db.signedInUserId = null;
   db.bookings = seedBookingsFor(db.users);
@@ -671,6 +680,16 @@ async function adminProductsRequest(request: Request, id = '') {
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
+/** The admin's work categories and areas. */
+async function adminCatalogRequest(request: Request, kind: 'skills' | 'areas', id = '') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body: unknown = request.method === 'GET' ? {} : await request.json().catch(() => ({}));
+  const result = adminCatalogRoute(kind, request.method, id, body);
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
 /** The admin's worker pages; `path` is what follows /admin/workers. */
 async function adminWorkersRequest(request: Request, path = '') {
   const account = signedInAccount();
@@ -897,8 +916,14 @@ export function createHandlers(baseUrl: string) {
     }),
 
     // ── Public catalog and worker search ──
-    http.get(url('/skills'), () => json(dataResponse(z.array(skillSchema)), { data: MOCK_SKILLS })),
-    http.get(url('/areas'), () => json(dataResponse(z.array(areaSchema)), { data: MOCK_AREAS })),
+    http.get(url('/skills'), () =>
+      json(dataResponse(z.array(skillSchema)), {
+        data: MOCK_SKILLS.filter((skill) => skill.isActive).sort(bySortOrder),
+      }),
+    ),
+    http.get(url('/areas'), () =>
+      json(dataResponse(z.array(areaSchema)), { data: MOCK_AREAS.filter((area) => area.isActive) }),
+    ),
 
     http.get(url('/products'), ({ request }) => {
       const body = productPage(db.products, Object.fromEntries(new URL(request.url).searchParams));
@@ -1102,6 +1127,13 @@ export function createHandlers(baseUrl: string) {
     http.patch(url('/admin/products/:id'), ({ request, params }) =>
       adminProductsRequest(request, String(params.id)),
     ),
+    ...(['skills', 'areas'] as const).flatMap((kind) => [
+      http.get(url(`/admin/${kind}`), ({ request }) => adminCatalogRequest(request, kind)),
+      http.post(url(`/admin/${kind}`), ({ request }) => adminCatalogRequest(request, kind)),
+      http.patch(url(`/admin/${kind}/:id`), ({ request, params }) =>
+        adminCatalogRequest(request, kind, String(params.id)),
+      ),
+    ]),
     http.get(url('/admin/workers'), ({ request }) => adminWorkersRequest(request)),
     http.get(url('/admin/workers/:id'), ({ request, params }) =>
       adminWorkersRequest(request, String(params.id)),
