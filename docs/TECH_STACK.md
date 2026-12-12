@@ -105,4 +105,5 @@ pnpm add @tanstack/react-query axios zustand react-hook-form @hookform/resolvers
 - **ফাইল স্টোরেজ:** Cloudinary, সই করা সরাসরি আপলোড (`docs/STORAGE.md`)
 - **হোস্টিং:** Hostinger web hosting (Premium), দুটো Node.js অ্যাপ (api আর web)। production DB Hostinger MySQL (MariaDB)। Docker নেই
 - **মোবাইল বিল্ড:** EAS Build দিয়ে Play Store
+- **মনিটরিং (M21):** UptimeRobot (বাইরের ফ্রি সার্ভিস, কোনো package না) `/health`, `/ready` আর ওয়েবসাইট দেখে, বন্ধ হলে email। ব্যাকআপ hPanel cron-এ সাপ্তাহিক `mysqldump`। Sentry এখনো অনুমোদিত না। বিস্তারিত [OPERATIONS.md](OPERATIONS.md)
 - **CI-র নিরাপত্তা (M18):** gitleaks (`gitleaks/gitleaks-action`, personal repo-তে ফ্রি) প্রতিটা PR-এ secret খোঁজে, নিয়ম `.gitleaks.toml`-এ। `pnpm audit --prod --audit-level=high` package-এর দুর্বলতা দেখে। দুটোই প্রতি সোমবারও চলে (`.github/workflows/security.yml`)। CodeQL নেই: private repo-তে GitHub Advanced Security কিনতে হয়
