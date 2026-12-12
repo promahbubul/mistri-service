@@ -1,4 +1,11 @@
 import {
+  listNotificationsQuerySchema,
+  markAllReadResultSchema,
+  notificationSchema,
+  notificationsResponseSchema,
+  pushTokenParamsSchema,
+  registerPushTokenBodySchema,
+  unreadCountSchema,
   createSettlementBodySchema,
   paymentAccountsSchema,
   reviewSettlementBodySchema,
@@ -818,6 +825,63 @@ export function buildOpenApiDocument(): OpenApiDocument {
     security: bearer,
     request: { body: { content: json(paymentAccountsSchema) } },
     responses: { 200: ok('The accounts', paymentAccountsSchema), ...errors(400, 401, 403) },
+  });
+
+  // Notifications and push (Phase G). Every role; each user sees only their own.
+  registry.registerPath({
+    method: 'get',
+    path: '/notifications',
+    tags: ['notifications'],
+    summary: 'My notifications, newest first; meta.unreadCount for the badge',
+    security: bearer,
+    request: { query: listNotificationsQuerySchema },
+    responses: {
+      200: { description: 'One page', content: json(notificationsResponseSchema) },
+      ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/notifications/unread-count',
+    tags: ['notifications'],
+    summary: 'Unread count; the app polls it every 30 seconds while open',
+    security: bearer,
+    responses: { 200: ok('The count', unreadCountSchema), ...errors(401, 403) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/notifications/{id}/read',
+    tags: ['notifications'],
+    summary: "Mark one as read (already read is not an error); 404 for others' notifications",
+    security: bearer,
+    request: { params: z.object({ id: idSchema }) },
+    responses: { 200: ok('The notification', notificationSchema), ...errors(400, 401, 403, 404) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/notifications/read-all',
+    tags: ['notifications'],
+    summary: 'Mark all of mine as read',
+    security: bearer,
+    responses: { 200: ok('How many were marked', markAllReadResultSchema), ...errors(401, 403) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/push-tokens',
+    tags: ['notifications'],
+    summary: 'Save this device for push; a token of another user moves to me; newest 5 kept',
+    security: bearer,
+    request: { body: { content: json(registerPushTokenBodySchema) } },
+    responses: { 204: { description: 'Saved' }, ...errors(400, 401, 403) },
+  });
+  registry.registerPath({
+    method: 'delete',
+    path: '/push-tokens/{token}',
+    tags: ['notifications'],
+    summary: 'Forget this device on logout (URL-encode the token); unknown token is not an error',
+    security: bearer,
+    request: { params: pushTokenParamsSchema },
+    responses: { 204: { description: 'Removed' }, ...errors(400, 401, 403) },
   });
 
   return generateOpenApiDocument(registry);
