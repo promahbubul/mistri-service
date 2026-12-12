@@ -106,7 +106,7 @@ export function seedComplaints(
 }
 
 /** The api does this inside DISPUTE, RESOLVE and CANCEL; here the store catches up when read. */
-function followDisputes(
+export function followDisputes(
   store: StoredComplaint[],
   bookings: readonly StoredBooking[],
   accounts: readonly WorkerAccount[],

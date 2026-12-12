@@ -57,8 +57,14 @@ import { z } from 'zod';
 import { webSessionResponseSchema } from '@/features/auth/schemas';
 import { SESSION_COOKIE } from '@/server/session-cookies';
 
-import { adminComplaintRoute, seedComplaints, type StoredComplaint } from './admin-complaints';
+import {
+  adminComplaintRoute,
+  followDisputes,
+  seedComplaints,
+  type StoredComplaint,
+} from './admin-complaints';
 import { adminMoneyRoute } from './admin-money';
+import { adminStats } from './admin-stats';
 import { adminWorkerRoute } from './admin-workers';
 import { adminBookingRoute } from './admin-bookings';
 import { bookingRoute, seedBookings, type StoredBooking } from './bookings';
@@ -830,6 +836,14 @@ export function createHandlers(baseUrl: string) {
     ),
     http.get(url('/payment-accounts'), ({ request }) => moneyRequest(request, '/payment-accounts')),
 
+    http.get(url('/admin/stats'), () => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+      followDisputes(db.complaints, db.bookings, db.users);
+      const { status, body } = adminStats(db.bookings, db.complaints, db.users, db.money);
+      return HttpResponse.json(body as Record<string, unknown>, { status });
+    }),
     http.get(url('/admin/bookings'), ({ request }) => adminBookingsRequest(request)),
     http.get(url('/admin/bookings/:id/candidates'), ({ request, params }) =>
       adminBookingsRequest(request, `${String(params.id)}/candidates`),
