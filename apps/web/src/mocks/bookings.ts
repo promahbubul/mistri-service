@@ -379,7 +379,12 @@ const BOOKING_PATH = /^\/bookings\/([0-9a-f-]{36})(?:\/([a-z]+))?$/;
 
 // ── Writing ─────────────────────────────────────────────────────────────
 
-function create(body: unknown, viewer: BookingViewer, store: StoredBooking[]): MockResult {
+function create(
+  body: unknown,
+  viewer: BookingViewer,
+  store: StoredBooking[],
+  onChange: BookingListener,
+): MockResult {
   if (viewer.role !== 'CUSTOMER') return fail(403, 'FORBIDDEN', 'শুধু গ্রাহক বুক করতে পারেন');
   const parsed = createBookingBodySchema.safeParse(body);
   if (!parsed.success) return validationError(parsed.error.issues);
@@ -461,6 +466,7 @@ function create(body: unknown, viewer: BookingViewer, store: StoredBooking[]): M
     cancelledAt: null,
   };
   store.unshift(booking);
+  onChange(booking, null, null);
   return ok(dataResponse(bookingSchema), { data: view(booking, viewer) }, 201);
 }
 
@@ -555,12 +561,19 @@ function applyAction(
   }
 }
 
+/** Told after a booking is made (`action` null) or changed. `workerId`: who has or had the job. */
+export type BookingListener = (
+  booking: StoredBooking,
+  action: BookingAction | null,
+  workerId: string | null,
+) => void;
+
 export function act(
   action: BookingAction,
   body: unknown,
   viewer: BookingViewer,
   booking: StoredBooking,
-  onConfirmed?: (booking: StoredBooking) => void,
+  onChange: BookingListener,
   apply: typeof applyAction = applyAction,
 ): MockResult {
   const to = canTransition(booking.status, action, viewer.role);
@@ -570,6 +583,7 @@ export function act(
   const now = new Date().toISOString();
   const result = apply(action, body, viewer, booking, now);
   if ('status' in result) return result;
+  const workerBefore = booking.worker?.id ?? null;
   Object.assign(booking, result.changes, {
     status: to,
     timeline: [
@@ -583,13 +597,13 @@ export function act(
       },
     ],
   });
-  if (to === 'CONFIRMED') onConfirmed?.(booking);
+  onChange(booking, action, booking.worker?.id ?? workerBefore);
   return ok(dataResponse(bookingSchema), { data: view(booking, viewer) });
 }
 
 // ── Routes ──────────────────────────────────────────────────────────────
 
-/** null when the path is not a booking route. `onConfirmed` adds the commission (commissions.ts). */
+/** null when the path is not a booking route. */
 export function bookingRoute(
   method: string,
   path: string,
@@ -597,10 +611,10 @@ export function bookingRoute(
   query: Record<string, unknown>,
   viewer: BookingViewer,
   store: StoredBooking[],
-  onConfirmed?: (booking: StoredBooking) => void,
+  onChange: BookingListener,
 ): MockResult | null {
   if (path === '/bookings') {
-    if (method === 'POST') return create(body, viewer, store);
+    if (method === 'POST') return create(body, viewer, store, onChange);
     if (method !== 'GET') return null;
     const parsed = listBookingsQuerySchema.safeParse(query);
     if (!parsed.success) return validationError(parsed.error.issues);
@@ -630,5 +644,5 @@ export function bookingRoute(
   const action = BOOKING_ACTIONS.find((a) => a.toLowerCase() === match[2]);
   // ASSIGN, UNASSIGN and RESOLVE live under /admin/bookings, not here.
   if (method !== 'POST' || !action || bookingActionPath(action, booking.id) !== path) return null;
-  return act(action, body, viewer, booking, onConfirmed);
+  return act(action, body, viewer, booking, onChange);
 }

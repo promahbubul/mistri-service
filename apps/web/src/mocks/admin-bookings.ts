@@ -30,6 +30,7 @@ import {
   validationError,
   view,
   type Applied,
+  type BookingListener,
   type BookingViewer,
   type MockResult,
   type StoredBooking,
@@ -168,7 +169,7 @@ export function adminBookingRoute(
   viewer: BookingViewer,
   store: StoredBooking[],
   accounts: readonly WorkerAccount[],
-  onConfirmed: (booking: StoredBooking) => void,
+  onChange: BookingListener,
 ): MockResult | null {
   const [id, tail] = path.split('/').filter(Boolean);
   if (!id) return method === 'GET' ? list(query, viewer, store) : null;
@@ -190,9 +191,9 @@ export function adminBookingRoute(
   if (method !== 'POST') return null;
   if (!action) return fail(404, 'NOT_FOUND', 'পাওয়া যায়নি');
   if (action === 'ASSIGN') {
-    return act(action, body, viewer, booking, undefined, (_action, data, _viewer, _booking, now) =>
+    return act(action, body, viewer, booking, onChange, (_action, data, _viewer, _booking, now) =>
       assign(data, now, candidates()),
     );
   }
-  return act(action, body, viewer, booking, onConfirmed);
+  return act(action, body, viewer, booking, onChange);
 }

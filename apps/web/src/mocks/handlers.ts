@@ -75,7 +75,7 @@ import { adminProductRoute } from './admin-products';
 import { adminStats } from './admin-stats';
 import { adminWorkerRoute } from './admin-workers';
 import { adminBookingRoute } from './admin-bookings';
-import { bookingRoute, seedBookings, type StoredBooking } from './bookings';
+import { bookingRoute, seedBookings, type BookingListener, type StoredBooking } from './bookings';
 import {
   dueSummary,
   earningsReport,
@@ -85,6 +85,16 @@ import {
   type MoneyStore,
 } from './commissions';
 import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS, mockReviews } from './catalog-data';
+import {
+  bookingEvent,
+  complaintEvent,
+  notificationRoute,
+  notify,
+  orderEvent,
+  seedNotifications,
+  type NotifyInput,
+  type StoredNotification,
+} from './notifications';
 import { MOCK_PRODUCTS, MOCK_SHOP_SETTINGS, productById, productPage } from './shop';
 import { orderRoute, seedOrders, type StoredOrder } from './shop-orders';
 import { mockUploadUrl } from './uploads';
@@ -292,6 +302,7 @@ const db: {
   money: MoneyStore;
   orders: StoredOrder[];
   products: AdminProduct[];
+  notifications: StoredNotification[];
 } = {
   users: seedUsers(),
   signedInUserId: null,
@@ -305,6 +316,7 @@ const db: {
   },
   orders: [],
   products: [],
+  notifications: [],
 };
 resetMockDb();
 
@@ -316,6 +328,7 @@ export function resetMockDb(): void {
   db.money = seedMoneyFor(db.users, db.bookings);
   db.orders = seedOrdersFor(db.users);
   db.products = [...MOCK_PRODUCTS];
+  db.notifications = seedNotifications(db.users, db.bookings, db.orders, db.complaints);
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────
@@ -425,6 +438,27 @@ function applyAsWorker(account: MockUser, body: unknown) {
   return json(dataResponse(myWorkerProfileSchema), { data: account.worker }, 201);
 }
 
+const tell = (event: NotifyInput | null) => {
+  if (event) notify(db.notifications, db.users, event);
+};
+
+/** A confirmed job adds its commission; every change tells the people it concerns. */
+const bookingChanged: BookingListener = (booking, action, workerId) => {
+  if (booking.status === 'CONFIRMED') recordCommission(db.money, booking);
+  const commission = db.money.commissions.find((c) => c.bookingId === booking.id)?.amount;
+  tell(bookingEvent(booking, action, workerId, db.users, commission));
+};
+
+/** The order or complaint that was made or changed, when the answer is a success. */
+function changedRow<T extends { id: string }>(
+  { status, body }: { status: number; body: unknown },
+  rows: readonly T[],
+): T | undefined {
+  if (status >= 300) return undefined;
+  const { data } = body as { data: { id?: string } };
+  return rows.find((row) => row.id === data.id);
+}
+
 /** Every /orders route: the caller's own shop orders. */
 async function ordersRoute(request: Request, path: string) {
   const account = signedInAccount();
@@ -440,6 +474,8 @@ async function ordersRoute(request: Request, path: string) {
     db.money,
     db.products,
   );
+  const order = request.method === 'POST' ? changedRow(result, db.orders) : undefined;
+  if (order) tell(orderEvent(order, path.split('/')[3] ?? '', account.user.id));
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
@@ -464,7 +500,7 @@ async function bookingsRoute(request: Request, path: string) {
       workerId: account.worker?.id,
     },
     db.bookings,
-    (booking) => recordCommission(db.money, booking),
+    bookingChanged,
   );
   if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
@@ -527,7 +563,7 @@ async function adminBookingsRequest(request: Request, path = '') {
     { userId, role, name, phone },
     db.bookings,
     db.users,
-    (booking) => recordCommission(db.money, booking),
+    bookingChanged,
   );
   if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
@@ -547,6 +583,8 @@ async function complaintsRequest(request: Request) {
     db.bookings,
     db.users,
   );
+  const complaint = request.method === 'POST' ? changedRow(result, db.complaints) : undefined;
+  if (complaint) tell(complaintEvent(complaint, account.user.id));
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
@@ -565,6 +603,24 @@ async function adminComplaintsRequest(request: Request, id = '') {
     db.complaints,
     db.bookings,
     db.users,
+  );
+  if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  const complaint = request.method === 'PATCH' ? changedRow(result, db.complaints) : undefined;
+  // Only the decision is sent, not that somebody is looking at it.
+  if (complaint?.resolvedAt) tell(complaintEvent(complaint, account.user.id));
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** The caller's own notifications; `path` is what follows /notifications. */
+function notificationsRequest(request: Request, path = '') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  const result = notificationRoute(
+    request.method,
+    path,
+    Object.fromEntries(new URL(request.url).searchParams),
+    account.user.id,
+    db.notifications,
   );
   if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
@@ -586,6 +642,9 @@ async function adminOrdersRequest(request: Request, path = '') {
     db.products,
   );
   if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  const order = request.method === 'POST' ? changedRow(result, db.orders) : undefined;
+  const { note } = body as { note?: string };
+  if (order) tell(orderEvent(order, path.split('/')[1] ?? '', account.user.id, note));
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
@@ -975,6 +1034,16 @@ export function createHandlers(baseUrl: string) {
     ),
     http.post(url('/admin/bookings/:id/:action'), ({ request, params }) =>
       adminBookingsRequest(request, `${String(params.id)}/${String(params.action)}`),
+    ),
+    http.get(url('/notifications'), ({ request }) => notificationsRequest(request)),
+    http.get(url('/notifications/unread-count'), ({ request }) =>
+      notificationsRequest(request, 'unread-count'),
+    ),
+    http.post(url('/notifications/read-all'), ({ request }) =>
+      notificationsRequest(request, 'read-all'),
+    ),
+    http.post(url('/notifications/:id/read'), ({ request, params }) =>
+      notificationsRequest(request, `${String(params.id)}/read`),
     ),
     http.get(url('/complaints'), ({ request }) => complaintsRequest(request)),
     http.post(url('/complaints'), ({ request }) => complaintsRequest(request)),

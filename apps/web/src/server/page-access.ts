@@ -16,6 +16,8 @@ export const PROTECTED: { prefix: string; roles: Role[] | null }[] = [
   { prefix: '/checkout', roles: ['CUSTOMER', 'WORKER'] },
   { prefix: '/orders', roles: ['CUSTOMER', 'WORKER'] },
   { prefix: '/complaints', roles: ['CUSTOMER', 'WORKER'] },
+  // The admin's are at /admin/notifications.
+  { prefix: '/notifications', roles: ['CUSTOMER', 'WORKER'] },
   { prefix: '/dashboard', roles: ['WORKER'] },
   { prefix: '/my-work', roles: ['WORKER'] },
   { prefix: '/jobs', roles: ['WORKER'] },
