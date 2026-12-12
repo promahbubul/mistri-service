@@ -47,15 +47,15 @@ export interface MockResult {
   body: unknown;
 }
 
-const ok = <S extends z.ZodType>(schema: S, body: z.input<S>, status = 200): MockResult => ({
+export const ok = <S extends z.ZodType>(schema: S, body: z.input<S>, status = 200): MockResult => ({
   status,
   body: schema.parse(body),
 });
 
-const fail = (status: number, code: ApiErrorCode, message: string): MockResult =>
+export const fail = (status: number, code: ApiErrorCode, message: string): MockResult =>
   ok(errorResponseSchema, { error: { code, message } }, status);
 
-function validationError(issues: z.core.$ZodIssue[]): MockResult {
+export function validationError(issues: z.core.$ZodIssue[]): MockResult {
   return ok(
     errorResponseSchema,
     {
@@ -69,17 +69,18 @@ function validationError(issues: z.core.$ZodIssue[]): MockResult {
   );
 }
 
-const badUploadKey = (field: (string | number)[], key: string): MockResult =>
+export const badUploadKey = (field: (string | number)[], key: string): MockResult =>
   validationError([{ code: 'custom', path: field, message: 'সঠিক ফাইল নয়', input: key }]);
 
-function page<T>(items: readonly T[], query: { cursor?: string; limit: number }) {
+export function page<T>(items: readonly T[], query: { cursor?: string; limit: number }) {
   const start = query.cursor ? Number(query.cursor) : 0;
   const next = start + query.limit < items.length ? String(start + query.limit) : null;
   return { data: items.slice(start, start + query.limit), meta: { nextCursor: next } };
 }
 
 const fakeUuid = () => crypto.randomUUID();
-const uploadUrl = (key: string) => mockUploadUrl(key) ?? `https://res.cloudinary.com/mock/${key}`;
+export const uploadUrl = (key: string) =>
+  mockUploadUrl(key) ?? `https://res.cloudinary.com/mock/${key}`;
 
 export type StoredBooking = Omit<Booking, 'actions'>;
 
@@ -505,6 +506,7 @@ function act(
   body: unknown,
   viewer: BookingViewer,
   booking: StoredBooking,
+  onConfirmed?: (booking: StoredBooking) => void,
 ): MockResult {
   const to = canTransition(booking.status, action, viewer.role);
   if (!to) {
@@ -526,12 +528,13 @@ function act(
       },
     ],
   });
+  if (to === 'CONFIRMED') onConfirmed?.(booking);
   return ok(dataResponse(bookingSchema), { data: view(booking, viewer) });
 }
 
 // ── Routes ──────────────────────────────────────────────────────────────
 
-/** null when the path is not a booking route. */
+/** null when the path is not a booking route. `onConfirmed` adds the commission (commissions.ts). */
 export function bookingRoute(
   method: string,
   path: string,
@@ -539,6 +542,7 @@ export function bookingRoute(
   query: Record<string, unknown>,
   viewer: BookingViewer,
   store: StoredBooking[],
+  onConfirmed?: (booking: StoredBooking) => void,
 ): MockResult | null {
   if (path === '/bookings') {
     if (method === 'POST') return create(body, viewer, store);
@@ -571,5 +575,5 @@ export function bookingRoute(
   const action = BOOKING_ACTIONS.find((a) => a.toLowerCase() === match[2]);
   // ASSIGN, UNASSIGN and RESOLVE live under /admin/bookings, not here.
   if (method !== 'POST' || !action || bookingActionPath(action, booking.id) !== path) return null;
-  return act(action, body, viewer, booking);
+  return act(action, body, viewer, booking, onConfirmed);
 }

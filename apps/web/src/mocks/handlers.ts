@@ -9,9 +9,11 @@
  * in this mock, and nothing ever calls or texts them.
  *   admin +8801300000100, customer +8801300000101, worker +8801300000102,
  *   customer who must change the password +8801300000103,
- *   worker whose application was rejected +8801300000104; password MOCK_PASSWORD
+ *   worker whose application was rejected +8801300000104,
+ *   approved worker with overdue commission +8801300000105; password MOCK_PASSWORD
  * NID 1234567890 is taken (by the approved worker), to see NID_ALREADY_REGISTERED.
  * The customer has a booking in every status, most with the worker (see bookings.ts).
+ * Worker 102 has dues, a payment waiting for the admin and a rejected one (see commissions.ts).
  * Uploads are signed but never sent anywhere: lib/upload skips Cloudinary while mocking.
  */
 import {
@@ -50,6 +52,7 @@ import { webSessionResponseSchema } from '@/features/auth/schemas';
 import { SESSION_COOKIE } from '@/server/session-cookies';
 
 import { bookingRoute, seedBookings, type StoredBooking } from './bookings';
+import { moneyRoute, recordCommission, seedMoney, type MoneyStore } from './commissions';
 import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS, mockReviews } from './catalog-data';
 import { mockUploadUrl } from './uploads';
 
@@ -153,10 +156,24 @@ function seedUsers(): MockUser[] {
         createdAt,
       },
     },
+    {
+      password: MOCK_PASSWORD,
+      user: {
+        id: '0193b3c4-0000-7000-8000-000000000105',
+        phone: '+8801300000105',
+        name: 'রফিক মিয়া',
+        role: 'WORKER',
+        status: 'ACTIVE',
+        avatarUrl: null,
+        mustChangePassword: false,
+        createdAt,
+      },
+    },
   ];
-  const [, , worker, , rejected] = users;
+  const [, , worker, , rejected, overdue] = users;
   if (worker)
     Object.assign(worker, { nid: '1234567890', worker: workerProfile(worker.user, 'APPROVED') });
+  if (overdue) overdue.worker = workerProfile(overdue.user, 'APPROVED');
   if (rejected) {
     rejected.nid = '9876543210';
     rejected.worker = {
@@ -185,18 +202,38 @@ function seedBookingsFor(users: MockUser[]): StoredBooking[] {
   });
 }
 
+/** Commissions of worker 102 (one of them for the confirmed seed booking) and 105. */
+function seedMoneyFor(users: MockUser[], bookings: StoredBooking[]): MoneyStore {
+  const account = (n: number) => users.find((u) => u.user.phone === `+8801300000${n}`);
+  return seedMoney(
+    {
+      workerId: account(102)?.worker?.id ?? '',
+      phone: account(102)?.user.phone ?? '',
+      confirmedBooking: bookings.find((b) => b.status === 'CONFIRMED'),
+    },
+    { workerId: account(105)?.worker?.id ?? '' },
+  );
+}
+
 /** In-memory state behind the handlers. Tests call `resetMockDb()` between cases. */
-const db: { users: MockUser[]; signedInUserId: string | null; bookings: StoredBooking[] } = {
+const db: {
+  users: MockUser[];
+  signedInUserId: string | null;
+  bookings: StoredBooking[];
+  money: MoneyStore;
+} = {
   users: seedUsers(),
   signedInUserId: null,
   bookings: [],
+  money: { commissions: [], settlements: [] },
 };
-db.bookings = seedBookingsFor(db.users);
+resetMockDb();
 
 export function resetMockDb(): void {
   db.users = seedUsers();
   db.signedInUserId = null;
   db.bookings = seedBookingsFor(db.users);
+  db.money = seedMoneyFor(db.users, db.bookings);
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────
@@ -327,6 +364,27 @@ async function bookingsRoute(request: Request, path: string) {
       workerId: account.worker?.id,
     },
     db.bookings,
+    (booking) => recordCommission(db.money, booking),
+  );
+  if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** Commissions, settlements and the platform's payment accounts. */
+async function moneyRequest(request: Request, path: string) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const result = moneyRoute(
+    request.method,
+    path,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    {
+      userId: account.user.id,
+      workerId: account.worker?.status === 'APPROVED' ? account.worker.id : null,
+    },
+    db.money,
   );
   if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
@@ -568,6 +626,13 @@ export function createHandlers(baseUrl: string) {
     http.post(url('/bookings/:id/:action'), ({ request, params }) =>
       bookingsRoute(request, `/bookings/${String(params.id)}/${String(params.action)}`),
     ),
+
+    // ── Commissions ──
+    http.get(url('/commissions'), ({ request }) => moneyRequest(request, '/commissions')),
+    http.post(url('/commissions/settlements'), ({ request }) =>
+      moneyRequest(request, '/commissions/settlements'),
+    ),
+    http.get(url('/payment-accounts'), ({ request }) => moneyRequest(request, '/payment-accounts')),
 
     http.get(url('/me'), () => {
       const user = signedInUser();
