@@ -88,7 +88,7 @@ API-র সারিটা এখনকার খালি কাঠামোর
 
 - `"build": "tsc -p tsconfig.build.json"` (M25): `src/` থেকে `dist/`-এ JavaScript বানায় (test ফাইল বাদে)। Hostinger-এ Entry file `dist/server.js`, Node **24**। লোকালে `dev`/`start` আগের মতো `src/server.ts` চালায়।
 - port আর বাকি সব env থেকে (`src/config/env.ts`, ভুল হলে চালুই হয় না)। `.env` ফাইল লাগবে না, Hostinger-এর env-ই যথেষ্ট।
-- **API-ও `main` থেকে নিজে থেকে deploy (M25):** hPanel-এ Express, branch `main`, Node 24, Root `apps/api`, pnpm, build `pnpm run build`, Entry `dist/server.js`। install-এর সময় `packages/shared` (`dist/`) আর `packages/db` (`prisma generate`) নিজে তৈরি হয়। `@mistri/db` `src/index.ts` export করে; pnpm-এর symlink-এর আসল পথ `node_modules`-এর বাইরে, তাই Node 24 সেটা চালাতে পারে। env-এর তালিকা: [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md)।
+- **API-ও `main` থেকে নিজে থেকে deploy (M25):** hPanel-এ Express, branch `main`, Node 24, Root `.` (পুরো repo: শুধু `apps/api` কপি হলে `packages/` আর `node_modules`-এর লিংক পাওয়া যায় না), pnpm, build `pnpm run build:api`, Entry `apps/api/dist/server.js`। install-এর সময় `packages/shared` (`dist/`) আর `packages/db` (`prisma generate`) নিজে তৈরি হয়। `@mistri/db` `src/index.ts` export করে; pnpm-এর symlink-এর আসল পথ `node_modules`-এর বাইরে, তাই Node 24 সেটা চালাতে পারে। env-এর তালিকা: [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md)।
 - Hostinger-এ সবসময় চলা timer বা node-cron চলে না। নিয়মিত কাজ Hostinger-এর cron একটা সুরক্ষিত endpoint ডেকে করবে (0003)।
 
 ## Cron (hPanel → Advanced → Cron Jobs)
