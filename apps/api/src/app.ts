@@ -32,6 +32,9 @@ import {
   commissionRoutes,
 } from './modules/commissions/commissions.routes.ts';
 import { createCommissionsService } from './modules/commissions/commissions.service.ts';
+import { createComplaintsController } from './modules/complaints/complaints.controller.ts';
+import { adminComplaintRoutes, complaintRoutes } from './modules/complaints/complaints.routes.ts';
+import { createComplaintsService } from './modules/complaints/complaints.service.ts';
 import { docsRoutes } from './modules/docs/docs.routes.ts';
 import { healthRoutes } from './modules/health/health.routes.ts';
 import { createNotificationsController } from './modules/notifications/notifications.controller.ts';
@@ -183,6 +186,12 @@ export function createApp({
     createNotificationsService({ prisma }),
   );
   app.use('/api/v1', notificationRoutes(notificationsController, authenticate));
+
+  const complaintsController = createComplaintsController(
+    createComplaintsService({ prisma, notifier }),
+  );
+  app.use('/api/v1/complaints', complaintRoutes(complaintsController, authenticate));
+  app.use('/api/v1/admin/complaints', adminComplaintRoutes(complaintsController, authenticate));
 
   app.use(notFound);
   app.use(errorHandler);

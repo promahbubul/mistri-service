@@ -1,4 +1,10 @@
 import {
+  adminComplaintSchema,
+  adminListComplaintsQuerySchema,
+  complaintSchema,
+  createComplaintBodySchema,
+  listComplaintsQuerySchema,
+  updateComplaintBodySchema,
   listNotificationsQuerySchema,
   markAllReadResultSchema,
   notificationSchema,
@@ -882,6 +888,57 @@ export function buildOpenApiDocument(): OpenApiDocument {
     security: bearer,
     request: { params: pushTokenParamsSchema },
     responses: { 204: { description: 'Removed' }, ...errors(400, 401, 403) },
+  });
+
+  // Complaints (Phase G, decisions E1–E3). A booking DISPUTE also files one.
+  registry.registerPath({
+    method: 'post',
+    path: '/complaints',
+    tags: ['complaints'],
+    summary: 'File a complaint, optionally about my booking (CUSTOMER, WORKER); 409 if one is open',
+    security: bearer,
+    request: { body: { content: json(createComplaintBodySchema) } },
+    responses: { 201: ok('The complaint', complaintSchema), ...errors(400, 401, 403, 404, 409) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/complaints',
+    tags: ['complaints'],
+    summary: 'Complaints I filed, newest first (CUSTOMER, WORKER)',
+    security: bearer,
+    request: { query: listComplaintsQuerySchema },
+    responses: {
+      200: { description: 'One page', content: json(paginatedResponse(complaintSchema)) },
+      ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/complaints',
+    tags: ['admin'],
+    summary: 'Every complaint, newest first; userId = filed by or against (ADMIN)',
+    security: bearer,
+    request: { query: adminListComplaintsQuerySchema },
+    responses: {
+      200: { description: 'One page', content: json(paginatedResponse(adminComplaintSchema)) },
+      ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'patch',
+    path: '/admin/complaints/{id}',
+    tags: ['admin'],
+    summary:
+      'OPEN → IN_REVIEW → RESOLVED/REJECTED with a resolution; a DISPUTED booking closes only by resolve/cancel (ADMIN, audit logged)',
+    security: bearer,
+    request: {
+      params: z.object({ id: idSchema }),
+      body: { content: json(updateComplaintBodySchema) },
+    },
+    responses: {
+      200: ok('The complaint', adminComplaintSchema),
+      ...errors(400, 401, 403, 404, 409),
+    },
   });
 
   return generateOpenApiDocument(registry);

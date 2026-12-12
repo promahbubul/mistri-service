@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from '@mistri/db';
 import {
   BOOKING_ACTION_NOTIFICATIONS,
+  OPEN_COMPLAINT_STATUSES,
   areaWithDescendants,
   calculateCommission,
   canTransition,
@@ -355,16 +356,71 @@ export function createBookingActionsService({
     return { confirmedAt: at };
   }
 
+  /**
+   * DISPUTE files a complaint for the customer against the worker, so the admin sees every
+   * problem on one page (decision E1). A complaint the customer already has open on this booking
+   * is kept instead (one open complaint per user per booking).
+   */
+  async function openDisputeComplaint(
+    tx: Prisma.TransactionClient,
+    booking: LockedBooking,
+    reason: string,
+  ): Promise<void> {
+    const open = await tx.complaint.findFirst({
+      where: {
+        bookingId: booking.id,
+        raisedById: booking.customerId,
+        status: { in: [...OPEN_COMPLAINT_STATUSES] },
+      },
+      select: { id: true },
+    });
+    if (open) return;
+    const worker = booking.workerId
+      ? await tx.worker.findUnique({ where: { id: booking.workerId }, select: { userId: true } })
+      : null;
+    await tx.complaint.create({
+      data: {
+        bookingId: booking.id,
+        raisedById: booking.customerId,
+        againstUserId: worker?.userId ?? null,
+        description: reason,
+      },
+    });
+  }
+
+  /** RESOLVE, or CANCEL of a DISPUTED booking, closes the dispute complaint with the note. */
+  async function closeDisputeComplaint(
+    tx: Prisma.TransactionClient,
+    booking: LockedBooking,
+    resolution: string,
+    adminId: string,
+    at: Date,
+  ): Promise<void> {
+    await tx.complaint.updateMany({
+      where: {
+        bookingId: booking.id,
+        raisedById: booking.customerId,
+        status: { in: [...OPEN_COMPLAINT_STATUSES] },
+      },
+      data: { status: 'RESOLVED', resolution, resolvedById: adminId, resolvedAt: at },
+    });
+  }
+
   return {
     /** POST /bookings/:id/cancel (customer before work starts; admin also later). */
     cancel(auth: AuthContext, bookingId: string, reason: string, meta: RequestMeta) {
       return act(auth, bookingId, 'CANCEL', meta, {
         note: reason,
-        apply: async (_tx, _booking, at) => ({
-          cancelledReason: reason,
-          cancelledById: auth.userId,
-          cancelledAt: at,
-        }),
+        apply: async (tx, booking, at) => {
+          if (booking.status === 'DISPUTED') {
+            await closeDisputeComplaint(tx, booking, reason, auth.userId, at);
+          }
+          return {
+            cancelledReason: reason,
+            cancelledById: auth.userId,
+            cancelledAt: at,
+          };
+        },
       });
     },
 
@@ -478,9 +534,15 @@ export function createBookingActionsService({
       });
     },
 
-    /** POST /bookings/:id/dispute (customer, with what went wrong): the admin settles it. */
+    /** POST /bookings/:id/dispute (customer, with what went wrong): a complaint for the admin. */
     dispute(auth: AuthContext, bookingId: string, reason: string, meta: RequestMeta) {
-      return act(auth, bookingId, 'DISPUTE', meta, { note: reason });
+      return act(auth, bookingId, 'DISPUTE', meta, {
+        note: reason,
+        apply: async (tx, booking) => {
+          await openDisputeComplaint(tx, booking, reason);
+          return {};
+        },
+      });
     },
 
     /** POST /admin/bookings/:id/resolve: the dispute is settled for the worker, like CONFIRM. */
@@ -493,8 +555,10 @@ export function createBookingActionsService({
       const settings = await loadCommissionSettings(prisma);
       return act(auth, bookingId, 'RESOLVE', meta, {
         note: body.note,
-        apply: (tx, booking, at) =>
-          settle(tx, booking, body.paymentMethod, settings, auth, meta, at),
+        apply: async (tx, booking, at) => {
+          await closeDisputeComplaint(tx, booking, body.note, auth.userId, at);
+          return settle(tx, booking, body.paymentMethod, settings, auth, meta, at);
+        },
       });
     },
 

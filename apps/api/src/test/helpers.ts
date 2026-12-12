@@ -43,6 +43,8 @@ export async function resetAuthTables(prisma: PrismaClient): Promise<void> {
   await prisma.auditLog.deleteMany();
   await prisma.refreshToken.deleteMany();
   // Commissions, settlements, reviews and bookings point at workers and users (ON DELETE RESTRICT).
+  // Complaints point at bookings and users (ON DELETE RESTRICT).
+  await prisma.complaint.deleteMany();
   await prisma.commission.deleteMany();
   await prisma.commissionSettlement.deleteMany();
   await prisma.review.deleteMany();
