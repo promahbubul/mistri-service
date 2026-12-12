@@ -1,11 +1,16 @@
-/** Fake shop for the mock API: products of the platform (decision 0006), with drawn pictures. */
+/**
+ * Fake shop for the mock API: products of the platform (decision 0006), with drawn pictures. The
+ * admin changes them through admin-products.ts.
+ */
 import {
+  buildUploadKey,
   dataResponse,
   DEFAULT_SHOP_DELIVERY_FEE,
   listProductsQuerySchema,
   paginatedResponse,
   productSchema,
-  type Product,
+  type AdminProduct,
+  type ListProductsQuery,
   type ProductUnit,
   type ShopSettings,
 } from '@mistri/shared';
@@ -50,7 +55,11 @@ const picture = (name: string, index: number) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="${BACKGROUNDS[index % BACKGROUNDS.length]}"/><text x="300" y="300" font-size="44" text-anchor="middle">${name}</text><text x="300" y="370" font-size="32" text-anchor="middle">${index + 1}</text></svg>`,
   )}`;
 
-export const MOCK_PRODUCTS: Product[] = SEEDS.map(
+const ADMIN_ID = '0193b3c4-0000-7000-8000-000000000100';
+const ADDED_AT = '2026-12-01T04:00:00.000Z';
+
+/** The products as they start. The handlers keep their own copy, which the admin can change. */
+export const MOCK_PRODUCTS: readonly AdminProduct[] = SEEDS.map(
   ([nameBn, taka, unit, stock, skillIds, pictures, description], index) => ({
     id: `0193b3c4-0000-7000-8000-000000009${String(index + 1).padStart(3, '0')}`,
     nameBn,
@@ -59,26 +68,43 @@ export const MOCK_PRODUCTS: Product[] = SEEDS.map(
     unit,
     stock,
     images: Array.from({ length: pictures }, (_, n) => ({
-      key: `mock/product/${index + 1}-${n + 1}`,
+      key: buildUploadKey(
+        'PRODUCT',
+        ADMIN_ID,
+        `0193b3c4-0000-7000-8000-0000000${String(index + 1).padStart(3, '0')}${String(n + 1).padStart(2, '0')}`,
+      ),
       url: picture(nameBn, n),
     })),
     skills: MOCK_SKILLS.filter((skill) => skillIds.includes(skill.id)),
+    isActive: true,
+    sortOrder: (index + 1) * 10,
+    createdAt: ADDED_AT,
+    updatedAt: ADDED_AT,
   }),
 );
 
 export const MOCK_SHOP_SETTINGS: ShopSettings = { homeDeliveryFee: DEFAULT_SHOP_DELIVERY_FEE };
 
+/** What both product lists (the shop's and the admin's) filter by, in the api's order. */
+export const matchingProducts = (
+  products: readonly AdminProduct[],
+  { skill, q, inStock }: Pick<ListProductsQuery, 'skill' | 'q' | 'inStock'>,
+) =>
+  products
+    .filter(
+      (product) =>
+        (skill === undefined || product.skills.some((s) => s.id === skill)) &&
+        (q === undefined || product.nameBn.toLowerCase().includes(q.toLowerCase())) &&
+        (inStock === undefined || product.stock > 0 === inStock),
+    )
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.nameBn.localeCompare(b.nameBn, 'bn'));
+
 /** GET /products; `null` when the query is not allowed. */
-export function productPage(search: Record<string, string>) {
+export function productPage(products: readonly AdminProduct[], search: Record<string, string>) {
   const parsed = listProductsQuerySchema.safeParse(search);
   if (!parsed.success) return null;
-  const { skill, q, inStock, cursor, limit } = parsed.data;
-  const rows = MOCK_PRODUCTS.filter(
-    (product) =>
-      (skill === undefined || product.skills.some((s) => s.id === skill)) &&
-      (q === undefined || product.nameBn.toLowerCase().includes(q.toLowerCase())) &&
-      (inStock === undefined || product.stock > 0 === inStock),
-  );
+  const { cursor, limit } = parsed.data;
+  const rows = matchingProducts(products, parsed.data).filter((product) => product.isActive);
   const start = Number(cursor ?? 0);
   const end = start + limit;
   return paginatedResponse(productSchema).parse({
@@ -88,7 +114,7 @@ export function productPage(search: Record<string, string>) {
 }
 
 /** GET /products/:id; `null` when no such product is on sale. */
-export function productById(id: string) {
-  const product = MOCK_PRODUCTS.find((item) => item.id === id);
+export function productById(products: readonly AdminProduct[], id: string) {
+  const product = products.find((item) => item.id === id && item.isActive);
   return product ? dataResponse(productSchema).parse({ data: product }) : null;
 }

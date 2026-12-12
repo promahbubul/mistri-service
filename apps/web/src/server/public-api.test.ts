@@ -1,3 +1,4 @@
+import { productSchema } from '@mistri/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MOCK_WORKERS } from '@/mocks/catalog-data';
@@ -50,7 +51,7 @@ describe('lookUpWorker', () => {
 
 describe('lookUpProduct', () => {
   it('reads a product by its id', async () => {
-    const product = MOCK_PRODUCTS[0]!;
+    const product = productSchema.parse(MOCK_PRODUCTS[0]);
     fetchMock.mockResolvedValue(Response.json({ data: product }));
     expect(await lookUpProduct(product.id)).toEqual({ status: 'found', item: product });
     expect(String(fetchMock.mock.calls[0]![0])).toBe(

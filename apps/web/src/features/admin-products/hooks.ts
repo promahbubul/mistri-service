@@ -1,0 +1,50 @@
+'use client';
+
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
+import { shopQueryKeys } from '@/features/shop/hooks';
+import { toApiError } from '@/lib/api-error';
+
+import { adminProductsApi, type AdminProductFilter } from './api';
+
+const queryKeys = {
+  all: ['admin', 'products'] as const,
+  list: (filter: AdminProductFilter) => ['admin', 'products', filter] as const,
+};
+
+/** The admin's products; "আরও দেখুন" loads the next page. */
+export function useAdminProducts(filter: AdminProductFilter) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.list(filter),
+    queryFn: ({ pageParam }) => adminProductsApi.list(filter, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
+  });
+}
+
+/** The shop shows the same products, so both are read again. */
+function useReloadProducts() {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.all }),
+      queryClient.invalidateQueries({ queryKey: shopQueryKeys.all }),
+    ]);
+}
+
+export function useCreateProduct() {
+  const reload = useReloadProducts();
+  return useMutation({ mutationFn: adminProductsApi.create, onSuccess: reload });
+}
+
+/** Stays pending until the list is fresh, so a switch does not jump back for a moment. */
+export function useUpdateProduct() {
+  const reload = useReloadProducts();
+  return useMutation({
+    mutationFn: adminProductsApi.update,
+    onSuccess: reload,
+    onError: (error) => {
+      if (toApiError(error).code === 'PRODUCT_NOT_FOUND') void reload();
+    },
+  });
+}

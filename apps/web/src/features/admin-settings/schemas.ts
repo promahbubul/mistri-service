@@ -11,19 +11,19 @@ import { toAsciiDigits } from '@/features/commissions/schemas';
  * "12.5" → 1250. Percent → basis points and taka → poisha are both × 100. Built from the digits,
  * not by multiplying, so there is no floating point money.
  */
-function hundredths(value: string): number {
+export function hundredths(value: string): number {
   const [whole = '0', fraction = ''] = value.split('.');
   return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
 }
 
 /** A number typed in Bangla or English digits; commas are ignored. */
-const typed = (pattern: RegExp, message: string) =>
+export const typed = (pattern: RegExp, message: string) =>
   z
     .string()
     .transform((value) => toAsciiDigits(value).replaceAll(',', ''))
     .pipe(z.string().min(1, 'এই ঘরটা খালি রাখা যাবে না').regex(pattern, message));
 
-const UP_TO_2_DECIMALS = /^\d{1,12}(\.\d{1,2})?$/;
+export const UP_TO_2_DECIMALS = /^\d{1,12}(\.\d{1,2})?$/;
 
 /** The form types percent, taka and days; the output is the api's settings (its own limits). */
 export const commissionSettingsFormSchema = z.object({

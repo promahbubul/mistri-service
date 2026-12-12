@@ -50,6 +50,9 @@ import {
   workerCardSchema,
   workerProfileSchema,
   workerReviewsResponseSchema,
+  canUploadPurpose,
+  cloudinaryDeliveryType,
+  type AdminProduct,
   type ApiErrorCode,
   type AuthUser,
 } from '@mistri/shared';
@@ -66,6 +69,7 @@ import {
   type StoredComplaint,
 } from './admin-complaints';
 import { adminMoneyRoute } from './admin-money';
+import { adminProductRoute } from './admin-products';
 import { adminStats } from './admin-stats';
 import { adminWorkerRoute } from './admin-workers';
 import { adminBookingRoute } from './admin-bookings';
@@ -79,7 +83,7 @@ import {
   type MoneyStore,
 } from './commissions';
 import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS, mockReviews } from './catalog-data';
-import { MOCK_SHOP_SETTINGS, productById, productPage } from './shop';
+import { MOCK_PRODUCTS, MOCK_SHOP_SETTINGS, productById, productPage } from './shop';
 import { orderRoute, seedOrders, type StoredOrder } from './shop-orders';
 import { mockUploadUrl } from './uploads';
 
@@ -285,6 +289,7 @@ const db: {
   complaints: StoredComplaint[];
   money: MoneyStore;
   orders: StoredOrder[];
+  products: AdminProduct[];
 } = {
   users: seedUsers(),
   signedInUserId: null,
@@ -297,6 +302,7 @@ const db: {
     paymentAccounts: {},
   },
   orders: [],
+  products: [],
 };
 resetMockDb();
 
@@ -307,6 +313,7 @@ export function resetMockDb(): void {
   db.complaints = seedComplaints(db.users, db.bookings);
   db.money = seedMoneyFor(db.users, db.bookings);
   db.orders = seedOrdersFor(db.users);
+  db.products = [...MOCK_PRODUCTS];
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────
@@ -429,6 +436,7 @@ async function ordersRoute(request: Request, path: string) {
     account.user,
     db.orders,
     db.money,
+    db.products,
   );
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
@@ -543,6 +551,23 @@ async function adminComplaintsRequest(request: Request, id = '') {
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
+/** The admin's shop products; `id` is what follows /admin/products. */
+async function adminProductsRequest(request: Request, id = '') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body: unknown = request.method === 'GET' ? {} : await request.json().catch(() => ({}));
+  const result = adminProductRoute(
+    request.method,
+    id,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    account.user.id,
+    db.products,
+  );
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
 /** The admin's worker pages; `path` is what follows /admin/workers. */
 async function adminWorkersRequest(request: Request, path = '') {
   const account = signedInAccount();
@@ -646,9 +671,11 @@ export function createHandlers(baseUrl: string) {
       if (!account) return UNAUTHENTICATED();
       const body = signUploadBodySchema.safeParse(await request.json());
       if (!body.success) return validationError(body.error.issues);
+      if (!canUploadPurpose(body.data.purpose, account.user.role)) {
+        return error(403, 'FORBIDDEN', 'এই ধরনের ছবি আপলোড করার অনুমতি নেই');
+      }
       const key = buildUploadKey(body.data.purpose, account.user.id, crypto.randomUUID());
       const kind = body.data.contentType.startsWith('video/') ? 'video' : 'image';
-      const isPublic = body.data.purpose === 'AVATAR' || body.data.purpose === 'PORTFOLIO';
       return json(dataResponse(signUploadResponseSchema), {
         data: {
           key,
@@ -658,7 +685,7 @@ export function createHandlers(baseUrl: string) {
             api_key: 'mock',
             timestamp: String(Math.floor(Date.now() / 1000)),
             public_id: `mistri-dev/${key}`,
-            type: isPublic ? 'upload' : 'authenticated',
+            type: cloudinaryDeliveryType(body.data.purpose),
             allowed_formats: 'jpg,png,webp',
             overwrite: 'false',
             signature: 'mock-signature',
@@ -752,11 +779,11 @@ export function createHandlers(baseUrl: string) {
     http.get(url('/areas'), () => json(dataResponse(z.array(areaSchema)), { data: MOCK_AREAS })),
 
     http.get(url('/products'), ({ request }) => {
-      const body = productPage(Object.fromEntries(new URL(request.url).searchParams));
+      const body = productPage(db.products, Object.fromEntries(new URL(request.url).searchParams));
       return body ? HttpResponse.json(body) : validationError([]);
     }),
     http.get(url('/products/:id'), ({ params }) => {
-      const body = productById(String(params.id));
+      const body = productById(db.products, String(params.id));
       return body
         ? HttpResponse.json(body)
         : error(404, 'PRODUCT_NOT_FOUND', SHOP_ERROR_MESSAGES.PRODUCT_NOT_FOUND);
@@ -907,6 +934,11 @@ export function createHandlers(baseUrl: string) {
     http.get(url('/admin/complaints'), ({ request }) => adminComplaintsRequest(request)),
     http.patch(url('/admin/complaints/:id'), ({ request, params }) =>
       adminComplaintsRequest(request, String(params.id)),
+    ),
+    http.get(url('/admin/products'), ({ request }) => adminProductsRequest(request)),
+    http.post(url('/admin/products'), ({ request }) => adminProductsRequest(request)),
+    http.patch(url('/admin/products/:id'), ({ request, params }) =>
+      adminProductsRequest(request, String(params.id)),
     ),
     http.get(url('/admin/workers'), ({ request }) => adminWorkersRequest(request)),
     http.get(url('/admin/workers/:id'), ({ request, params }) =>

@@ -20,6 +20,7 @@ import {
   resubmitOrderPaymentBodySchema,
   SHOP_ERROR_MESSAGES,
   availableOrderActions,
+  type AdminProduct,
   type AuthUser,
   type OrderDetail,
   type OrderStatus,
@@ -226,13 +227,14 @@ function createOrder(
   buyer: AuthUser,
   orders: StoredOrder[],
   money: MoneyStore,
+  products: readonly AdminProduct[],
 ): MockResult {
   const parsed = createOrderBodySchema.safeParse(body);
   if (!parsed.success) return validationError(parsed.error.issues);
   const data = parsed.data;
 
   const lines = data.items.flatMap(({ productId, quantity }) => {
-    const product = MOCK_PRODUCTS.find((p) => p.id === productId);
+    const product = products.find((p) => p.id === productId && p.isActive);
     return product ? [{ product, quantity }] : [];
   });
   if (lines.length < data.items.length) {
@@ -346,10 +348,11 @@ export function orderRoute(
   buyer: AuthUser,
   orders: StoredOrder[],
   money: MoneyStore,
+  products: readonly AdminProduct[],
 ): MockResult {
   if (buyer.role === 'ADMIN') return fail(403, 'FORBIDDEN', 'অ্যাডমিনের নিজের অর্ডার নেই');
   if (path === '/orders') {
-    if (method === 'POST') return createOrder(body, buyer, orders, money);
+    if (method === 'POST') return createOrder(body, buyer, orders, money, products);
     const parsed = listOrdersQuerySchema.safeParse(query);
     if (!parsed.success) return validationError(parsed.error.issues);
     const { status } = parsed.data;

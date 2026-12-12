@@ -6,6 +6,7 @@ import {
   HandCoins,
   LayoutDashboard,
   MessageSquareWarning,
+  Package,
   Settings,
   Users,
   Wrench,
@@ -30,6 +31,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'গ্রাহক', icon: Users },
   { label: 'পরিশোধ যাচাই', icon: BadgeCheck, href: '/admin/settlements' },
   { label: 'কমিশন', icon: HandCoins, href: '/admin/commissions' },
+  { label: 'পণ্য', icon: Package, href: '/admin/products' },
   { label: 'অভিযোগ', icon: MessageSquareWarning, href: '/admin/complaints' },
   { label: 'সেটিং', icon: Settings, href: '/admin/settings' },
 ];
