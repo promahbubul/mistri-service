@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, ChevronRight, ClipboardList, ReceiptText } from 'lucide-react';
+import { BriefcaseBusiness, ChevronRight, ClipboardList, ReceiptText, Wallet } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -28,6 +28,15 @@ export default function WorkerDashboardPage() {
           <Link href="/my-work" className="flex items-center gap-3 font-medium outline-none">
             <BriefcaseBusiness className="size-5 text-primary" aria-hidden />
             <span className="flex-1">আমার দক্ষতা ও কাজের ছবি</span>
+            <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
+          </Link>
+        </CardContent>
+      </Card>
+      <Card className="transition-colors hover:bg-muted/50">
+        <CardContent>
+          <Link href="/earnings" className="flex items-center gap-3 font-medium outline-none">
+            <Wallet className="size-5 text-primary" aria-hidden />
+            <span className="flex-1">আয় ও পেমেন্ট হিসাব</span>
             <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
           </Link>
         </CardContent>

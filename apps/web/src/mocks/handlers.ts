@@ -32,6 +32,8 @@ import {
   areaWithDescendants,
   changePasswordBodySchema,
   dataResponse,
+  earningsQuerySchema,
+  earningsResponseSchema,
   errorResponseSchema,
   listWorkersQuerySchema,
   loginBodySchema,
@@ -52,7 +54,13 @@ import { webSessionResponseSchema } from '@/features/auth/schemas';
 import { SESSION_COOKIE } from '@/server/session-cookies';
 
 import { bookingRoute, seedBookings, type StoredBooking } from './bookings';
-import { moneyRoute, recordCommission, seedMoney, type MoneyStore } from './commissions';
+import {
+  earningsReport,
+  moneyRoute,
+  recordCommission,
+  seedMoney,
+  type MoneyStore,
+} from './commissions';
 import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS, mockReviews } from './catalog-data';
 import { mockUploadUrl } from './uploads';
 
@@ -627,7 +635,21 @@ export function createHandlers(baseUrl: string) {
       bookingsRoute(request, `/bookings/${String(params.id)}/${String(params.action)}`),
     ),
 
-    // ── Commissions ──
+    // ── Commissions and earnings ──
+    http.get(url('/workers/me/earnings'), ({ request }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      if (account.worker?.status !== 'APPROVED') {
+        return error(403, 'WORKER_NOT_APPROVED', 'অনুমোদনের পরে এটা দেখা যাবে');
+      }
+      const query = earningsQuerySchema.safeParse(
+        Object.fromEntries(new URL(request.url).searchParams),
+      );
+      if (!query.success) return validationError(query.error.issues);
+      return json(dataResponse(earningsResponseSchema), {
+        data: earningsReport(db.money, account.worker.id, query.data),
+      });
+    }),
     http.get(url('/commissions'), ({ request }) => moneyRequest(request, '/commissions')),
     http.post(url('/commissions/settlements'), ({ request }) =>
       moneyRequest(request, '/commissions/settlements'),

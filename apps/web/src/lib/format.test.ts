@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatDate, formatDateTime, formatTaka, formatTime } from './format';
+import { formatDate, formatDateTime, formatMonth, formatTaka, formatTime } from './format';
 
 describe('formatDate', () => {
   it('shows the Dhaka date in Bangla', () => {
@@ -32,6 +32,17 @@ describe('formatTime', () => {
     ['2026-12-12T18:00:00Z', 'রাত ১২:০০'], // 00:00
   ])('%s → %s', (iso, expected) => {
     expect(formatTime(iso)).toBe(expected);
+  });
+});
+
+describe('formatMonth', () => {
+  it('names the month in Bangla', () => {
+    expect(formatMonth('2026-01')).toBe('জানুয়ারি ২০২৬');
+    expect(formatMonth('2026-12')).toBe('ডিসেম্বর ২০২৬');
+  });
+
+  it('refuses anything else', () => {
+    expect(() => formatMonth('2026-13')).toThrow(TypeError);
   });
 });
 

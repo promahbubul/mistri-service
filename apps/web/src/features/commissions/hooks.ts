@@ -3,6 +3,8 @@
 import type { CommissionStatus } from '@mistri/shared';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { earningsQueryKeys } from '@/features/earnings/hooks';
+
 import { commissionsApi } from './api';
 
 export const commissionQueryKeys = {
@@ -33,13 +35,14 @@ export function usePaymentAccounts() {
   });
 }
 
-/** After paying, every commission list is out of date. */
+/** After paying, the commission lists and the payments sent are out of date. */
 export function useCreateSettlement() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: commissionsApi.createSettlement,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: commissionQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: earningsQueryKeys.all });
     },
   });
 }

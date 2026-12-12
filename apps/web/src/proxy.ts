@@ -16,6 +16,7 @@ const PROTECTED: { prefix: string; roles: Role[] | null }[] = [
   { prefix: '/my-work', roles: ['WORKER'] },
   { prefix: '/jobs', roles: ['WORKER'] },
   { prefix: '/commissions', roles: ['WORKER'] },
+  { prefix: '/earnings', roles: ['WORKER'] },
   { prefix: '/admin', roles: ['ADMIN'] },
   { prefix: '/welcome', roles: null },
   { prefix: '/change-password', roles: null },

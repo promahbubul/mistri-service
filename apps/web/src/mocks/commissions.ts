@@ -12,12 +12,18 @@ import {
   commissionsResponseSchema,
   createSettlementBodySchema,
   dataResponse,
+  dhakaDayRangeToUtc,
+  dhakaMonthKey,
   isCommissionOverdue,
   isUploadKeyOwnedBy,
   listCommissionsQuerySchema,
   paymentAccountsSchema,
+  resolveEarningsRange,
   settlementSchema,
+  sumEarnings,
   type Commission,
+  type EarningsQuery,
+  type EarningsResponse,
   type PaymentAccounts,
   type Settlement,
   type SettlementStatus,
@@ -263,6 +269,58 @@ function dueSummary(store: MoneyStore, workerId: string) {
     new Date(),
   );
   return { dueTotal, dueCount: due.length, oldestDueAt, overdue };
+}
+
+/** Every month key from `from` to `to`, oldest first. */
+function monthsBetween(from: string, to: string): string[] {
+  const [year, month] = from.split('-').map(Number) as [number, number];
+  const months: string[] = [];
+  for (let i = 0; ; i += 1) {
+    const key = new Date(Date.UTC(year, month - 1 + i, 1)).toISOString().slice(0, 7);
+    if (key > to.slice(0, 7)) return months;
+    months.push(key);
+  }
+}
+
+/** GET /workers/me/earnings: each commission row is one confirmed job; a WAIVED one costs 0. */
+export function earningsReport(
+  store: MoneyStore,
+  workerId: string,
+  query: EarningsQuery,
+): EarningsResponse {
+  const range = resolveEarningsRange(query, new Date());
+  const { start, end } = dhakaDayRangeToUtc(range.from, range.to);
+  const inRange = (iso: string) => {
+    const at = Date.parse(iso);
+    return at >= start.getTime() && at < end.getTime();
+  };
+  const jobs = store.commissions
+    .filter((c) => c.workerId === workerId && inRange(c.confirmedAt))
+    .map((c) => ({
+      month: dhakaMonthKey(c.confirmedAt),
+      finalAmount: c.baseAmount,
+      commission: c.status === 'WAIVED' ? 0 : c.amount,
+    }));
+  return {
+    range,
+    summary: sumEarnings(jobs),
+    months: monthsBetween(range.from, range.to).map((month) => ({
+      month,
+      ...sumEarnings(jobs.filter((job) => job.month === month)),
+    })),
+    payments: store.settlements
+      .filter((s) => s.workerId === workerId && inRange(s.createdAt))
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      .map(({ id, amount, method, trxId, status, createdAt, verifiedAt }) => ({
+        id,
+        amount,
+        method,
+        trxId,
+        status,
+        createdAt,
+        verifiedAt,
+      })),
+  };
 }
 
 // ── Paying ──────────────────────────────────────────────────────────────
