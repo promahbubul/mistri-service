@@ -1,0 +1,926 @@
+/**
+ * Fake API for development and tests, built from the @mistri/shared contract (MSW).
+ * It answers like the web BFF (src/server/bff.ts), not like the raw API: session routes return the
+ * user without tokens and set the `mistri_session` cookie that proxy.ts reads.
+ * Every response is parsed with the shared schema before it is sent, so a mock can never drift
+ * from what the real API promises. Data is in memory and resets on reload.
+ *
+ * Fake users. They must pass bdPhoneSchema (013–019), so they look like real numbers: they live only
+ * in this mock, and nothing ever calls or texts them.
+ *   admin +8801300000100, customer +8801300000101, worker +8801300000102,
+ *   customer who must change the password +8801300000103,
+ *   worker whose application was rejected +8801300000104,
+ *   approved worker with overdue commission +8801300000105,
+ *   worker waiting for approval +8801300000106; password MOCK_PASSWORD
+ * NID 1234567890 is taken (by the approved worker), to see NID_ALREADY_REGISTERED.
+ * The customer has a booking in every status, most with the worker (see bookings.ts).
+ * Worker 102 has dues, a payment waiting for the admin and a rejected one (see commissions.ts).
+ * Uploads are signed but never sent anywhere: lib/upload skips Cloudinary while mocking.
+ */
+import {
+  DEFAULT_COMMISSION_SETTINGS,
+  applyWorkerBodySchema,
+  createPortfolioItemBodySchema,
+  PORTFOLIO_MAX_ITEMS,
+  portfolioItemSchema,
+  updateAvailabilityBodySchema,
+  updateWorkerProfileBodySchema,
+  workerDashboardSchema,
+  areaSchema,
+  buildUploadKey,
+  isUploadKeyOwnedBy,
+  myWorkerProfileSchema,
+  signUploadBodySchema,
+  signUploadResponseSchema,
+  type MyWorkerProfile,
+  areaWithDescendants,
+  changePasswordBodySchema,
+  dataResponse,
+  earningsQuerySchema,
+  earningsResponseSchema,
+  errorResponseSchema,
+  listWorkersQuerySchema,
+  loginBodySchema,
+  meResponseSchema,
+  paginatedResponse,
+  registerBodySchema,
+  SHOP_ERROR_MESSAGES,
+  shopSettingsSchema,
+  skillSchema,
+  workerCardSchema,
+  workerProfileSchema,
+  workerReviewsResponseSchema,
+  type ApiErrorCode,
+  type AuthUser,
+} from '@mistri/shared';
+import { HttpResponse, http } from 'msw/http';
+import { z } from 'zod';
+
+import { webSessionResponseSchema } from '@/features/auth/schemas';
+import { SESSION_COOKIE } from '@/server/session-cookies';
+
+import {
+  adminComplaintRoute,
+  followDisputes,
+  seedComplaints,
+  type StoredComplaint,
+} from './admin-complaints';
+import { adminMoneyRoute } from './admin-money';
+import { adminStats } from './admin-stats';
+import { adminWorkerRoute } from './admin-workers';
+import { adminBookingRoute } from './admin-bookings';
+import { bookingRoute, seedBookings, type StoredBooking } from './bookings';
+import {
+  dueSummary,
+  earningsReport,
+  moneyRoute,
+  recordCommission,
+  seedMoney,
+  type MoneyStore,
+} from './commissions';
+import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS, mockReviews } from './catalog-data';
+import { MOCK_SHOP_SETTINGS, productById, productPage } from './shop';
+import { createOrder, type StoredOrder } from './shop-orders';
+import { mockUploadUrl } from './uploads';
+
+export const MOCK_PASSWORD = 'mock-password';
+const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
+
+interface MockUser {
+  user: AuthUser;
+  password: string;
+  worker?: MyWorkerProfile;
+  /** Plain NID number; the real api stores only ciphertext + hash. */
+  nid?: string;
+}
+
+/** A worker profile for a mock user, starting from the first search worker's details. */
+function workerProfile(user: AuthUser, status: MyWorkerProfile['status']): MyWorkerProfile {
+  const base = MOCK_WORKERS[0]!;
+  const approved = status === 'APPROVED';
+  return {
+    ...base,
+    id: `0193b3c4-0000-7000-8000-000000001${user.phone.slice(-3)}`,
+    name: user.name ?? '',
+    workerCode: approved ? base.workerCode : null,
+    approvedAt: approved ? base.approvedAt : null,
+    availability: approved ? base.availability : 'OFFLINE',
+    avgRating: approved ? base.avgRating : 0,
+    ratingCount: approved ? base.ratingCount : 0,
+    totalJobs: approved ? base.totalJobs : 0,
+    portfolio: approved ? base.portfolio : [],
+    status,
+    rejectionReason: null,
+    createdAt: user.createdAt,
+  };
+}
+
+function seedUsers(): MockUser[] {
+  const createdAt = '2026-12-01T04:00:00.000Z';
+  const users: MockUser[] = [
+    {
+      password: MOCK_PASSWORD,
+      user: {
+        id: '0193b3c4-0000-7000-8000-000000000100',
+        phone: '+8801300000100',
+        name: 'নকল অ্যাডমিন',
+        role: 'ADMIN',
+        status: 'ACTIVE',
+        avatarUrl: null,
+        mustChangePassword: false,
+        createdAt,
+      },
+    },
+    {
+      password: MOCK_PASSWORD,
+      user: {
+        id: '0193b3c4-0000-7000-8000-000000000101',
+        phone: '+8801300000101',
+        name: 'নকল গ্রাহক',
+        role: 'CUSTOMER',
+        status: 'ACTIVE',
+        avatarUrl: null,
+        mustChangePassword: false,
+        createdAt,
+      },
+    },
+    {
+      password: MOCK_PASSWORD,
+      user: {
+        id: '0193b3c4-0000-7000-8000-000000000102',
+        phone: '+8801300000102',
+        name: 'নকল মিস্ত্রী',
+        role: 'WORKER',
+        status: 'ACTIVE',
+        avatarUrl: null,
+        mustChangePassword: false,
+        createdAt,
+      },
+    },
+    {
+      password: MOCK_PASSWORD,
+      user: {
+        id: '0193b3c4-0000-7000-8000-000000000103',
+        phone: '+8801300000103',
+        name: 'নতুন পাসওয়ার্ড দরকার',
+        role: 'CUSTOMER',
+        status: 'ACTIVE',
+        avatarUrl: null,
+        mustChangePassword: true,
+        createdAt,
+      },
+    },
+    {
+      password: MOCK_PASSWORD,
+      user: {
+        id: '0193b3c4-0000-7000-8000-000000000104',
+        phone: '+8801300000104',
+        name: 'বাতিল আবেদন',
+        role: 'WORKER',
+        status: 'ACTIVE',
+        avatarUrl: null,
+        mustChangePassword: false,
+        createdAt,
+      },
+    },
+    {
+      password: MOCK_PASSWORD,
+      user: {
+        id: '0193b3c4-0000-7000-8000-000000000105',
+        phone: '+8801300000105',
+        name: 'রফিক মিয়া',
+        role: 'WORKER',
+        status: 'ACTIVE',
+        avatarUrl: null,
+        mustChangePassword: false,
+        createdAt,
+      },
+    },
+    {
+      password: MOCK_PASSWORD,
+      user: {
+        id: '0193b3c4-0000-7000-8000-000000000106',
+        phone: '+8801300000106',
+        name: 'নতুন মিস্ত্রী',
+        role: 'WORKER',
+        status: 'ACTIVE',
+        avatarUrl: null,
+        mustChangePassword: false,
+        createdAt,
+      },
+    },
+  ];
+  const [, , worker, , rejected, overdue, waiting] = users;
+  if (worker)
+    Object.assign(worker, { nid: '1234567890', worker: workerProfile(worker.user, 'APPROVED') });
+  if (waiting) {
+    waiting.nid = '1122334455';
+    waiting.worker = workerProfile(waiting.user, 'PENDING_VERIFICATION');
+  }
+  if (overdue) {
+    overdue.nid = '5544332211';
+    overdue.worker = { ...workerProfile(overdue.user, 'APPROVED'), workerCode: 'M247-105' };
+  }
+  if (rejected) {
+    rejected.nid = '9876543210';
+    rejected.worker = {
+      ...workerProfile(rejected.user, 'REJECTED'),
+      rejectionReason: 'NID-এর ছবি ঝাপসা। পরিষ্কার ছবি দিয়ে আবার আবেদন করুন।',
+    };
+  }
+  return users;
+}
+
+/** Bookings of the customer (…101), most of them with the approved worker (…102). */
+function seedBookingsFor(users: MockUser[]): StoredBooking[] {
+  const person = (n: number) => {
+    const found = users.find((u) => u.user.phone === `+8801300000${n}`);
+    if (!found) throw new Error(`No mock user ${n}`);
+    return found;
+  };
+  const contact = ({ user }: MockUser) => ({ id: user.id, name: user.name, phone: user.phone });
+  const worker = ({ user, worker: profile }: MockUser) => ({
+    id: profile?.id ?? '',
+    workerCode: profile?.workerCode ?? null,
+    name: user.name,
+    avatarUrl: null,
+    phone: user.phone,
+  });
+  return seedBookings(
+    contact(person(101)),
+    contact(person(103)),
+    worker(person(102)),
+    worker(person(105)),
+  );
+}
+
+/** Commissions of worker 102 (one of them for the confirmed seed booking) and 105. */
+function seedMoneyFor(users: MockUser[], bookings: StoredBooking[]): MoneyStore {
+  const account = (n: number) => users.find((u) => u.user.phone === `+8801300000${n}`);
+  return seedMoney(
+    {
+      workerId: account(102)?.worker?.id ?? '',
+      phone: account(102)?.user.phone ?? '',
+      confirmedBooking: bookings.find((b) => b.status === 'CONFIRMED'),
+    },
+    {
+      workerId: account(105)?.worker?.id ?? '',
+      userId: account(105)?.user.id ?? '',
+      phone: account(105)?.user.phone ?? '',
+    },
+  );
+}
+
+/** In-memory state behind the handlers. Tests call `resetMockDb()` between cases. */
+const db: {
+  users: MockUser[];
+  signedInUserId: string | null;
+  bookings: StoredBooking[];
+  complaints: StoredComplaint[];
+  money: MoneyStore;
+  orders: StoredOrder[];
+} = {
+  users: seedUsers(),
+  signedInUserId: null,
+  bookings: [],
+  complaints: [],
+  money: {
+    commissions: [],
+    settlements: [],
+    settings: DEFAULT_COMMISSION_SETTINGS,
+    paymentAccounts: {},
+  },
+  orders: [],
+};
+resetMockDb();
+
+export function resetMockDb(): void {
+  db.users = seedUsers();
+  db.signedInUserId = null;
+  db.bookings = seedBookingsFor(db.users);
+  db.complaints = seedComplaints(db.users, db.bookings);
+  db.money = seedMoneyFor(db.users, db.bookings);
+  db.orders = [];
+}
+
+// ── Helpers ─────────────────────────────────────────────────────────────
+
+function json<S extends z.ZodType<Record<string, unknown>>>(
+  schema: S,
+  body: z.input<S>,
+  status = 200,
+  headers?: HeadersInit,
+) {
+  return HttpResponse.json(schema.parse(body), { status, headers });
+}
+
+function error(
+  status: number,
+  code: ApiErrorCode,
+  message: string,
+  details?: { path: string; message: string }[],
+) {
+  return json(errorResponseSchema, { error: { code, message, details } }, status);
+}
+
+function validationError(issues: z.core.$ZodIssue[]) {
+  return error(
+    400,
+    'VALIDATION_ERROR',
+    'তথ্যে ভুল আছে',
+    issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message })),
+  );
+}
+
+/** A signed-in response, as the BFF sends it: no tokens, and the role cookie for proxy.ts. */
+function session(user: AuthUser) {
+  // MSW copies Set-Cookie to document.cookie only when it is given here, at creation.
+  return json(
+    webSessionResponseSchema,
+    {
+      data: {
+        accessTokenExpiresAt: new Date(Date.now() + ACCESS_TOKEN_TTL_MS).toISOString(),
+        user,
+      },
+    },
+    200,
+    { 'Set-Cookie': `${SESSION_COOKIE}=${user.role}; Path=/; SameSite=Lax` },
+  );
+}
+
+/** Offset cursors are enough for fake data; the real api's cursor is opaque too. */
+function page<T>(items: readonly T[], cursor: string | undefined, limit: number) {
+  const start = cursor ? Number(cursor) : 0;
+  const next = start + limit < items.length ? String(start + limit) : null;
+  return { data: items.slice(start, start + limit), meta: { nextCursor: next } };
+}
+
+const SORT_FIELD = {
+  rating: 'avgRating',
+  jobs: 'totalJobs',
+  experience: 'experienceYears',
+} as const;
+
+const signedInUser = () => db.users.find((u) => u.user.id === db.signedInUserId)?.user;
+const signedInAccount = () => db.users.find((u) => u.user.id === db.signedInUserId);
+const UNAUTHENTICATED = () => error(401, 'UNAUTHENTICATED', 'আবার লগইন করুন');
+
+/** POST /workers/apply: a customer applies, or a REJECTED worker applies again. */
+function applyAsWorker(account: MockUser, body: unknown) {
+  if (account.worker && account.worker.status !== 'REJECTED') {
+    return error(409, 'WORKER_ALREADY_APPLIED', 'আপনার আবেদন আগেই জমা হয়েছে');
+  }
+  const parsed = applyWorkerBodySchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  const data = parsed.data;
+  const keys = [
+    ['nidFrontKey', data.nidFrontKey, 'NID'],
+    ['nidBackKey', data.nidBackKey, 'NID'],
+    ['avatarKey', data.avatarKey, 'AVATAR'],
+  ] as const;
+  const bad = keys.find(
+    ([, key, purpose]) => key !== undefined && !isUploadKeyOwnedBy(key, purpose, account.user.id),
+  );
+  if (bad) {
+    return error(400, 'VALIDATION_ERROR', 'তথ্যে ভুল আছে', [
+      { path: bad[0], message: 'সঠিক ফাইল নয়' },
+    ]);
+  }
+  const skills = MOCK_SKILLS.filter((skill) => data.skillIds.includes(skill.id));
+  const areas = MOCK_AREAS.filter((area) => data.areaIds.includes(area.id));
+  if (skills.length !== data.skillIds.length || areas.length !== data.areaIds.length) {
+    return error(400, 'VALIDATION_ERROR', 'কাজের বিভাগ বা এলাকা পাওয়া যায়নি');
+  }
+  if (db.users.some((other) => other !== account && other.nid === data.nidNumber)) {
+    return error(409, 'NID_ALREADY_REGISTERED', 'এই NID দিয়ে আগেই একজন মিস্ত্রী নিবন্ধিত আছেন');
+  }
+  account.nid = data.nidNumber;
+  account.user = { ...account.user, role: 'WORKER' };
+  account.worker = {
+    ...workerProfile(account.user, 'PENDING_VERIFICATION'),
+    createdAt: account.worker?.createdAt ?? new Date().toISOString(),
+    skills,
+    areas,
+    experienceYears: data.experienceYears,
+    training: data.training ?? null,
+    bio: data.bio ?? null,
+    dailyRate: data.dailyRate ?? null,
+    contractNote: data.contractNote ?? null,
+  };
+  return json(dataResponse(myWorkerProfileSchema), { data: account.worker }, 201);
+}
+
+/** Every /bookings route: the caller's own bookings (customer) or jobs (worker). */
+async function bookingsRoute(request: Request, path: string) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role === 'WORKER' && account.worker?.status !== 'APPROVED') {
+    return error(403, 'WORKER_NOT_APPROVED', 'আপনার মিস্ত্রী অ্যাকাউন্ট এখনো অনুমোদিত হয়নি');
+  }
+  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const result = bookingRoute(
+    request.method,
+    path,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    {
+      userId: account.user.id,
+      role: account.user.role,
+      name: account.user.name,
+      phone: account.user.phone,
+      workerId: account.worker?.id,
+    },
+    db.bookings,
+    (booking) => recordCommission(db.money, booking),
+  );
+  if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** Commissions, settlements and the platform's payment accounts. */
+async function moneyRequest(request: Request, path: string) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const result = moneyRoute(
+    request.method,
+    path,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    {
+      userId: account.user.id,
+      workerId: account.worker?.status === 'APPROVED' ? account.worker.id : null,
+    },
+    db.money,
+  );
+  if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** The admin's side of the same money: every worker's payments and commissions. */
+async function adminMoneyRequest(request: Request, path: string) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body: unknown = request.method !== 'GET' ? await request.json().catch(() => ({})) : {};
+  const result = adminMoneyRoute(
+    request.method,
+    path,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    db.users.flatMap(({ user, worker }) =>
+      worker
+        ? [{ id: worker.id, workerCode: worker.workerCode, name: user.name, phone: user.phone }]
+        : [],
+    ),
+    db.money,
+  );
+  if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** The admin's booking pages; `path` is what follows /admin/bookings. */
+async function adminBookingsRequest(request: Request, path = '') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const { id: userId, role, name, phone } = account.user;
+  const result = adminBookingRoute(
+    request.method,
+    path,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    { userId, role, name, phone },
+    db.bookings,
+    db.users,
+    (booking) => recordCommission(db.money, booking),
+  );
+  if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** The admin's complaints; `id` is what follows /admin/complaints. */
+async function adminComplaintsRequest(request: Request, id = '') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body: unknown = request.method === 'PATCH' ? await request.json().catch(() => ({})) : {};
+  const result = adminComplaintRoute(
+    request.method,
+    id,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    { id: account.user.id, name: account.user.name },
+    db.complaints,
+    db.bookings,
+    db.users,
+  );
+  if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** The admin's worker pages; `path` is what follows /admin/workers. */
+async function adminWorkersRequest(request: Request, path = '') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const result = adminWorkerRoute(
+    request.method,
+    path,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    account.user.id,
+    db.users,
+  );
+  if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+// ── Handlers ────────────────────────────────────────────────────────────
+
+/** `baseUrl` is the absolute API base, e.g. http://localhost:3000/api/v1. */
+export function createHandlers(baseUrl: string) {
+  const url = (path: string) => `${baseUrl.replace(/\/$/, '')}${path}`;
+
+  return [
+    http.post(url('/auth/login'), async ({ request }) => {
+      const body = loginBodySchema.safeParse(await request.json());
+      if (!body.success) return validationError(body.error.issues);
+      const match = db.users.find(
+        (u) => u.user.phone === body.data.phone && u.password === body.data.password,
+      );
+      // Same message for an unknown phone and a wrong password (decision 0002).
+      if (!match) return error(401, 'INVALID_CREDENTIALS', 'ফোন নম্বর বা পাসওয়ার্ড ভুল');
+      if (match.user.status === 'BLOCKED') {
+        return error(403, 'USER_BLOCKED', 'আপনার অ্যাকাউন্ট বন্ধ করা হয়েছে, সাপোর্টে যোগাযোগ করুন');
+      }
+      db.signedInUserId = match.user.id;
+      return session(match.user);
+    }),
+
+    http.post(url('/auth/register'), async ({ request }) => {
+      const body = registerBodySchema.safeParse(await request.json());
+      if (!body.success) return validationError(body.error.issues);
+      if (db.users.some((u) => u.user.phone === body.data.phone)) {
+        return error(409, 'PHONE_ALREADY_REGISTERED', 'এই নম্বরে আগেই অ্যাকাউন্ট খোলা হয়েছে');
+      }
+      const user: AuthUser = {
+        id: crypto.randomUUID(),
+        phone: body.data.phone,
+        name: body.data.name,
+        role: 'CUSTOMER',
+        status: 'ACTIVE',
+        avatarUrl: null,
+        mustChangePassword: false,
+        createdAt: new Date().toISOString(),
+      };
+      db.users.push({ user, password: body.data.password });
+      db.signedInUserId = user.id;
+      return session(user);
+    }),
+
+    http.post(url('/auth/refresh'), () => {
+      const user = signedInUser();
+      if (!user) {
+        // Like the BFF: drop the role cookie too, or proxy.ts sends /login back to the dashboard,
+        // which fails again, for ever. Happens on every reload, as the fake data is in memory.
+        return HttpResponse.json(
+          errorResponseSchema.parse({
+            error: { code: 'UNAUTHENTICATED', message: 'আবার লগইন করুন' },
+          }),
+          { status: 401, headers: { 'Set-Cookie': `${SESSION_COOKIE}=; Path=/; Max-Age=0` } },
+        );
+      }
+      return session(user);
+    }),
+
+    http.post(url('/auth/logout'), () => {
+      db.signedInUserId = null;
+      return new HttpResponse(null, {
+        status: 204,
+        headers: { 'Set-Cookie': `${SESSION_COOKIE}=; Path=/; Max-Age=0` },
+      });
+    }),
+
+    http.post(url('/me/password'), async ({ request }) => {
+      const current = db.users.find((u) => u.user.id === db.signedInUserId);
+      if (!current) return error(401, 'UNAUTHENTICATED', 'আবার লগইন করুন');
+      const body = changePasswordBodySchema.safeParse(await request.json());
+      if (!body.success) return validationError(body.error.issues);
+      if (body.data.currentPassword !== current.password) {
+        return error(401, 'INVALID_CREDENTIALS', 'বর্তমান পাসওয়ার্ড ভুল');
+      }
+      current.password = body.data.newPassword;
+      current.user = { ...current.user, mustChangePassword: false };
+      return session(current.user);
+    }),
+
+    // ── Uploads and the worker's own profile (before /workers/:id, which would match "me") ──
+    http.post(url('/uploads/sign'), async ({ request }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      const body = signUploadBodySchema.safeParse(await request.json());
+      if (!body.success) return validationError(body.error.issues);
+      const key = buildUploadKey(body.data.purpose, account.user.id, crypto.randomUUID());
+      const kind = body.data.contentType.startsWith('video/') ? 'video' : 'image';
+      const isPublic = body.data.purpose === 'AVATAR' || body.data.purpose === 'PORTFOLIO';
+      return json(dataResponse(signUploadResponseSchema), {
+        data: {
+          key,
+          uploadUrl: `https://api.cloudinary.com/v1_1/mock/${kind}/upload`,
+          method: 'POST',
+          fields: {
+            api_key: 'mock',
+            timestamp: String(Math.floor(Date.now() / 1000)),
+            public_id: `mistri-dev/${key}`,
+            type: isPublic ? 'upload' : 'authenticated',
+            allowed_formats: 'jpg,png,webp',
+            overwrite: 'false',
+            signature: 'mock-signature',
+          },
+          expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+        },
+      });
+    }),
+
+    http.post(url('/workers/apply'), async ({ request }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      return applyAsWorker(account, await request.json());
+    }),
+
+    http.patch(url('/workers/me'), async ({ request }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      if (!account.worker) return error(403, 'FORBIDDEN', 'শুধু মিস্ত্রীদের জন্য');
+      const body = updateWorkerProfileBodySchema.safeParse(await request.json());
+      if (!body.success) return validationError(body.error.issues);
+      const { skillIds, areaIds, ...fields } = body.data;
+      const skills = skillIds && MOCK_SKILLS.filter((skill) => skillIds.includes(skill.id));
+      const areas = areaIds && MOCK_AREAS.filter((area) => areaIds.includes(area.id));
+      if (skills?.length !== skillIds?.length || areas?.length !== areaIds?.length) {
+        return error(400, 'VALIDATION_ERROR', 'কাজের বিভাগ বা এলাকা পাওয়া যায়নি');
+      }
+      const changes = Object.fromEntries(
+        Object.entries(fields).filter(([, value]) => value !== undefined),
+      );
+      account.worker = {
+        ...account.worker,
+        ...changes,
+        ...(skills ? { skills } : {}),
+        ...(areas ? { areas } : {}),
+      };
+      return json(dataResponse(myWorkerProfileSchema), { data: account.worker });
+    }),
+
+    http.post(url('/workers/me/portfolio'), async ({ request }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      if (!account.worker) return error(403, 'FORBIDDEN', 'শুধু মিস্ত্রীদের জন্য');
+      const body = createPortfolioItemBodySchema.safeParse(await request.json());
+      if (!body.success) return validationError(body.error.issues);
+      if (!isUploadKeyOwnedBy(body.data.mediaKey, 'PORTFOLIO', account.user.id)) {
+        return error(400, 'VALIDATION_ERROR', 'তথ্যে ভুল আছে', [
+          { path: 'mediaKey', message: 'সঠিক ফাইল নয়' },
+        ]);
+      }
+      if (account.worker.portfolio.length >= PORTFOLIO_MAX_ITEMS) {
+        return error(409, 'PORTFOLIO_LIMIT_REACHED', 'সর্বোচ্চ ২০টা কাজের ছবি বা ভিডিও রাখা যায়');
+      }
+      const item = {
+        id: crypto.randomUUID(),
+        mediaType: body.data.mediaType,
+        url:
+          mockUploadUrl(body.data.mediaKey) ??
+          `https://res.cloudinary.com/mock/${body.data.mediaKey}`,
+        caption: body.data.caption ?? null,
+        sortOrder: account.worker.portfolio.length,
+        createdAt: new Date().toISOString(),
+      };
+      account.worker = { ...account.worker, portfolio: [...account.worker.portfolio, item] };
+      return json(dataResponse(portfolioItemSchema), { data: item }, 201);
+    }),
+
+    http.delete(url('/workers/me/portfolio/:id'), ({ params }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      if (!account.worker) return error(403, 'FORBIDDEN', 'শুধু মিস্ত্রীদের জন্য');
+      if (!account.worker.portfolio.some((item) => item.id === params.id)) {
+        return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+      }
+      account.worker = {
+        ...account.worker,
+        portfolio: account.worker.portfolio.filter((item) => item.id !== params.id),
+      };
+      return new HttpResponse(null, { status: 204 });
+    }),
+
+    http.get(url('/workers/me'), () => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      if (!account.worker) return error(403, 'FORBIDDEN', 'শুধু মিস্ত্রীদের জন্য');
+      return json(dataResponse(myWorkerProfileSchema), { data: account.worker });
+    }),
+
+    // ── Public catalog and worker search ──
+    http.get(url('/skills'), () => json(dataResponse(z.array(skillSchema)), { data: MOCK_SKILLS })),
+    http.get(url('/areas'), () => json(dataResponse(z.array(areaSchema)), { data: MOCK_AREAS })),
+
+    http.get(url('/products'), ({ request }) => {
+      const body = productPage(Object.fromEntries(new URL(request.url).searchParams));
+      return body ? HttpResponse.json(body) : validationError([]);
+    }),
+    http.get(url('/products/:id'), ({ params }) => {
+      const body = productById(String(params.id));
+      return body
+        ? HttpResponse.json(body)
+        : error(404, 'PRODUCT_NOT_FOUND', SHOP_ERROR_MESSAGES.PRODUCT_NOT_FOUND);
+    }),
+
+    http.get(url('/shop/settings'), () =>
+      json(dataResponse(shopSettingsSchema), { data: MOCK_SHOP_SETTINGS }),
+    ),
+    http.post(url('/orders'), async ({ request }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      const body: unknown = await request.json().catch(() => ({}));
+      const result = createOrder(body, account.user, db.orders, db.money);
+      return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+    }),
+
+    http.get(url('/workers'), ({ request }) => {
+      const query = listWorkersQuerySchema.safeParse(
+        Object.fromEntries(new URL(request.url).searchParams),
+      );
+      if (!query.success) return validationError(query.error.issues);
+      const q = query.data;
+      const areaIds = q.area === undefined ? null : areaWithDescendants(MOCK_AREAS, q.area);
+      const cards = MOCK_WORKERS.filter(
+        (w) =>
+          (q.skill === undefined || w.skills.some((s) => s.id === q.skill)) &&
+          (areaIds === null || w.areas.some((a) => areaIds.includes(a.id))) &&
+          (q.online === undefined || (w.availability === 'ONLINE') === q.online),
+      )
+        .sort((a, b) => b[SORT_FIELD[q.sort]] - a[SORT_FIELD[q.sort]])
+        .map((w) => workerCardSchema.parse(w));
+      return json(paginatedResponse(workerCardSchema), page(cards, q.cursor, q.limit));
+    }),
+
+    http.get(url('/workers/:id'), ({ params }) => {
+      const worker = MOCK_WORKERS.find((w) => w.id === params.id);
+      if (!worker) return error(404, 'NOT_FOUND', 'মিস্ত্রী পাওয়া যায়নি');
+      return json(dataResponse(workerProfileSchema), { data: worker });
+    }),
+
+    http.get(url('/workers/:id/reviews'), ({ params, request }) => {
+      const worker = MOCK_WORKERS.find((w) => w.id === params.id);
+      if (!worker) return error(404, 'NOT_FOUND', 'মিস্ত্রী পাওয়া যায়নি');
+      const search = new URL(request.url).searchParams;
+      const limit = Math.min(Number(search.get('limit') ?? 20) || 20, 100);
+      const { data, meta } = page(mockReviews(worker), search.get('cursor') ?? undefined, limit);
+      const four = Math.round(worker.ratingCount * 0.2);
+      const three = Math.round(worker.ratingCount * 0.05);
+      return json(workerReviewsResponseSchema, {
+        data,
+        meta: {
+          ...meta,
+          avgRating: worker.avgRating,
+          ratingCount: worker.ratingCount,
+          breakdown: {
+            '5': worker.ratingCount - four - three,
+            '4': four,
+            '3': three,
+            '2': 0,
+            '1': 0,
+          },
+        },
+      });
+    }),
+
+    // ── Bookings ──
+    http.get(url('/bookings'), ({ request }) => bookingsRoute(request, '/bookings')),
+    http.post(url('/bookings'), ({ request }) => bookingsRoute(request, '/bookings')),
+    http.get(url('/bookings/:id'), ({ request, params }) =>
+      bookingsRoute(request, `/bookings/${String(params.id)}`),
+    ),
+    http.post(url('/bookings/:id/:action'), ({ request, params }) =>
+      bookingsRoute(request, `/bookings/${String(params.id)}/${String(params.action)}`),
+    ),
+
+    // ── Dashboard ──
+    http.get(url('/workers/me/dashboard'), () => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      const worker = account.worker;
+      if (worker?.status !== 'APPROVED') {
+        return error(403, 'WORKER_NOT_APPROVED', 'অনুমোদনের পরে এটা দেখা যাবে');
+      }
+      const count = (...statuses: StoredBooking['status'][]) =>
+        db.bookings.filter((b) => b.worker?.id === worker.id && statuses.includes(b.status)).length;
+      const { dueTotal, dueCount, overdue } = dueSummary(db.money, worker.id);
+      return json(dataResponse(workerDashboardSchema), {
+        data: {
+          newBookings: count('ASSIGNED'),
+          activeBookings: count('ACCEPTED', 'IN_PROGRESS'),
+          completedJobs: worker.totalJobs,
+          thisMonthEarnings: earningsReport(db.money, worker.id, {}).summary.net,
+          commission: { dueTotal, dueCount, overdue },
+          rating: { avgRating: worker.avgRating, ratingCount: worker.ratingCount },
+          availability: worker.availability,
+        },
+      });
+    }),
+    http.patch(url('/workers/me/availability'), async ({ request }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      if (account.worker?.status !== 'APPROVED') {
+        return error(403, 'WORKER_NOT_APPROVED', 'অনুমোদনের পরে অনলাইন হতে পারবেন');
+      }
+      const body = updateAvailabilityBodySchema.safeParse(await request.json());
+      if (!body.success) return validationError(body.error.issues);
+      account.worker = { ...account.worker, availability: body.data.availability };
+      return json(dataResponse(myWorkerProfileSchema), { data: account.worker });
+    }),
+
+    // ── Commissions and earnings ──
+    http.get(url('/workers/me/earnings'), ({ request }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      if (account.worker?.status !== 'APPROVED') {
+        return error(403, 'WORKER_NOT_APPROVED', 'অনুমোদনের পরে এটা দেখা যাবে');
+      }
+      const query = earningsQuerySchema.safeParse(
+        Object.fromEntries(new URL(request.url).searchParams),
+      );
+      if (!query.success) return validationError(query.error.issues);
+      return json(dataResponse(earningsResponseSchema), {
+        data: earningsReport(db.money, account.worker.id, query.data),
+      });
+    }),
+    http.get(url('/commissions'), ({ request }) => moneyRequest(request, '/commissions')),
+    http.post(url('/commissions/settlements'), ({ request }) =>
+      moneyRequest(request, '/commissions/settlements'),
+    ),
+    http.get(url('/payment-accounts'), ({ request }) => moneyRequest(request, '/payment-accounts')),
+
+    http.get(url('/admin/stats'), () => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+      followDisputes(db.complaints, db.bookings, db.users);
+      const { status, body } = adminStats(db.bookings, db.complaints, db.users, db.money);
+      return HttpResponse.json(body as Record<string, unknown>, { status });
+    }),
+    http.get(url('/admin/bookings'), ({ request }) => adminBookingsRequest(request)),
+    http.get(url('/admin/bookings/:id/candidates'), ({ request, params }) =>
+      adminBookingsRequest(request, `${String(params.id)}/candidates`),
+    ),
+    http.post(url('/admin/bookings/:id/:action'), ({ request, params }) =>
+      adminBookingsRequest(request, `${String(params.id)}/${String(params.action)}`),
+    ),
+    http.get(url('/admin/complaints'), ({ request }) => adminComplaintsRequest(request)),
+    http.patch(url('/admin/complaints/:id'), ({ request, params }) =>
+      adminComplaintsRequest(request, String(params.id)),
+    ),
+    http.get(url('/admin/workers'), ({ request }) => adminWorkersRequest(request)),
+    http.get(url('/admin/workers/:id'), ({ request, params }) =>
+      adminWorkersRequest(request, String(params.id)),
+    ),
+    http.get(url('/admin/workers/:id/nid'), ({ request, params }) =>
+      adminWorkersRequest(request, `${String(params.id)}/nid`),
+    ),
+    http.post(url('/admin/workers/:id/:action'), ({ request, params }) =>
+      adminWorkersRequest(request, `${String(params.id)}/${String(params.action)}`),
+    ),
+
+    http.get(url('/admin/settlements'), ({ request }) =>
+      adminMoneyRequest(request, '/admin/settlements'),
+    ),
+    http.post(url('/admin/settlements/:id/review'), ({ request, params }) =>
+      adminMoneyRequest(request, `/admin/settlements/${String(params.id)}/review`),
+    ),
+    http.get(url('/admin/commissions'), ({ request }) =>
+      adminMoneyRequest(request, '/admin/commissions'),
+    ),
+    http.get(url('/admin/settings/commission'), ({ request }) =>
+      adminMoneyRequest(request, '/admin/settings/commission'),
+    ),
+    http.patch(url('/admin/settings/commission'), ({ request }) =>
+      adminMoneyRequest(request, '/admin/settings/commission'),
+    ),
+    http.put(url('/admin/settings/payment-accounts'), ({ request }) =>
+      adminMoneyRequest(request, '/admin/settings/payment-accounts'),
+    ),
+    http.post(url('/admin/commissions/:id/waive'), ({ request, params }) =>
+      adminMoneyRequest(request, `/admin/commissions/${String(params.id)}/waive`),
+    ),
+
+    http.get(url('/me'), () => {
+      const user = signedInUser();
+      if (!user) return error(401, 'UNAUTHENTICATED', 'আবার লগইন করুন');
+      return json(dataResponse(meResponseSchema), { data: user });
+    }),
+  ];
+}
