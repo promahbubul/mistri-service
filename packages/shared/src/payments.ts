@@ -36,7 +36,7 @@ export const MOBILE_WALLET_METHODS = [
   'NAGAD',
   'ROCKET',
 ] as const satisfies readonly PaymentMethod[];
-const isMobileWallet = (method: PaymentMethod) =>
+export const isMobileWallet = (method: PaymentMethod) =>
   (MOBILE_WALLET_METHODS as readonly PaymentMethod[]).includes(method);
 
 /** Matches the `trx_id` / `sender_account` columns (VARCHAR(64)). */
@@ -61,6 +61,11 @@ const rocketNumberSchema = z
   .string()
   .transform((value) => value.replace(/[\s-]/g, ''))
   .pipe(z.string().regex(ROCKET_NUMBER, 'সঠিক রকেট নম্বর দিন (১২ সংখ্যা)'));
+
+/** Schema for a wallet sender number: Rocket has 12 digits, bKash/Nagad are mobile numbers (E.164). */
+export function walletNumberSchema(method: (typeof MOBILE_WALLET_METHODS)[number]) {
+  return method === 'ROCKET' ? rocketNumberSchema : bdPhoneSchema;
+}
 
 // ── POST /commissions/settlements (worker) ──────────────────────────────
 

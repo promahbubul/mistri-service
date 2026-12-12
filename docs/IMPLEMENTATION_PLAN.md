@@ -307,19 +307,23 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 ### Phase S — মিস্ত্রী শপ (Sprint 8) · সিদ্ধান্ত [0006](decisions/0006-product-shop.md)
 
-- **মাহবুব:** M14 migration (`products`, `product_images`, `product_skills`, `orders`, `order_items`, `order_status_logs`, শুধু যোগ), M15 `packages/shared`-এ `shop.ts` (পণ্য, অর্ডার, অর্ডারের অবস্থা বদলের নিয়ম, বাংলা লেবেল), `PRODUCT` আপলোড।
-- **API (শিহাব):** `GET /products?skill=&q=&cursor=` · `GET /products/:id` · `POST /orders` · `GET /orders` · `GET /orders/:id` · `POST /orders/:id/cancel` · Admin `POST/PATCH /admin/products` · `GET /admin/orders?status=` · `POST /admin/orders/:id/confirm|ready|dispatch|deliver|cancel` · `POST /admin/orders/:id/payment` (যাচাই)
-- অর্ডার দেওয়ার সময় দাম সার্ভারে `products` থেকে নেওয়া হবে (client-এর দাম কখনো না), `order_items`-এ কপি। নিশ্চিত করার সময় transaction-এ সারি লক করে স্টক কমানো, বাতিলে ফেরত। প্রতিটা বদল `order_status_logs`-এ, টাকা `audit_logs`-এ।
+- **মাহবুব:** M14 migration (`products`, `product_images`, `product_skills`, `orders`, `order_items`, `order_status_logs`, শুধু যোগ), M15 `packages/shared`-এ `shop.ts` (পণ্য, অর্ডার, অর্ডারের অবস্থা বদলের নিয়ম, পেমেন্ট যাচাই, অর্ডার নম্বর `O26-000123`), `PRODUCT` আপলোড (শুধু অ্যাডমিন), অর্ডারের নোটিফিকেশন আর অডিট, অ্যাডমিন ড্যাশবোর্ডে শপের সংখ্যা।
+- **API (শিহাব):** `GET /products?skill=&q=&inStock=&cursor=` · `GET /products/:id` · `GET /shop/settings` · `POST /orders` · `GET /orders` · `GET /orders/:id` · `POST /orders/:id/cancel` · `POST /orders/:id/payment` (TrxID না মিললে নতুন TrxID) · Admin `GET/POST /admin/products` · `PATCH /admin/products/:id` · `PATCH /admin/shop/settings` · `GET /admin/orders?status=&paymentStatus=&q=` · `GET /admin/orders/:id` · `POST /admin/orders/:id/confirm|ready|dispatch|deliver|cancel` · `POST /admin/orders/:id/payment` (যাচাই)
+- অর্ডার দেওয়ার সময় দাম সার্ভারে `products` থেকে নেওয়া হবে (client-এর দাম কখনো না), `order_items`-এ কপি। app যে মোট দেখিয়েছে (`expectedTotal`) তার সাথে না মিললে `409 ORDER_PRICE_CHANGED`। নিশ্চিত করার সময় transaction-এ সারি লক করে স্টক কমানো, বাতিলে ফেরত। প্রতিটা বদল `order_status_logs`-এ, টাকা `audit_logs`-এ।
 - **UI (সাকিব):** গ্রাহক আর মিস্ত্রীর শপ, পণ্যের বিস্তারিত, কার্ট (ডিভাইসে, Zustand + AsyncStorage), চেকআউট, আমার অর্ডার। অ্যাডমিনের পণ্য, স্টক আর অর্ডারের পেজ।
 - **টেস্ট:** স্টক শেষ হলে নিশ্চিত না হওয়া, দুজন একসাথে শেষ পণ্য কিনলে, client ভুল দাম পাঠালে, অন্যের অর্ডার দেখলে ৪০৪।
 
 ### Phase G — নোটিফিকেশন, অভিযোগ, রিপোর্ট (Sprint 8)
 
-- `push_tokens` + Expo Push (সরাসরি পাঠানো, ব্যর্থ হলে কয়েকবার আবার চেষ্টা)। অ্যাপের ভেতরে notification তালিকা, পড়া হলে চিহ্ন।
+- নোটিফিকেশন (`notifications.ts`): প্রতিটা ঘটনার একটা `NotificationType`, বাংলা লেখা `buildNotification()`, কে পাবেন `NOTIFICATION_RECIPIENTS` (যিনি ঘটনা ঘটালেন তিনি বাদ)। সারি লেখা হয় ঘটনার transaction-এ, push যায় commit-এর পরে।
+- API: `GET /notifications?unreadOnly=&cursor=`, `GET /notifications/unread-count` (৩০ সেকেন্ডে polling), `POST /notifications/:id/read`, `POST /notifications/read-all`, `POST /push-tokens`, `DELETE /push-tokens/:token` (লগআউটে)।
+- Expo Push: সর্বোচ্চ ৩ বার চেষ্টা, `DeviceNotRegistered` হলে token মুছে ফেলা, একজনের সর্বোচ্চ ৫টা ডিভাইস। push ব্যর্থ হলেও অ্যাপের নোটিফিকেশন থাকে। ৯০ দিনের পুরনো নোটিফিকেশন দৈনিক cron মুছে দেয়।
 - রিয়েল-টাইম আপডেট (Socket.IO নেই, Hostinger-এ WebSocket চলে না): অ্যাপ খোলা থাকলে TanStack Query polling (বুকিং ৩০ সেকেন্ড, অ্যাডমিন ড্যাশবোর্ড ৬০ সেকেন্ড, পেছনে গেলে বন্ধ), বন্ধ থাকলে Expo Push।
-- অভিযোগ: `POST /complaints`, অ্যাডমিনের নিষ্পত্তি ফ্লো, বুকিং `DISPUTED` থেকে বের হওয়া।
-- রিপোর্ট: `GET /admin/reports/:type?from=&to=&format=xlsx|pdf` (বুকিং, আয়, কমিশন, মিস্ত্রী)। তারিখের সীমা বেঁধে রিপোর্ট ছোট রাখা হবে, সরাসরি stream করে ডাউনলোড।
-- `GET /admin/stats` (ড্যাশবোর্ডের চার্ট) আর `GET /admin/audit-logs`।
+- অভিযোগ (`complaints.ts`): গ্রাহক বা মিস্ত্রী `POST /complaints` (বুকিং ঐচ্ছিক, বুকিং থাকলে অন্য পক্ষের বিরুদ্ধে, একই বুকিংয়ে একজনের একটাই খোলা অভিযোগ), `GET /complaints`, অ্যাডমিনের `GET /admin/complaints?status=&userId=` আর `PATCH /admin/complaints/:id` (OPEN → IN_REVIEW → RESOLVED/REJECTED, বন্ধ করতে সিদ্ধান্ত লেখা বাধ্যতামূলক)।
+- বিরোধ মানেই অভিযোগ: `DISPUTE`-এ একই transaction-এ অভিযোগ তৈরি হয়। বুকিং `DISPUTED` থাকা পর্যন্ত ওই অভিযোগ সরাসরি বন্ধ হয় না; বুকিং `RESOLVE` বা `CANCEL` হলে অভিযোগও `RESOLVED`।
+- রিপোর্ট (`reports.ts`): `GET /admin/reports/:type?from=&to=&format=xlsx` (বুকিং, কমিশন, মিস্ত্রী, মাসিক আয়)। কলাম আর বাংলা হেডার `REPORT_COLUMNS`-এ। ঢাকার তারিখ, সর্বোচ্চ ৩৬৬ দিন আর ১০,০০০ সারি (বেশি হলে `REPORT_TOO_LARGE`), exceljs দিয়ে stream। PDF আসবে pdfkit-এ বাংলা ঠিক দেখায় প্রমাণ হলে।
+- `GET /admin/stats` (`admin-stats.ts`): ৮টা কার্ড, গত ৩০ দিনের বুকিং, গত ৬ মাসের কমিশন, বিভাগ ধরে বুকিং; ৬০ সেকেন্ডে polling।
+- `GET /admin/audit-logs?action=&entity=&entityId=&actorId=&from=&to=` (`audit.ts`): শুধু পড়া যায়। সব action-এর নাম আর বাংলা লেবেল `AUDIT_ACTION_LABELS`-এ; লেখা আর দেখানোর আগে `redactAuditValue()` পাসওয়ার্ড, NID আর token লুকায়।
 
 ### Phase H — পাবলিক ওয়েবসাইট (Sprint 8, সমান্তরালে) · সাকিব
 
@@ -336,9 +340,9 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 - Hostinger (Premium): দুটো Node.js অ্যাপ, `api.<domain>` আর `<domain>`, Node 24, GitHub থেকে deploy। `www` → মূল ডোমেইনে redirect। TLS Hostinger দেয়। ডাটাবেস Hostinger MySQL (MariaDB), `localhost`। বিস্তারিত [0003](decisions/0003-hostinger-hosting.md)।
 - CD: Hostinger দেখবে `release` branch। `main` থেকে `release`-এ merge করলে deploy। migration (`prisma migrate deploy`) চলবে ডিপ্লয়ের আগে। মনোরেপোর root directory আর build command এখানে যাচাই করা হবে।
-- Cron: hPanel-এ কাজগুলো `curl` দিয়ে `/internal/cron/<job>` ডাকবে, হেডারে `X-Cron-Secret`।
+- Cron: hPanel-এ কাজগুলো `curl` দিয়ে `/internal/cron/<job>` ডাকবে, হেডারে `X-Cron-Secret`। দুটো কাজ, `commission-reminder` (ঢাকা ১০টা) আর `cleanup` (ঢাকা রাত ৩টা); নিয়ম `system.ts`-এ (M16), hPanel-এর ধাপ [DEPLOYMENT.md](DEPLOYMENT.md)-এ।
 - ব্যাকআপ: Hostinger-এর নিজস্ব ব্যাকআপ, সাথে নিয়মিত `mysqldump` বাইরে কোথাও রাখা। **প্রতি মাসে একবার ব্যাকআপ থেকে restore করে দেখা।**
-- মনিটরিং: Sentry (api, web, mobile), Uptime Kuma (`/health`), pino লগ ফাইলে + logrotate।
+- মনিটরিং: UptimeRobot (`/health`, `/ready`, ওয়েব), লগ hPanel-এ। Uptime Kuma-র নিজের সার্ভার লাগে, Hostinger-এ চলে না। Sentry পরে আলাদা সিদ্ধান্তে। ধাপ [OPERATIONS.md](OPERATIONS.md)-এ।
 - মোবাইল: EAS Build → প্রথমে Play Console-এর internal testing, তারপর closed testing, তারপর production।
 
 ### Phase K — ফুলবাড়িয়ায় লঞ্চ
@@ -389,21 +393,26 @@ flowchart LR
   TAG --> EAS[EAS Build → Play Console]
 ```
 
+আলাদা workflow `security.yml` (M18): প্রতিটা PR, `main` আর প্রতি সোমবার gitleaks দিয়ে secret খোঁজা আর `pnpm audit --prod --audit-level=high`।
+
 ---
 
 ## ১০. ডকুমেন্টেশন (`docs/` + রুট)
 
-| ফাইল                            | কী থাকবে                                                   | কখন               |
-| ------------------------------- | ---------------------------------------------------------- | ----------------- |
-| `README.md`                     | প্রজেক্ট কী, ৫ মিনিটে চালু করার নির্দেশনা                      | Phase A           |
-| `CONTRIBUTING.md`               | branch, commit, PR, রিভিউ, AI-এর নিয়ম                      | Phase A           |
-| `docs/DEVELOPMENT_GUIDE.md`     | লোকাল সেটআপ, script, ডিবাগ                                 | Phase A           |
-| `docs/ENVIRONMENT_VARIABLES.md` | প্রতিটা env-এর কাজ আর উদাহরণ                                | Phase A–B         |
-| `docs/ARCHITECTURE.md`          | উপরের ডায়াগ্রাম, module-এর সীমানা, ADR (সিদ্ধান্তের রেকর্ড)    | Phase B           |
-| `docs/DATABASE.md`              | ER ডায়াগ্রাম (Mermaid), index, migration-এর নিয়ম            | Phase B           |
-| `docs/API_DOCUMENTATION.md`     | কনভেনশন + Swagger লিংক (endpoint-এর বিস্তারিত OpenAPI থেকে) | Phase B থেকে চলবে |
-| `docs/DEPLOYMENT.md`            | সার্ভার সেটআপ, ডিপ্লয়, rollback, backup/restore              | Phase J           |
-| `docs/AUDIT.md`                 | শুরুর অবস্থা আর কী বদলানো হলো                                 | Phase A           |
+> সবগুলো লেখা হয়ে গেছে (২০২৬-১২-১২)। rollback, backup আর মনিটরিং আলাদা ফাইলে, `OPERATIONS.md` (M21)।
+
+| ফাইল                            | কী থাকবে                                                                  | কখন               |
+| ------------------------------- | ------------------------------------------------------------------------- | ----------------- |
+| `README.md`                     | প্রজেক্ট কী, ৫ মিনিটে চালু করার নির্দেশনা                                     | Phase A           |
+| `CONTRIBUTING.md`               | branch, commit, PR, রিভিউ, AI-এর নিয়ম                                     | Phase A           |
+| `docs/DEVELOPMENT_GUIDE.md`     | লোকাল সেটআপ, script, ডিবাগ                                                | Phase A           |
+| `docs/ENVIRONMENT_VARIABLES.md` | প্রতিটা env-এর কাজ আর উদাহরণ                                               | Phase A–B         |
+| `docs/ARCHITECTURE.md`          | উপরের ডায়াগ্রাম, module-এর সীমানা, ADR (সিদ্ধান্তের রেকর্ড)                   | Phase B           |
+| `docs/DATABASE.md`              | ER ডায়াগ্রাম (Mermaid), index, migration-এর নিয়ম                           | Phase B           |
+| `docs/API_DOCUMENTATION.md`     | কনভেনশন + Swagger লিংক (endpoint-এর বিস্তারিত OpenAPI থেকে)                | Phase B থেকে চলবে |
+| `docs/DEPLOYMENT.md`            | সার্ভার সেটআপ, ডিপ্লয়, cron                                                 | Phase J           |
+| `docs/OPERATIONS.md`            | ব্যাকআপ আর restore, rollback, মনিটরিং, সমস্যা হলে কী করবেন, লঞ্চের checklist | Phase J           |
+| `docs/AUDIT.md`                 | শুরুর অবস্থা আর কী বদলানো হলো                                                | Phase A           |
 
 ---
 

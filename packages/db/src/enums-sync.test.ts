@@ -23,6 +23,9 @@ const pairs: [name: string, prismaEnum: Record<string, string>, sharedValues: re
     ['SettlementStatus', prisma.SettlementStatus, shared.SETTLEMENT_STATUSES],
     ['ComplaintStatus', prisma.ComplaintStatus, shared.COMPLAINT_STATUSES],
     ['DevicePlatform', prisma.DevicePlatform, shared.DEVICE_PLATFORMS],
+    ['OrderStatus', prisma.OrderStatus, shared.ORDER_STATUSES],
+    ['DeliveryMethod', prisma.DeliveryMethod, shared.DELIVERY_METHODS],
+    ['ProductUnit', prisma.ProductUnit, shared.PRODUCT_UNITS],
   ];
 
 describe('Prisma enums ↔ @mistri/shared', () => {

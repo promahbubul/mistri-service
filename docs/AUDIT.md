@@ -63,19 +63,33 @@
 | #24    | M11খ বুকিংয়ের ধাপ   | `booking-actions.ts`: প্রতিটা পদক্ষেপের body (বরাদ্দ, গ্রহণ, প্রত্যাখ্যান, শুরু আর আগের ছবি, শেষ আর বিল ও পরের ছবি, নিশ্চিত আর পেমেন্টের পদ্ধতি, বিরোধ, নিষ্পত্তি, বাতিল), route, বরাদ্দের জন্য মিস্ত্রীর তালিকা আর সময়ের সংঘাত (৩ ঘণ্টা)                                                      |
 | #25    | ডক: মিস্ত্রী শপ      | সিদ্ধান্ত 0006 (প্ল্যাটফর্মের পণ্য বিক্রি), গল্পে নতুন অধ্যায় আর স্ক্রিন, প্ল্যানে Phase S, DATABASE আর STORAGE-এ পরিকল্পিত টেবিল আর `PRODUCT` আপলোড                                                                                                                                       |
 | #26    | M12ক রিভিউ ও কমিশন | `reviews.ts` (নিশ্চিত হওয়ার ৩০ দিনের মধ্যে একবার রিভিউ, নামের শুধু প্রথম অংশ, তারার ভাগ) আর `commissions.ts` (মিস্ত্রী ও অ্যাডমিনের তালিকা, মওকুফ, সেটিং, `calculateCommission`, `isCommissionOverdue`), ৪টা error code                                                              |
+| #27    | M12খ ড্যাশবোর্ড ও আয় | `worker-dashboard.ts`: মিস্ত্রীর ড্যাশবোর্ডের কার্ড, ঢাকার সময়ের মাস ধরে আয়ের হিসাব (সর্বোচ্চ ৩৬৬ দিন), সময়ের helper                                                                                                                                                               |
+| #28    | M13ক নোটিফিকেশন    | `notifications.ts`: ২৫টা ধরন, কে পাবেন, বাংলা লেখা `buildNotification`, তালিকা আর না-পড়ার সংখ্যা, Expo push token, ৯০ দিন রাখা                                                                                                                                               |
+| #29    | M13খ অভিযোগ        | `complaints.ts`: গ্রাহক বা মিস্ত্রীর অভিযোগ, অ্যাডমিনের নিষ্পত্তি (OPEN → IN_REVIEW → RESOLVED/REJECTED), বিরোধ মানেই অভিযোগ, ২টা error code                                                                                                                                      |
+| #30    | M13গ অ্যাডমিন       | `audit.ts` (সব অডিট action আর বাংলা লেবেল, `redactAuditValue`), `admin-stats.ts` (৮টা কার্ড, ৩টা চার্ট), `reports.ts` (৪ ধরনের Excel রিপোর্ট, `REPORT_TOO_LARGE`)                                                                                                              |
+| #31    | M14 শপের টেবিল     | migration `20261211215057_add_shop` (৬টা টেবিল, ৩টা enum, শুধু যোগ), seed-এ ৳৫০ ডেলিভারি চার্জ আর `order_no` কাউন্টার, shared-এ enum আর বাংলা লেবেল                                                                                                                             |
+| #32    | M15 শপের কন্ট্র্যাক্ট  | `shop.ts`: পণ্য, অর্ডার (দাম সার্ভারের, `expectedTotal`), অর্ডারের ধাপ আর পেমেন্ট যাচাই, `O26-000123`, ৮টা error code; `PRODUCT` আপলোড (শুধু অ্যাডমিন), ৭টা অর্ডার নোটিফিকেশন, অডিট action, ড্যাশবোর্ডে শপ                                                                             |
+| #33    | ডক: ডিপ্লয়          | `DEPLOYMENT.md`: কী কোথায় চলছে, কে deploy করবেন, এখনকার ধাপ, repo-তে যা বসাতে হবে (workerThreads, Node 22, API-র build আর `PORT`)                                                                                                                                           |
+| #34    | M16 cron আর health | `system.ts`: ২টা cron কাজ (`commission-reminder`, `cleanup`), `X-Cron-Secret`, ১০০০ সারির batch, মোছার সময়সীমা, `/health` আর `/ready`; `COMMISSION_OVERDUE_SUMMARY`; `ENVIRONMENT_VARIABLES.md`                                                                             |
+| #35    | M17 ডক             | `ARCHITECTURE.md` (অংশগুলো, কোন contract কোন ফাইলে, request-এর পথ, আপলোড/নোটিফিকেশন/cron, সবার নিয়ম, সিদ্ধান্তের তালিকা), `CONTRIBUTING.md`, `API_DOCUMENTATION.md` (Swagger, envelope, error আর HTTP status); `admin.test.ts` ভেঙে তিনটা টেস্ট ফাইল                            |
+| #36    | M18 CI-র নিরাপত্তা  | `.github/workflows/security.yml`: gitleaks (PR, `main`, প্রতি সোমবার), `pnpm audit --prod --audit-level=high`; `.gitleaks.toml` (শিহাবের temporary password-এর অক্ষরের তালিকা ভুল করে ধরা পড়েছিল, ছাড় দেওয়া)। চালুর আগে পুরো ইতিহাস স্ক্যান: পরিষ্কার                               |
+| #37    | M19 টিম গাইড       | TEAM_GUIDE: M10–M19-এর তালিকা, শিহাব আর সাকিবের push করা branch কোন ক্রমে PR হবে, নতুন prompt S5–S9 (নোটিফিকেশন, অভিযোগ, অ্যাডমিন, শপ, cron আর deploy) আর K9 (web)–K14 (নোটিফিকেশন, অভিযোগ, অ্যাডমিন প্যানেল, শপ, পাবলিক সাইট)                                                   |
+| #38    | M20 main-এর পাহারা | `.github/workflows/main-guard.yml` আর `.github/scripts/main-guard.sh`: `main`-এ প্রতিটা push-এর পর দেখে, push টা merge হওয়া PR থেকে এসেছে কিনা, force push কিনা, আর PR-এর check সবুজ ছিল কিনা। নিয়ম ভাঙলে `main-guard` লেবেলসহ issue খুলে মাহবুবকে দেয়। আটকাতে পারে না, শুধু ধরে  |
+| #39    | M21 চালানোর ডক     | `OPERATIONS.md`: দুই স্তরের ব্যাকআপ (Hostinger আর সাপ্তাহিক `mysqldump`, পাসওয়ার্ড `~/.my.cnf`-এ), মাসিক restore পরীক্ষা, tag দিয়ে rollback (DB ফেরানো হয় না), UptimeRobot, সমস্যার টেবিল, লঞ্চের checklist। Uptime Kuma আর Sentry বাদ                                              |
 
 ### সিদ্ধান্ত যা পরিকল্পনা থেকে আলাদা হয়েছে
 
-| তারিখ      | সিদ্ধান্ত                                                                      | কারণ                                                   | কোথায় লেখা                                             |
-| ---------- | ---------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
-| ২০২৬-১২-০৯ | Docker আর Redis নেই। TiDB Cloud, PM2 + Nginx, node-cron                      | টিমের সিদ্ধান্ত, সহজ সেটআপ আর কম খরচ                     | IMPLEMENTATION_PLAN-এর শুরুতে, TECH_STACK                |
-| ২০২৬-১২-০৯ | লঞ্চ এলাকা ফুলবাড়িয়া, ময়মনসিংহ                                                 | —                                                      | PROJECT_STORY                                          |
-| ২০২৬-১২-১০ | SMS OTP নেই, লগইন ফোন + পাসওয়ার্ড                                             | ক্লায়েন্ট SMS-এর নিয়মিত খরচ বহন করতে পারবেন না           | [decisions/0002](decisions/0002-password-login.md)     |
-| ২০২৬-১২-১০ | Prisma 7.10 (stable), npm-এর `latest` 8.0 RC না                              | RC production-এর জন্য না                                | `packages/db/package.json`                             |
-| ২০২৬-১২-১০ | API-তে TypeScript ~6.0, ESLint 9                                             | typescript-eslint তখনো TS 7 আর ESLint 10 সমর্থন করে না  | `renovate.json` (আটকে রাখা)                            |
-| ২০২৬-১২-১০ | Hostinger web hosting (Premium)। VPS, PM2, Nginx, node-cron আর Socket.IO বাদ | ক্লায়েন্টের পছন্দ, কম খরচ, সার্ভার চালানোর ঝামেলা নেই      | [decisions/0003](decisions/0003-hostinger-hosting.md)  |
-| ২০২৬-১২-১০ | পেমেন্ট ম্যানুয়াল: বিকাশ, নগদ, রকেট, ব্যাংক                                      | গেটওয়ে নেই, প্ল্যাটফর্ম অন্যের টাকা ধরবে না                | [decisions/0004](decisions/0004-manual-payments.md)    |
-| ২০২৬-১২-১০ | ফাইল Cloudinary-তে, R2 বাদ                                                   | ক্লায়েন্টের পছন্দ, ছবি ছোট করা আর metadata মোছা নিজেই করে | [decisions/0005](decisions/0005-cloudinary-uploads.md) |
+| তারিখ      | সিদ্ধান্ত                                                                      | কারণ                                                                             | কোথায় লেখা                                             |
+| ---------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| ২০২৬-১২-০৯ | Docker আর Redis নেই। TiDB Cloud, PM2 + Nginx, node-cron                      | টিমের সিদ্ধান্ত, সহজ সেটআপ আর কম খরচ                                               | IMPLEMENTATION_PLAN-এর শুরুতে, TECH_STACK                |
+| ২০২৬-১২-০৯ | লঞ্চ এলাকা ফুলবাড়িয়া, ময়মনসিংহ                                                 | —                                                                                | PROJECT_STORY                                          |
+| ২০২৬-১২-১০ | SMS OTP নেই, লগইন ফোন + পাসওয়ার্ড                                             | ক্লায়েন্ট SMS-এর নিয়মিত খরচ বহন করতে পারবেন না                                     | [decisions/0002](decisions/0002-password-login.md)     |
+| ২০২৬-১২-১০ | Prisma 7.10 (stable), npm-এর `latest` 8.0 RC না                              | RC production-এর জন্য না                                                          | `packages/db/package.json`                             |
+| ২০২৬-১২-১০ | API-তে TypeScript ~6.0, ESLint 9                                             | typescript-eslint তখনো TS 7 আর ESLint 10 সমর্থন করে না                            | `renovate.json` (আটকে রাখা)                            |
+| ২০২৬-১২-১০ | Hostinger web hosting (Premium)। VPS, PM2, Nginx, node-cron আর Socket.IO বাদ | ক্লায়েন্টের পছন্দ, কম খরচ, সার্ভার চালানোর ঝামেলা নেই                                | [decisions/0003](decisions/0003-hostinger-hosting.md)  |
+| ২০২৬-১২-১০ | পেমেন্ট ম্যানুয়াল: বিকাশ, নগদ, রকেট, ব্যাংক                                      | গেটওয়ে নেই, প্ল্যাটফর্ম অন্যের টাকা ধরবে না                                          | [decisions/0004](decisions/0004-manual-payments.md)    |
+| ২০২৬-১২-১০ | ফাইল Cloudinary-তে, R2 বাদ                                                   | ক্লায়েন্টের পছন্দ, ছবি ছোট করা আর metadata মোছা নিজেই করে                           | [decisions/0005](decisions/0005-cloudinary-uploads.md) |
+| ২০২৬-১২-১২ | মনিটরিং UptimeRobot, Uptime Kuma আর Sentry বাদ (এখনকার জন্য)                  | Uptime Kuma-র নিজের সার্ভার লাগে; Sentry-তে তিন অ্যাপে package লাগে, আলাদা সিদ্ধান্ত | [OPERATIONS.md](OPERATIONS.md), TECH_STACK             |
 
 ## ৪. এখনকার অবস্থা (২০২৬-১২-১০, `main` = `b42c7dc`)
 
@@ -97,7 +111,7 @@
 
 **GitHub-এ (করবেন শিহাব, কারণ তিনি রিপোর admin):**
 
-- `main`-এ branch protection চালু হয়নি। এখন `main`-এ সরাসরি push করা যায়, আর অনুমোদন ছাড়াই merge হয়। এটাই এখন সবচেয়ে বড় ঝুঁকি।
+- `main`-এ branch protection বা ruleset চালু করা যায় না: রিপো private আর GitHub-এর Free প্ল্যান (API ৪০৩ দেয়, "Upgrade to GitHub Pro")। তাই সরাসরি push বা লাল CI নিয়ে merge আটকানো যায় না। এখন শুধু main guard (#38) সেটা ধরে issue খোলে। আসল সুরক্ষা লাগলে: মাহবুবের অ্যাকাউন্টে GitHub Pro (বা রিপো Organization-এ নিয়ে Team প্ল্যান), তারপর `main`-এ ruleset: PR লাগবে, CODEOWNER-এর অনুমোদন, CI আর gitleaks সবুজ, force push নিষেধ।
 - Renovate GitHub App ইনস্টল হয়নি, তাই `renovate.json` এখনো কাজ করছে না।
 - "Automatically delete head branches" চালু হয়নি। merge হওয়া পুরনো branch-গুলো রয়ে গেছে।
 
@@ -109,7 +123,7 @@
 - অ্যাপের সাপোর্ট নম্বর ঠিক করা (পাসওয়ার্ড রিসেটের জন্য)।
 - seed-এ ইউনিয়নগুলোর বাংলা বানান fulbaria.mymensingh.gov.bd-এর সাথে মিলিয়ে দেখা।
 
-**ডকুমেন্ট (প্ল্যানের §১০, এখনো লেখা হয়নি; রুটের `README.md` আর `docs/DEVELOPMENT_GUIDE.md` লেখা হয়েছে PR #15-এ, `docs/DATABASE.md` PR #16-এ):** `CONTRIBUTING.md`, `docs/ENVIRONMENT_VARIABLES.md`, `docs/ARCHITECTURE.md`। `DEPLOYMENT.md` লেখা হবে Phase J-তে।
+**ডকুমেন্ট (প্ল্যানের §১০):** সব লেখা হয়েছে। `README.md` আর `docs/DEVELOPMENT_GUIDE.md` PR #15-এ, `docs/DATABASE.md` PR #16-এ, `docs/ENVIRONMENT_VARIABLES.md` M16-এ (#34), `CONTRIBUTING.md`, `docs/ARCHITECTURE.md` আর `docs/API_DOCUMENTATION.md` M17-এ (#35)। `DEPLOYMENT.md`-এর প্রথম অংশ লেখা হয়েছে ২০২৬-১২-১২ (#33), rollback আর backup-এর অংশ Phase J-তে।
 
 **জেনে রাখা ভালো:**
 
