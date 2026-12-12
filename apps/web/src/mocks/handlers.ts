@@ -57,6 +57,7 @@ import { z } from 'zod';
 import { webSessionResponseSchema } from '@/features/auth/schemas';
 import { SESSION_COOKIE } from '@/server/session-cookies';
 
+import { adminComplaintRoute, seedComplaints, type StoredComplaint } from './admin-complaints';
 import { adminMoneyRoute } from './admin-money';
 import { adminWorkerRoute } from './admin-workers';
 import { adminBookingRoute } from './admin-bookings';
@@ -265,11 +266,13 @@ const db: {
   users: MockUser[];
   signedInUserId: string | null;
   bookings: StoredBooking[];
+  complaints: StoredComplaint[];
   money: MoneyStore;
 } = {
   users: seedUsers(),
   signedInUserId: null,
   bookings: [],
+  complaints: [],
   money: {
     commissions: [],
     settlements: [],
@@ -283,6 +286,7 @@ export function resetMockDb(): void {
   db.users = seedUsers();
   db.signedInUserId = null;
   db.bookings = seedBookingsFor(db.users);
+  db.complaints = seedComplaints(db.users, db.bookings);
   db.money = seedMoneyFor(db.users, db.bookings);
 }
 
@@ -478,6 +482,26 @@ async function adminBookingsRequest(request: Request, path = '') {
     db.bookings,
     db.users,
     (booking) => recordCommission(db.money, booking),
+  );
+  if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** The admin's complaints; `id` is what follows /admin/complaints. */
+async function adminComplaintsRequest(request: Request, id = '') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body: unknown = request.method === 'PATCH' ? await request.json().catch(() => ({})) : {};
+  const result = adminComplaintRoute(
+    request.method,
+    id,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    { id: account.user.id, name: account.user.name },
+    db.complaints,
+    db.bookings,
+    db.users,
   );
   if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
@@ -812,6 +836,10 @@ export function createHandlers(baseUrl: string) {
     ),
     http.post(url('/admin/bookings/:id/:action'), ({ request, params }) =>
       adminBookingsRequest(request, `${String(params.id)}/${String(params.action)}`),
+    ),
+    http.get(url('/admin/complaints'), ({ request }) => adminComplaintsRequest(request)),
+    http.patch(url('/admin/complaints/:id'), ({ request, params }) =>
+      adminComplaintsRequest(request, String(params.id)),
     ),
     http.get(url('/admin/workers'), ({ request }) => adminWorkersRequest(request)),
     http.get(url('/admin/workers/:id'), ({ request, params }) =>

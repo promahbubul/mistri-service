@@ -4,6 +4,7 @@ import type { BookingActionBody } from '@mistri/shared';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { adminCommissionQueryKeys } from '@/features/admin-commissions/hooks';
+import { adminComplaintQueryKeys } from '@/features/admin-complaints/hooks';
 import { bookingsApi } from '@/features/bookings/api';
 import { bookingQueryKeys, useBookingChanged } from '@/features/bookings/hooks';
 import { toApiError } from '@/lib/api-error';
@@ -53,6 +54,8 @@ export function useAdminBookingAction(bookingId: string) {
     onSuccess: (booking) => {
       changed(booking);
       refreshCandidates();
+      // Settling a dispute closes its complaint.
+      void queryClient.invalidateQueries({ queryKey: adminComplaintQueryKeys.all });
       // CONFIRM and RESOLVE create the worker's commission.
       if (booking.status === 'CONFIRMED') {
         void queryClient.invalidateQueries({ queryKey: adminCommissionQueryKeys.all });
