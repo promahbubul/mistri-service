@@ -472,9 +472,8 @@ describe('mock bookings', () => {
     await expect(act(worker, job.id, 'reject', { reason: '' })).rejects.toMatchObject({
       status: 400,
     });
-    expect((await act(worker, job.id, 'reject', { reason: 'অন্য কাজ আছে' })).data.status).toBe(
-      'PENDING',
-    );
+    const answer = await worker.post(`/bookings/${job.id}/reject`, { reason: 'অন্য কাজ আছে' });
+    expect(answer.status).toBe(204);
     await expect(getBooking(worker, job.id)).rejects.toMatchObject({
       status: 404,
       code: 'BOOKING_NOT_FOUND',

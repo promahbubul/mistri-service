@@ -598,6 +598,8 @@ export function act(
     ],
   });
   onChange(booking, action, booking.worker?.id ?? workerBefore);
+  // The worker cannot see it any more, so the api answers with nothing.
+  if (action === 'REJECT') return { status: 204, body: null };
   return ok(dataResponse(bookingSchema), { data: view(booking, viewer) });
 }
 

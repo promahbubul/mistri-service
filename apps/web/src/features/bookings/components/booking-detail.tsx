@@ -25,6 +25,7 @@ import { toApiError } from '@/lib/api-error';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+import { hiddenPhoneText } from '../hidden-phone';
 import { useBooking, useBookingAction } from '../hooks';
 
 import { ActionPanel, isPanelAction, type PanelAction } from './action-panel';
@@ -221,7 +222,7 @@ export function BookingDetail({ id }: { id: string }) {
               title="গ্রাহক"
               name={data.customer.name}
               phone={data.customer.phone}
-              hiddenPhone="কাজটা গ্রহণ করলে গ্রাহকের ফোন নম্বর দেখতে পাবেন।"
+              hiddenPhone={hiddenPhoneText(data.status, 'WORKER')}
             />
           ) : data.worker ? (
             <Person
@@ -230,7 +231,7 @@ export function BookingDetail({ id }: { id: string }) {
               code={data.worker.workerCode}
               avatarUrl={data.worker.avatarUrl}
               phone={data.worker.phone}
-              hiddenPhone="মিস্ত্রী কাজটা গ্রহণ করলে তার ফোন নম্বর দেখতে পাবেন।"
+              hiddenPhone={hiddenPhoneText(data.status, 'CUSTOMER')}
             />
           ) : (
             <Card>

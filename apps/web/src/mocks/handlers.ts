@@ -529,6 +529,7 @@ async function bookingsRoute(request: Request, path: string) {
     bookingChanged,
   );
   if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  if (result.status === 204) return new HttpResponse(null, { status: 204 });
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 

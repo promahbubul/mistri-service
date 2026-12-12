@@ -13,8 +13,10 @@ import {
 } from '@mistri/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 
 import { FormError } from '@/components/form/form-error';
 import { describedBy, FormField } from '@/components/form/form-field';
@@ -24,7 +26,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toApiError, type ApiError } from '@/lib/api-error';
 
-import { bookingQueryKeys, useBookingAction } from '../hooks';
+import { bookingQueryKeys, useBookingAction, useRejectBooking } from '../hooks';
 import {
   completeFormSchema,
   startFormSchema,
@@ -90,8 +92,10 @@ export function ActionPanel({
           <StartForm booking={booking} onDone={onClose} />
         ) : action === 'COMPLETE' ? (
           <CompleteForm booking={booking} onDone={onClose} />
+        ) : action === 'REJECT' ? (
+          <RejectForm booking={booking} />
         ) : (
-          <ReasonForm booking={booking} action={action} onDone={onClose} />
+          <CustomerReasonForm booking={booking} action={action} onDone={onClose} />
         )}
       </CardContent>
     </Card>
@@ -108,16 +112,59 @@ function useConflictRefresh(bookingId: string) {
   };
 }
 
-function ReasonForm({
+function CustomerReasonForm({
   booking,
   action,
   onDone,
 }: {
   booking: Booking;
-  action: ReasonAction;
+  action: Exclude<ReasonAction, 'REJECT'>;
   onDone: () => void;
 }) {
   const mutation = useBookingAction(booking.id, action);
+  return (
+    <ReasonForm
+      booking={booking}
+      action={action}
+      pending={mutation.isPending}
+      send={async (body) => {
+        await mutation.mutateAsync(body);
+        onDone();
+      }}
+    />
+  );
+}
+
+/** Turning a job down takes it away from the worker, so they go back to their list. */
+function RejectForm({ booking }: { booking: Booking }) {
+  const router = useRouter();
+  const mutation = useRejectBooking(booking.id);
+  return (
+    <ReasonForm
+      booking={booking}
+      action="REJECT"
+      pending={mutation.isPending || mutation.isSuccess}
+      send={async (body) => {
+        await mutation.mutateAsync(body);
+        toast.success('কাজটা ফিরিয়ে দিয়েছেন। অ্যাডমিন অন্য মিস্ত্রী দেবেন।');
+        router.replace('/jobs');
+      }}
+    />
+  );
+}
+
+function ReasonForm({
+  booking,
+  action,
+  pending,
+  send,
+}: {
+  booking: Booking;
+  action: ReasonAction;
+  pending: boolean;
+  /** Rejects with the api's error. */
+  send: (body: { reason: string }) => Promise<void>;
+}) {
   const refreshOnConflict = useConflictRefresh(booking.id);
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm({
@@ -132,18 +179,17 @@ function ReasonForm({
     <form
       noValidate
       className="flex flex-col gap-4"
-      onSubmit={form.handleSubmit((body) => {
+      onSubmit={form.handleSubmit(async (body) => {
         setFormError(null);
-        mutation.mutate(body, {
-          onSuccess: onDone,
-          onError: (failure) => {
-            const apiError = toApiError(failure);
-            refreshOnConflict(apiError);
-            const reason = apiError.fieldErrors().reason;
-            if (reason) form.setError('reason', { type: 'server', message: reason });
-            else setFormError(apiError.message);
-          },
-        });
+        try {
+          await send(body);
+        } catch (failure) {
+          const apiError = toApiError(failure);
+          refreshOnConflict(apiError);
+          const reason = apiError.fieldErrors().reason;
+          if (reason) form.setError('reason', { type: 'server', message: reason });
+          else setFormError(apiError.message);
+        }
       })}
     >
       <p className="text-muted-foreground">{copy.intro}</p>
@@ -168,9 +214,9 @@ function ReasonForm({
         size="lg"
         variant={action === 'DISPUTE' ? 'action' : 'destructive'}
         className="h-11 w-full sm:w-fit"
-        disabled={mutation.isPending}
+        disabled={pending}
       >
-        {mutation.isPending ? 'পাঠানো হচ্ছে…' : copy.submit}
+        {pending ? 'পাঠানো হচ্ছে…' : copy.submit}
       </Button>
     </form>
   );

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { NewPasswordGate } from '@/features/auth/components/new-password-gate';
 import { NotificationBell } from '@/features/notifications/components/notification-bell';
 
 import { SiteHeader } from './site-header';
@@ -11,6 +12,7 @@ import { SiteHeader } from './site-header';
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
+      <NewPasswordGate />
       <SiteHeader
         actions={
           <>
