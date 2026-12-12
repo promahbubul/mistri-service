@@ -75,6 +75,7 @@ import {
 import { adminMoneyRoute } from './admin-money';
 import { adminOrderRoute } from './admin-orders';
 import { adminProductRoute } from './admin-products';
+import { adminReportRoute } from './admin-reports';
 import { adminStats } from './admin-stats';
 import { adminWorkerRoute } from './admin-workers';
 import { adminBookingRoute } from './admin-bookings';
@@ -690,6 +691,16 @@ async function adminCatalogRequest(request: Request, kind: 'skills' | 'areas', i
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
+/** The admin's report files; a refusal is JSON. */
+function adminReportRequest(request: Request, type: string) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const result = adminReportRoute(type, new URL(request.url).searchParams);
+  if (result instanceof Response) return result;
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
 /** The admin's worker pages; `path` is what follows /admin/workers. */
 async function adminWorkersRequest(request: Request, path = '') {
   const account = signedInAccount();
@@ -1134,6 +1145,9 @@ export function createHandlers(baseUrl: string) {
         adminCatalogRequest(request, kind, String(params.id)),
       ),
     ]),
+    http.get(url('/admin/reports/:type'), ({ request, params }) =>
+      adminReportRequest(request, String(params.type)),
+    ),
     http.get(url('/admin/workers'), ({ request }) => adminWorkersRequest(request)),
     http.get(url('/admin/workers/:id'), ({ request, params }) =>
       adminWorkersRequest(request, String(params.id)),
