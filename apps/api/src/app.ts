@@ -48,7 +48,9 @@ import { notificationRoutes } from './modules/notifications/notifications.routes
 import { createNotificationsService } from './modules/notifications/notifications.service.ts';
 import { createNotifier } from './modules/notifications/notifier.ts';
 import { createOrdersController } from './modules/orders/orders.controller.ts';
-import { orderRoutes } from './modules/orders/orders.routes.ts';
+import { createAdminOrdersController } from './modules/orders/admin-orders.controller.ts';
+import { createAdminOrdersService } from './modules/orders/admin-orders.service.ts';
+import { adminOrderRoutes, orderRoutes } from './modules/orders/orders.routes.ts';
 import { createOrdersService } from './modules/orders/orders.service.ts';
 import { createProductsController } from './modules/products/products.controller.ts';
 import { adminProductRoutes, productRoutes } from './modules/products/products.routes.ts';
@@ -235,6 +237,13 @@ export function createApp({
     '/api/v1/orders',
     orderRoutes(
       createOrdersController(createOrdersService({ prisma, storage, notifier })),
+      authenticate,
+    ),
+  );
+  app.use(
+    '/api/v1/admin/orders',
+    adminOrderRoutes(
+      createAdminOrdersController(createAdminOrdersService({ prisma, storage, notifier })),
       authenticate,
     ),
   );

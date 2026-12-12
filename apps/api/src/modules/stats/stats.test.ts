@@ -159,7 +159,13 @@ describe.skipIf(!testDatabaseUrl)('admin stats and audit logs (integration)', ()
         { skill: expect.objectContaining({ id: plumbing, nameBn: 'প্লাম্বার' }), count: 3 },
         { skill: expect.objectContaining({ id: wiring }), count: 1 },
       ]);
-      expect(response.body.data.shop).toBeUndefined();
+      expect(response.body.data.shop).toEqual({
+        pendingOrders: 0,
+        activeOrders: 0,
+        pendingPayments: 0,
+        salesThisMonth: 0,
+        lowStockProducts: expect.any(Number),
+      });
     });
 
     it('is for admins only', async () => {

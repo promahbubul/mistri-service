@@ -1,4 +1,11 @@
 import {
+  ORDER_ACTIONS,
+  ORDER_ACTION_ROUTES,
+  adminListOrdersQuerySchema,
+  adminOrderDetailSchema,
+  adminOrderSchema,
+  orderNoteBodySchema,
+  reviewOrderPaymentBodySchema,
   cancelOrderBodySchema,
   createOrderBodySchema,
   listOrdersQuerySchema,
@@ -1109,6 +1116,68 @@ export function buildOpenApiDocument(): OpenApiDocument {
       body: { content: json(resubmitOrderPaymentBodySchema) },
     },
     responses: { 200: ok('The order', orderDetailSchema), ...errors(400, 401, 403, 404, 409, 503) },
+  });
+
+  // Mistri Shop: admin order handling (Phase S, decision 0006)
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/orders',
+    tags: ['admin'],
+    summary: 'Every order, newest first; q = order number or start of a TrxID (ADMIN)',
+    security: bearer,
+    request: { query: adminListOrdersQuerySchema },
+    responses: {
+      200: { description: 'One page', content: json(paginatedResponse(adminOrderSchema)) },
+      ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/orders/{id}',
+    tags: ['admin'],
+    summary: 'One order with buyer, payment proof link and history (ADMIN)',
+    security: bearer,
+    request: { params: z.object({ id: idSchema }) },
+    responses: { 200: ok('The order', adminOrderDetailSchema), ...errors(400, 401, 403, 404) },
+  });
+  for (const action of ORDER_ACTIONS) {
+    registry.registerPath({
+      method: 'post',
+      path: `/admin/orders/{id}/${ORDER_ACTION_ROUTES[action]}`,
+      tags: ['admin'],
+      summary:
+        action === 'CONFIRM'
+          ? 'Confirm: needs a verified payment or cash, takes the stock (ADMIN, audit logged)'
+          : action === 'CANCEL'
+            ? 'Cancel; gives the stock back if it was taken (ADMIN, audit logged)'
+            : `${action} (ADMIN, audit logged)`,
+      security: bearer,
+      request: {
+        params: z.object({ id: idSchema }),
+        body: {
+          content: json(action === 'CANCEL' ? cancelOrderBodySchema : orderNoteBodySchema),
+        },
+      },
+      responses: {
+        200: ok('The order', adminOrderDetailSchema),
+        ...errors(400, 401, 403, 404, 409),
+      },
+    });
+  }
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/orders/{id}/payment',
+    tags: ['admin'],
+    summary: 'Verify or reject a wallet payment, once, while PLACED (ADMIN, audit logged)',
+    security: bearer,
+    request: {
+      params: z.object({ id: idSchema }),
+      body: { content: json(reviewOrderPaymentBodySchema) },
+    },
+    responses: {
+      200: ok('The order', adminOrderDetailSchema),
+      ...errors(400, 401, 403, 404, 409),
+    },
   });
 
   registry.registerPath({

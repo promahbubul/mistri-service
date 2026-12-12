@@ -1,5 +1,7 @@
 import type { PrismaClient } from '@mistri/db';
 import {
+  ACTIVE_ORDER_STATUSES,
+  LOW_STOCK_THRESHOLD,
   STATS_CHART_DAYS,
   STATS_CHART_MONTHS,
   currentDhakaMonth,
@@ -44,6 +46,7 @@ export function createStatsService({ prisma, now = () => new Date() }: StatsServ
         perDay,
         perMonth,
         bySkill,
+        shop,
       ] = await Promise.all([
         prisma.booking.count({
           where: { createdAt: { gte: todayRange.start, lt: todayRange.end } },
@@ -79,7 +82,25 @@ export function createStatsService({ prisma, now = () => new Date() }: StatsServ
           where: { createdAt: { gte: chartRange.start, lt: chartRange.end } },
           _count: { _all: true },
         }),
+        Promise.all([
+          prisma.order.count({ where: { status: 'PLACED' } }),
+          prisma.order.count({
+            where: { status: { in: ACTIVE_ORDER_STATUSES.filter((s) => s !== 'PLACED') } },
+          }),
+          prisma.order.count({
+            where: { status: 'PLACED', paymentMethod: { not: 'CASH' }, paymentStatus: 'PENDING' },
+          }),
+          prisma.order.aggregate({
+            where: {
+              status: 'DELIVERED',
+              deliveredAt: { gte: monthRange.start, lt: monthRange.end },
+            },
+            _sum: { total: true },
+          }),
+          prisma.product.count({ where: { isActive: true, stock: { lte: LOW_STOCK_THRESHOLD } } }),
+        ]),
       ]);
+      const [pendingOrders, activeOrders, pendingPayments, sales, lowStockProducts] = shop;
 
       const dayCounts = new Map(perDay.map((row) => [row.day, Number(row.count)]));
       const monthAmounts = new Map(perMonth.map((row) => [row.month, Number(row.amount ?? 0)]));
@@ -111,6 +132,13 @@ export function createStatsService({ prisma, now = () => new Date() }: StatsServ
               return skill ? [{ skill: toSkill(skill), count: row._count._all }] : [];
             })
             .sort((a, b) => b.count - a.count || a.skill.id - b.skill.id),
+        },
+        shop: {
+          pendingOrders,
+          activeOrders,
+          pendingPayments,
+          salesThisMonth: sales._sum.total ?? 0,
+          lowStockProducts,
         },
         generatedAt: at.toISOString(),
       };
