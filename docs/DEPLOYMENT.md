@@ -94,4 +94,4 @@ curl -fsS -X POST -H "X-Cron-Secret: <CRON_SECRET>" https://api.mistri24seven.co
 - **`release` branch থেকে নিজে থেকে deploy** (0003): `main` থেকে `release`-এ merge করলে Hostinger GitHub থেকে build করবে। এর আগে monorepo-র root directory আর build command ঠিক করতে হবে, আর ওপরের বদলগুলো repo-তে বসাতে হবে।
 - production DB-তে deploy-এর আগে `pnpm --filter @mistri/db migrate:deploy`।
 - API আর ওয়েবের environment variable Hostinger-এ বসানো। পুরো তালিকা: [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md)।
-- rollback (Hostinger আগের version রাখে, আগের build-এ ফেরা), backup আর restore।
+- rollback, backup, restore, মনিটরিং আর লঞ্চের checklist: [OPERATIONS.md](OPERATIONS.md)।

@@ -75,19 +75,21 @@
 | #36    | M18 CI-র নিরাপত্তা  | `.github/workflows/security.yml`: gitleaks (PR, `main`, প্রতি সোমবার), `pnpm audit --prod --audit-level=high`; `.gitleaks.toml` (শিহাবের temporary password-এর অক্ষরের তালিকা ভুল করে ধরা পড়েছিল, ছাড় দেওয়া)। চালুর আগে পুরো ইতিহাস স্ক্যান: পরিষ্কার                               |
 | #37    | M19 টিম গাইড       | TEAM_GUIDE: M10–M19-এর তালিকা, শিহাব আর সাকিবের push করা branch কোন ক্রমে PR হবে, নতুন prompt S5–S9 (নোটিফিকেশন, অভিযোগ, অ্যাডমিন, শপ, cron আর deploy) আর K9 (web)–K14 (নোটিফিকেশন, অভিযোগ, অ্যাডমিন প্যানেল, শপ, পাবলিক সাইট)                                                   |
 | #38    | M20 main-এর পাহারা | `.github/workflows/main-guard.yml` আর `.github/scripts/main-guard.sh`: `main`-এ প্রতিটা push-এর পর দেখে, push টা merge হওয়া PR থেকে এসেছে কিনা, force push কিনা, আর PR-এর check সবুজ ছিল কিনা। নিয়ম ভাঙলে `main-guard` লেবেলসহ issue খুলে মাহবুবকে দেয়। আটকাতে পারে না, শুধু ধরে  |
+| #39    | M21 চালানোর ডক     | `OPERATIONS.md`: দুই স্তরের ব্যাকআপ (Hostinger আর সাপ্তাহিক `mysqldump`, পাসওয়ার্ড `~/.my.cnf`-এ), মাসিক restore পরীক্ষা, tag দিয়ে rollback (DB ফেরানো হয় না), UptimeRobot, সমস্যার টেবিল, লঞ্চের checklist। Uptime Kuma আর Sentry বাদ                                              |
 
 ### সিদ্ধান্ত যা পরিকল্পনা থেকে আলাদা হয়েছে
 
-| তারিখ      | সিদ্ধান্ত                                                                      | কারণ                                                   | কোথায় লেখা                                             |
-| ---------- | ---------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
-| ২০২৬-১২-০৯ | Docker আর Redis নেই। TiDB Cloud, PM2 + Nginx, node-cron                      | টিমের সিদ্ধান্ত, সহজ সেটআপ আর কম খরচ                     | IMPLEMENTATION_PLAN-এর শুরুতে, TECH_STACK                |
-| ২০২৬-১২-০৯ | লঞ্চ এলাকা ফুলবাড়িয়া, ময়মনসিংহ                                                 | —                                                      | PROJECT_STORY                                          |
-| ২০২৬-১২-১০ | SMS OTP নেই, লগইন ফোন + পাসওয়ার্ড                                             | ক্লায়েন্ট SMS-এর নিয়মিত খরচ বহন করতে পারবেন না           | [decisions/0002](decisions/0002-password-login.md)     |
-| ২০২৬-১২-১০ | Prisma 7.10 (stable), npm-এর `latest` 8.0 RC না                              | RC production-এর জন্য না                                | `packages/db/package.json`                             |
-| ২০২৬-১২-১০ | API-তে TypeScript ~6.0, ESLint 9                                             | typescript-eslint তখনো TS 7 আর ESLint 10 সমর্থন করে না  | `renovate.json` (আটকে রাখা)                            |
-| ২০২৬-১২-১০ | Hostinger web hosting (Premium)। VPS, PM2, Nginx, node-cron আর Socket.IO বাদ | ক্লায়েন্টের পছন্দ, কম খরচ, সার্ভার চালানোর ঝামেলা নেই      | [decisions/0003](decisions/0003-hostinger-hosting.md)  |
-| ২০২৬-১২-১০ | পেমেন্ট ম্যানুয়াল: বিকাশ, নগদ, রকেট, ব্যাংক                                      | গেটওয়ে নেই, প্ল্যাটফর্ম অন্যের টাকা ধরবে না                | [decisions/0004](decisions/0004-manual-payments.md)    |
-| ২০২৬-১২-১০ | ফাইল Cloudinary-তে, R2 বাদ                                                   | ক্লায়েন্টের পছন্দ, ছবি ছোট করা আর metadata মোছা নিজেই করে | [decisions/0005](decisions/0005-cloudinary-uploads.md) |
+| তারিখ      | সিদ্ধান্ত                                                                      | কারণ                                                                             | কোথায় লেখা                                             |
+| ---------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| ২০২৬-১২-০৯ | Docker আর Redis নেই। TiDB Cloud, PM2 + Nginx, node-cron                      | টিমের সিদ্ধান্ত, সহজ সেটআপ আর কম খরচ                                               | IMPLEMENTATION_PLAN-এর শুরুতে, TECH_STACK                |
+| ২০২৬-১২-০৯ | লঞ্চ এলাকা ফুলবাড়িয়া, ময়মনসিংহ                                                 | —                                                                                | PROJECT_STORY                                          |
+| ২০২৬-১২-১০ | SMS OTP নেই, লগইন ফোন + পাসওয়ার্ড                                             | ক্লায়েন্ট SMS-এর নিয়মিত খরচ বহন করতে পারবেন না                                     | [decisions/0002](decisions/0002-password-login.md)     |
+| ২০২৬-১২-১০ | Prisma 7.10 (stable), npm-এর `latest` 8.0 RC না                              | RC production-এর জন্য না                                                          | `packages/db/package.json`                             |
+| ২০২৬-১২-১০ | API-তে TypeScript ~6.0, ESLint 9                                             | typescript-eslint তখনো TS 7 আর ESLint 10 সমর্থন করে না                            | `renovate.json` (আটকে রাখা)                            |
+| ২০২৬-১২-১০ | Hostinger web hosting (Premium)। VPS, PM2, Nginx, node-cron আর Socket.IO বাদ | ক্লায়েন্টের পছন্দ, কম খরচ, সার্ভার চালানোর ঝামেলা নেই                                | [decisions/0003](decisions/0003-hostinger-hosting.md)  |
+| ২০২৬-১২-১০ | পেমেন্ট ম্যানুয়াল: বিকাশ, নগদ, রকেট, ব্যাংক                                      | গেটওয়ে নেই, প্ল্যাটফর্ম অন্যের টাকা ধরবে না                                          | [decisions/0004](decisions/0004-manual-payments.md)    |
+| ২০২৬-১২-১০ | ফাইল Cloudinary-তে, R2 বাদ                                                   | ক্লায়েন্টের পছন্দ, ছবি ছোট করা আর metadata মোছা নিজেই করে                           | [decisions/0005](decisions/0005-cloudinary-uploads.md) |
+| ২০২৬-১২-১২ | মনিটরিং UptimeRobot, Uptime Kuma আর Sentry বাদ (এখনকার জন্য)                  | Uptime Kuma-র নিজের সার্ভার লাগে; Sentry-তে তিন অ্যাপে package লাগে, আলাদা সিদ্ধান্ত | [OPERATIONS.md](OPERATIONS.md), TECH_STACK             |
 
 ## ৪. এখনকার অবস্থা (২০২৬-১২-১০, `main` = `b42c7dc`)
 

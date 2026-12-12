@@ -175,10 +175,11 @@ Show the table for review before writing code.
 | M18 | CI-তে gitleaks আর `pnpm audit` (`security.yml`)                                                                         | #36      |
 | M19 | এই গাইড নতুন করা                                                                                                         | #37      |
 | M20 | `main`-এর পাহারা (`main-guard.yml`): PR ছাড়া push বা লাল CI নিয়ে merge হলে issue                                        | #38      |
+| M21 | [OPERATIONS.md](OPERATIONS.md): ব্যাকআপ আর restore, rollback, UptimeRobot, সমস্যা হলে কী করবেন, লঞ্চের checklist           | #39      |
 
 এর বাইরে: প্রথম deploy (ওয়েব আর API, [DEPLOYMENT.md](DEPLOYMENT.md), #33)।
 
-**মাহবুবের পরের কাজ:** শিহাব আর সাকিবের PR রিভিউ; `release` branch থেকে নিজে থেকে deploy (CD, Phase J), শিহাব আর সাকিবের deploy-এর বদল repo-তে আসার পর; Hostinger-এ cron আর env বসানো; ব্যাকআপ, rollback আর মনিটরিং; নিরাপত্তা checklist (Phase I)।
+**মাহবুবের পরের কাজ:** শিহাব আর সাকিবের PR রিভিউ; `release` branch থেকে নিজে থেকে deploy (CD, Phase J), শিহাব আর সাকিবের deploy-এর বদল repo-তে আসার পর; Hostinger-এ cron আর env বসানো; ব্যাকআপ আর মনিটরিং বসানো ([OPERATIONS.md](OPERATIONS.md)); নিরাপত্তা checklist (Phase I)।
 
 **মাহবুবের রিভিউ চেকলিস্ট:** ফোল্ডারের নিয়ম মানা হয়েছে · কোনো secret বা `any` নেই · টেস্ট আছে · migration-এ কিছু মুছে ফেলা হচ্ছে না · shared schema-য় breaking change নেই।
 

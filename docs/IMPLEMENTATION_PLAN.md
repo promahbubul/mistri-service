@@ -342,7 +342,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 - CD: Hostinger দেখবে `release` branch। `main` থেকে `release`-এ merge করলে deploy। migration (`prisma migrate deploy`) চলবে ডিপ্লয়ের আগে। মনোরেপোর root directory আর build command এখানে যাচাই করা হবে।
 - Cron: hPanel-এ কাজগুলো `curl` দিয়ে `/internal/cron/<job>` ডাকবে, হেডারে `X-Cron-Secret`। দুটো কাজ, `commission-reminder` (ঢাকা ১০টা) আর `cleanup` (ঢাকা রাত ৩টা); নিয়ম `system.ts`-এ (M16), hPanel-এর ধাপ [DEPLOYMENT.md](DEPLOYMENT.md)-এ।
 - ব্যাকআপ: Hostinger-এর নিজস্ব ব্যাকআপ, সাথে নিয়মিত `mysqldump` বাইরে কোথাও রাখা। **প্রতি মাসে একবার ব্যাকআপ থেকে restore করে দেখা।**
-- মনিটরিং: Sentry (api, web, mobile), Uptime Kuma (`/health`), pino লগ ফাইলে + logrotate।
+- মনিটরিং: UptimeRobot (`/health`, `/ready`, ওয়েব), লগ hPanel-এ। Uptime Kuma-র নিজের সার্ভার লাগে, Hostinger-এ চলে না। Sentry পরে আলাদা সিদ্ধান্তে। ধাপ [OPERATIONS.md](OPERATIONS.md)-এ।
 - মোবাইল: EAS Build → প্রথমে Play Console-এর internal testing, তারপর closed testing, তারপর production।
 
 ### Phase K — ফুলবাড়িয়ায় লঞ্চ
@@ -399,19 +399,20 @@ flowchart LR
 
 ## ১০. ডকুমেন্টেশন (`docs/` + রুট)
 
-> সবগুলো লেখা হয়ে গেছে (২০২৬-১২-১২)। `DEPLOYMENT.md`-এর rollback আর backup-এর অংশ বাকি, Phase J-তে।
+> সবগুলো লেখা হয়ে গেছে (২০২৬-১২-১২)। rollback, backup আর মনিটরিং আলাদা ফাইলে, `OPERATIONS.md` (M21)।
 
-| ফাইল                            | কী থাকবে                                                   | কখন               |
-| ------------------------------- | ---------------------------------------------------------- | ----------------- |
-| `README.md`                     | প্রজেক্ট কী, ৫ মিনিটে চালু করার নির্দেশনা                      | Phase A           |
-| `CONTRIBUTING.md`               | branch, commit, PR, রিভিউ, AI-এর নিয়ম                      | Phase A           |
-| `docs/DEVELOPMENT_GUIDE.md`     | লোকাল সেটআপ, script, ডিবাগ                                 | Phase A           |
-| `docs/ENVIRONMENT_VARIABLES.md` | প্রতিটা env-এর কাজ আর উদাহরণ                                | Phase A–B         |
-| `docs/ARCHITECTURE.md`          | উপরের ডায়াগ্রাম, module-এর সীমানা, ADR (সিদ্ধান্তের রেকর্ড)    | Phase B           |
-| `docs/DATABASE.md`              | ER ডায়াগ্রাম (Mermaid), index, migration-এর নিয়ম            | Phase B           |
-| `docs/API_DOCUMENTATION.md`     | কনভেনশন + Swagger লিংক (endpoint-এর বিস্তারিত OpenAPI থেকে) | Phase B থেকে চলবে |
-| `docs/DEPLOYMENT.md`            | সার্ভার সেটআপ, ডিপ্লয়, rollback, backup/restore              | Phase J           |
-| `docs/AUDIT.md`                 | শুরুর অবস্থা আর কী বদলানো হলো                                 | Phase A           |
+| ফাইল                            | কী থাকবে                                                                  | কখন               |
+| ------------------------------- | ------------------------------------------------------------------------- | ----------------- |
+| `README.md`                     | প্রজেক্ট কী, ৫ মিনিটে চালু করার নির্দেশনা                                     | Phase A           |
+| `CONTRIBUTING.md`               | branch, commit, PR, রিভিউ, AI-এর নিয়ম                                     | Phase A           |
+| `docs/DEVELOPMENT_GUIDE.md`     | লোকাল সেটআপ, script, ডিবাগ                                                | Phase A           |
+| `docs/ENVIRONMENT_VARIABLES.md` | প্রতিটা env-এর কাজ আর উদাহরণ                                               | Phase A–B         |
+| `docs/ARCHITECTURE.md`          | উপরের ডায়াগ্রাম, module-এর সীমানা, ADR (সিদ্ধান্তের রেকর্ড)                   | Phase B           |
+| `docs/DATABASE.md`              | ER ডায়াগ্রাম (Mermaid), index, migration-এর নিয়ম                           | Phase B           |
+| `docs/API_DOCUMENTATION.md`     | কনভেনশন + Swagger লিংক (endpoint-এর বিস্তারিত OpenAPI থেকে)                | Phase B থেকে চলবে |
+| `docs/DEPLOYMENT.md`            | সার্ভার সেটআপ, ডিপ্লয়, cron                                                 | Phase J           |
+| `docs/OPERATIONS.md`            | ব্যাকআপ আর restore, rollback, মনিটরিং, সমস্যা হলে কী করবেন, লঞ্চের checklist | Phase J           |
+| `docs/AUDIT.md`                 | শুরুর অবস্থা আর কী বদলানো হলো                                                | Phase A           |
 
 ---
 
