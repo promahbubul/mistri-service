@@ -1,0 +1,37 @@
+name: Main guard
+
+# Branch protection is not available for a private repo on the free plan.
+# This workflow watches every push to main and opens an issue when the push
+# did not come from a merged PR, was a force push, or merged a PR with red
+# or unfinished checks. It cannot block the push. See docs/AUDIT.md.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+  checks: read
+
+concurrency:
+  group: main-guard-${{ github.sha }}
+
+jobs:
+  guard:
+    name: Main guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Check the push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          FORCED: ${{ github.event.forced }}
+          ACTOR: ${{ github.actor }}
+          OWNER: promahbubul
+        run: bash .github/scripts/main-guard.sh

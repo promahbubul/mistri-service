@@ -5,10 +5,15 @@ packages:
 # Which dependencies may run install scripts (pnpm supply-chain protection).
 allowBuilds:
   '@prisma/engines': true
+  '@scarf/scarf': false # telemetry postinstall of swagger-ui-dist; not needed
   esbuild: true # needed by tsx (apps/api)
   prisma: true
   sharp: false # carried over from the old frontend config
   unrs-resolver: false # carried over from the old frontend config
+
+# Security fixes for transitive dependencies (pnpm audit in .github/workflows/security.yml).
+overrides:
+  unzipper: ^0.12.5 # exceljs pins ^0.10; 0.10.x has a high Zip Slip advisory
 
 minimumReleaseAgeExclude:
   - '@expo/cli@58.1.24'

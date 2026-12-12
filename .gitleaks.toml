@@ -1,0 +1,20 @@
+# Secret scanning for CI (.github/workflows/security.yml). Default gitleaks rules plus a few
+# known false positives. Never allowlist a real secret: rotate it instead (docs/CONTRIBUTING).
+title = "mistri-service"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Alphabet for admin-generated temporary passwords, not a secret (apps/api users.service.ts)"
+regexTarget = "line"
+regexes = ['''const TEMP_PASSWORD_ALPHABET = '[A-Za-z0-9]+';''']
+
+[[allowlists]]
+description = "Placeholders in example env files and docs"
+paths = ['''(^|/)\.env\.example$''']
+
+[[allowlists]]
+description = "Fixed CRON_SECRET used only by the cron endpoint tests (apps/api cron.test.ts)"
+regexTarget = "line"
+regexes = ['''const SECRET = 'cron-test-secret-that-is-long-enough-0123456789';''']

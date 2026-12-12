@@ -1,0 +1,99 @@
+# ডিপ্লয় (Hostinger)
+
+> সিদ্ধান্ত: [0003-hostinger-hosting.md](decisions/0003-hostinger-hosting.md)। deploy শুধু মাহবুব করেন। প্রথম deploy ২০২৬-১২-১২।
+
+## এখন কী কোথায় চলছে
+
+| অংশ  | ঠিকানা                        | Hostinger-এ                                      | Node | এখন যা আছে                 |
+| ---- | ----------------------------- | ------------------------------------------------ | ---- | -------------------------- |
+| ওয়েব | https://mistri24seven.com     | `mistri24seven.com` (Node.js, Next)              | 22   | Next.js-এর খালি পাতা       |
+| API  | https://api.mistri24seven.com | `api.mistri24seven.com` (আলাদা website, Express) | 24   | `Hello World!` (শুধু কাঠামো) |
+
+- ডোমেইন কেনা PutulHost-এ, nameserver Hostinger-এর (`lunar.dns-parking.com`, `solar.dns-parking.com`)। DNS আর SSL Hostinger নিজে সামলায়, http থেকে https-এ নিজে থেকে যায়।
+- Node.js অ্যাপের জন্য প্রতিটা অংশ Hostinger-এ **আলাদা website**। শুধু subdomain যোগ করলে সেখানে Node চলে না।
+
+## নিয়ম
+
+- **deploy শুধু মাহবুব করবেন।** অন্য কেউ hPanel-এ ফাইল আপলোড, File Manager দিয়ে repo তোলা বা GitHub auto-deploy চালু করবেন না।
+  - কারণ: একবার পুরো repo (`docs/`, `resources/`-এর WhatsApp ছবি সহ) `public_html`-এ উঠে গিয়েছিল, আর ইন্টারনেটে যে কেউ সেগুলো খুলতে পারছিল। ওয়েব deploy-এর সময় সব মুছে ফেলা হয়েছে।
+- secret (`DATABASE_URL`, JWT key, Cloudinary secret) শুধু Hostinger-এর environment variable-এ। কোনো `.env` ফাইল আপলোড হবে না।
+- একটা monorepo-র ফোল্ডার সরাসরি তোলা যায় না: `tsconfig.json` রুটের `tsconfig.base.json`-কে extend করে। তাই deploy-এর আগে একটা আলাদা কপি বানানো হয় (নিচে)।
+
+## কীভাবে deploy হয় (এখনকার পদ্ধতি)
+
+এখন deploy হয় মাহবুবের কম্পিউটার থেকে, Hostinger-এর `hosting_deploy` দিয়ে (Claude Code-এর Hostinger MCP টুল)। Hostinger কপিটা zip করে নেয়, সার্ভারে `npm install` আর build চালায়, তারপর অ্যাপ restart করে।
+
+১. `main`-এর সর্বশেষ commit থেকে কপি বানানো (repo-র বাইরে, যেমন `F:\programming\project\mistri-web-deploy`):
+
+```sh
+git archive HEAD apps/web | tar -x -C <কপির-ফোল্ডার> --strip-components=2
+cp tsconfig.base.json <কপির-ফোল্ডার>/
+# কপির tsconfig.json-এ: "extends": "./tsconfig.base.json"
+```
+
+২. কপিটা লোকালি `npm install` আর build করে দেখা, যেমন Hostinger করবে (pnpm workspace ছাড়া)।
+
+৩. deploy:
+
+| অংশ  | `appType` | `nodeVersion` | `buildScript` | `outputDirectory` | `entryFile`   |
+| ---- | --------- | ------------- | ------------- | ----------------- | ------------- |
+| ওয়েব | `next`    | **22**        | `build`       | `.next`           | (লাগে না)     |
+| API  | `express` | 24            | `build`       | `dist`            | `dist/app.js` |
+
+API-র সারিটা এখনকার খালি কাঠামোর জন্য। শিহাবের আসল API এলে বদলাবে, নিচে দেখুন।
+
+`packageManager: npm`। প্রতিবার `nodeVersion` বলে দিতে হবে: Hostinger-এর রাখা সেটিংয়ে ওয়েবের জন্যও 24 লেখা থাকে।
+
+৪. যাচাই: `curl -s -o /dev/null -w "%{http_code}" https://mistri24seven.com/` থেকে 200, আর `https://api.mistri24seven.com/` থেকে উত্তর। build ফেল করলে Hostinger-এর deployment log দেখা (`hosting_get-deployment`)।
+
+## যা repo-তে বসাতে হবে (এখন শুধু deploy-এর কপিতে আছে)
+
+এগুলো না বসালে প্রতিবার কপিতে হাতে বদলাতে হবে।
+
+**ওয়েব (সাকিব, `apps/web`):**
+
+- `next.config.ts`-এ:
+
+  ```ts
+  experimental: {
+    // Hostinger's build server blocks the loopback TCP that Turbopack's loader child processes use.
+    turbopackPluginRuntimeStrategy: 'workerThreads',
+  },
+  ```
+
+  এটা না থাকলে Hostinger-এ `globals.css`-এর Tailwind ধাপে `ECONNREFUSED 127.0.0.1` দিয়ে build ফেল করে।
+
+- Node 24-এ Next.js এই সেটিং নিজেই বন্ধ করে দেয় (Node-এর একটা worker-thread bug, [nodejs/node#65100](https://github.com/nodejs/node/issues/65100)), তাই ওয়েব Hostinger-এ **Node 22**-এ build হয়। `forceWorkerThreads` দিয়ে জোর করা যায়, কিন্তু Next.js সেটাকে ঝুঁকির বলেছে, তাই নেওয়া হয়নি। লোকাল কাজে কিছু বদলাতে হবে না।
+
+**API (শিহাব, `apps/api`):** শিহাবের branch-এ (`chore/i1-api-security` পর্যন্ত, M22-এ দেখা) পদ্ধতি বদলেছে, তাই আগের `dist`-এর নোট আর লাগবে না:
+
+- `"start": "node --env-file-if-exists=.env src/server.ts"`: Node 24 TypeScript সরাসরি চালায় (type stripping), `dist` নেই। `"build": "tsc"` শুধু টাইপ যাচাই করে (`noEmit`)। Hostinger-এ `entryFile` হবে `src/server.ts`, Node **24**।
+- port আর বাকি সব env থেকে (`src/config/env.ts`, ভুল হলে চালুই হয় না)। `.env` ফাইল লাগবে না, Hostinger-এর env-ই যথেষ্ট।
+- **খোলা প্রশ্ন:** API `@mistri/shared` (আগে `dist/` build) আর `@mistri/db` (Prisma client generate) ব্যবহার করে `workspace:*` দিয়ে। তাই শুধু `apps/api` কপি করে `npm install` চলবে না। কপিতে `packages/shared` আর `packages/db`-ও লাগবে, build-এ আগে `shared build` আর `db generate`। আরেকটা ঝুঁকি: Node `node_modules`-এর ভেতরের `.ts` ফাইল চালায় না, আর `@mistri/db` `src/index.ts` export করে। ঠিক পদ্ধতি প্রথম আসল API deploy-এ (CD) পরীক্ষা করে এখানে লেখা হবে।
+- Hostinger-এ সবসময় চলা timer বা node-cron চলে না। নিয়মিত কাজ Hostinger-এর cron একটা সুরক্ষিত endpoint ডেকে করবে (0003)।
+
+## Cron (hPanel → Advanced → Cron Jobs)
+
+নিয়ম আর সময় `@mistri/shared`-এর `system.ts`-এ (`CRON_SCHEDULES`)। hPanel UTC সময়ে চলে।
+
+| কাজ                   | hPanel-এ (UTC) | ঢাকায় | কী করে                                                                 |
+| --------------------- | -------------- | ----- | ---------------------------------------------------------------------- |
+| `commission-reminder` | `0 4 * * *`    | ১০:০০ | বকেয়া সীমা পার হওয়া মিস্ত্রীদের রিমাইন্ডার, অ্যাডমিনদের একটা সারাংশ        |
+| `cleanup`             | `0 21 * * *`   | ০৩:০০ | ৯০ দিনের পুরনো নোটিফিকেশন, পুরনো refresh token আর অব্যবহৃত push token মোছা |
+
+command (প্রতিটা কাজের জন্য একটা):
+
+```sh
+curl -fsS -X POST -H "X-Cron-Secret: <CRON_SECRET>" https://api.mistri24seven.com/api/v1/internal/cron/commission-reminder
+```
+
+- `<CRON_SECRET>`-এর জায়গায় API-র env-এর মানটাই ([ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md))। cron-এর command শুধু hPanel-এ দেখা যায়।
+- দুবার চললেও ক্ষতি নেই। এক ডাকে সর্বোচ্চ ১০০০ সারি, বাকি থাকলে পরের দিন।
+- API deploy হওয়ার পর একবার হাতে চালিয়ে দেখুন: উত্তরে `{ data: { job, …, hasMore } }`।
+
+## পরে যা হবে (Phase J)
+
+- **`release` branch থেকে নিজে থেকে deploy** (0003): `main` থেকে `release`-এ merge করলে Hostinger GitHub থেকে build করবে। এর আগে monorepo-র root directory আর build command ঠিক করতে হবে, আর ওপরের বদলগুলো repo-তে বসাতে হবে।
+- production DB-তে deploy-এর আগে `pnpm --filter @mistri/db migrate:deploy`।
+- API আর ওয়েবের environment variable Hostinger-এ বসানো। পুরো তালিকা: [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md)।
+- rollback, backup, restore, মনিটরিং আর লঞ্চের checklist: [OPERATIONS.md](OPERATIONS.md)।

@@ -115,6 +115,30 @@ enum DevicePlatform {
   WEB
 }
 
+enum OrderStatus {
+  PLACED
+  CONFIRMED
+  READY_FOR_PICKUP
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum DeliveryMethod {
+  PICKUP
+  HOME_DELIVERY
+}
+
+enum ProductUnit {
+  PIECE
+  METER
+  KG
+  FOOT
+  LITER
+  BAG
+  SET
+}
+
 // ───────────────────────────── Identity & auth ─────────────────────────────
 
 model User {
@@ -133,23 +157,26 @@ model User {
   createdAt          DateTime  @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
 
-  worker               Worker?                @relation("WorkerUser")
-  approvedWorkers      Worker[]               @relation("WorkerApprovedBy")
-  refreshTokens        RefreshToken[]
-  bookingsAsCustomer   Booking[]              @relation("BookingCustomer")
-  cancelledBookings    Booking[]              @relation("BookingCancelledBy")
-  uploadedBookingMedia BookingMedia[]
-  bookingStatusChanges BookingStatusLog[]
-  recordedPayments     Payment[]
-  verifiedSettlements  CommissionSettlement[]
-  reviewsWritten       Review[]
-  notifications        Notification[]
-  pushTokens           PushToken[]
-  complaintsRaised     Complaint[]            @relation("ComplaintRaisedBy")
-  complaintsAgainst    Complaint[]            @relation("ComplaintAgainst")
-  complaintsResolved   Complaint[]            @relation("ComplaintResolvedBy")
-  auditLogs            AuditLog[]
-  settingsUpdated      AppSetting[]
+  worker                Worker?                @relation("WorkerUser")
+  approvedWorkers       Worker[]               @relation("WorkerApprovedBy")
+  refreshTokens         RefreshToken[]
+  bookingsAsCustomer    Booking[]              @relation("BookingCustomer")
+  cancelledBookings     Booking[]              @relation("BookingCancelledBy")
+  uploadedBookingMedia  BookingMedia[]
+  bookingStatusChanges  BookingStatusLog[]
+  recordedPayments      Payment[]
+  verifiedSettlements   CommissionSettlement[]
+  reviewsWritten        Review[]
+  notifications         Notification[]
+  pushTokens            PushToken[]
+  complaintsRaised      Complaint[]            @relation("ComplaintRaisedBy")
+  complaintsAgainst     Complaint[]            @relation("ComplaintAgainst")
+  complaintsResolved    Complaint[]            @relation("ComplaintResolvedBy")
+  auditLogs             AuditLog[]
+  settingsUpdated       AppSetting[]
+  orders                Order[]                @relation("OrderBuyer")
+  orderStatusChanges    OrderStatusLog[]
+  verifiedOrderPayments Order[]                @relation("OrderPaymentVerifiedBy")
 
   @@index([role, status])
   @@map("users")
@@ -229,6 +256,7 @@ model Skill {
 
   workers  WorkerSkill[]
   bookings Booking[]
+  products ProductSkill[]
 
   @@map("skills")
 }
@@ -257,6 +285,7 @@ model Area {
   children Area[]       @relation("AreaTree")
   workers  WorkerArea[]
   bookings Booking[]
+  orders   Order[]
 
   @@unique([parentId, nameBn])
   @@map("areas")
@@ -514,6 +543,129 @@ model PushToken {
 
   @@index([userId])
   @@map("push_tokens")
+}
+
+// ───────────────────────────── Shop (decision 0006) ─────────────────────────────
+
+/// Products sold by the platform itself (not a marketplace). Never deleted: set isActive = false.
+model Product {
+  id          String      @id @default(uuid(7)) @db.Char(36)
+  nameBn      String      @map("name_bn") @db.VarChar(150)
+  description String?     @db.Text
+  price       Int         @db.UnsignedInt // poisha
+  unit        ProductUnit
+  stock       Int         @default(0) @db.UnsignedInt
+  isActive    Boolean     @default(true) @map("is_active")
+  sortOrder   Int         @default(0) @map("sort_order")
+  createdAt   DateTime    @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.DateTime(3)
+
+  images     ProductImage[]
+  skills     ProductSkill[]
+  orderItems OrderItem[]
+
+  @@index([isActive, sortOrder])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String @id @default(uuid(7)) @db.Char(36)
+  productId String @map("product_id") @db.Char(36)
+  mediaKey  String @map("media_key") @db.VarChar(255) // PRODUCT upload, public
+  sortOrder Int    @default(0) @map("sort_order")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+  @@map("product_images")
+}
+
+/// Product categories are the work categories (skills).
+model ProductSkill {
+  productId String @map("product_id") @db.Char(36)
+  skillId   Int    @map("skill_id")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  skill   Skill   @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@id([productId, skillId])
+  @@index([skillId, productId])
+  @@map("product_skills")
+}
+
+/// A shop order. Address, phone and prices are copied at order time, so later edits never change it.
+model Order {
+  id                  String         @id @default(uuid(7)) @db.Char(36)
+  orderNo             String         @unique @map("order_no") @db.VarChar(20) // e.g. O26-000123
+  buyerId             String         @map("buyer_id") @db.Char(36)
+  status              OrderStatus    @default(PLACED)
+  deliveryMethod      DeliveryMethod @map("delivery_method")
+  address             String?        @db.VarChar(500) // null for PICKUP
+  areaId              Int?           @map("area_id")
+  phone               String         @db.VarChar(20) // E.164
+  note                String?        @db.VarChar(255) // from the buyer
+  subtotal            Int            @db.UnsignedInt // poisha
+  deliveryFee         Int            @default(0) @map("delivery_fee") @db.UnsignedInt // poisha
+  total               Int            @db.UnsignedInt // poisha
+  paymentMethod       PaymentMethod  @map("payment_method")
+  paymentStatus       PaymentStatus  @default(PENDING) @map("payment_status")
+  trxId               String?        @map("trx_id") @db.VarChar(64)
+  senderAccount       String?        @map("sender_account") @db.VarChar(64)
+  proofKey            String?        @map("proof_key") @db.VarChar(255) // PAYMENT_PROOF, private
+  paymentVerifiedById String?        @map("payment_verified_by_id") @db.Char(36)
+  paymentVerifiedAt   DateTime?      @map("payment_verified_at") @db.DateTime(3)
+  cancelledReason     String?        @map("cancelled_reason") @db.VarChar(255)
+  confirmedAt         DateTime?      @map("confirmed_at") @db.DateTime(3)
+  deliveredAt         DateTime?      @map("delivered_at") @db.DateTime(3)
+  cancelledAt         DateTime?      @map("cancelled_at") @db.DateTime(3)
+  createdAt           DateTime       @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.DateTime(3)
+
+  buyer             User             @relation("OrderBuyer", fields: [buyerId], references: [id], onDelete: Restrict)
+  area              Area?            @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  paymentVerifiedBy User?            @relation("OrderPaymentVerifiedBy", fields: [paymentVerifiedById], references: [id], onDelete: SetNull)
+  items             OrderItem[]
+  statusLogs        OrderStatusLog[]
+
+  @@index([buyerId, createdAt])
+  @@index([status, createdAt])
+  @@index([paymentMethod, trxId]) // duplicate TrxID check (also against commission_settlements)
+  @@map("orders")
+}
+
+/// Product name and price copied at order time.
+model OrderItem {
+  id        String @id @default(uuid(7)) @db.Char(36)
+  orderId   String @map("order_id") @db.Char(36)
+  productId String @map("product_id") @db.Char(36)
+  nameBn    String @map("name_bn") @db.VarChar(150)
+  unitPrice Int    @map("unit_price") @db.UnsignedInt // poisha
+  quantity  Int    @db.UnsignedInt
+  lineTotal Int    @map("line_total") @db.UnsignedInt // poisha
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+/// Append-only history of every order status change.
+model OrderStatusLog {
+  id          String       @id @default(uuid(7)) @db.Char(36)
+  orderId     String       @map("order_id") @db.Char(36)
+  fromStatus  OrderStatus? @map("from_status")
+  toStatus    OrderStatus  @map("to_status")
+  changedById String?      @map("changed_by_id") @db.Char(36) // null = system
+  note        String?      @db.VarChar(255)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy User? @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+  @@map("order_status_logs")
 }
 
 // ───────────────────────────── System ─────────────────────────────

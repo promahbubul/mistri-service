@@ -52,7 +52,7 @@ pnpm dev:mobile   # Expo: ফোনে Expo Go দিয়ে QR স্ক্�
 - [docs/PROJECT_STORY.md](docs/PROJECT_STORY.md): প্রোডাক্ট কী করে (ফিচারের মূল সূত্র)
 - [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md): কাঠামো, ধাপ, API-র তালিকা
 - [docs/TECH_STACK.md](docs/TECH_STACK.md): অনুমোদিত প্যাকেজ
-- [docs/decisions/](docs/decisions/), [docs/STORAGE.md](docs/STORAGE.md), [docs/AUDIT.md](docs/AUDIT.md)
+- [CONTRIBUTING.md](CONTRIBUTING.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md), [docs/decisions/](docs/decisions/), [docs/STORAGE.md](docs/STORAGE.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/ENVIRONMENT_VARIABLES.md](docs/ENVIRONMENT_VARIABLES.md), [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/AUDIT.md](docs/AUDIT.md)
 
 সংক্ষেপে: `main`-এ সরাসরি push নয় · একটা Issue = একটা branch (`feat/<issue>-short-name`) = একটা ছোট PR · Conventional Commits (`feat(api): …`) · নিজের ফোল্ডারের বাইরে কিছু বদলাতে হলে আগে মালিককে বলুন · secret বা আসল ফোন/NID কখনো কোডে নয়।
 
