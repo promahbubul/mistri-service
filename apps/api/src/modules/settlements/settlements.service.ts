@@ -17,10 +17,12 @@ import { decodeCursor, paginate } from '../../lib/cursor.ts';
 import type { Storage } from '../../lib/storage.ts';
 import { AppError } from '../../shared/app-error.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';
+import type { CreatedNotification, Notifier } from '../notifications/notifier.ts';
 
 export interface SettlementsServiceDeps {
   prisma: PrismaClient;
   storage: Pick<Storage, 'verifyUpload' | 'tryPrivateUrl'>;
+  notifier: Notifier;
 }
 
 const settlementInclude = {
@@ -44,7 +46,7 @@ export const listSettlementsQuerySchema = paginationQuerySchema.extend({
 });
 export type ListSettlementsQuery = z.output<typeof listSettlementsQuerySchema>;
 
-export function createSettlementsService({ prisma, storage }: SettlementsServiceDeps) {
+export function createSettlementsService({ prisma, storage, notifier }: SettlementsServiceDeps) {
   function toSettlement(row: SettlementRow): Settlement {
     // Rows are only created through POST /commissions/settlements, which allows these methods.
     if (!isSettlementMethod(row.method))
@@ -86,14 +88,19 @@ export function createSettlementsService({ prisma, storage }: SettlementsService
       body: CreateSettlementData,
       meta: RequestMeta,
     ): Promise<Settlement> {
-      const worker = await prisma.worker.findUnique({ where: { userId }, select: { id: true } });
-      if (!worker) {
+      const found = await prisma.worker.findUnique({
+        where: { userId },
+        select: { id: true, user: { select: { name: true } } },
+      });
+      if (!found) {
         throw new AppError(404, 'NOT_FOUND', 'আপনি এখনো মিস্ত্রী হিসেবে আবেদন করেননি');
       }
+      const worker = { id: found.id, name: found.user.name };
       if (body.proofKey !== undefined) {
         await storage.verifyUpload(body.proofKey, 'PAYMENT_PROOF', userId, 'body.proofKey');
       }
 
+      let created: CreatedNotification[] = [];
       const id = await prisma.$transaction(async (tx) => {
         // One submission per worker at a time, so the checks below cannot race.
         await tx.$queryRaw`SELECT id FROM workers WHERE id = ${worker.id} FOR UPDATE`;
@@ -172,8 +179,16 @@ export function createSettlementsService({ prisma, storage }: SettlementsService
             userAgent: meta.userAgent,
           },
         });
+        created = await notifier.record(tx, {
+          type: 'SETTLEMENT_SUBMITTED',
+          params: { amount: body.amount, ...(worker.name ? { workerName: worker.name } : {}) },
+          data: { settlementId: settlement.id },
+          to: {},
+          actorId: userId,
+        });
         return settlement.id;
       });
+      void notifier.dispatch(created);
       return findSettlement(id);
     },
 
@@ -202,7 +217,7 @@ export function createSettlementsService({ prisma, storage }: SettlementsService
       body: ReviewSettlementBody,
       meta: RequestMeta,
     ): Promise<Settlement> {
-      await prisma.$transaction(async (tx) => {
+      const created = await prisma.$transaction(async (tx) => {
         const [row] = await tx.$queryRaw<{ status: SettlementStatus }[]>`
           SELECT status FROM commission_settlements WHERE id = ${settlementId} FOR UPDATE`;
         if (!row) throw notFound();
@@ -237,7 +252,20 @@ export function createSettlementsService({ prisma, storage }: SettlementsService
             userAgent: meta.userAgent,
           },
         });
+        // Plain read, no lock: submissions lock the worker row before settlements.
+        const settlement = await tx.commissionSettlement.findUniqueOrThrow({
+          where: { id: settlementId },
+          select: { amount: true, worker: { select: { userId: true } } },
+        });
+        return notifier.record(tx, {
+          type: body.decision === 'VERIFIED' ? 'SETTLEMENT_VERIFIED' : 'SETTLEMENT_REJECTED',
+          params: { amount: settlement.amount, ...(body.note ? { reason: body.note } : {}) },
+          data: { settlementId },
+          to: { workerUserId: settlement.worker.userId },
+          actorId: adminId,
+        });
       });
+      void notifier.dispatch(created);
       return findSettlement(settlementId);
     },
 

@@ -9,6 +9,7 @@ import { pinoHttp } from 'pino-http';
 import type { Env } from './config/env.ts';
 import { redactUrl } from './lib/logger.ts';
 import { createNidCrypto, type NidCrypto } from './lib/nid-crypto.ts';
+import { createPushSender, type PushSender } from './lib/push.ts';
 import { createStorage, type Storage } from './lib/storage.ts';
 import { createAuthenticate } from './middlewares/authenticate.ts';
 import { errorHandler } from './middlewares/error-handler.ts';
@@ -36,6 +37,7 @@ import { healthRoutes } from './modules/health/health.routes.ts';
 import { createNotificationsController } from './modules/notifications/notifications.controller.ts';
 import { notificationRoutes } from './modules/notifications/notifications.routes.ts';
 import { createNotificationsService } from './modules/notifications/notifications.service.ts';
+import { createNotifier } from './modules/notifications/notifier.ts';
 import { createReviewsController } from './modules/reviews/reviews.controller.ts';
 import { reviewRoutes } from './modules/reviews/reviews.routes.ts';
 import { createReviewsService } from './modules/reviews/reviews.service.ts';
@@ -73,6 +75,8 @@ export interface AppDeps {
   storage?: Storage;
   /** NID encryption; without it worker applications answer 503. */
   nid?: NidCrypto;
+  /** Expo push; without it notifications are only stored (tests, local runs). */
+  push?: PushSender;
 }
 
 /** Build the Express app. No listen() here, so tests can use it with Supertest. */
@@ -82,6 +86,7 @@ export function createApp({
   prisma,
   storage = createStorage(null),
   nid = createNidCrypto(null),
+  push = createPushSender({ transport: null, logger }),
 }: AppDeps): Express {
   const app = express();
 
@@ -112,6 +117,7 @@ export function createApp({
   app.use('/api/v1/auth', authRoutes(createAuthController(authService, env)));
 
   const authenticate = createAuthenticate({ prisma, env });
+  const notifier = createNotifier({ prisma, push, logger });
   const usersController = createUsersController(
     createUsersService({ prisma, env, auth: authService, storage, logger }),
     env,
@@ -127,25 +133,30 @@ export function createApp({
   app.use('/api/v1/uploads', uploadsRoutes(uploadsController, authenticate));
 
   const workersController = createWorkersController(
-    createWorkersService({ prisma, storage, nid, logger }),
+    createWorkersService({ prisma, storage, nid, logger, notifier }),
     createWorkerSearchService({ prisma, storage }),
     createWorkerDashboardService({ prisma }),
   );
   app.use('/api/v1/workers', workerSelfRoutes(workersController, authenticate));
   app.use('/api/v1/workers', workerPublicRoutes(workersController));
   const adminWorkersController = createAdminWorkersController(
-    createAdminWorkersService({ prisma, storage, nid }),
+    createAdminWorkersService({ prisma, storage, nid, notifier }),
   );
   app.use('/api/v1/admin/workers', adminWorkerRoutes(adminWorkersController, authenticate));
 
-  const bookingsService = createBookingsService({ prisma, storage });
+  const bookingsService = createBookingsService({ prisma, storage, notifier });
   const bookingsController = createBookingsController(bookingsService);
   const bookingActionsController = createBookingActionsController(
-    createBookingActionsService({ prisma, storage, bookings: bookingsService }),
+    createBookingActionsService({
+      prisma,
+      storage,
+      bookings: bookingsService,
+      notifier,
+    }),
   );
   app.use(
     '/api/v1/bookings',
-    reviewRoutes(createReviewsController(createReviewsService({ prisma })), authenticate),
+    reviewRoutes(createReviewsController(createReviewsService({ prisma, notifier })), authenticate),
   );
   app.use(
     '/api/v1/bookings',
@@ -156,12 +167,14 @@ export function createApp({
     adminBookingRoutes(bookingsController, bookingActionsController, authenticate),
   );
 
-  const commissionsController = createCommissionsController(createCommissionsService({ prisma }));
+  const commissionsController = createCommissionsController(
+    createCommissionsService({ prisma, notifier }),
+  );
   app.use('/api/v1/commissions', commissionRoutes(commissionsController, authenticate));
   app.use('/api/v1/admin', adminCommissionRoutes(commissionsController, authenticate));
 
   const settlementsController = createSettlementsController(
-    createSettlementsService({ prisma, storage }),
+    createSettlementsService({ prisma, storage, notifier }),
   );
   app.use('/api/v1', settlementRoutes(settlementsController, authenticate));
   app.use('/api/v1/admin', adminSettlementRoutes(settlementsController, authenticate));

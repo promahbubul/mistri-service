@@ -22,9 +22,11 @@ import { loadCommissionSettings } from '../../lib/commission-settings.ts';
 import { decodeCursor, paginate } from '../../lib/cursor.ts';
 import { AppError } from '../../shared/app-error.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';
+import type { Notifier } from '../notifications/notifier.ts';
 
 export interface CommissionsServiceDeps {
   prisma: PrismaClient;
+  notifier: Notifier;
   /** The server clock; tests pass a fixed one. */
   now?: () => Date;
 }
@@ -93,6 +95,7 @@ const notFound = () => new AppError(404, 'NOT_FOUND', 'কমিশন পাও
 
 export function createCommissionsService({
   prisma,
+  notifier,
   now = () => new Date(),
 }: CommissionsServiceDeps) {
   /** Workers whose DUE commissions are past the limits right now. */
@@ -207,7 +210,7 @@ export function createCommissionsService({
       reason: string,
       meta: RequestMeta,
     ): Promise<AdminCommission> {
-      await prisma.$transaction(async (tx) => {
+      const created = await prisma.$transaction(async (tx) => {
         const [row] = await tx.$queryRaw<
           {
             status: CommissionStatus;
@@ -238,7 +241,24 @@ export function createCommissionsService({
             userAgent: meta.userAgent,
           },
         });
+        // Plain read, no lock: settlements lock the worker row before commissions.
+        const commission = await tx.commission.findUniqueOrThrow({
+          where: { id: commissionId },
+          select: {
+            bookingId: true,
+            booking: { select: { bookingNo: true } },
+            worker: { select: { userId: true } },
+          },
+        });
+        return notifier.record(tx, {
+          type: 'COMMISSION_WAIVED',
+          params: { bookingNo: commission.booking.bookingNo, reason },
+          data: { commissionId, bookingId: commission.bookingId },
+          to: { workerUserId: commission.worker.userId },
+          actorId: adminId,
+        });
       });
+      void notifier.dispatch(created);
       const row = await prisma.commission.findUniqueOrThrow({
         where: { id: commissionId },
         include: commissionInclude,

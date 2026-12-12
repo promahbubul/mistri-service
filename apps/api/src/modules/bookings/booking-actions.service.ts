@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from '@mistri/db';
 import {
+  BOOKING_ACTION_NOTIFICATIONS,
   areaWithDescendants,
   calculateCommission,
   canTransition,
@@ -20,6 +21,7 @@ import type { Storage } from '../../lib/storage.ts';
 import { AppError } from '../../shared/app-error.ts';
 import type { AuthContext } from '../../shared/auth-context.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';
+import type { CreatedNotification, Notifier } from '../notifications/notifier.ts';
 import { toWorkerCard, workerInclude } from '../workers/workers.mapper.ts';
 
 import type { BookingsService } from './bookings.service.ts';
@@ -31,6 +33,7 @@ export interface BookingActionsServiceDeps {
   prisma: PrismaClient;
   storage: Pick<Storage, 'tryPublicUrl' | 'verifyUpload'>;
   bookings: Pick<BookingsService, 'get'>;
+  notifier: Notifier;
   /** The server clock; tests pass a fixed one. */
   now?: () => Date;
 }
@@ -111,12 +114,58 @@ export function createBookingActionsService({
   prisma,
   storage,
   bookings,
+  notifier,
   now = () => new Date(),
 }: BookingActionsServiceDeps) {
   /**
+   * The notification for one transition, in its transaction. The worker is the one assigned by
+   * ASSIGN, otherwise the one the booking had (so UNASSIGN and CANCEL reach the worker removed).
+   */
+  async function notifyTransition(
+    tx: Prisma.TransactionClient,
+    booking: LockedBooking,
+    action: BookingAction,
+    data: Prisma.BookingUncheckedUpdateInput,
+    note: string | null,
+    actorId: string,
+  ): Promise<CreatedNotification[]> {
+    const workerId = typeof data.workerId === 'string' ? data.workerId : booking.workerId;
+    const [worker, skill, commission] = await Promise.all([
+      workerId
+        ? tx.worker.findUnique({
+            where: { id: workerId },
+            select: { userId: true, user: { select: { name: true } } },
+          })
+        : null,
+      tx.skill.findUnique({ where: { id: booking.skillId }, select: { nameBn: true } }),
+      action === 'CONFIRM'
+        ? tx.commission.findUnique({ where: { bookingId: booking.id }, select: { amount: true } })
+        : null,
+    ]);
+    const amount =
+      action === 'COMPLETE' && typeof data.finalAmount === 'number'
+        ? data.finalAmount
+        : commission?.amount;
+    return notifier.record(tx, {
+      type: BOOKING_ACTION_NOTIFICATIONS[action],
+      params: {
+        bookingNo: booking.bookingNo,
+        ...(skill ? { skillName: skill.nameBn } : {}),
+        ...(worker?.user.name ? { workerName: worker.user.name } : {}),
+        ...(amount !== undefined ? { amount } : {}),
+        ...(note ? { reason: note } : {}),
+      },
+      data: { bookingId: booking.id },
+      to: { customerId: booking.customerId, workerUserId: worker?.userId ?? null },
+      actorId,
+    });
+  }
+
+  /**
    * One status change in one transaction: lock the booking, check the caller may see it and that
    * the state machine allows the action, run the action's own checks and changes, then write
-   * booking_status_logs (+ audit_logs for an admin). Returns the booking as the caller sees it.
+   * booking_status_logs (+ audit_logs for an admin) and the notification rows; push goes after
+   * the commit. Returns the booking as the caller sees it.
    */
   async function transition(
     auth: AuthContext,
@@ -142,7 +191,7 @@ export function createBookingActionsService({
           })
         : null;
 
-    await prisma.$transaction(async (tx) => {
+    const created = await prisma.$transaction(async (tx) => {
       const booking = await lockBooking(tx, bookingId);
       const visible =
         booking &&
@@ -188,7 +237,9 @@ export function createBookingActionsService({
           },
         });
       }
+      return notifyTransition(tx, booking, action, data, options.note ?? null, auth.userId);
     });
+    void notifier.dispatch(created);
   }
 
   /** transition, then the booking as the caller now sees it. */

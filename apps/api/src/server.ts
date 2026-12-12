@@ -4,6 +4,7 @@ import { createApp } from './app.ts';
 import { loadEnv } from './config/env.ts';
 import { createLogger } from './lib/logger.ts';
 import { createNidCrypto, nidKeysFromEnv } from './lib/nid-crypto.ts';
+import { createExpoTransport, createPushSender } from './lib/push.ts';
 import { createStorage, storageConfigFromEnv } from './lib/storage.ts';
 
 /** How long in-flight requests get to finish after SIGTERM before the process is killed. */
@@ -26,6 +27,7 @@ const app = createApp({
   prisma,
   storage: createStorage(storageConfig),
   nid: createNidCrypto(nidKeys),
+  push: createPushSender({ transport: createExpoTransport(env.EXPO_ACCESS_TOKEN), logger }),
 });
 
 const server = app.listen(env.PORT, (error) => {

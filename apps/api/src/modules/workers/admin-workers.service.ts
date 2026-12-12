@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from '@mistri/db';
 import {
+  WORKER_ACTION_NOTIFICATIONS,
   areaWithDescendants,
   canChangeWorkerStatus,
   idSchema,
@@ -17,6 +18,7 @@ import type { NidCrypto } from '../../lib/nid-crypto.ts';
 import type { Storage } from '../../lib/storage.ts';
 import { AppError } from '../../shared/app-error.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';
+import type { Notifier } from '../notifications/notifier.ts';
 
 import { toAdminWorker, workerInclude } from './workers.mapper.ts';
 
@@ -24,6 +26,7 @@ export interface AdminWorkersServiceDeps {
   prisma: PrismaClient;
   storage: Pick<Storage, 'tryPublicUrl' | 'privateUrl'>;
   nid: NidCrypto;
+  notifier: Notifier;
 }
 
 /** The actions an admin takes here; REAPPLY belongs to the worker (POST /workers/apply). */
@@ -40,7 +43,12 @@ const workerNotFound = () => new AppError(404, 'NOT_FOUND', 'মিস্ত্�
 
 const cursorSchema = z.object({ t: z.iso.datetime(), id: idSchema });
 
-export function createAdminWorkersService({ prisma, storage, nid }: AdminWorkersServiceDeps) {
+export function createAdminWorkersService({
+  prisma,
+  storage,
+  nid,
+  notifier,
+}: AdminWorkersServiceDeps) {
   async function findAdminWorker(id: string): Promise<AdminWorker> {
     const row = await prisma.worker.findUnique({ where: { id }, include: workerInclude });
     if (!row) throw workerNotFound();
@@ -119,7 +127,7 @@ export function createAdminWorkersService({ prisma, storage, nid }: AdminWorkers
       reason: string | null,
       meta: RequestMeta,
     ): Promise<AdminWorker> {
-      await prisma.$transaction(async (tx) => {
+      const created = await prisma.$transaction(async (tx) => {
         // Two admins pressing a button at once: the second waits here and then reads the new
         // status. A locking read returns the latest committed row, a plain read may not.
         const [worker] = await tx.$queryRaw<
@@ -178,7 +186,18 @@ export function createAdminWorkersService({ prisma, storage, nid }: AdminWorkers
             userAgent: meta.userAgent,
           },
         });
+        return notifier.record(tx, {
+          type: WORKER_ACTION_NOTIFICATIONS[action],
+          params: {
+            ...(updated.workerCode ? { workerCode: updated.workerCode } : {}),
+            ...(reason ? { reason } : {}),
+          },
+          data: { workerId },
+          to: { workerUserId: worker.userId },
+          actorId: adminId,
+        });
       });
+      void notifier.dispatch(created);
       return findAdminWorker(workerId);
     },
 

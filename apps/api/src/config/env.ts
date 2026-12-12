@@ -47,6 +47,14 @@ const envSchema = z.object({
     .string()
     .refine((value) => Buffer.from(value, 'base64url').length >= 32, 'must be 32+ bytes, base64url')
     .optional(),
+  /**
+   * Optional. Expo push works without it; set it when "Enhanced push security" is on in the
+   * Expo project (expo.dev → project → Credentials → Access token).
+   */
+  EXPO_ACCESS_TOKEN: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined),
 });
 
 const CLOUDINARY_KEYS = [

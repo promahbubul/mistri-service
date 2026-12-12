@@ -12,9 +12,11 @@ import {
 import { AppError } from '../../shared/app-error.ts';
 import type { AuthContext } from '../../shared/auth-context.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';
+import type { Notifier } from '../notifications/notifier.ts';
 
 export interface ReviewsServiceDeps {
   prisma: PrismaClient;
+  notifier: Notifier;
   /** The server clock; tests pass a fixed one. */
   now?: () => Date;
 }
@@ -23,7 +25,11 @@ const bookingNotFound = () => new AppError(404, 'BOOKING_NOT_FOUND', 'বুক�
 const alreadyReviewed = () =>
   new AppError(409, 'REVIEW_ALREADY_EXISTS', REVIEW_ERROR_MESSAGES.REVIEW_ALREADY_EXISTS);
 
-export function createReviewsService({ prisma, now = () => new Date() }: ReviewsServiceDeps) {
+export function createReviewsService({
+  prisma,
+  notifier,
+  now = () => new Date(),
+}: ReviewsServiceDeps) {
   return {
     /**
      * POST /bookings/:id/review: the customer rates the worker once, within the window after
@@ -37,7 +43,7 @@ export function createReviewsService({ prisma, now = () => new Date() }: Reviews
       meta: RequestMeta,
     ): Promise<Review> {
       try {
-        return await prisma.$transaction(async (tx) => {
+        const { review, created } = await prisma.$transaction(async (tx) => {
           const [booking] = await tx.$queryRaw<
             {
               status: BookingStatus;
@@ -94,15 +100,31 @@ export function createReviewsService({ prisma, now = () => new Date() }: Reviews
               userAgent: meta.userAgent,
             },
           });
-          return {
-            id: review.id,
-            bookingId,
-            workerId,
-            rating: review.rating,
-            comment: review.comment,
-            createdAt: review.createdAt.toISOString(),
-          };
+          const [worker, customer] = await Promise.all([
+            tx.worker.findUniqueOrThrow({ where: { id: workerId }, select: { userId: true } }),
+            tx.user.findUniqueOrThrow({ where: { id: auth.userId }, select: { name: true } }),
+          ]);
+          const created = await notifier.record(tx, {
+            type: 'REVIEW_RECEIVED',
+            params: {
+              rating: body.rating,
+              ...(customer.name ? { customerName: customer.name } : {}),
+            },
+            data: { bookingId },
+            to: { workerUserId: worker.userId },
+            actorId: auth.userId,
+          });
+          return { review, created };
         });
+        void notifier.dispatch(created);
+        return {
+          id: review.id,
+          bookingId,
+          workerId: review.workerId,
+          rating: review.rating,
+          comment: review.comment,
+          createdAt: review.createdAt.toISOString(),
+        };
       } catch (err) {
         // Two requests for one booking at once: the unique booking_id index stops the second.
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {

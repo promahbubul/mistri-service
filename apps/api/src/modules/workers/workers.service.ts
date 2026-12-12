@@ -15,6 +15,7 @@ import type { Storage } from '../../lib/storage.ts';
 import { AppError } from '../../shared/app-error.ts';
 import type { AuthContext } from '../../shared/auth-context.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';
+import type { CreatedNotification, Notifier } from '../notifications/notifier.ts';
 
 import {
   toMyWorkerProfile,
@@ -28,6 +29,7 @@ export interface WorkersServiceDeps {
   storage: Pick<Storage, 'verifyUpload' | 'destroy' | 'tryPublicUrl'>;
   nid: NidCrypto;
   logger: Logger;
+  notifier: Notifier;
 }
 
 const notAWorker = () => new AppError(404, 'NOT_FOUND', 'আপনি এখনো মিস্ত্রী হিসেবে আবেদন করেননি');
@@ -45,7 +47,13 @@ function isDuplicateNid(err: unknown): boolean {
   return meta.includes('nid_number_hash') || meta.includes('nidNumberHash');
 }
 
-export function createWorkersService({ prisma, storage, nid, logger }: WorkersServiceDeps) {
+export function createWorkersService({
+  prisma,
+  storage,
+  nid,
+  logger,
+  notifier,
+}: WorkersServiceDeps) {
   async function findOwn(userId: string): Promise<WorkerRow> {
     const row = await prisma.worker.findUnique({ where: { userId }, include: workerInclude });
     if (!row) throw notAWorker();
@@ -133,6 +141,7 @@ export function createWorkersService({ prisma, storage, nid, logger }: WorkersSe
 
       let workerId: string;
       try {
+        let created: CreatedNotification[] = [];
         workerId = await prisma.$transaction(async (tx) => {
           const worker = existing
             ? await tx.worker.update({
@@ -161,8 +170,17 @@ export function createWorkersService({ prisma, storage, nid, logger }: WorkersSe
               userAgent: meta.userAgent,
             },
           });
+          // A re-application is a new one for the admins too (WORKER_ACTION_NOTIFICATIONS.REAPPLY).
+          created = await notifier.record(tx, {
+            type: 'WORKER_APPLIED',
+            params: user.name ? { workerName: user.name } : {},
+            data: { workerId: worker.id },
+            to: {},
+            actorId: auth.userId,
+          });
           return worker.id;
         });
+        void notifier.dispatch(created);
       } catch (err) {
         if (isDuplicateNid(err)) {
           throw new AppError(409, 'NID_ALREADY_REGISTERED', 'এই NID দিয়ে আগেই একজন মিস্ত্রী আছেন', [

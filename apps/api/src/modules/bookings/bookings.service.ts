@@ -18,6 +18,7 @@ import { decodeCursor, paginate } from '../../lib/cursor.ts';
 import type { Storage } from '../../lib/storage.ts';
 import { AppError } from '../../shared/app-error.ts';
 import type { AuthContext } from '../../shared/auth-context.ts';
+import type { Notifier } from '../notifications/notifier.ts';
 
 import {
   bookingDetailInclude,
@@ -29,6 +30,7 @@ import {
 export interface BookingsServiceDeps {
   prisma: PrismaClient;
   storage: Pick<Storage, 'verifyUpload' | 'tryPublicUrl' | 'tryPrivateUrl'>;
+  notifier: Notifier;
   /** The server clock; tests pass a fixed one. */
   now?: () => Date;
 }
@@ -64,6 +66,7 @@ const cursorOf = (row: { createdAt: Date; id: string }) => ({
 export function createBookingsService({
   prisma,
   storage,
+  notifier,
   now = () => new Date(),
 }: BookingsServiceDeps) {
   /** Who may see which bookings: a customer their own, a worker those assigned to them, an admin all. */
@@ -131,7 +134,7 @@ export function createBookingsService({
       }
 
       const bookingNo = await nextBookingNo(clock);
-      const id = await prisma.$transaction(async (tx) => {
+      const { id, created } = await prisma.$transaction(async (tx) => {
         const booking = await tx.booking.create({
           data: {
             bookingNo,
@@ -164,8 +167,16 @@ export function createBookingsService({
             changedById: auth.userId,
           },
         });
-        return booking.id;
+        const created = await notifier.record(tx, {
+          type: 'BOOKING_CREATED',
+          params: { bookingNo, skillName: skill.nameBn },
+          data: { bookingId: booking.id },
+          to: {},
+          actorId: auth.userId,
+        });
+        return { id: booking.id, created };
       });
+      void notifier.dispatch(created);
 
       const row = await findDetail({ id });
       if (!row) throw bookingNotFound();
