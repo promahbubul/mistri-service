@@ -23,7 +23,7 @@ export interface CatalogServiceDeps {
   prisma: PrismaClient;
 }
 
-function toSkill(row: SkillRow): Skill {
+export function toSkill(row: SkillRow): Skill {
   return { id: row.id, slug: row.slug, nameBn: row.nameBn, nameEn: row.nameEn, icon: row.icon };
 }
 

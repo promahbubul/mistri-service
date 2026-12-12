@@ -1,4 +1,7 @@
 import {
+  adminListAuditLogsQuerySchema,
+  adminStatsSchema,
+  auditLogSchema,
   adminComplaintSchema,
   adminListComplaintsQuerySchema,
   complaintSchema,
@@ -938,6 +941,28 @@ export function buildOpenApiDocument(): OpenApiDocument {
     responses: {
       200: ok('The complaint', adminComplaintSchema),
       ...errors(400, 401, 403, 404, 409),
+    },
+  });
+
+  // Dashboard and audit trail (Phase G, decisions E7, E8)
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/stats',
+    tags: ['admin'],
+    summary: 'Dashboard cards and charts, Asia/Dhaka days and months; poll every 60 s (ADMIN)',
+    security: bearer,
+    responses: { 200: ok('The numbers', adminStatsSchema), ...errors(401, 403) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/audit-logs',
+    tags: ['admin'],
+    summary: 'Audit trail, newest first, before/after redacted; read only (ADMIN)',
+    security: bearer,
+    request: { query: adminListAuditLogsQuerySchema },
+    responses: {
+      200: { description: 'One page', content: json(paginatedResponse(auditLogSchema)) },
+      ...errors(400, 401, 403),
     },
   });
 

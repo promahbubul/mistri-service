@@ -1,0 +1,121 @@
+import type { PrismaClient } from '@mistri/db';
+import {
+  STATS_CHART_DAYS,
+  STATS_CHART_MONTHS,
+  currentDhakaMonth,
+  dhakaDayRangeToUtc,
+  lastDhakaDays,
+  lastDhakaMonths,
+  type AdminStats,
+} from '@mistri/shared';
+
+import { toSkill } from '../catalog/catalog.service.ts';
+
+export interface StatsServiceDeps {
+  prisma: PrismaClient;
+  /** The server clock; tests pass a fixed one. */
+  now?: () => Date;
+}
+
+export function createStatsService({ prisma, now = () => new Date() }: StatsServiceDeps) {
+  return {
+    /** GET /admin/stats: the dashboard cards and charts, all days and months in Asia/Dhaka. */
+    async get(): Promise<AdminStats> {
+      const at = now();
+      const days = lastDhakaDays(at, STATS_CHART_DAYS);
+      const months = lastDhakaMonths(at, STATS_CHART_MONTHS);
+      const today = days.at(-1) ?? '';
+      const todayRange = dhakaDayRangeToUtc(today, today);
+      const thisMonth = currentDhakaMonth(at);
+      const monthRange = dhakaDayRangeToUtc(thisMonth.from, thisMonth.to);
+      const chartRange = dhakaDayRangeToUtc(days[0] ?? today, today);
+      const firstMonth = months[0] ?? thisMonth.from.slice(0, 7);
+      const monthsRange = { start: dhakaDayRangeToUtc(`${firstMonth}-01`, today).start };
+
+      const [
+        todayBookings,
+        pendingBookings,
+        activeBookings,
+        pendingWorkerApplications,
+        due,
+        collected,
+        pendingSettlements,
+        openComplaints,
+        perDay,
+        perMonth,
+        bySkill,
+      ] = await Promise.all([
+        prisma.booking.count({
+          where: { createdAt: { gte: todayRange.start, lt: todayRange.end } },
+        }),
+        prisma.booking.count({ where: { status: 'PENDING' } }),
+        prisma.booking.count({
+          where: { status: { in: ['ASSIGNED', 'ACCEPTED', 'IN_PROGRESS'] } },
+        }),
+        prisma.worker.count({ where: { status: 'PENDING_VERIFICATION' } }),
+        prisma.commission.aggregate({ where: { status: 'DUE' }, _sum: { amount: true } }),
+        prisma.commissionSettlement.aggregate({
+          where: { status: 'VERIFIED', verifiedAt: { gte: monthRange.start, lt: monthRange.end } },
+          _sum: { amount: true },
+        }),
+        prisma.commissionSettlement.count({ where: { status: 'PENDING' } }),
+        prisma.complaint.count({ where: { status: { in: ['OPEN', 'IN_REVIEW'] } } }),
+        // Asia/Dhaka is UTC+6 all year (no daylight saving): shift by a fixed 6 hours.
+        prisma.$queryRaw<{ day: string; count: number | bigint }[]>`
+          SELECT DATE_FORMAT(DATE_ADD(created_at, INTERVAL 6 HOUR), '%Y-%m-%d') AS day,
+                 COUNT(*) AS count
+          FROM bookings
+          WHERE created_at >= ${chartRange.start} AND created_at < ${chartRange.end}
+          GROUP BY day`,
+        prisma.$queryRaw<{ month: string; amount: number | bigint | string | null }[]>`
+          SELECT DATE_FORMAT(DATE_ADD(created_at, INTERVAL 6 HOUR), '%Y-%m') AS month,
+                 SUM(amount) AS amount
+          FROM commissions
+          WHERE status IN ('DUE', 'PAID') AND created_at >= ${monthsRange.start}
+            AND created_at < ${chartRange.end}
+          GROUP BY month`,
+        prisma.booking.groupBy({
+          by: ['skillId'],
+          where: { createdAt: { gte: chartRange.start, lt: chartRange.end } },
+          _count: { _all: true },
+        }),
+      ]);
+
+      const dayCounts = new Map(perDay.map((row) => [row.day, Number(row.count)]));
+      const monthAmounts = new Map(perMonth.map((row) => [row.month, Number(row.amount ?? 0)]));
+      const skills = await prisma.skill.findMany({
+        where: { id: { in: bySkill.map((row) => row.skillId) } },
+      });
+      const skillById = new Map(skills.map((skill) => [skill.id, skill]));
+
+      return {
+        cards: {
+          todayBookings,
+          pendingBookings,
+          activeBookings,
+          pendingWorkerApplications,
+          commissionDueTotal: due._sum.amount ?? 0,
+          commissionCollectedThisMonth: collected._sum.amount ?? 0,
+          pendingSettlements,
+          openComplaints,
+        },
+        charts: {
+          bookingsPerDay: days.map((date) => ({ date, count: dayCounts.get(date) ?? 0 })),
+          commissionPerMonth: months.map((month) => ({
+            month,
+            amount: monthAmounts.get(month) ?? 0,
+          })),
+          bookingsBySkill: bySkill
+            .flatMap((row) => {
+              const skill = skillById.get(row.skillId);
+              return skill ? [{ skill: toSkill(skill), count: row._count._all }] : [];
+            })
+            .sort((a, b) => b.count - a.count || a.skill.id - b.skill.id),
+        },
+        generatedAt: at.toISOString(),
+      };
+    },
+  };
+}
+
+export type StatsService = ReturnType<typeof createStatsService>;

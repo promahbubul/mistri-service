@@ -17,6 +17,9 @@ import { notFound } from './middlewares/not-found.ts';
 import { requestId } from './middlewares/request-id.ts';
 import { createAuthController } from './modules/auth/auth.controller.ts';
 import { authRoutes } from './modules/auth/auth.routes.ts';
+import { createAuditController } from './modules/audit/audit.controller.ts';
+import { adminAuditRoutes } from './modules/audit/audit.routes.ts';
+import { createAuditService } from './modules/audit/audit.service.ts';
 import { createAuthService } from './modules/auth/auth.service.ts';
 import { createBookingActionsController } from './modules/bookings/booking-actions.controller.ts';
 import { createBookingActionsService } from './modules/bookings/booking-actions.service.ts';
@@ -50,6 +53,9 @@ import {
   settlementRoutes,
 } from './modules/settlements/settlements.routes.ts';
 import { createSettlementsService } from './modules/settlements/settlements.service.ts';
+import { createStatsController } from './modules/stats/stats.controller.ts';
+import { adminStatsRoutes } from './modules/stats/stats.routes.ts';
+import { createStatsService } from './modules/stats/stats.service.ts';
 import { createUploadsController } from './modules/uploads/uploads.controller.ts';
 import { uploadsRoutes } from './modules/uploads/uploads.routes.ts';
 import { createUploadsService } from './modules/uploads/uploads.service.ts';
@@ -192,6 +198,15 @@ export function createApp({
   );
   app.use('/api/v1/complaints', complaintRoutes(complaintsController, authenticate));
   app.use('/api/v1/admin/complaints', adminComplaintRoutes(complaintsController, authenticate));
+
+  app.use(
+    '/api/v1/admin/stats',
+    adminStatsRoutes(createStatsController(createStatsService({ prisma })), authenticate),
+  );
+  app.use(
+    '/api/v1/admin/audit-logs',
+    adminAuditRoutes(createAuditController(createAuditService({ prisma })), authenticate),
+  );
 
   app.use(notFound);
   app.use(errorHandler);
