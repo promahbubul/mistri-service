@@ -754,6 +754,9 @@ export function createHandlers(baseUrl: string) {
     http.get(url('/admin/commissions'), ({ request }) =>
       adminMoneyRequest(request, '/admin/commissions'),
     ),
+    http.post(url('/admin/commissions/:id/waive'), ({ request, params }) =>
+      adminMoneyRequest(request, `/admin/commissions/${String(params.id)}/waive`),
+    ),
 
     http.get(url('/me'), () => {
       const user = signedInUser();

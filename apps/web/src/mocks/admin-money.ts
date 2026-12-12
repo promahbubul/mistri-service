@@ -1,18 +1,21 @@
 /**
  * Fake admin money routes for the MSW handlers: GET /admin/settlements, POST
- * /admin/settlements/:id/review and GET /admin/commissions. They work on the same store as the
- * worker's routes (commissions.ts), so a decision made here is what the worker sees next.
+ * /admin/settlements/:id/review, GET /admin/commissions and POST /admin/commissions/:id/waive.
+ * They work on the same store as the worker's routes (commissions.ts), so a decision made here is what the worker sees next.
  */
 import {
+  COMMISSION_ERROR_MESSAGES,
   adminCommissionSchema,
   adminCommissionsResponseSchema,
   adminListCommissionsQuerySchema,
+  canWaiveCommission,
   dataResponse,
   paginatedResponse,
   paginationQuerySchema,
   reviewSettlementBodySchema,
   settlementSchema,
   settlementStatusSchema,
+  waiveCommissionBodySchema,
   type AdminCommission,
   type CommissionStatus,
   type Settlement,
@@ -23,6 +26,7 @@ import {
   dueSummary,
   settlementStatusOf,
   type MoneyStore,
+  type StoredCommission,
   type StoredSettlement,
 } from './commissions';
 
@@ -74,11 +78,37 @@ function reviewSettlement(store: MoneyStore, id: string, body: unknown): MockRes
   return ok(dataResponse(settlementSchema), { data: viewSettlement(store, settlement) });
 }
 
-function listCommissions(
+type Workers = readonly AdminCommission['worker'][];
+
+function viewCommission(store: MoneyStore, c: StoredCommission, workers: Workers): AdminCommission {
+  return adminCommissionSchema.parse({
+    ...c,
+    settlementStatus: settlementStatusOf(store, c),
+    worker: workers.find((worker) => worker.id === c.workerId),
+  });
+}
+
+function waiveCommission(
   store: MoneyStore,
-  query: unknown,
-  workers: readonly AdminCommission['worker'][],
+  id: string,
+  body: unknown,
+  workers: Workers,
 ): MockResult {
+  const parsed = waiveCommissionBodySchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  const commission = store.commissions.find((c) => c.id === id);
+  if (!commission) return fail(404, 'NOT_FOUND', 'কমিশন পাওয়া যায়নি');
+  const settlementStatus = settlementStatusOf(store, commission);
+  if (!canWaiveCommission({ status: commission.status, settlementStatus })) {
+    return fail(409, 'COMMISSION_NOT_DUE', COMMISSION_ERROR_MESSAGES.COMMISSION_NOT_DUE);
+  }
+  commission.status = 'WAIVED';
+  return ok(dataResponse(adminCommissionSchema), {
+    data: viewCommission(store, commission, workers),
+  });
+}
+
+function listCommissions(store: MoneyStore, query: unknown, workers: Workers): MockResult {
   const parsed = adminListCommissionsQuerySchema.safeParse(query);
   if (!parsed.success) return validationError(parsed.error.issues);
   const { status, workerId, overdueOnly, from, to } = parsed.data;
@@ -96,13 +126,7 @@ function listCommissions(
     rows.filter((c) => c.status === of).reduce((sum, c) => sum + c.amount, 0);
   const { data, meta } = page(rows, parsed.data);
   return ok(adminCommissionsResponseSchema, {
-    data: data.map((c) =>
-      adminCommissionSchema.parse({
-        ...c,
-        settlementStatus: settlementStatusOf(store, c),
-        worker: workers.find((worker) => worker.id === c.workerId),
-      }),
-    ),
+    data: data.map((c) => viewCommission(store, c, workers)),
     meta: {
       ...meta,
       dueTotal: total('DUE'),
@@ -118,7 +142,7 @@ export function adminMoneyRoute(
   path: string,
   body: unknown,
   query: Record<string, unknown>,
-  workers: readonly AdminCommission['worker'][],
+  workers: Workers,
   store: MoneyStore,
 ): MockResult | null {
   if (method === 'GET' && path === '/admin/settlements') return listSettlements(store, query);
@@ -127,5 +151,7 @@ export function adminMoneyRoute(
   }
   const reviewed = /^\/admin\/settlements\/([^/]+)\/review$/.exec(path)?.[1];
   if (method === 'POST' && reviewed) return reviewSettlement(store, reviewed, body);
+  const waived = /^\/admin\/commissions\/([^/]+)\/waive$/.exec(path)?.[1];
+  if (method === 'POST' && waived) return waiveCommission(store, waived, body, workers);
   return null;
 }

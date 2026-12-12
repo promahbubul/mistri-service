@@ -3,6 +3,7 @@
 import { UPLOAD_RULES, type SettlementStatus } from '@mistri/shared';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { adminCommissionQueryKeys } from '@/features/admin-commissions/hooks';
 import { toApiError } from '@/lib/api-error';
 
 import { adminSettlementsApi } from './api';
@@ -38,8 +39,11 @@ export function useWorkerCommissions(workerId: string) {
 
 export function useReviewSettlement() {
   const queryClient = useQueryClient();
-  const refresh = () =>
+  const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: adminSettlementQueryKeys.all });
+    // An approval pays the commissions; a rejection lets them be waived.
+    void queryClient.invalidateQueries({ queryKey: adminCommissionQueryKeys.all });
+  };
   return useMutation({
     mutationFn: adminSettlementsApi.review,
     onSuccess: refresh,
