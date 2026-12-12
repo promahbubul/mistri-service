@@ -40,6 +40,8 @@ cp tsconfig.base.json <কপির-ফোল্ডার>/
 | ওয়েব | `next`    | **22**        | `build`       | `.next`           | (লাগে না)     |
 | API  | `express` | 24            | `build`       | `dist`            | `dist/app.js` |
 
+API-র সারিটা এখনকার খালি কাঠামোর জন্য। শিহাবের আসল API এলে বদলাবে, নিচে দেখুন।
+
 `packageManager: npm`। প্রতিবার `nodeVersion` বলে দিতে হবে: Hostinger-এর রাখা সেটিংয়ে ওয়েবের জন্যও 24 লেখা থাকে।
 
 ৪. যাচাই: `curl -s -o /dev/null -w "%{http_code}" https://mistri24seven.com/` থেকে 200, আর `https://api.mistri24seven.com/` থেকে উত্তর। build ফেল করলে Hostinger-এর deployment log দেখা (`hosting_get-deployment`)।
@@ -63,11 +65,11 @@ cp tsconfig.base.json <কপির-ফোল্ডার>/
 
 - Node 24-এ Next.js এই সেটিং নিজেই বন্ধ করে দেয় (Node-এর একটা worker-thread bug, [nodejs/node#65100](https://github.com/nodejs/node/issues/65100)), তাই ওয়েব Hostinger-এ **Node 22**-এ build হয়। `forceWorkerThreads` দিয়ে জোর করা যায়, কিন্তু Next.js সেটাকে ঝুঁকির বলেছে, তাই নেওয়া হয়নি। লোকাল কাজে কিছু বদলাতে হবে না।
 
-**API (শিহাব, `apps/api`):**
+**API (শিহাব, `apps/api`):** শিহাবের branch-এ (`chore/i1-api-security` পর্যন্ত, M22-এ দেখা) পদ্ধতি বদলেছে, তাই আগের `dist`-এর নোট আর লাগবে না:
 
-- `package.json`-এ `"build": "tsc"` আর `"start": "node dist/app.js"`।
-- `tsconfig.json`-এ `"noEmit": true` সরিয়ে `"outDir": "dist"` আর `"rootDir": "src"`। `dist/` git-এ যাবে না।
-- port env থেকে: `const port = Number(process.env.PORT) || 5000;`
+- `"start": "node --env-file-if-exists=.env src/server.ts"`: Node 24 TypeScript সরাসরি চালায় (type stripping), `dist` নেই। `"build": "tsc"` শুধু টাইপ যাচাই করে (`noEmit`)। Hostinger-এ `entryFile` হবে `src/server.ts`, Node **24**।
+- port আর বাকি সব env থেকে (`src/config/env.ts`, ভুল হলে চালুই হয় না)। `.env` ফাইল লাগবে না, Hostinger-এর env-ই যথেষ্ট।
+- **খোলা প্রশ্ন:** API `@mistri/shared` (আগে `dist/` build) আর `@mistri/db` (Prisma client generate) ব্যবহার করে `workspace:*` দিয়ে। তাই শুধু `apps/api` কপি করে `npm install` চলবে না। কপিতে `packages/shared` আর `packages/db`-ও লাগবে, build-এ আগে `shared build` আর `db generate`। আরেকটা ঝুঁকি: Node `node_modules`-এর ভেতরের `.ts` ফাইল চালায় না, আর `@mistri/db` `src/index.ts` export করে। ঠিক পদ্ধতি প্রথম আসল API deploy-এ (CD) পরীক্ষা করে এখানে লেখা হবে।
 - Hostinger-এ সবসময় চলা timer বা node-cron চলে না। নিয়মিত কাজ Hostinger-এর cron একটা সুরক্ষিত endpoint ডেকে করবে (0003)।
 
 ## Cron (hPanel → Advanced → Cron Jobs)
