@@ -1,12 +1,13 @@
 /**
  * Fake commission data and rules for the MSW handlers (same as apps/mobile's mock-commissions.ts): GET /commissions, POST /commissions/settlements
  * and GET /payment-accounts. A confirmed booking adds a DUE commission (recordCommission), like the
- * api does at CONFIRM. Admin review (VERIFIED / REJECTED) has no screen in the apps yet, so the
+ * api does at CONFIRM. The admin's side (review, every worker's list) is in admin-money.ts; the
  * seed below already has settlements in every status.
  * Rules come from @mistri/shared (calculateCommission, isCommissionOverdue), like the api.
  */
 import {
   DEFAULT_COMMISSION_SETTINGS,
+  buildUploadKey,
   calculateCommission,
   commissionSchema,
   commissionsResponseSchema,
@@ -134,15 +135,17 @@ function settlement(
 
 /**
  * Karim (approved worker 102): dues within the limits, one payment waiting for the admin, one
- * rejected (those dues can be paid again), paid and waived ones. Rafiq (105): old dues, overdue.
+ * rejected (those dues can be paid again), paid and waived ones. Rafiq (105): old dues, overdue,
+ * one of them paid with a screenshot and waiting for the admin.
  */
 export function seedMoney(
   karim: { workerId: string; phone: string; confirmedBooking: StoredBooking | undefined },
-  rafiq: { workerId: string },
+  rafiq: { workerId: string; userId: string; phone: string },
 ): MoneyStore {
   const verified = '0193b3c4-0000-7000-8000-000000008001';
   const pending = '0193b3c4-0000-7000-8000-000000008002';
   const rejected = '0193b3c4-0000-7000-8000-000000008003';
+  const rafiqPending = '0193b3c4-0000-7000-8000-000000008004';
   const confirmed = karim.confirmedBooking;
   const karimRows: SeedRow[] = [
     {
@@ -173,7 +176,14 @@ export function seedMoney(
   const rafiqRows: SeedRow[] = [
     { n: 52, skillId: 1, baseAmount: 1_000_000, daysAgo: 40, status: 'DUE' },
     { n: 54, skillId: 1, baseAmount: 900_000, daysAgo: 35, status: 'DUE' },
-    { n: 56, skillId: 2, baseAmount: 600_000, daysAgo: 32, status: 'DUE' },
+    {
+      n: 56,
+      skillId: 2,
+      baseAmount: 600_000,
+      daysAgo: 32,
+      status: 'DUE',
+      settlementId: rafiqPending,
+    },
   ];
   const commissions = [
     ...karimRows.map((row) => commission(karim.workerId, row)),
@@ -222,6 +232,26 @@ export function seedMoney(
         },
         commissions,
       ),
+      {
+        ...settlement(
+          rafiqPending,
+          rafiq.workerId,
+          {
+            method: 'NAGAD',
+            trxId: 'NG6H2J8K4M',
+            senderAccount: rafiq.phone,
+            status: 'PENDING',
+            note: 'বাকি টাকা আগামী সপ্তাহে পাঠাব',
+            daysAgo: 2,
+          },
+          commissions,
+        ),
+        proofKey: buildUploadKey(
+          'PAYMENT_PROOF',
+          rafiq.userId,
+          '0193b3c4-0000-7000-8000-000000009001',
+        ),
+      },
     ],
   };
 }
@@ -248,7 +278,10 @@ export function recordCommission(store: MoneyStore, booking: StoredBooking): voi
 
 // ── Reading ─────────────────────────────────────────────────────────────
 
-function settlementStatusOf(store: MoneyStore, c: StoredCommission): SettlementStatus | null {
+export function settlementStatusOf(
+  store: MoneyStore,
+  c: StoredCommission,
+): SettlementStatus | null {
   return store.settlements.find((s) => s.id === c.settlementId)?.status ?? null;
 }
 

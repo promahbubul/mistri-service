@@ -56,6 +56,7 @@ import { z } from 'zod';
 import { webSessionResponseSchema } from '@/features/auth/schemas';
 import { SESSION_COOKIE } from '@/server/session-cookies';
 
+import { adminMoneyRoute } from './admin-money';
 import { bookingRoute, seedBookings, type StoredBooking } from './bookings';
 import {
   dueSummary,
@@ -237,7 +238,11 @@ function seedMoneyFor(users: MockUser[], bookings: StoredBooking[]): MoneyStore 
       phone: account(102)?.user.phone ?? '',
       confirmedBooking: bookings.find((b) => b.status === 'CONFIRMED'),
     },
-    { workerId: account(105)?.worker?.id ?? '' },
+    {
+      workerId: account(105)?.worker?.id ?? '',
+      userId: account(105)?.user.id ?? '',
+      phone: account(105)?.user.phone ?? '',
+    },
   );
 }
 
@@ -410,6 +415,28 @@ async function moneyRequest(request: Request, path: string) {
       userId: account.user.id,
       workerId: account.worker?.status === 'APPROVED' ? account.worker.id : null,
     },
+    db.money,
+  );
+  if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** The admin's side of the same money: every worker's payments and commissions. */
+async function adminMoneyRequest(request: Request, path: string) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const result = adminMoneyRoute(
+    request.method,
+    path,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    db.users.flatMap(({ user, worker }) =>
+      worker
+        ? [{ id: worker.id, workerCode: worker.workerCode, name: user.name, phone: user.phone }]
+        : [],
+    ),
     db.money,
   );
   if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
@@ -717,6 +744,16 @@ export function createHandlers(baseUrl: string) {
       moneyRequest(request, '/commissions/settlements'),
     ),
     http.get(url('/payment-accounts'), ({ request }) => moneyRequest(request, '/payment-accounts')),
+
+    http.get(url('/admin/settlements'), ({ request }) =>
+      adminMoneyRequest(request, '/admin/settlements'),
+    ),
+    http.post(url('/admin/settlements/:id/review'), ({ request, params }) =>
+      adminMoneyRequest(request, `/admin/settlements/${String(params.id)}/review`),
+    ),
+    http.get(url('/admin/commissions'), ({ request }) =>
+      adminMoneyRequest(request, '/admin/commissions'),
+    ),
 
     http.get(url('/me'), () => {
       const user = signedInUser();

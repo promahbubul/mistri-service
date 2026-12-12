@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  BadgeCheck,
   CalendarCheck,
   HandCoins,
   LayoutDashboard,
@@ -27,6 +28,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'বুকিং', icon: CalendarCheck },
   { label: 'মিস্ত্রী', icon: Wrench },
   { label: 'গ্রাহক', icon: Users },
+  { label: 'পরিশোধ যাচাই', icon: BadgeCheck, href: '/admin/settlements' },
   { label: 'কমিশন', icon: HandCoins },
   { label: 'অভিযোগ', icon: MessageSquareWarning },
   { label: 'সেটিং', icon: Settings },

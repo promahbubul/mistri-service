@@ -1,0 +1,131 @@
+/**
+ * Fake admin money routes for the MSW handlers: GET /admin/settlements, POST
+ * /admin/settlements/:id/review and GET /admin/commissions. They work on the same store as the
+ * worker's routes (commissions.ts), so a decision made here is what the worker sees next.
+ */
+import {
+  adminCommissionSchema,
+  adminCommissionsResponseSchema,
+  adminListCommissionsQuerySchema,
+  dataResponse,
+  paginatedResponse,
+  paginationQuerySchema,
+  reviewSettlementBodySchema,
+  settlementSchema,
+  settlementStatusSchema,
+  type AdminCommission,
+  type CommissionStatus,
+  type Settlement,
+} from '@mistri/shared';
+
+import { fail, ok, page, uploadUrl, validationError, type MockResult } from './bookings';
+import {
+  dueSummary,
+  settlementStatusOf,
+  type MoneyStore,
+  type StoredSettlement,
+} from './commissions';
+
+/** Same as the api's: not in @mistri/shared yet. */
+const listSettlementsQuerySchema = paginationQuerySchema.extend({
+  status: settlementStatusSchema.optional(),
+});
+
+const newestFirst = (a: { createdAt: string }, b: { createdAt: string }) =>
+  Date.parse(b.createdAt) - Date.parse(a.createdAt);
+
+function viewSettlement(store: MoneyStore, settlement: StoredSettlement): Settlement {
+  return settlementSchema.parse({
+    ...settlement,
+    // Like the api: a commission paid again after a rejection belongs to the newer payment.
+    commissionIds: store.commissions
+      .filter((c) => c.settlementId === settlement.id)
+      .map((c) => c.id),
+    proofUrl: settlement.proofKey ? uploadUrl(settlement.proofKey) : null,
+  });
+}
+
+function listSettlements(store: MoneyStore, query: unknown): MockResult {
+  const parsed = listSettlementsQuerySchema.safeParse(query);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  const rows = store.settlements
+    .filter((s) => !parsed.data.status || s.status === parsed.data.status)
+    .sort(newestFirst)
+    .map((s) => viewSettlement(store, s));
+  return ok(paginatedResponse(settlementSchema), page(rows, parsed.data));
+}
+
+function reviewSettlement(store: MoneyStore, id: string, body: unknown): MockResult {
+  const parsed = reviewSettlementBodySchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  const settlement = store.settlements.find((s) => s.id === id);
+  if (!settlement) return fail(404, 'NOT_FOUND', 'পরিশোধের তথ্য পাওয়া যায়নি');
+  if (settlement.status !== 'PENDING') {
+    return fail(409, 'SETTLEMENT_ALREADY_REVIEWED', 'এই পরিশোধ আগেই যাচাই হয়েছে');
+  }
+  settlement.status = parsed.data.decision;
+  settlement.note = parsed.data.note ?? null;
+  settlement.verifiedAt = new Date().toISOString();
+  if (settlement.status === 'VERIFIED') {
+    for (const c of store.commissions) {
+      if (c.settlementId === id && c.status === 'DUE') c.status = 'PAID';
+    }
+  }
+  return ok(dataResponse(settlementSchema), { data: viewSettlement(store, settlement) });
+}
+
+function listCommissions(
+  store: MoneyStore,
+  query: unknown,
+  workers: readonly AdminCommission['worker'][],
+): MockResult {
+  const parsed = adminListCommissionsQuerySchema.safeParse(query);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  const { status, workerId, overdueOnly, from, to } = parsed.data;
+  const rows = store.commissions
+    .filter(
+      (c) =>
+        (!status || c.status === status) &&
+        (!workerId || c.workerId === workerId) &&
+        (!overdueOnly || (c.status === 'DUE' && dueSummary(store, c.workerId).overdue)) &&
+        (!from || Date.parse(c.createdAt) >= Date.parse(from)) &&
+        (!to || Date.parse(c.createdAt) < Date.parse(to)),
+    )
+    .sort(newestFirst);
+  const total = (of: CommissionStatus) =>
+    rows.filter((c) => c.status === of).reduce((sum, c) => sum + c.amount, 0);
+  const { data, meta } = page(rows, parsed.data);
+  return ok(adminCommissionsResponseSchema, {
+    data: data.map((c) =>
+      adminCommissionSchema.parse({
+        ...c,
+        settlementStatus: settlementStatusOf(store, c),
+        worker: workers.find((worker) => worker.id === c.workerId),
+      }),
+    ),
+    meta: {
+      ...meta,
+      dueTotal: total('DUE'),
+      paidTotal: total('PAID'),
+      waivedTotal: total('WAIVED'),
+    },
+  });
+}
+
+/** null when the path is not an admin money route. The caller checks that the user is an admin. */
+export function adminMoneyRoute(
+  method: string,
+  path: string,
+  body: unknown,
+  query: Record<string, unknown>,
+  workers: readonly AdminCommission['worker'][],
+  store: MoneyStore,
+): MockResult | null {
+  if (method === 'GET' && path === '/admin/settlements') return listSettlements(store, query);
+  if (method === 'GET' && path === '/admin/commissions') {
+    return listCommissions(store, query, workers);
+  }
+  const reviewed = /^\/admin\/settlements\/([^/]+)\/review$/.exec(path)?.[1];
+  if (method === 'POST' && reviewed) return reviewSettlement(store, reviewed, body);
+  return null;
+}

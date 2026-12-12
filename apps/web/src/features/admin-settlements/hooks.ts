@@ -1,0 +1,51 @@
+'use client';
+
+import { UPLOAD_RULES, type SettlementStatus } from '@mistri/shared';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { toApiError } from '@/lib/api-error';
+
+import { adminSettlementsApi } from './api';
+
+export const adminSettlementQueryKeys = {
+  all: ['admin', 'settlements'] as const,
+  list: (status: SettlementStatus | undefined) =>
+    ['admin', 'settlements', 'list', status ?? 'ALL'] as const,
+  workerCommissions: (workerId: string) => ['admin', 'worker-commissions', workerId] as const,
+};
+
+/** Screenshot links stop working after this long, so the list is fetched again well before. */
+const PROOF_LINK_TTL_MS = (UPLOAD_RULES.PAYMENT_PROOF.readUrlTtlSeconds ?? 300) * 1000;
+
+/** One filter of "পরিশোধ যাচাই", "আরও দেখুন" loads the next page. */
+export function useAdminSettlements(status: SettlementStatus | undefined) {
+  return useInfiniteQuery({
+    queryKey: adminSettlementQueryKeys.list(status),
+    queryFn: ({ pageParam }) => adminSettlementsApi.list(status, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
+    refetchInterval: PROOF_LINK_TTL_MS / 2,
+  });
+}
+
+/** Asked once per worker, however many of their payments are on the screen. */
+export function useWorkerCommissions(workerId: string) {
+  return useQuery({
+    queryKey: adminSettlementQueryKeys.workerCommissions(workerId),
+    queryFn: () => adminSettlementsApi.workerCommissions(workerId),
+  });
+}
+
+export function useReviewSettlement() {
+  const queryClient = useQueryClient();
+  const refresh = () =>
+    void queryClient.invalidateQueries({ queryKey: adminSettlementQueryKeys.all });
+  return useMutation({
+    mutationFn: adminSettlementsApi.review,
+    onSuccess: refresh,
+    onError: (error) => {
+      // Another admin was faster: show what they decided.
+      if (toApiError(error).code === 'SETTLEMENT_ALREADY_REVIEWED') refresh();
+    },
+  });
+}
