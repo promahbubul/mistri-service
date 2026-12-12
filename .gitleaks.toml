@@ -13,3 +13,8 @@ regexes = ['''const TEMP_PASSWORD_ALPHABET = '[A-Za-z0-9]+';''']
 [[allowlists]]
 description = "Placeholders in example env files and docs"
 paths = ['''(^|/)\.env\.example$''']
+
+[[allowlists]]
+description = "Fixed CRON_SECRET used only by the cron endpoint tests (apps/api cron.test.ts)"
+regexTarget = "line"
+regexes = ['''const SECRET = 'cron-test-secret-that-is-long-enough-0123456789';''']
