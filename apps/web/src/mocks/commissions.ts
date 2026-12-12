@@ -59,10 +59,11 @@ export interface MoneyStore {
   settlements: StoredSettlement[];
   /** Edited by the admin (admin-money.ts). */
   settings: CommissionSettings;
+  paymentAccounts: PaymentAccounts;
 }
 
 /** Made-up platform accounts (no real numbers). Rocket is left out to show a missing method. */
-export const MOCK_PAYMENT_ACCOUNTS: PaymentAccounts = paymentAccountsSchema.parse({
+const MOCK_PAYMENT_ACCOUNTS: PaymentAccounts = paymentAccountsSchema.parse({
   BKASH: { number: '+8801300000900', type: 'PERSONAL' },
   NAGAD: { number: '+8801300000901', type: 'MERCHANT' },
   BANK_TRANSFER: {
@@ -195,6 +196,7 @@ export function seedMoney(
   const wallet = karim.phone;
   return {
     settings: { ...DEFAULT_COMMISSION_SETTINGS },
+    paymentAccounts: MOCK_PAYMENT_ACCOUNTS,
     commissions,
     settlements: [
       settlement(
@@ -366,7 +368,7 @@ function createSettlement(
   const parsed = createSettlementBodySchema.safeParse(body);
   if (!parsed.success) return validationError(parsed.error.issues);
   const data = parsed.data;
-  if (!MOCK_PAYMENT_ACCOUNTS[data.method]) {
+  if (!store.paymentAccounts[data.method]) {
     return validationError([
       {
         code: 'custom',
@@ -433,7 +435,7 @@ export function moneyRoute(
   store: MoneyStore,
 ): MockResult | null {
   if (method === 'GET' && path === '/payment-accounts') {
-    return ok(dataResponse(paymentAccountsSchema), { data: MOCK_PAYMENT_ACCOUNTS });
+    return ok(dataResponse(paymentAccountsSchema), { data: store.paymentAccounts });
   }
   const isList = method === 'GET' && path === '/commissions';
   const isPay = method === 'POST' && path === '/commissions/settlements';

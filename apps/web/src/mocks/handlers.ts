@@ -257,7 +257,12 @@ const db: {
   users: seedUsers(),
   signedInUserId: null,
   bookings: [],
-  money: { commissions: [], settlements: [], settings: DEFAULT_COMMISSION_SETTINGS },
+  money: {
+    commissions: [],
+    settlements: [],
+    settings: DEFAULT_COMMISSION_SETTINGS,
+    paymentAccounts: {},
+  },
 };
 resetMockDb();
 
@@ -760,6 +765,9 @@ export function createHandlers(baseUrl: string) {
     ),
     http.patch(url('/admin/settings/commission'), ({ request }) =>
       adminMoneyRequest(request, '/admin/settings/commission'),
+    ),
+    http.put(url('/admin/settings/payment-accounts'), ({ request }) =>
+      adminMoneyRequest(request, '/admin/settings/payment-accounts'),
     ),
     http.post(url('/admin/commissions/:id/waive'), ({ request, params }) =>
       adminMoneyRequest(request, `/admin/commissions/${String(params.id)}/waive`),

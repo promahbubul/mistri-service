@@ -1,7 +1,7 @@
 /**
  * Fake admin money routes for the MSW handlers: GET /admin/settlements, POST
  * /admin/settlements/:id/review, GET /admin/commissions, POST /admin/commissions/:id/waive
- * and GET/PATCH /admin/settings/commission.
+ * GET/PATCH /admin/settings/commission and PUT /admin/settings/payment-accounts.
  * They work on the same store as the worker's routes (commissions.ts), so a decision made here is what the worker sees next.
  */
 import {
@@ -14,6 +14,7 @@ import {
   dataResponse,
   paginatedResponse,
   paginationQuerySchema,
+  paymentAccountsSchema,
   reviewSettlementBodySchema,
   settlementSchema,
   settlementStatusSchema,
@@ -148,6 +149,13 @@ function commissionSettings(store: MoneyStore, method: string, body: unknown): M
   return ok(dataResponse(commissionSettingsSchema), { data: store.settings });
 }
 
+function replacePaymentAccounts(store: MoneyStore, body: unknown): MockResult {
+  const parsed = paymentAccountsSchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  store.paymentAccounts = parsed.data;
+  return ok(dataResponse(paymentAccountsSchema), { data: store.paymentAccounts });
+}
+
 /** null when the path is not an admin money route. The caller checks that the user is an admin. */
 export function adminMoneyRoute(
   method: string,
@@ -163,6 +171,9 @@ export function adminMoneyRoute(
   }
   if ((method === 'GET' || method === 'PATCH') && path === '/admin/settings/commission') {
     return commissionSettings(store, method, body);
+  }
+  if (method === 'PUT' && path === '/admin/settings/payment-accounts') {
+    return replacePaymentAccounts(store, body);
   }
   const reviewed = /^\/admin\/settlements\/([^/]+)\/review$/.exec(path)?.[1];
   if (method === 'POST' && reviewed) return reviewSettlement(store, reviewed, body);
