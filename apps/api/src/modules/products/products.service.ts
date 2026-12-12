@@ -1,0 +1,324 @@
+import type { Prisma, PrismaClient } from '@mistri/db';
+import {
+  SHOP_DELIVERY_FEE_SETTING_KEY,
+  SHOP_ERROR_MESSAGES,
+  type AdminListProductsQuery,
+  type AdminProduct,
+  type CreateProductData,
+  type ListProductsQuery,
+  type Product,
+  type ShopSettings,
+  type UpdateProductData,
+  type UpdateShopSettingsBody,
+} from '@mistri/shared';
+import { z } from 'zod';
+
+import { decodeCursor, paginate } from '../../lib/cursor.ts';
+import { loadShopSettings } from '../../lib/shop-settings.ts';
+import type { Storage } from '../../lib/storage.ts';
+import { AppError } from '../../shared/app-error.ts';
+import type { RequestMeta } from '../../shared/request-meta.ts';
+import { toSkill } from '../catalog/catalog.service.ts';
+
+export interface ProductsServiceDeps {
+  prisma: PrismaClient;
+  storage: Storage;
+}
+
+const productInclude = {
+  images: { orderBy: { sortOrder: 'asc' } },
+  skills: { include: { skill: true }, orderBy: { skillId: 'asc' } },
+} as const satisfies Prisma.ProductInclude;
+
+/** `{ data, meta: { nextCursor } }` of a cursor list. */
+type Paginated<T> = { data: T[]; meta: { nextCursor: string | null } };
+
+type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
+
+/** Keyset of the list order: sortOrder, then name, then id. */
+const cursorSchema = z.object({ s: z.number().int(), n: z.string(), id: z.string() });
+type Cursor = z.infer<typeof cursorSchema>;
+
+const notFound = () =>
+  new AppError(404, 'PRODUCT_NOT_FOUND', SHOP_ERROR_MESSAGES.PRODUCT_NOT_FOUND);
+
+function afterCursor(cursor: Cursor | undefined): Prisma.ProductWhereInput[] {
+  if (!cursor) return [];
+  return [
+    {
+      OR: [
+        { sortOrder: { gt: cursor.s } },
+        { sortOrder: cursor.s, nameBn: { gt: cursor.n } },
+        { sortOrder: cursor.s, nameBn: cursor.n, id: { gt: cursor.id } },
+      ],
+    },
+  ];
+}
+
+export function createProductsService({ prisma, storage }: ProductsServiceDeps) {
+  function toProduct(row: ProductRow): Product {
+    return {
+      id: row.id,
+      nameBn: row.nameBn,
+      description: row.description,
+      price: row.price,
+      unit: row.unit,
+      stock: row.stock,
+      // Without Cloudinary (local runs) there is no URL: the image is left out, never faked.
+      images: row.images.flatMap((image) => {
+        const url = storage.tryPublicUrl(image.mediaKey);
+        return url ? [{ key: image.mediaKey, url }] : [];
+      }),
+      skills: row.skills.map((link) => toSkill(link.skill)),
+    };
+  }
+
+  function toAdminProduct(row: ProductRow): AdminProduct {
+    return {
+      ...toProduct(row),
+      isActive: row.isActive,
+      sortOrder: row.sortOrder,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  }
+
+  async function list<T>(
+    query: ListProductsQuery,
+    filters: Prisma.ProductWhereInput[],
+    map: (row: ProductRow) => T,
+  ): Promise<Paginated<T>> {
+    const cursor = decodeCursor(query.cursor, cursorSchema);
+    const rows = await prisma.product.findMany({
+      where: {
+        AND: [
+          ...filters,
+          ...(query.skill !== undefined ? [{ skills: { some: { skillId: query.skill } } }] : []),
+          ...(query.q ? [{ nameBn: { contains: query.q } }] : []),
+          ...(query.inStock === true ? [{ stock: { gt: 0 } }] : []),
+          ...(query.inStock === false ? [{ stock: 0 }] : []),
+          ...afterCursor(cursor),
+        ],
+      },
+      orderBy: [{ sortOrder: 'asc' }, { nameBn: 'asc' }, { id: 'asc' }],
+      take: query.limit + 1,
+      include: productInclude,
+    });
+    const page = paginate(rows, query.limit, (row) => ({
+      s: row.sortOrder,
+      n: row.nameBn,
+      id: row.id,
+    }));
+    return { data: page.items.map(map), meta: { nextCursor: page.nextCursor } };
+  }
+
+  /** Every skill exists, else 400 at body.skillIds. */
+  async function checkSkills(skillIds: readonly number[]): Promise<void> {
+    const found = await prisma.skill.count({ where: { id: { in: [...skillIds] } } });
+    if (found !== skillIds.length) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'দেওয়া তথ্য সঠিক নয়', [
+        { path: 'body.skillIds', message: 'একটা বিভাগ পাওয়া যায়নি' },
+      ]);
+    }
+  }
+
+  /** Each key not already on the product must be this admin's PRODUCT upload. */
+  async function checkImages(
+    imageKeys: readonly string[],
+    adminId: string,
+    existing: ReadonlySet<string> = new Set(),
+  ): Promise<void> {
+    for (const [i, key] of imageKeys.entries()) {
+      if (existing.has(key)) continue;
+      await storage.verifyUpload(key, 'PRODUCT', adminId, `body.imageKeys.${i}`);
+    }
+  }
+
+  /** The fields an audit row records (no image URLs). */
+  function auditView(row: ProductRow) {
+    return {
+      nameBn: row.nameBn,
+      price: row.price,
+      unit: row.unit,
+      stock: row.stock,
+      isActive: row.isActive,
+      sortOrder: row.sortOrder,
+      skillIds: row.skills.map((link) => link.skillId),
+      imageKeys: row.images.map((image) => image.mediaKey),
+    };
+  }
+
+  return {
+    /** GET /products: active products only, no login. */
+    listPublic(query: ListProductsQuery): Promise<Paginated<Product>> {
+      return list(query, [{ isActive: true }], toProduct);
+    },
+
+    /** GET /products/:id: 404 for a missing or inactive product. */
+    async getPublic(id: string): Promise<Product> {
+      const row = await prisma.product.findFirst({
+        where: { id, isActive: true },
+        include: productInclude,
+      });
+      if (!row) throw notFound();
+      return toProduct(row);
+    },
+
+    /** GET /admin/products: every product, optionally by isActive. */
+    adminList(query: AdminListProductsQuery): Promise<Paginated<AdminProduct>> {
+      return list(
+        query,
+        query.isActive !== undefined ? [{ isActive: query.isActive }] : [],
+        toAdminProduct,
+      );
+    },
+
+    /** POST /admin/products */
+    async create(
+      adminId: string,
+      body: CreateProductData,
+      meta: RequestMeta,
+    ): Promise<AdminProduct> {
+      await checkSkills(body.skillIds);
+      await checkImages(body.imageKeys, adminId);
+      const row = await prisma.$transaction(async (tx) => {
+        const product = await tx.product.create({
+          data: {
+            nameBn: body.nameBn,
+            description: body.description,
+            price: body.price,
+            unit: body.unit,
+            stock: body.stock,
+            isActive: body.isActive,
+            sortOrder: body.sortOrder,
+            images: {
+              create: body.imageKeys.map((mediaKey, sortOrder) => ({ mediaKey, sortOrder })),
+            },
+            skills: { create: body.skillIds.map((skillId) => ({ skillId })) },
+          },
+          include: productInclude,
+        });
+        await tx.auditLog.create({
+          data: {
+            actorId: adminId,
+            action: 'PRODUCT_CREATED',
+            entity: 'Product',
+            entityId: product.id,
+            after: auditView(product),
+            ip: meta.ip,
+            userAgent: meta.userAgent,
+          },
+        });
+        return product;
+      });
+      return toAdminProduct(row);
+    },
+
+    /** PATCH /admin/products/:id: imageKeys and skillIds replace the whole list. */
+    async update(
+      adminId: string,
+      id: string,
+      body: UpdateProductData,
+      meta: RequestMeta,
+    ): Promise<AdminProduct> {
+      const current = await prisma.product.findUnique({ where: { id }, include: productInclude });
+      if (!current) throw notFound();
+      if (body.skillIds) await checkSkills(body.skillIds);
+      if (body.imageKeys) {
+        const existing = new Set(current.images.map((image) => image.mediaKey));
+        await checkImages(body.imageKeys, adminId, existing);
+      }
+
+      const row = await prisma.$transaction(async (tx) => {
+        if (body.imageKeys) {
+          await tx.productImage.deleteMany({ where: { productId: id } });
+          await tx.productImage.createMany({
+            data: body.imageKeys.map((mediaKey, sortOrder) => ({
+              productId: id,
+              mediaKey,
+              sortOrder,
+            })),
+          });
+        }
+        if (body.skillIds) {
+          await tx.productSkill.deleteMany({ where: { productId: id } });
+          await tx.productSkill.createMany({
+            data: body.skillIds.map((skillId) => ({ productId: id, skillId })),
+          });
+        }
+        const product = await tx.product.update({
+          where: { id },
+          data: {
+            ...(body.nameBn !== undefined ? { nameBn: body.nameBn } : {}),
+            ...(body.description !== undefined ? { description: body.description } : {}),
+            ...(body.price !== undefined ? { price: body.price } : {}),
+            ...(body.unit !== undefined ? { unit: body.unit } : {}),
+            ...(body.stock !== undefined ? { stock: body.stock } : {}),
+            ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
+            ...(body.sortOrder !== undefined ? { sortOrder: body.sortOrder } : {}),
+          },
+          include: productInclude,
+        });
+        const before = auditView(current);
+        const after = auditView(product);
+        const changed = (Object.keys(after) as (keyof typeof after)[]).filter(
+          (key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]),
+        );
+        await tx.auditLog.create({
+          data: {
+            actorId: adminId,
+            action: 'PRODUCT_UPDATED',
+            entity: 'Product',
+            entityId: id,
+            before: Object.fromEntries(changed.map((key) => [key, before[key]])),
+            after: Object.fromEntries(changed.map((key) => [key, after[key]])),
+            ip: meta.ip,
+            userAgent: meta.userAgent,
+          },
+        });
+        return product;
+      });
+      return toAdminProduct(row);
+    },
+
+    /** GET /shop/settings */
+    getSettings(): Promise<ShopSettings> {
+      return loadShopSettings(prisma);
+    },
+
+    /** PATCH /admin/shop/settings (audit logged) */
+    async updateSettings(
+      adminId: string,
+      body: UpdateShopSettingsBody,
+      meta: RequestMeta,
+    ): Promise<ShopSettings> {
+      const before = await loadShopSettings(prisma);
+      await prisma.$transaction(async (tx) => {
+        await tx.appSetting.upsert({
+          where: { key: SHOP_DELIVERY_FEE_SETTING_KEY },
+          update: { value: body.homeDeliveryFee, updatedById: adminId },
+          create: {
+            key: SHOP_DELIVERY_FEE_SETTING_KEY,
+            value: body.homeDeliveryFee,
+            updatedById: adminId,
+          },
+        });
+        await tx.auditLog.create({
+          data: {
+            actorId: adminId,
+            action: 'SETTING_UPDATED',
+            entity: 'AppSetting',
+            entityId: 'shop',
+            before: { homeDeliveryFee: before.homeDeliveryFee },
+            after: { homeDeliveryFee: body.homeDeliveryFee },
+            ip: meta.ip,
+            userAgent: meta.userAgent,
+          },
+        });
+      });
+      return loadShopSettings(prisma);
+    },
+  };
+}
+
+export type ProductsService = ReturnType<typeof createProductsService>;
