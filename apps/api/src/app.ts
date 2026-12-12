@@ -44,6 +44,9 @@ import { createNotificationsController } from './modules/notifications/notificat
 import { notificationRoutes } from './modules/notifications/notifications.routes.ts';
 import { createNotificationsService } from './modules/notifications/notifications.service.ts';
 import { createNotifier } from './modules/notifications/notifier.ts';
+import { createReportsController } from './modules/reports/reports.controller.ts';
+import { adminReportRoutes } from './modules/reports/reports.routes.ts';
+import { createReportsService } from './modules/reports/reports.service.ts';
 import { createReviewsController } from './modules/reviews/reviews.controller.ts';
 import { reviewRoutes } from './modules/reviews/reviews.routes.ts';
 import { createReviewsService } from './modules/reviews/reviews.service.ts';
@@ -206,6 +209,11 @@ export function createApp({
   app.use(
     '/api/v1/admin/audit-logs',
     adminAuditRoutes(createAuditController(createAuditService({ prisma })), authenticate),
+  );
+
+  app.use(
+    '/api/v1/admin/reports',
+    adminReportRoutes(createReportsController(createReportsService({ prisma })), authenticate),
   );
 
   app.use(notFound);

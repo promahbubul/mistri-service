@@ -1,4 +1,8 @@
 import {
+  REPORT_CONTENT_TYPES,
+  REPORT_MAX_ROWS,
+  reportParamsSchema,
+  reportQuerySchema,
   adminListAuditLogsQuerySchema,
   adminStatsSchema,
   auditLogSchema,
@@ -962,6 +966,24 @@ export function buildOpenApiDocument(): OpenApiDocument {
     request: { query: adminListAuditLogsQuerySchema },
     responses: {
       200: { description: 'One page', content: json(paginatedResponse(auditLogSchema)) },
+      ...errors(400, 401, 403),
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/reports/{type}',
+    tags: ['admin'],
+    summary: `Download a report as xlsx (Bangla headers, Asia/Dhaka days); over ${REPORT_MAX_ROWS} rows → 400 REPORT_TOO_LARGE (ADMIN)`,
+    security: bearer,
+    request: { params: reportParamsSchema, query: reportQuerySchema },
+    responses: {
+      200: {
+        description: 'The file, as an attachment',
+        content: {
+          [REPORT_CONTENT_TYPES.xlsx]: { schema: { type: 'string', format: 'binary' } },
+        },
+      },
       ...errors(400, 401, 403),
     },
   });

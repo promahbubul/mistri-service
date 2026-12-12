@@ -27,6 +27,7 @@ describe('GET /api/v1/docs', () => {
       '/admin/commissions/{id}/waive',
       '/admin/complaints',
       '/admin/complaints/{id}',
+      '/admin/reports/{type}',
       '/admin/settings/commission',
       '/admin/settings/payment-accounts',
       '/admin/settlements',
