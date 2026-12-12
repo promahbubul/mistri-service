@@ -1,3 +1,4 @@
+import { cronSecretSchema } from '@mistri/shared';
 import { z } from 'zod';
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
@@ -55,6 +56,15 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((value) => value || undefined),
+  /**
+   * The `X-Cron-Secret` hPanel cron sends to /internal/cron/<job>, 32+ characters. Optional
+   * outside production: without it every cron call answers 401.
+   */
+  CRON_SECRET: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined)
+    .pipe(cronSecretSchema.optional()),
 });
 
 const CLOUDINARY_KEYS = [
@@ -83,6 +93,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
           path: ['NID_ENCRYPTION_KEY'],
           message: 'set both NID_ENCRYPTION_KEY and NID_HASH_KEY',
         });
+      }
+      if (!env.CRON_SECRET && env.NODE_ENV === 'production') {
+        ctx.addIssue({ code: 'custom', path: ['CRON_SECRET'], message: 'required in production' });
       }
     })
     .safeParse(source);

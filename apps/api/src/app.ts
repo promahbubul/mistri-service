@@ -35,6 +35,9 @@ import {
   commissionRoutes,
 } from './modules/commissions/commissions.routes.ts';
 import { createCommissionsService } from './modules/commissions/commissions.service.ts';
+import { createCronController } from './modules/cron/cron.controller.ts';
+import { cronRoutes } from './modules/cron/cron.routes.ts';
+import { createCronService } from './modules/cron/cron.service.ts';
 import { createComplaintsController } from './modules/complaints/complaints.controller.ts';
 import { adminComplaintRoutes, complaintRoutes } from './modules/complaints/complaints.routes.ts';
 import { createComplaintsService } from './modules/complaints/complaints.service.ts';
@@ -77,7 +80,10 @@ import { createUsersController } from './modules/users/users.controller.ts';
 import { adminUserRoutes, meRoutes } from './modules/users/users.routes.ts';
 import { createUsersService } from './modules/users/users.service.ts';
 
-export type AppEnv = Pick<Env, 'NODE_ENV' | 'CORS_ORIGINS' | 'JWT_ACCESS_SECRET' | 'BCRYPT_COST'>;
+export type AppEnv = Pick<
+  Env,
+  'NODE_ENV' | 'CORS_ORIGINS' | 'JWT_ACCESS_SECRET' | 'BCRYPT_COST' | 'CRON_SECRET'
+>;
 
 export interface AppDeps {
   env: AppEnv;
@@ -214,6 +220,11 @@ export function createApp({
   app.use(
     '/api/v1/admin/reports',
     adminReportRoutes(createReportsController(createReportsService({ prisma })), authenticate),
+  );
+
+  app.use(
+    '/api/v1/internal/cron',
+    cronRoutes(createCronController(createCronService({ prisma, notifier })), env.CRON_SECRET),
   );
 
   app.use(notFound);
