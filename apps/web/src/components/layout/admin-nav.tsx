@@ -5,6 +5,7 @@ import {
   CalendarCheck,
   FileSpreadsheet,
   HandCoins,
+  History,
   LayoutDashboard,
   MessageSquareWarning,
   Package,
@@ -39,6 +40,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'বিভাগ ও এলাকা', icon: Shapes, href: '/admin/catalog' },
   { label: 'অভিযোগ', icon: MessageSquareWarning, href: '/admin/complaints' },
   { label: 'রিপোর্ট', icon: FileSpreadsheet, href: '/admin/reports' },
+  { label: 'অডিট লগ', icon: History, href: '/admin/audit-logs' },
   { label: 'সেটিং', icon: Settings, href: '/admin/settings' },
 ];
 

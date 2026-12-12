@@ -64,6 +64,7 @@ import { z } from 'zod';
 import { webSessionResponseSchema } from '@/features/auth/schemas';
 import { SESSION_COOKIE } from '@/server/session-cookies';
 
+import { adminAuditRoute } from './admin-audit';
 import { adminCatalogRoute } from './admin-catalog';
 import {
   adminComplaintRoute,
@@ -691,6 +692,15 @@ async function adminCatalogRequest(request: Request, kind: 'skills' | 'areas', i
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
+/** The admin's audit log. */
+function adminAuditRequest(request: Request) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const result = adminAuditRoute(new URL(request.url).searchParams);
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
 /** The admin's report files; a refusal is JSON. */
 function adminReportRequest(request: Request, type: string) {
   const account = signedInAccount();
@@ -1145,6 +1155,7 @@ export function createHandlers(baseUrl: string) {
         adminCatalogRequest(request, kind, String(params.id)),
       ),
     ]),
+    http.get(url('/admin/audit-logs'), ({ request }) => adminAuditRequest(request)),
     http.get(url('/admin/reports/:type'), ({ request, params }) =>
       adminReportRequest(request, String(params.type)),
     ),
