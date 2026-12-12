@@ -1,6 +1,7 @@
 /**
  * Fake admin money routes for the MSW handlers: GET /admin/settlements, POST
- * /admin/settlements/:id/review, GET /admin/commissions and POST /admin/commissions/:id/waive.
+ * /admin/settlements/:id/review, GET /admin/commissions, POST /admin/commissions/:id/waive
+ * and GET/PATCH /admin/settings/commission.
  * They work on the same store as the worker's routes (commissions.ts), so a decision made here is what the worker sees next.
  */
 import {
@@ -9,12 +10,14 @@ import {
   adminCommissionsResponseSchema,
   adminListCommissionsQuerySchema,
   canWaiveCommission,
+  commissionSettingsSchema,
   dataResponse,
   paginatedResponse,
   paginationQuerySchema,
   reviewSettlementBodySchema,
   settlementSchema,
   settlementStatusSchema,
+  updateCommissionSettingsBodySchema,
   waiveCommissionBodySchema,
   type AdminCommission,
   type CommissionStatus,
@@ -136,6 +139,15 @@ function listCommissions(store: MoneyStore, query: unknown, workers: Workers): M
   });
 }
 
+function commissionSettings(store: MoneyStore, method: string, body: unknown): MockResult {
+  if (method === 'PATCH') {
+    const parsed = updateCommissionSettingsBodySchema.safeParse(body);
+    if (!parsed.success) return validationError(parsed.error.issues);
+    store.settings = { ...store.settings, ...parsed.data };
+  }
+  return ok(dataResponse(commissionSettingsSchema), { data: store.settings });
+}
+
 /** null when the path is not an admin money route. The caller checks that the user is an admin. */
 export function adminMoneyRoute(
   method: string,
@@ -148,6 +160,9 @@ export function adminMoneyRoute(
   if (method === 'GET' && path === '/admin/settlements') return listSettlements(store, query);
   if (method === 'GET' && path === '/admin/commissions') {
     return listCommissions(store, query, workers);
+  }
+  if ((method === 'GET' || method === 'PATCH') && path === '/admin/settings/commission') {
+    return commissionSettings(store, method, body);
   }
   const reviewed = /^\/admin\/settlements\/([^/]+)\/review$/.exec(path)?.[1];
   if (method === 'POST' && reviewed) return reviewSettlement(store, reviewed, body);

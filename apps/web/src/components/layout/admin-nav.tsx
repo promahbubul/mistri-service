@@ -31,7 +31,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'পরিশোধ যাচাই', icon: BadgeCheck, href: '/admin/settlements' },
   { label: 'কমিশন', icon: HandCoins, href: '/admin/commissions' },
   { label: 'অভিযোগ', icon: MessageSquareWarning },
-  { label: 'সেটিং', icon: Settings },
+  { label: 'সেটিং', icon: Settings, href: '/admin/settings' },
 ];
 
 const itemClass =

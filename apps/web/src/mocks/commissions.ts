@@ -23,6 +23,7 @@ import {
   settlementSchema,
   sumEarnings,
   type Commission,
+  type CommissionSettings,
   type EarningsQuery,
   type EarningsResponse,
   type PaymentAccounts,
@@ -56,6 +57,8 @@ export interface StoredSettlement extends Omit<Settlement, 'proofUrl'> {
 export interface MoneyStore {
   commissions: StoredCommission[];
   settlements: StoredSettlement[];
+  /** Edited by the admin (admin-money.ts). */
+  settings: CommissionSettings;
 }
 
 /** Made-up platform accounts (no real numbers). Rocket is left out to show a missing method. */
@@ -191,6 +194,7 @@ export function seedMoney(
   ];
   const wallet = karim.phone;
   return {
+    settings: { ...DEFAULT_COMMISSION_SETTINGS },
     commissions,
     settlements: [
       settlement(
@@ -259,7 +263,7 @@ export function seedMoney(
 /** CONFIRM adds the commission at the default rate (the fake skills have no own rate). */
 export function recordCommission(store: MoneyStore, booking: StoredBooking): void {
   if (!booking.worker || booking.finalAmount === null || !booking.confirmedAt) return;
-  const rateBps = DEFAULT_COMMISSION_SETTINGS.defaultRateBps;
+  const rateBps = store.settings.defaultRateBps;
   store.commissions.unshift({
     id: crypto.randomUUID(),
     bookingId: booking.id,
@@ -296,11 +300,7 @@ export function dueSummary(store: MoneyStore, workerId: string) {
   const dueTotal = due.reduce((total, c) => total + c.amount, 0);
   const oldestDueAt =
     due.map((c) => c.createdAt).sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null;
-  const overdue = isCommissionOverdue(
-    { dueTotal, oldestDueAt },
-    DEFAULT_COMMISSION_SETTINGS,
-    new Date(),
-  );
+  const overdue = isCommissionOverdue({ dueTotal, oldestDueAt }, store.settings, new Date());
   return { dueTotal, dueCount: due.length, oldestDueAt, overdue };
 }
 

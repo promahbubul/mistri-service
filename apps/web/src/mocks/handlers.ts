@@ -18,6 +18,7 @@
  * Uploads are signed but never sent anywhere: lib/upload skips Cloudinary while mocking.
  */
 import {
+  DEFAULT_COMMISSION_SETTINGS,
   applyWorkerBodySchema,
   createPortfolioItemBodySchema,
   PORTFOLIO_MAX_ITEMS,
@@ -256,7 +257,7 @@ const db: {
   users: seedUsers(),
   signedInUserId: null,
   bookings: [],
-  money: { commissions: [], settlements: [] },
+  money: { commissions: [], settlements: [], settings: DEFAULT_COMMISSION_SETTINGS },
 };
 resetMockDb();
 
@@ -426,7 +427,7 @@ async function adminMoneyRequest(request: Request, path: string) {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
   if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
-  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const body: unknown = request.method !== 'GET' ? await request.json().catch(() => ({})) : {};
   const result = adminMoneyRoute(
     request.method,
     path,
@@ -753,6 +754,12 @@ export function createHandlers(baseUrl: string) {
     ),
     http.get(url('/admin/commissions'), ({ request }) =>
       adminMoneyRequest(request, '/admin/commissions'),
+    ),
+    http.get(url('/admin/settings/commission'), ({ request }) =>
+      adminMoneyRequest(request, '/admin/settings/commission'),
+    ),
+    http.patch(url('/admin/settings/commission'), ({ request }) =>
+      adminMoneyRequest(request, '/admin/settings/commission'),
     ),
     http.post(url('/admin/commissions/:id/waive'), ({ request, params }) =>
       adminMoneyRequest(request, `/admin/commissions/${String(params.id)}/waive`),

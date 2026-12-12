@@ -12,7 +12,8 @@ import type { UploadedPhoto } from '@/lib/upload';
 const NOTE_MAX_LENGTH = 255;
 
 const BANGLA_DIGITS = '০১২৩৪৫৬৭৮৯';
-const toAsciiDigits = (value: string) =>
+/** Trimmed, with Bangla digits turned into English ones. */
+export const toAsciiDigits = (value: string) =>
   value.trim().replace(/[০-৯]/g, (digit) => String(BANGLA_DIGITS.indexOf(digit)));
 
 /** A DUE commission can be paid unless a payment for it is already waiting for the admin. */
