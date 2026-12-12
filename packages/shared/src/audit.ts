@@ -1,0 +1,209 @@
+/**
+ * Audit log contract (Phase G, M13c). Decision E8: admins read, nobody edits or deletes.
+ *
+ * `AUDIT_ACTIONS` is every action the api writes to `audit_logs.action`. Booking and worker
+ * actions follow the api's `BOOKING_${action}` / `WORKER_${action}` pattern, built here with
+ * `bookingAuditAction()` / `workerAuditAction()` so both sides stay in step.
+ *
+ * NOT checked here (apps/api must do it in the service):
+ * - GET /admin/audit-logs: ADMIN only, newest first, cursor pagination
+ * - pass `before` / `after` through `redactAuditValue()` before writing AND before returning, so a
+ *   password hash, NID number or token never reaches the log or the screen
+ * - no update or delete route for audit logs
+ */
+import { z } from 'zod';
+
+import type { BookingAction } from './booking-transitions.js';
+import { idSchema, paginationQuerySchema } from './common.js';
+import { roleSchema } from './enums.js';
+import type { OrderAction } from './shop.js';
+import type { WorkerAction } from './worker-status.js';
+
+const timestampSchema = z.iso.datetime({ message: 'সঠিক সময় নয়' });
+
+// ── Actions ─────────────────────────────────────────────────────────────
+
+/** Worker actions done by an admin (REAPPLY is the worker's own: WORKER_REAPPLIED). */
+type AdminWorkerAction = Exclude<WorkerAction, 'REAPPLY'>;
+
+export type BookingAuditAction = `BOOKING_${BookingAction}`;
+export type OrderAuditAction = `ORDER_${OrderAction}`;
+export type WorkerAuditAction = `WORKER_${AdminWorkerAction}`;
+
+export function bookingAuditAction(action: BookingAction): BookingAuditAction {
+  return `BOOKING_${action}`;
+}
+
+export function orderAuditAction(action: OrderAction): OrderAuditAction {
+  return `ORDER_${action}`;
+}
+
+export function workerAuditAction(action: AdminWorkerAction): WorkerAuditAction {
+  return `WORKER_${action}`;
+}
+
+export type AuditAction =
+  | 'USER_PASSWORD_CHANGED'
+  | 'USER_PASSWORD_RESET'
+  | 'SKILL_CREATED'
+  | 'SKILL_UPDATED'
+  | 'AREA_CREATED'
+  | 'AREA_UPDATED'
+  | 'WORKER_APPLIED'
+  | 'WORKER_REAPPLIED'
+  | WorkerAuditAction
+  | 'WORKER_NID_VIEWED'
+  | BookingAuditAction
+  | 'COMMISSION_CREATED'
+  | 'COMMISSION_WAIVED'
+  | 'SETTLEMENT_SUBMITTED'
+  | 'SETTLEMENT_VERIFIED'
+  | 'SETTLEMENT_REJECTED'
+  | 'SETTING_UPDATED'
+  | 'REVIEW_CREATED'
+  | 'COMPLAINT_STATUS_CHANGED'
+  | 'PRODUCT_CREATED'
+  | 'PRODUCT_UPDATED'
+  | OrderAuditAction
+  | 'ORDER_PAYMENT_VERIFIED'
+  | 'ORDER_PAYMENT_REJECTED';
+
+export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
+  USER_PASSWORD_CHANGED: 'পাসওয়ার্ড বদল',
+  USER_PASSWORD_RESET: 'পাসওয়ার্ড রিসেট (অ্যাডমিন)',
+  SKILL_CREATED: 'বিভাগ যোগ',
+  SKILL_UPDATED: 'বিভাগ বদল',
+  AREA_CREATED: 'এলাকা যোগ',
+  AREA_UPDATED: 'এলাকা বদল',
+  WORKER_APPLIED: 'মিস্ত্রীর আবেদন',
+  WORKER_REAPPLIED: 'মিস্ত্রীর আবার আবেদন',
+  WORKER_APPROVE: 'মিস্ত্রী অনুমোদন',
+  WORKER_REJECT: 'মিস্ত্রীর আবেদন প্রত্যাখ্যান',
+  WORKER_SUSPEND: 'মিস্ত্রী সাময়িক নিষ্ক্রিয়',
+  WORKER_REINSTATE: 'মিস্ত্রী আবার চালু',
+  WORKER_BLOCK: 'মিস্ত্রী ব্লক',
+  WORKER_NID_VIEWED: 'NID দেখা',
+  BOOKING_ASSIGN: 'বুকিং বরাদ্দ',
+  BOOKING_ACCEPT: 'বুকিং গ্রহণ',
+  BOOKING_REJECT: 'বুকিং প্রত্যাখ্যান (মিস্ত্রী)',
+  BOOKING_UNASSIGN: 'বরাদ্দ বাতিল',
+  BOOKING_START: 'কাজ শুরু',
+  BOOKING_COMPLETE: 'কাজ সম্পন্ন',
+  BOOKING_CONFIRM: 'কাজ নিশ্চিত',
+  BOOKING_DISPUTE: 'বিরোধ',
+  BOOKING_RESOLVE: 'বিরোধ নিষ্পত্তি',
+  BOOKING_CANCEL: 'বুকিং বাতিল',
+  COMMISSION_CREATED: 'কমিশন তৈরি',
+  COMMISSION_WAIVED: 'কমিশন মওকুফ',
+  SETTLEMENT_SUBMITTED: 'কমিশন পরিশোধ জমা',
+  SETTLEMENT_VERIFIED: 'পরিশোধ যাচাই',
+  SETTLEMENT_REJECTED: 'পরিশোধ প্রত্যাখ্যান',
+  SETTING_UPDATED: 'সেটিং বদল',
+  REVIEW_CREATED: 'রিভিউ',
+  COMPLAINT_STATUS_CHANGED: 'অভিযোগের অবস্থা বদল',
+  PRODUCT_CREATED: 'পণ্য যোগ',
+  PRODUCT_UPDATED: 'পণ্য বদল',
+  ORDER_CONFIRM: 'অর্ডার নিশ্চিত',
+  ORDER_MARK_READY: 'অর্ডার প্রস্তুত',
+  ORDER_DISPATCH: 'অর্ডার পাঠানো',
+  ORDER_DELIVER: 'অর্ডার পৌঁছানো',
+  ORDER_CANCEL: 'অর্ডার বাতিল',
+  ORDER_PAYMENT_VERIFIED: 'অর্ডারের পেমেন্ট যাচাই',
+  ORDER_PAYMENT_REJECTED: 'অর্ডারের পেমেন্ট প্রত্যাখ্যান',
+};
+
+/** Every action the api writes (taken from the labels, so a missing label fails typecheck). */
+export const AUDIT_ACTIONS = Object.keys(AUDIT_ACTION_LABELS) as AuditAction[];
+
+/** Bangla label for a stored action; unknown (older) values are shown as they are. */
+export function auditActionLabel(action: string): string {
+  return (AUDIT_ACTION_LABELS as Record<string, string>)[action] ?? action;
+}
+
+/** Values of `audit_logs.entity` (Prisma model names). */
+export const AUDIT_ENTITIES = [
+  'User',
+  'Worker',
+  'Skill',
+  'Area',
+  'Booking',
+  'Commission',
+  'CommissionSettlement',
+  'Review',
+  'Complaint',
+  'AppSetting',
+  'Product',
+  'Order',
+] as const;
+export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
+export const auditEntitySchema = z.enum(AUDIT_ENTITIES).meta({ id: 'AuditEntity' });
+
+export const AUDIT_ENTITY_LABELS: Record<AuditEntity, string> = {
+  User: 'ব্যবহারকারী',
+  Worker: 'মিস্ত্রী',
+  Skill: 'বিভাগ',
+  Area: 'এলাকা',
+  Booking: 'বুকিং',
+  Commission: 'কমিশন',
+  CommissionSettlement: 'কমিশন পরিশোধ',
+  Review: 'রিভিউ',
+  Complaint: 'অভিযোগ',
+  AppSetting: 'সেটিং',
+  Product: 'পণ্য',
+  Order: 'অর্ডার',
+};
+
+// ── Redaction ───────────────────────────────────────────────────────────
+
+/** Keys whose values never appear in a log: passwords, anything NID, tokens, secrets. */
+const SECRET_KEY = /^(password|passwordHash|currentPassword|newPassword)$|^nid|token|secret/i;
+export const REDACTED = '[গোপন]';
+
+/** Deep copy of `value` with every secret key replaced by REDACTED. */
+export function redactAuditValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(redactAuditValue);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, inner]) => [
+      key,
+      SECRET_KEY.test(key) ? REDACTED : redactAuditValue(inner),
+    ]),
+  );
+}
+
+// ── GET /admin/audit-logs ───────────────────────────────────────────────
+
+export const adminListAuditLogsQuerySchema = paginationQuerySchema
+  .extend({
+    action: z.string().trim().min(1).max(50).optional(),
+    entity: auditEntitySchema.optional(),
+    entityId: z.string().trim().min(1).max(36).optional(),
+    actorId: idSchema.optional(),
+    from: timestampSchema.optional().meta({ description: 'createdAt ≥ from' }),
+    to: timestampSchema.optional().meta({ description: 'createdAt < to' }),
+  })
+  .refine((query) => !query.from || !query.to || Date.parse(query.from) < Date.parse(query.to), {
+    path: ['to'],
+    message: 'শেষের তারিখ শুরুর পরে হতে হবে',
+  })
+  .meta({ id: 'AdminListAuditLogsQuery' });
+export type AdminListAuditLogsQuery = z.output<typeof adminListAuditLogsQuerySchema>;
+
+export const auditLogSchema = z
+  .object({
+    id: idSchema,
+    actor: z
+      .object({ id: idSchema, name: z.string().nullable(), role: roleSchema })
+      .nullable()
+      .meta({ description: 'null = system (cron).' }),
+    action: z.string().meta({ description: 'AuditAction; show with auditActionLabel().' }),
+    entity: z.string(),
+    entityId: z.string(),
+    before: z.unknown().nullable().meta({ description: 'Redacted JSON.' }),
+    after: z.unknown().nullable().meta({ description: 'Redacted JSON.' }),
+    ip: z.string().nullable(),
+    userAgent: z.string().nullable(),
+    createdAt: timestampSchema,
+  })
+  .meta({ id: 'AuditLog' });
+export type AuditLog = z.infer<typeof auditLogSchema>;

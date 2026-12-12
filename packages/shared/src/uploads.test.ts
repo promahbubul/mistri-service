@@ -23,9 +23,9 @@ const FILE = '0194a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
 const MB = 1024 * 1024;
 
 describe('UPLOAD_RULES', () => {
-  it('keeps NID, booking photos and payment proof private, avatars and portfolio public', () => {
+  it('keeps NID, booking photos and payment proof private; avatars, portfolio and products public', () => {
     const publicPurposes = UPLOAD_PURPOSES.filter((p) => UPLOAD_RULES[p].access === 'public');
-    expect(publicPurposes).toEqual(['AVATAR', 'PORTFOLIO']);
+    expect(publicPurposes).toEqual(['AVATAR', 'PORTFOLIO', 'PRODUCT']);
   });
 
   it('maps access to the Cloudinary delivery type', () => {

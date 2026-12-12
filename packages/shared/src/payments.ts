@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 
-import { bdPhoneSchema, idSchema, poishaSchema } from './common.js';
+import { bdPhoneSchema, idSchema, paginationQuerySchema, poishaSchema } from './common.js';
 import { settlementStatusSchema, type PaymentMethod } from './enums.js';
 import { uploadKeySchema } from './uploads.js';
 
@@ -36,7 +36,7 @@ export const MOBILE_WALLET_METHODS = [
   'NAGAD',
   'ROCKET',
 ] as const satisfies readonly PaymentMethod[];
-const isMobileWallet = (method: PaymentMethod) =>
+export const isMobileWallet = (method: PaymentMethod) =>
   (MOBILE_WALLET_METHODS as readonly PaymentMethod[]).includes(method);
 
 /** Matches the `trx_id` / `sender_account` columns (VARCHAR(64)). */
@@ -61,6 +61,11 @@ const rocketNumberSchema = z
   .string()
   .transform((value) => value.replace(/[\s-]/g, ''))
   .pipe(z.string().regex(ROCKET_NUMBER, 'সঠিক রকেট নম্বর দিন (১২ সংখ্যা)'));
+
+/** Schema for a wallet sender number: Rocket has 12 digits, bKash/Nagad are mobile numbers (E.164). */
+export function walletNumberSchema(method: (typeof MOBILE_WALLET_METHODS)[number]) {
+  return method === 'ROCKET' ? rocketNumberSchema : bdPhoneSchema;
+}
 
 // ── POST /commissions/settlements (worker) ──────────────────────────────
 
@@ -138,6 +143,14 @@ export const settlementSchema = z
   })
   .meta({ id: 'Settlement' });
 export type Settlement = z.infer<typeof settlementSchema>;
+
+// ── GET /commissions/settlements (worker) and GET /admin/settlements ────
+
+/** Newest first; `status` narrows the list (admins usually ask for PENDING). */
+export const listSettlementsQuerySchema = paginationQuerySchema
+  .extend({ status: settlementStatusSchema.optional() })
+  .meta({ id: 'ListSettlementsQuery' });
+export type ListSettlementsQuery = z.output<typeof listSettlementsQuerySchema>;
 
 // ── Platform accounts: app_settings key `payment_accounts`, GET /payment-accounts ──
 
