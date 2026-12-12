@@ -3,6 +3,7 @@ import {
   BriefcaseBusiness,
   ChevronRight,
   ClipboardList,
+  MessageSquareWarning,
   Package,
   ReceiptText,
   ShoppingBag,
@@ -22,6 +23,12 @@ const SHOP: MenuItem[] = [
   { href: '/shop', title: 'শপ: কাজের জিনিস', icon: ShoppingBag },
   { href: '/orders', title: 'আমার অর্ডার', icon: Package },
 ];
+
+const COMPLAINTS: MenuItem = {
+  href: '/complaints',
+  title: 'অভিযোগ',
+  icon: MessageSquareWarning,
+};
 
 const MY_WORK: MenuItem = {
   href: '/my-work',
@@ -57,8 +64,9 @@ export function WorkerMenu({
         : undefined,
     },
     ...SHOP,
+    COMPLAINTS,
   ];
-  const items = approved ? all : [MY_WORK, ...SHOP];
+  const items = approved ? all : [MY_WORK, ...SHOP, COMPLAINTS];
   return (
     <nav aria-labelledby="worker-menu" className="flex flex-col gap-2">
       <h2 id="worker-menu" className="text-lg font-semibold">

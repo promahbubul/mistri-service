@@ -7,7 +7,7 @@ import {
   type BookingStatus,
   type Role,
 } from '@mistri/shared';
-import { ArrowLeft, CalendarX2 } from 'lucide-react';
+import { ArrowLeft, CalendarX2, MessageSquareWarning } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
@@ -18,6 +18,7 @@ import { FormError } from '@/components/form/form-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useMe } from '@/features/auth/hooks';
+import { canReportProblem } from '@/features/complaints/complaints';
 import { toApiError } from '@/lib/api-error';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -233,6 +234,14 @@ export function BookingDetail({ id }: { id: string }) {
             </Card>
           )}
           <Timeline booking={data} />
+          {canReportProblem(data, role) ? (
+            <Button asChild variant="outline" className="h-11">
+              <Link href={`/complaints/new?booking=${data.id}`}>
+                <MessageSquareWarning aria-hidden />
+                সমস্যা জানান
+              </Link>
+            </Button>
+          ) : null}
         </div>
       </div>
     </div>

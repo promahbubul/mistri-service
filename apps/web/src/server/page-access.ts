@@ -15,6 +15,7 @@ export const PROTECTED: { prefix: string; roles: Role[] | null }[] = [
   // Customers and workers buy from the shop; filling the cart needs no login.
   { prefix: '/checkout', roles: ['CUSTOMER', 'WORKER'] },
   { prefix: '/orders', roles: ['CUSTOMER', 'WORKER'] },
+  { prefix: '/complaints', roles: ['CUSTOMER', 'WORKER'] },
   { prefix: '/dashboard', roles: ['WORKER'] },
   { prefix: '/my-work', roles: ['WORKER'] },
   { prefix: '/jobs', roles: ['WORKER'] },

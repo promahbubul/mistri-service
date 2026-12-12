@@ -64,6 +64,7 @@ import { SESSION_COOKIE } from '@/server/session-cookies';
 
 import {
   adminComplaintRoute,
+  complaintRoute,
   followDisputes,
   seedComplaints,
   type StoredComplaint,
@@ -532,6 +533,23 @@ async function adminBookingsRequest(request: Request, path = '') {
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
+/** The caller's own complaints. */
+async function complaintsRequest(request: Request) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const result = complaintRoute(
+    request.method,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    account,
+    db.complaints,
+    db.bookings,
+    db.users,
+  );
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
 /** The admin's complaints; `id` is what follows /admin/complaints. */
 async function adminComplaintsRequest(request: Request, id = '') {
   const account = signedInAccount();
@@ -958,6 +976,8 @@ export function createHandlers(baseUrl: string) {
     http.post(url('/admin/bookings/:id/:action'), ({ request, params }) =>
       adminBookingsRequest(request, `${String(params.id)}/${String(params.action)}`),
     ),
+    http.get(url('/complaints'), ({ request }) => complaintsRequest(request)),
+    http.post(url('/complaints'), ({ request }) => complaintsRequest(request)),
     http.get(url('/admin/complaints'), ({ request }) => adminComplaintsRequest(request)),
     http.patch(url('/admin/complaints/:id'), ({ request, params }) =>
       adminComplaintsRequest(request, String(params.id)),

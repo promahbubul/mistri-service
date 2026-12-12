@@ -17,6 +17,9 @@ export default function CustomerBookingsPage() {
             <Link href="/orders">শপের অর্ডার</Link>
           </Button>
           <Button asChild variant="outline" className="h-10">
+            <Link href="/complaints">অভিযোগ</Link>
+          </Button>
+          <Button asChild variant="outline" className="h-10">
             <Link href="/workers">মিস্ত্রী খুঁজুন</Link>
           </Button>
           <Button asChild variant="action" className="h-10">

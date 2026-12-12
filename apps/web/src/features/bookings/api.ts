@@ -23,7 +23,7 @@ export const bookingsApi = {
       )
     ).data,
   /** The caller's own bookings (customer) or jobs (worker); the api decides by role. */
-  list: async (scope: BookingScope, cursor: string | undefined) =>
+  list: async (scope: BookingScope | undefined, cursor: string | undefined) =>
     apiRequest(
       { url: '/bookings', params: { scope, cursor, limit: PAGE_SIZE } },
       paginatedResponse(bookingSummarySchema),

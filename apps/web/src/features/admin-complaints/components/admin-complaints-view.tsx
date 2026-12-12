@@ -14,24 +14,19 @@ import { useState } from 'react';
 
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Chip } from '@/features/bookings/components/chip';
+import {
+  ComplaintResolution,
+  ComplaintStatusBadge,
+} from '@/features/complaints/components/complaint-parts';
 import { toApiError } from '@/lib/api-error';
 import { formatDateTime } from '@/lib/format';
-import { cn } from '@/lib/utils';
 
 import { useAdminComplaints } from '../hooks';
 
 import { ComplaintActions } from './complaint-actions';
-
-const TONES: Record<ComplaintStatus, string> = {
-  OPEN: 'bg-destructive/10 text-destructive',
-  IN_REVIEW: 'bg-action/15 text-foreground',
-  RESOLVED: 'bg-primary/10 text-primary',
-  REJECTED: 'bg-muted text-muted-foreground',
-};
 
 /** The admin's "অভিযোগ": opens on the ones nobody has looked at yet. */
 export function AdminComplaintsView() {
@@ -100,15 +95,13 @@ export function AdminComplaintsView() {
 
 /** Everything about one complaint: the api has no route for a single one. */
 function ComplaintCard({ complaint }: { complaint: AdminComplaint }) {
-  const { booking, raisedBy, against, resolution, resolvedAt, resolvedBy } = complaint;
+  const { booking, raisedBy, against } = complaint;
   return (
     <Card>
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground">{formatDateTime(complaint.createdAt)}</p>
-          <Badge variant="secondary" className={cn(TONES[complaint.status])}>
-            {COMPLAINT_STATUS_LABELS[complaint.status]}
-          </Badge>
+          <ComplaintStatusBadge status={complaint.status} />
         </div>
         <p className="break-words whitespace-pre-line">{complaint.description}</p>
         <dl className="grid gap-3 sm:grid-cols-2">
@@ -125,18 +118,7 @@ function ComplaintCard({ complaint }: { complaint: AdminComplaint }) {
         ) : (
           <p className="text-sm text-muted-foreground">কোনো বুকিংয়ের সাথে যুক্ত নয়</p>
         )}
-        {resolution ? (
-          <div className="flex flex-col gap-1 rounded-lg bg-muted px-4 py-3">
-            <p className="text-sm font-semibold">সিদ্ধান্ত</p>
-            <p className="break-words whitespace-pre-line">{resolution}</p>
-            {resolvedAt ? (
-              <p className="text-sm text-muted-foreground">
-                {formatDateTime(resolvedAt)}
-                {resolvedBy?.name ? ` · ${resolvedBy.name}` : ''}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
+        <ComplaintResolution complaint={complaint} resolvedBy={complaint.resolvedBy?.name} />
         <ComplaintActions complaint={complaint} />
       </CardContent>
     </Card>
