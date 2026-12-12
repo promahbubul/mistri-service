@@ -56,6 +56,7 @@ import {
   type AdminProduct,
   type ApiErrorCode,
   type AuthUser,
+  type Review,
 } from '@mistri/shared';
 import { HttpResponse, http } from 'msw/http';
 import { z } from 'zod';
@@ -97,6 +98,7 @@ import {
   type StoredNotification,
 } from './notifications';
 import { MOCK_PRODUCTS, MOCK_SHOP_SETTINGS, productById, productPage } from './shop';
+import { reviewRoute } from './reviews';
 import { orderRoute, seedOrders, type StoredOrder } from './shop-orders';
 import { mockUploadUrl } from './uploads';
 
@@ -304,6 +306,7 @@ const db: {
   orders: StoredOrder[];
   products: AdminProduct[];
   notifications: StoredNotification[];
+  reviews: Review[];
 } = {
   users: seedUsers(),
   signedInUserId: null,
@@ -318,6 +321,7 @@ const db: {
   orders: [],
   products: [],
   notifications: [],
+  reviews: [],
 };
 resetMockDb();
 
@@ -329,6 +333,7 @@ export function resetMockDb(): void {
   db.money = seedMoneyFor(db.users, db.bookings);
   db.orders = seedOrdersFor(db.users);
   db.products = [...MOCK_PRODUCTS];
+  db.reviews = [];
   db.notifications = seedNotifications(db.users, db.bookings, db.orders, db.complaints);
 }
 
@@ -973,6 +978,20 @@ export function createHandlers(baseUrl: string) {
     http.get(url('/bookings/:id'), ({ request, params }) =>
       bookingsRoute(request, `/bookings/${String(params.id)}`),
     ),
+    http.post(url('/bookings/:id/review'), async ({ request, params }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      const { status, body } = reviewRoute(
+        String(params.id),
+        await request.json().catch(() => ({})),
+        account.user,
+        db.bookings,
+        db.users,
+        db.reviews,
+        tell,
+      );
+      return HttpResponse.json(body as Record<string, unknown>, { status });
+    }),
     http.post(url('/bookings/:id/:action'), ({ request, params }) =>
       bookingsRoute(request, `/bookings/${String(params.id)}/${String(params.action)}`),
     ),

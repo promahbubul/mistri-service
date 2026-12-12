@@ -19,6 +19,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useMe } from '@/features/auth/hooks';
 import { canReportProblem } from '@/features/complaints/complaints';
+import { ReviewCard } from '@/features/reviews/components/review-card';
+import { ProductShelf } from '@/features/shop/components/product-shelf';
 import { toApiError } from '@/lib/api-error';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -57,6 +59,9 @@ const STATUS_HINTS: Partial<Record<Role, Record<BookingStatus, string>>> = {
 
 /** The main step of each action goes first and in orange; the way out is a plain button. */
 const PRIMARY_ACTIONS: readonly BookingAction[] = ['ACCEPT', 'START', 'COMPLETE', 'CONFIRM'];
+
+/** While the job is still ahead or going on, the customer may need something for it. */
+const SHELF_STATUSES: readonly BookingStatus[] = ['PENDING', 'ASSIGNED', 'ACCEPTED', 'IN_PROGRESS'];
 
 /** Reads the id from the URL in the browser, so the page itself stays static. */
 export function BookingDetailPage() {
@@ -188,6 +193,8 @@ export function BookingDetail({ id }: { id: string }) {
             <ActionPanel key={panel} booking={data} action={panel} onClose={() => setPanel(null)} />
           ) : null}
 
+          {role === 'CUSTOMER' ? <ReviewCard key={data.id} booking={data} /> : null}
+
           <Card>
             <CardContent className="flex flex-col gap-3">
               <h2 className="text-lg font-semibold">কাজের তথ্য</h2>
@@ -244,6 +251,9 @@ export function BookingDetail({ id }: { id: string }) {
           ) : null}
         </div>
       </div>
+      {role === 'CUSTOMER' && SHELF_STATUSES.includes(data.status) ? (
+        <ProductShelf title="এই কাজে লাগতে পারে" skillId={data.skill.id} inStockOnly />
+      ) : null}
     </div>
   );
 }
