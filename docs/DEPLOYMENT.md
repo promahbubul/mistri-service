@@ -14,14 +14,35 @@
 
 ## নিয়ম
 
-- **deploy শুধু মাহবুব করবেন।** অন্য কেউ hPanel-এ ফাইল আপলোড, File Manager দিয়ে repo তোলা বা GitHub auto-deploy চালু করবেন না।
+- **ওয়েব নিজে থেকে deploy হয় `main` থেকে** (M24, নিচে)। Hostinger-এর সেটিং বদলানো, হাতে deploy বা API deploy শুধু মাহবুব করবেন। অন্য কেউ hPanel-এ ফাইল আপলোড বা File Manager দিয়ে repo তুলবেন না।
   - কারণ: একবার পুরো repo (`docs/`, `resources/`-এর WhatsApp ছবি সহ) `public_html`-এ উঠে গিয়েছিল, আর ইন্টারনেটে যে কেউ সেগুলো খুলতে পারছিল। ওয়েব deploy-এর সময় সব মুছে ফেলা হয়েছে।
 - secret (`DATABASE_URL`, JWT key, Cloudinary secret) শুধু Hostinger-এর environment variable-এ। কোনো `.env` ফাইল আপলোড হবে না।
-- একটা monorepo-র ফোল্ডার সরাসরি তোলা যায় না: `tsconfig.json` রুটের `tsconfig.base.json`-কে extend করে। তাই deploy-এর আগে একটা আলাদা কপি বানানো হয় (নিচে)।
+- `main`-এ merge মানেই live: তাই `main`-এ শুধু CI সবুজ PR merge হবে ([CONTRIBUTING](../CONTRIBUTING.md), Main guard)।
 
-## কীভাবে deploy হয় (এখনকার পদ্ধতি)
+## ওয়েব: `main` থেকে নিজে থেকে deploy (M24)
 
-এখন deploy হয় মাহবুবের কম্পিউটার থেকে, Hostinger-এর `hosting_deploy` দিয়ে (Claude Code-এর Hostinger MCP টুল)। Hostinger কপিটা zip করে নেয়, সার্ভারে `npm install` আর build চালায়, তারপর অ্যাপ restart করে।
+hPanel-এ ওয়েবের website GitHub-এর `promahbubul/mistri-service`-এর সাথে জোড়া। `main`-এ প্রতিটা push-এ Hostinger পুরো repo clone করে `apps/web`-এ build চালায়।
+
+| সেটিং           | মান                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------- |
+| Framework       | Next.js                                                                                |
+| Branch          | `main`                                                                                 |
+| Node version    | **22.x** (24-এ Tailwind-এর ধাপ ফেল করে, নিচে)                                          |
+| Root directory  | `apps/web`                                                                             |
+| Package manager | pnpm, build command `pnpm run build`, output `.next`                                   |
+| Environment     | `API_URL`, `SITE_URL`, `NEXT_PUBLIC_API_BASE_URL` ([তালিকা](ENVIRONMENT_VARIABLES.md)) |
+
+এটা চলে repo-র তিনটা সেটিংয়ের জন্য:
+
+- `pnpm-workspace.yaml`-এ `pmOnFail: warn`: Hostinger-এর pnpm 11.x (corepack), আমাদের `packageManager` 12.x। না থাকলে install-এই থামে।
+- `packages/shared`-এর `prepare` script: install-এর সময় `dist/` বানায়। না থাকলে build-এ `Can't resolve '@mistri/shared'`।
+- `apps/web/next.config.ts`-এ `turbopackPluginRuntimeStrategy: 'workerThreads'` (নিচে)।
+
+`NEXT_PUBLIC_*` build-এর সময় বসে: বদলালে নতুন build লাগে। build ফেল করলে আগের সংস্করণটাই চলতে থাকে; log দেখুন hPanel-এ বা `hosting_get-deployment` দিয়ে।
+
+## হাতে deploy (API, আর দরকার হলে ওয়েব)
+
+এখন API-র deploy হয় মাহবুবের কম্পিউটার থেকে, Hostinger-এর `hosting_deploy` দিয়ে (Claude Code-এর Hostinger MCP টুল)। Hostinger কপিটা zip করে নেয়, সার্ভারে `npm install` আর build চালায়, তারপর অ্যাপ restart করে।
 
 ১. `main`-এর সর্বশেষ commit থেকে কপি বানানো (repo-র বাইরে, যেমন `F:\programming\project\mistri-web-deploy`):
 
@@ -35,10 +56,10 @@ cp tsconfig.base.json <কপির-ফোল্ডার>/
 
 ৩. deploy:
 
-| অংশ  | `appType` | `nodeVersion` | `buildScript` | `outputDirectory` | `entryFile`   |
-| ---- | --------- | ------------- | ------------- | ----------------- | ------------- |
-| ওয়েব | `next`    | **22**        | `build`       | `.next`           | (লাগে না)     |
-| API  | `express` | 24            | `build`       | `dist`            | `dist/app.js` |
+| অংশ  | `appType` | `nodeVersion` | `buildScript` | `outputDirectory` | `entryFile`      |
+| ---- | --------- | ------------- | ------------- | ----------------- | ---------------- |
+| ওয়েব | `next`    | **22**        | `build`       | `.next`           | (লাগে না)        |
+| API  | `express` | 24            | `build`       | `dist`            | `dist/server.js` |
 
 API-র সারিটা এখনকার খালি কাঠামোর জন্য। শিহাবের আসল API এলে বদলাবে, নিচে দেখুন।
 
@@ -46,11 +67,9 @@ API-র সারিটা এখনকার খালি কাঠামোর
 
 ৪. যাচাই: `curl -s -o /dev/null -w "%{http_code}" https://mistri24seven.com/` থেকে 200, আর `https://api.mistri24seven.com/` থেকে উত্তর। build ফেল করলে Hostinger-এর deployment log দেখা (`hosting_get-deployment`)।
 
-## যা repo-তে বসাতে হবে (এখন শুধু deploy-এর কপিতে আছে)
+## Hostinger-এর জন্য বিশেষ সেটিং
 
-এগুলো না বসালে প্রতিবার কপিতে হাতে বদলাতে হবে।
-
-**ওয়েব (সাকিব, `apps/web`):**
+**ওয়েব (`apps/web`, M24-এ বসানো):**
 
 - `next.config.ts`-এ:
 
@@ -67,9 +86,9 @@ API-র সারিটা এখনকার খালি কাঠামোর
 
 **API (শিহাব, `apps/api`):** শিহাবের branch-এ (`chore/i1-api-security` পর্যন্ত, M22-এ দেখা) পদ্ধতি বদলেছে, তাই আগের `dist`-এর নোট আর লাগবে না:
 
-- `"start": "node --env-file-if-exists=.env src/server.ts"`: Node 24 TypeScript সরাসরি চালায় (type stripping), `dist` নেই। `"build": "tsc"` শুধু টাইপ যাচাই করে (`noEmit`)। Hostinger-এ `entryFile` হবে `src/server.ts`, Node **24**।
+- `"build": "tsc -p tsconfig.build.json"` (M25): `src/` থেকে `dist/`-এ JavaScript বানায় (test ফাইল বাদে)। Hostinger-এ Entry file `dist/server.js`, Node **24**। লোকালে `dev`/`start` আগের মতো `src/server.ts` চালায়।
 - port আর বাকি সব env থেকে (`src/config/env.ts`, ভুল হলে চালুই হয় না)। `.env` ফাইল লাগবে না, Hostinger-এর env-ই যথেষ্ট।
-- **খোলা প্রশ্ন:** API `@mistri/shared` (আগে `dist/` build) আর `@mistri/db` (Prisma client generate) ব্যবহার করে `workspace:*` দিয়ে। তাই শুধু `apps/api` কপি করে `npm install` চলবে না। কপিতে `packages/shared` আর `packages/db`-ও লাগবে, build-এ আগে `shared build` আর `db generate`। আরেকটা ঝুঁকি: Node `node_modules`-এর ভেতরের `.ts` ফাইল চালায় না, আর `@mistri/db` `src/index.ts` export করে। ঠিক পদ্ধতি প্রথম আসল API deploy-এ (CD) পরীক্ষা করে এখানে লেখা হবে।
+- **API-ও `main` থেকে নিজে থেকে deploy (M25):** hPanel-এ Express, branch `main`, Node 24, Root `.` (পুরো repo: শুধু `apps/api` কপি হলে `packages/` আর `node_modules`-এর লিংক পাওয়া যায় না), pnpm, build `pnpm run build:api`, Entry `apps/api/dist/server.js`। install-এর সময় `packages/shared` (`dist/`) আর `packages/db` (`prisma generate`) নিজে তৈরি হয়। `@mistri/db` `src/index.ts` export করে; pnpm-এর symlink-এর আসল পথ `node_modules`-এর বাইরে, তাই Node 24 সেটা চালাতে পারে। env-এর তালিকা: [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md)।
 - Hostinger-এ সবসময় চলা timer বা node-cron চলে না। নিয়মিত কাজ Hostinger-এর cron একটা সুরক্ষিত endpoint ডেকে করবে (0003)।
 
 ## Cron (hPanel → Advanced → Cron Jobs)
@@ -93,7 +112,6 @@ curl -fsS -X POST -H "X-Cron-Secret: <CRON_SECRET>" https://api.mistri24seven.co
 
 ## পরে যা হবে (Phase J)
 
-- **`release` branch থেকে নিজে থেকে deploy** (0003): `main` থেকে `release`-এ merge করলে Hostinger GitHub থেকে build করবে। এর আগে monorepo-র root directory আর build command ঠিক করতে হবে, আর ওপরের বদলগুলো repo-তে বসাতে হবে।
 - production DB-তে deploy-এর আগে `pnpm --filter @mistri/db migrate:deploy`।
 - API আর ওয়েবের environment variable Hostinger-এ বসানো। পুরো তালিকা: [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md)।
 - rollback, backup, restore, মনিটরিং আর লঞ্চের checklist: [OPERATIONS.md](OPERATIONS.md)।
