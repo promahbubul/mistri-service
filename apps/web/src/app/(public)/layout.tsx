@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { Button } from '@/components/ui/button';
+import { AccountLink } from '@/features/auth/components/account-link';
 
 export default function PublicLayout({ children }: LayoutProps<'/'>) {
   return (
@@ -10,12 +11,10 @@ export default function PublicLayout({ children }: LayoutProps<'/'>) {
       <SiteHeader
         actions={
           <>
-            <Button asChild variant="ghost">
+            <Button asChild variant="ghost" size="lg">
               <Link href="/workers">মিস্ত্রী খুঁজুন</Link>
             </Button>
-            <Button asChild variant="outline">
-              <Link href="/login">লগইন</Link>
-            </Button>
+            <AccountLink />
           </>
         }
       />
