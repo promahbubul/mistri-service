@@ -137,7 +137,7 @@ Do not write code. Do not sign up or contact any provider.
 
 ### Prompt M8 — আপলোড আর R2-এর নিয়ম (Phase D-র আগে) ✅ করা হয়েছে
 
-> R2 পরে বাদ, এখন Cloudinary ([0005](decisions/0005-cloudinary-uploads.md))। shared-এর contract পরের PR-এ বদলাবে।
+> R2 পরে বাদ, এখন Cloudinary ([0005](decisions/0005-cloudinary-uploads.md))। shared-এর `uploads.ts` আর [STORAGE.md](STORAGE.md) সেই অনুযায়ী বদলানো হয়েছে (PR #17, #18)।
 
 ```
 Read AGENTS.md, IMPLEMENTATION_PLAN.md Phase D and the security checklist.
@@ -158,7 +158,26 @@ apps/api (S4) will import it so the server, web and mobile agree on which button
 Show the table for review before writing code.
 ```
 
-পরের কাজগুলো (prompt পরে লেখা হবে): কমিশনের নিয়ম আর audit (Sprint 7), মনিটরিং আর staging (Sprint 8), নিরাপত্তা যাচাই আর লোড টেস্ট (Sprint 9), production, ব্যাকআপ আর `docs/DEPLOYMENT.md` (Sprint 10), `docs/AUDIT.md` (A8)।
+### M10–M19 ✅ করা হয়েছে
+
+এগুলোর পুরো prompt এখানে রাখা হয়নি, কাজ শেষ। কী আছে তা প্রতিটা ফাইলের শুরুর মন্তব্যে আর [AUDIT.md](AUDIT.md)-এ।
+
+| #   | কাজ                                                                                                                     | PR       |
+| --- | ----------------------------------------------------------------------------------------------------------------------- | -------- |
+| M10 | বিভাগ আর এলাকা (`catalog.ts`), মিস্ত্রীর অবস্থা বদল (`worker-status.ts`), মিস্ত্রী (`workers.ts`)                            | #21, #22 |
+| M11 | বুকিং (`bookings.ts`), প্রতিটা ধাপের body (`booking-actions.ts`)                                                          | #23, #24 |
+| M12 | রিভিউ আর কমিশন (`reviews.ts`, `commissions.ts`), মিস্ত্রীর ড্যাশবোর্ড আর আয় (`worker-dashboard.ts`)                         | #26, #27 |
+| M13 | নোটিফিকেশন (`notifications.ts`), অভিযোগ (`complaints.ts`), অডিট, অ্যাডমিন পরিসংখ্যান আর রিপোর্ট                            | #28–#30  |
+| M14 | শপের টেবিল (migration `add_shop`)                                                                                       | #31      |
+| M15 | শপের contract (`shop.ts`)                                                                                               | #32      |
+| M16 | cron আর health (`system.ts`), [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md)                                      | #34      |
+| M17 | [ARCHITECTURE.md](ARCHITECTURE.md), [API_DOCUMENTATION.md](API_DOCUMENTATION.md), [CONTRIBUTING.md](../CONTRIBUTING.md) | #35      |
+| M18 | CI-তে gitleaks আর `pnpm audit` (`security.yml`)                                                                         | #36      |
+| M19 | এই গাইড নতুন করা                                                                                                         | #37      |
+
+এর বাইরে: প্রথম deploy (ওয়েব আর API, [DEPLOYMENT.md](DEPLOYMENT.md), #33)।
+
+**মাহবুবের পরের কাজ:** শিহাব আর সাকিবের PR রিভিউ; `release` branch থেকে নিজে থেকে deploy (CD, Phase J), শিহাব আর সাকিবের deploy-এর বদল repo-তে আসার পর; Hostinger-এ cron আর env বসানো; ব্যাকআপ, rollback আর মনিটরিং; নিরাপত্তা checklist (Phase I)।
 
 **মাহবুবের রিভিউ চেকলিস্ট:** ফোল্ডারের নিয়ম মানা হয়েছে · কোনো secret বা `any` নেই · টেস্ট আছে · migration-এ কিছু মুছে ফেলা হচ্ছে না · shared schema-য় breaking change নেই।
 
@@ -222,7 +241,83 @@ Assign locks the worker row (SELECT … FOR UPDATE) to prevent double booking.
 Show the plan (files, endpoints) before writing code.
 ```
 
-পরে একই ধাঁচে Phase F (কমিশন) আর Phase G (নোটিফিকেশন, রিপোর্ট)-এর prompt লিখবেন।
+### এখনকার অবস্থা (২০২৬-১২-১২)
+
+S1–S4 আর Phase D, E, F-এর কাজ branch-এ push করা আছে, কিন্তু **একটাও PR খোলা হয়নি**, তাই কিছুই `main`-এ নেই। branch-গুলো একটার ওপর আরেকটা দাঁড়ানো, তাই এই ক্রমে PR খুলুন, প্রতিটার base আগেরটা:
+
+`s1-api-foundation` → `s2a-auth` → `s2b-me-and-reset` → `b5-swagger-docs` → `d1-catalog` → `d2-uploads-sign` → `d3-avatar` → `d4-worker-apply` → `d5-worker-search` → `d6-worker-dashboard` → `d7-admin-workers` → `e1-bookings` → `e2-booking-assign` → `e3-worker-booking-actions` → `e4-confirm-dispute` → `f1-reviews` → `f2-commissions` → `f3-settlements` → `i1-api-security`
+
+- সবগুলো `main`-এর ১৯–২৫টা commit পেছনে। প্রথমটা `main`-এ rebase করে নিন, তারপর পরেরগুলো। কনফ্লিক্ট হলে মাহবুবকে ডাকুন।
+- merge হওয়ার পর base branch মুছবেন না, পরের PR তার ওপর দাঁড়ানো।
+- CI-তে এখন gitleaks আর `pnpm audit`-ও চলে (M18)।
+
+### Prompt S5 — নোটিফিকেশন আর push (Phase G)
+
+```
+Read AGENTS.md, IMPLEMENTATION_PLAN.md Phase G and packages/shared/src/notifications.ts (its header lists what YOU must check).
+Task: modules/notifications: GET /notifications?unreadOnly=&cursor=, GET /notifications/unread-count,
+POST /notifications/:id/read, POST /notifications/read-all, POST /push-tokens, DELETE /push-tokens/:token.
+Add lib/notify: one helper that writes notifications rows inside the caller's transaction (buildNotification,
+NOTIFICATION_RECIPIENTS, never the actor) and sends Expo push AFTER commit (PUSH_MAX_ATTEMPTS, delete the token on
+DeviceNotRegistered, a failed push never fails the request). Call it from every existing booking, worker, review and
+settlement action (BOOKING_ACTION_NOTIFICATIONS, WORKER_ACTION_NOTIFICATIONS).
+Tests: own notifications only (404 for another user's), unread count, read-all, push token moves to the new user, max 5 tokens.
+Scope: apps/api only. Show the plan first.
+```
+
+### Prompt S6 — অভিযোগ (Phase G)
+
+```
+Read AGENTS.md, IMPLEMENTATION_PLAN.md Phase G and packages/shared/src/complaints.ts (header: decisions E1–E3).
+Task: modules/complaints: POST /complaints, GET /complaints, GET /admin/complaints, PATCH /admin/complaints/:id.
+Use COMPLAINT_TRANSITIONS / canChangeComplaintStatus / canCloseComplaint; never re-encode them.
+Change the booking DISPUTE action to create the complaint in the same transaction, and RESOLVE / CANCEL of a DISPUTED
+booking to resolve it. One open complaint per user per booking (409 COMPLAINT_ALREADY_OPEN).
+Write audit_logs COMPLAINT_STATUS_CHANGED; notify with COMPLAINT_RECEIVED / COMPLAINT_RESOLVED (S5's helper).
+Tests: 403 for ADMIN raising, 404 for another user's booking, dispute creates a complaint, closing while DISPUTED is 409.
+Scope: apps/api only. Show the plan first.
+```
+
+### Prompt S7 — অ্যাডমিনের পরিসংখ্যান, অডিট লগ আর রিপোর্ট (Phase G)
+
+```
+Read AGENTS.md, IMPLEMENTATION_PLAN.md Phase G and packages/shared/src/{admin-stats,audit,reports}.ts.
+Task: GET /admin/stats (adminStatsSchema; buckets from lastDhakaDays / lastDhakaMonths, bounds from dhakaDayRangeToUtc,
+every bucket present, zeros included), GET /admin/audit-logs (filters from adminListAuditLogsQuerySchema, newest first,
+before/after through redactAuditValue), GET /admin/reports/:type?from=&to=&format=xlsx (REPORT_COLUMNS, Bangla headers,
+exceljs streaming, more than 10,000 rows → REPORT_TOO_LARGE). Use auditActionLabel and the AUDIT_ACTIONS names everywhere you
+write audit_logs. Admin only. Tests: 403 for non-admins, a redacted password in the log, an empty chart has 30 zero days.
+exceljs is already approved in docs/TECH_STACK.md.
+Scope: apps/api only. Show the plan first.
+```
+
+### Prompt S8 — মিস্ত্রী শপ (Phase S)
+
+```
+Read AGENTS.md, docs/decisions/0006-product-shop.md, IMPLEMENTATION_PLAN.md Phase S and packages/shared/src/shop.ts
+(its header is the checklist).
+Task: modules/products and modules/orders with the routes in Phase S. Prices and names come from the database, never the
+client; refuse with ORDER_PRICE_CHANGED when the total differs from expectedTotal. CONFIRM locks the product rows
+(SELECT … FOR UPDATE) and takes the stock; CANCEL from ORDER_STOCK_TAKEN_STATUSES gives it back. Use nextOrderStatus,
+availableOrderActions, orderPaymentReady, paymentStatusAfterAction; TrxID unique across orders and commission_settlements.
+PRODUCT uploads only for admins (canUploadPurpose). order_status_logs, audit_logs and notifications for every change.
+Tests: out of stock on confirm, two buyers racing for the last item, a wrong client price, another buyer's order → 404,
+a wallet order cannot be confirmed before the payment is verified.
+Scope: apps/api only. Show the plan first.
+```
+
+### Prompt S9 — cron আর deploy-এর জন্য তৈরি হওয়া
+
+```
+Read AGENTS.md, docs/DEPLOYMENT.md, docs/ENVIRONMENT_VARIABLES.md and packages/shared/src/system.ts.
+Task 1: POST /api/v1/internal/cron/:job (cronJobParamsSchema). Compare X-Cron-Secret with env CRON_SECRET using
+crypto.timingSafeEqual, else 401; unknown job 404. Jobs commission-reminder and cleanup exactly as the system.ts header
+says (idempotent, CRON_BATCH_SIZE, cleanupCutoffs, reminderDayStart). Return cronResultSchema. Add CRON_SECRET to env.ts
+(cronSecretSchema) and .env.example. Not in the public OpenAPI document.
+Task 2 (needed for Hostinger): "build": "tsc" to dist/, "start": "node dist/server.js", port from process.env.PORT.
+Tests: wrong secret 401, running a job twice sends one reminder, cleanup deletes only rows past the cutoffs.
+Scope: apps/api only. Show the plan first.
+```
 
 ---
 
@@ -275,7 +370,74 @@ Task (apps/mobile, features/worker-dashboard): "আমার ড্যাশব�
 (9 items as in the screenshot). Data comes from GET /workers/me/dashboard (MSW for now). Match the screenshot layout, but use our theme tokens.
 ```
 
-পরে একই ধাঁচে: মিস্ত্রী নিবন্ধন, খোঁজা আর প্রোফাইল, বুকিংয়ের ফ্লো, অ্যাডমিন টেবিল (TanStack Table), পাবলিক সাইট।
+### এখনকার অবস্থা (২০২৬-১২-১২)
+
+K1–K8 (web আর mobile) আর K9 (শুধু mobile: কমিশন আর TrxID) branch-এ push করা আছে, কিন্তু **কোনো PR খোলা হয়নি**। web আর mobile আলাদা শিকল, প্রতিটা PR-এর base আগেরটা:
+
+- **mobile:** `k1-mobile-design-system` → `k2-mobile-api-client` → `k3-mobile-auth` → `k4-mobile-worker-dashboard` → `k5-mobile-worker-search` → `k6-mobile-worker-apply` → `k7-mobile-worker-profile` → `k8-mobile-booking` → `k8-mobile-jobs` → `k9-mobile-money`
+- **web:** `k1-web-design-system` → `k2-web-api-client` → `k3-web-auth` → `k5-web-worker-search` → `k6-web-worker-apply` → `k7-web-worker-profile` → `k8-web-booking` → `k8-web-jobs`
+
+সবগুলো `main`-এর ১৯টা commit পেছনে, প্রথমটা rebase করে শুরু করুন। merge হওয়ার পর base branch মুছবেন না।
+
+### Prompt K9 (web) — কমিশন আর TrxID দিয়ে পরিশোধ
+
+```
+Same as k9-mobile-money, for apps/web: features/commissions (dues list with the overdue banner, pay by TrxID with
+createSettlementBodySchema, payment accounts from GET /payment-accounts, settlement history). MSW handlers from the shared
+schemas. Loading, empty and error states; check at mobile width. Scope: apps/web only. Show the plan first.
+```
+
+### Prompt K10 — নোটিফিকেশন (web + mobile)
+
+```
+Read packages/shared/src/notifications.ts and IMPLEMENTATION_PLAN.md Phase G.
+Task: features/notifications: bell with the unread count (poll GET /notifications/unread-count every
+NOTIFICATIONS_POLL_SECONDS while visible, stop in the background), list with unreadOnly filter and infinite scroll,
+mark one / all read, open the related screen from notification.data (ids only).
+Mobile: register the Expo push token after login (POST /push-tokens) and delete it on logout; open the right screen on tap.
+Scope: apps/web and apps/mobile only. Show the plan first.
+```
+
+### Prompt K11 — অভিযোগ (web + mobile)
+
+```
+Read packages/shared/src/complaints.ts.
+Task: features/complaints for customers and workers: "অভিযোগ করুন" (from a booking or general, createComplaintBodySchema),
+my complaints list with status badges (COMPLAINT_STATUS_LABELS) and the admin's resolution. Scope: apps/web and apps/mobile.
+```
+
+### Prompt K12 — অ্যাডমিন প্যানেল (web)
+
+```
+Read IMPLEMENTATION_PLAN.md Phases D–G and packages/shared (admin-stats, workers, bookings, booking-actions, commissions,
+payments, complaints, audit, reports).
+Task (apps/web, admin/*, TanStack Table): dashboard (8 cards, 3 charts, poll every ADMIN_STATS_POLL_SECONDS);
+bookings with assign / unassign / resolve (actions from the API's `actions`); worker applications with approve / reject /
+suspend and the NID view; commissions with waive; settlements to verify by TrxID; complaints; audit log (read only,
+auditActionLabel); report download (reportQuerySchema, xlsx). Every table: loading, empty, error, cursor pagination.
+Scope: apps/web only. One feature per PR. Show the plan first.
+```
+
+### Prompt K13 — মিস্ত্রী শপ (web + mobile)
+
+```
+Read docs/decisions/0006-product-shop.md and packages/shared/src/shop.ts.
+Task: customers and workers: product list (filter by skill, workers start with their own skills), product detail, cart on
+the device (Zustand + AsyncStorage / localStorage), checkout (pickup or home delivery with GET /shop/settings fee, cash or
+TrxID, send expectedTotal; on ORDER_PRICE_CHANGED reload the cart), my orders with status and cancel while PLACED.
+Admin (web): products with images (PRODUCT uploads), orders with confirm / ready / dispatch / deliver / cancel and payment
+check, delivery fee setting. Scope: apps/web and apps/mobile. Show the plan first.
+```
+
+### Prompt K14 — পাবলিক সাইট আর deploy-এর বদল (Phase H)
+
+```
+Read IMPLEMENTATION_PLAN.md Phase H and docs/DEPLOYMENT.md.
+Task (apps/web, (public)): landing, service categories, how it works, become a worker, app download, contact,
+Privacy Policy and Terms (needed for the Play Store); SEO metadata, sitemap and OG images for public worker profiles.
+Also add experimental.turbopackPluginRuntimeStrategy: 'workerThreads' to next.config.ts (Hostinger's build fails
+without it, see DEPLOYMENT.md). Scope: apps/web only. Show the plan first.
+```
 
 ---
 
@@ -288,6 +450,8 @@ Task (apps/mobile, features/worker-dashboard): "আমার ড্যাশব�
 | API-তে নতুন field লাগবে           | Issue খুলে শিহাব আর মাহবুবকে tag করুন, নিজে `packages/shared` বদলাবেন না                                                                                      |
 | CI লাল                           | লগ পড়ুন, নিজের মেশিনে একই কমান্ড চালান। CI বন্ধ করে merge করবেন না                                                                                            |
 | AI বলছে "done" কিন্তু টেস্ট চালায়নি | বিশ্বাস করবেন না। "Run the tests and show me the output" বলুন                                                                                                |
+| gitleaks PR লাল করেছে            | log-এ কোন ফাইল আর লাইন দেখুন। সত্যিই secret হলে সেটা বদলে ফেলুন (নতুন key), শুধু মুছলে ইতিহাসে থাকে। ভুল করে ধরলে মাহবুবকে বলুন, তিনি `.gitleaks.toml`-এ ছাড় দেবেন   |
+| deploy করতে চাই                  | নিজে করবেন না। মাহবুবকে বলুন ([DEPLOYMENT.md](DEPLOYMENT.md))                                                                                                |
 
 ## ৮. প্যাকেজ আপডেট (Renovate)
 
