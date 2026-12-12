@@ -1,6 +1,8 @@
-import type { SignUploadBody, SignUploadResponse } from '@mistri/shared';
+import { canUploadPurpose, type SignUploadBody, type SignUploadResponse } from '@mistri/shared';
 
 import type { Storage } from '../../lib/storage.ts';
+import type { AuthContext } from '../../shared/auth-context.ts';
+import { AppError } from '../../shared/app-error.ts';
 
 export interface UploadsServiceDeps {
   storage: Storage;
@@ -9,11 +11,14 @@ export interface UploadsServiceDeps {
 export function createUploadsService({ storage }: UploadsServiceDeps) {
   return {
     /**
-     * Any signed-in user may sign any purpose: the endpoint that later receives the key checks the
-     * role, ownership and the file itself (storage.verifyUpload).
+     * Any signed-in user may sign any purpose except the admin-only ones (product photos): the
+     * endpoint that later receives the key checks ownership and the file (storage.verifyUpload).
      */
-    sign(userId: string, body: SignUploadBody): SignUploadResponse {
-      return storage.signUpload(userId, body.purpose, body.contentType);
+    sign(auth: AuthContext, body: SignUploadBody): SignUploadResponse {
+      if (!canUploadPurpose(body.purpose, auth.role)) {
+        throw new AppError(403, 'FORBIDDEN', 'এই কাজের অনুমতি আপনার নেই');
+      }
+      return storage.signUpload(auth.userId, body.purpose, body.contentType);
     },
   };
 }

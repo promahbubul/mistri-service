@@ -68,6 +68,38 @@ describe('POST /api/v1/uploads/sign', () => {
     expect(video.body.error.details[0].path).toBe('body.contentType');
   });
 
+  it('lets only admins sign product photos', async () => {
+    const customer = await request(app)
+      .post('/api/v1/uploads/sign')
+      .set('Authorization', await bearer())
+      .send({ purpose: 'PRODUCT', contentType: 'image/jpeg', sizeBytes: 1000 });
+    expect(customer.status).toBe(403);
+    expect(customer.body.error.code).toBe('FORBIDDEN');
+
+    const adminPrisma = {
+      user: {
+        findUnique: async () => ({
+          id: USER_ID,
+          role: 'ADMIN',
+          status: 'ACTIVE',
+          mustChangePassword: false,
+        }),
+      },
+    } as unknown as PrismaClient;
+    const { token } = await signAccessToken(
+      { userId: USER_ID, role: 'ADMIN' },
+      testEnv.JWT_ACCESS_SECRET,
+    );
+    const admin = await request(
+      createApp({ env: testEnv, logger: testLogger, prisma: adminPrisma, storage }),
+    )
+      .post('/api/v1/uploads/sign')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ purpose: 'PRODUCT', contentType: 'image/jpeg', sizeBytes: 1000 });
+    expect(admin.status).toBe(200);
+    expect(admin.body.data.key).toMatch(new RegExp(`^products/${USER_ID}/`));
+  });
+
   it('returns 401 without a token', async () => {
     const res = await request(app)
       .post('/api/v1/uploads/sign')

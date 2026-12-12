@@ -1,4 +1,12 @@
 import {
+  adminListProductsQuerySchema,
+  adminProductSchema,
+  createProductBodySchema,
+  listProductsQuerySchema,
+  productSchema,
+  shopSettingsSchema,
+  updateProductBodySchema,
+  updateShopSettingsBodySchema,
   REPORT_CONTENT_TYPES,
   REPORT_MAX_ROWS,
   reportParamsSchema,
@@ -968,6 +976,76 @@ export function buildOpenApiDocument(): OpenApiDocument {
       200: { description: 'One page', content: json(paginatedResponse(auditLogSchema)) },
       ...errors(400, 401, 403),
     },
+  });
+
+  // Mistri Shop: products and settings (Phase S, decision 0006)
+  registry.registerPath({
+    method: 'get',
+    path: '/products',
+    tags: ['shop'],
+    summary: 'Active products, by sortOrder then name; no login',
+    request: { query: listProductsQuerySchema },
+    responses: {
+      200: { description: 'One page', content: json(paginatedResponse(productSchema)) },
+      ...errors(400),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/products/{id}',
+    tags: ['shop'],
+    summary: 'One active product; no login',
+    request: { params: z.object({ id: idSchema }) },
+    responses: { 200: ok('The product', productSchema), ...errors(400, 404) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/shop/settings',
+    tags: ['shop'],
+    summary: 'The home delivery fee the cart shows; no login',
+    responses: { 200: ok('The settings', shopSettingsSchema) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/products',
+    tags: ['admin'],
+    summary: 'Every product, active or not (ADMIN)',
+    security: bearer,
+    request: { query: adminListProductsQuerySchema },
+    responses: {
+      200: { description: 'One page', content: json(paginatedResponse(adminProductSchema)) },
+      ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/products',
+    tags: ['admin'],
+    summary: 'Add a product; imageKeys are your PRODUCT uploads (ADMIN, audit logged)',
+    security: bearer,
+    request: { body: { content: json(createProductBodySchema) } },
+    responses: { 201: ok('The product', adminProductSchema), ...errors(400, 401, 403, 503) },
+  });
+  registry.registerPath({
+    method: 'patch',
+    path: '/admin/products/{id}',
+    tags: ['admin'],
+    summary: 'Change a product; imageKeys and skillIds replace the list (ADMIN, audit logged)',
+    security: bearer,
+    request: {
+      params: z.object({ id: idSchema }),
+      body: { content: json(updateProductBodySchema) },
+    },
+    responses: { 200: ok('The product', adminProductSchema), ...errors(400, 401, 403, 404, 503) },
+  });
+  registry.registerPath({
+    method: 'patch',
+    path: '/admin/shop/settings',
+    tags: ['admin'],
+    summary: 'Set the home delivery fee (ADMIN, audit logged)',
+    security: bearer,
+    request: { body: { content: json(updateShopSettingsBodySchema) } },
+    responses: { 200: ok('The settings', shopSettingsSchema), ...errors(400, 401, 403) },
   });
 
   registry.registerPath({

@@ -47,6 +47,9 @@ import { createNotificationsController } from './modules/notifications/notificat
 import { notificationRoutes } from './modules/notifications/notifications.routes.ts';
 import { createNotificationsService } from './modules/notifications/notifications.service.ts';
 import { createNotifier } from './modules/notifications/notifier.ts';
+import { createProductsController } from './modules/products/products.controller.ts';
+import { adminProductRoutes, productRoutes } from './modules/products/products.routes.ts';
+import { createProductsService } from './modules/products/products.service.ts';
 import { createReportsController } from './modules/reports/reports.controller.ts';
 import { adminReportRoutes } from './modules/reports/reports.routes.ts';
 import { createReportsService } from './modules/reports/reports.service.ts';
@@ -221,6 +224,10 @@ export function createApp({
     '/api/v1/admin/reports',
     adminReportRoutes(createReportsController(createReportsService({ prisma })), authenticate),
   );
+
+  const productsController = createProductsController(createProductsService({ prisma, storage }));
+  app.use('/api/v1', productRoutes(productsController));
+  app.use('/api/v1/admin', adminProductRoutes(productsController, authenticate));
 
   app.use(
     '/api/v1/internal/cron',
