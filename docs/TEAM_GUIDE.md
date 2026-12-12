@@ -179,6 +179,7 @@ Show the table for review before writing code.
 | M22 | শিহাবের API রিভিউ; API-র DB test CI-তে (MariaDB), shared-এ `listSettlementsQuerySchema`                                 | #40      |
 | M23 | সব branch `main`-এ (API, ওয়েব, মোবাইল), CI খোলার root সেটিং                                                             | #42–#44  |
 | M24 | ওয়েব `main` থেকে নিজে থেকে Hostinger-এ deploy                                                                           | #45      |
+| M25 | API `main` থেকে নিজে থেকে Hostinger-এ deploy (`dist/` build, Prisma generate)                                           | #46      |
 
 এর বাইরে: প্রথম deploy (ওয়েব আর API, [DEPLOYMENT.md](DEPLOYMENT.md), #33)।
 
