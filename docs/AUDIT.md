@@ -79,6 +79,7 @@
 | #40    | M22 API-র test CI-তে             | শিহাবের API রিভিউ (i1 পর্যন্ত, ২২টা commit) থেকে: CI-র `check` job-এ MariaDB 11.4 আর `TEST_DATABASE_URL`, test-এর আগে migration (আগে ১৭২টার ১২৬টা DB test skip হতো); turbo `test`-এ `passThroughEnv`; shared-এ `listSettlementsQuerySchema`; DEPLOYMENT-এ API-র নতুন চালানোর পদ্ধতি আর খোলা প্রশ্ন       |
 | #42–44 | M23 সব branch `main`-এ           | শিহাবের API (s1→shop3), সাকিবের ওয়েব (k1→k12) আর মোবাইল (k1→k9) সারি, প্রতিটা আলাদা PR, CI সবুজ। API-র CI খুলতে: `@scarf/scarf`-এর build script বন্ধ, `unzipper` override `^0.12.5` (high advisory), gitleaks-এ cron test-এর নকল secret। `feat/auth-email-otp` বাকি: shared schema আর DB migration নেই |
 | #45    | M24 ওয়েব `main` থেকে auto-deploy | Hostinger-এর Git deploy (root `apps/web`, pnpm, Node 22): `pmOnFail: warn`, shared-এর `prepare`, `next.config.ts`-এ `workerThreads`; DEPLOYMENT-এর নিয়ম আর পদ্ধতি নতুন করে                                                                                                                           |
+| #46    | M25 API `main` থেকে auto-deploy  | API-র build `dist/`-এ JavaScript (`tsconfig.build.json`), Hostinger-এ Entry `dist/server.js`; `packages/db`-এ `prepare: prisma generate` (Hostinger-এ Prisma client ছিল না)                                                                                                                        |
 
 ### সিদ্ধান্ত যা পরিকল্পনা থেকে আলাদা হয়েছে
 

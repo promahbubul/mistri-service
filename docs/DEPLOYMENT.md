@@ -56,10 +56,10 @@ cp tsconfig.base.json <কপির-ফোল্ডার>/
 
 ৩. deploy:
 
-| অংশ  | `appType` | `nodeVersion` | `buildScript` | `outputDirectory` | `entryFile`   |
-| ---- | --------- | ------------- | ------------- | ----------------- | ------------- |
-| ওয়েব | `next`    | **22**        | `build`       | `.next`           | (লাগে না)     |
-| API  | `express` | 24            | `build`       | `dist`            | `dist/app.js` |
+| অংশ  | `appType` | `nodeVersion` | `buildScript` | `outputDirectory` | `entryFile`      |
+| ---- | --------- | ------------- | ------------- | ----------------- | ---------------- |
+| ওয়েব | `next`    | **22**        | `build`       | `.next`           | (লাগে না)        |
+| API  | `express` | 24            | `build`       | `dist`            | `dist/server.js` |
 
 API-র সারিটা এখনকার খালি কাঠামোর জন্য। শিহাবের আসল API এলে বদলাবে, নিচে দেখুন।
 
@@ -86,9 +86,9 @@ API-র সারিটা এখনকার খালি কাঠামোর
 
 **API (শিহাব, `apps/api`):** শিহাবের branch-এ (`chore/i1-api-security` পর্যন্ত, M22-এ দেখা) পদ্ধতি বদলেছে, তাই আগের `dist`-এর নোট আর লাগবে না:
 
-- `"start": "node --env-file-if-exists=.env src/server.ts"`: Node 24 TypeScript সরাসরি চালায় (type stripping), `dist` নেই। `"build": "tsc"` শুধু টাইপ যাচাই করে (`noEmit`)। Hostinger-এ `entryFile` হবে `src/server.ts`, Node **24**।
+- `"build": "tsc -p tsconfig.build.json"` (M25): `src/` থেকে `dist/`-এ JavaScript বানায় (test ফাইল বাদে)। Hostinger-এ Entry file `dist/server.js`, Node **24**। লোকালে `dev`/`start` আগের মতো `src/server.ts` চালায়।
 - port আর বাকি সব env থেকে (`src/config/env.ts`, ভুল হলে চালুই হয় না)। `.env` ফাইল লাগবে না, Hostinger-এর env-ই যথেষ্ট।
-- **খোলা প্রশ্ন:** API `@mistri/shared` (আগে `dist/` build) আর `@mistri/db` (Prisma client generate) ব্যবহার করে `workspace:*` দিয়ে। তাই শুধু `apps/api` কপি করে `npm install` চলবে না। কপিতে `packages/shared` আর `packages/db`-ও লাগবে, build-এ আগে `shared build` আর `db generate`। আরেকটা ঝুঁকি: Node `node_modules`-এর ভেতরের `.ts` ফাইল চালায় না, আর `@mistri/db` `src/index.ts` export করে। ঠিক পদ্ধতি প্রথম আসল API deploy-এ (CD) পরীক্ষা করে এখানে লেখা হবে।
+- **API-ও `main` থেকে নিজে থেকে deploy (M25):** hPanel-এ Express, branch `main`, Node 24, Root `apps/api`, pnpm, build `pnpm run build`, Entry `dist/server.js`। install-এর সময় `packages/shared` (`dist/`) আর `packages/db` (`prisma generate`) নিজে তৈরি হয়। `@mistri/db` `src/index.ts` export করে; pnpm-এর symlink-এর আসল পথ `node_modules`-এর বাইরে, তাই Node 24 সেটা চালাতে পারে। env-এর তালিকা: [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md)।
 - Hostinger-এ সবসময় চলা timer বা node-cron চলে না। নিয়মিত কাজ Hostinger-এর cron একটা সুরক্ষিত endpoint ডেকে করবে (0003)।
 
 ## Cron (hPanel → Advanced → Cron Jobs)
@@ -112,7 +112,6 @@ curl -fsS -X POST -H "X-Cron-Secret: <CRON_SECRET>" https://api.mistri24seven.co
 
 ## পরে যা হবে (Phase J)
 
-- API-ও `main` থেকে নিজে থেকে deploy (ওপরের খোলা প্রশ্ন মেটার পর)।
 - production DB-তে deploy-এর আগে `pnpm --filter @mistri/db migrate:deploy`।
 - API আর ওয়েবের environment variable Hostinger-এ বসানো। পুরো তালিকা: [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md)।
 - rollback, backup, restore, মনিটরিং আর লঞ্চের checklist: [OPERATIONS.md](OPERATIONS.md)।
