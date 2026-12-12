@@ -58,6 +58,7 @@ import { webSessionResponseSchema } from '@/features/auth/schemas';
 import { SESSION_COOKIE } from '@/server/session-cookies';
 
 import { adminMoneyRoute } from './admin-money';
+import { adminWorkerRoute } from './admin-workers';
 import { bookingRoute, seedBookings, type StoredBooking } from './bookings';
 import {
   dueSummary,
@@ -200,8 +201,14 @@ function seedUsers(): MockUser[] {
   const [, , worker, , rejected, overdue, waiting] = users;
   if (worker)
     Object.assign(worker, { nid: '1234567890', worker: workerProfile(worker.user, 'APPROVED') });
-  if (waiting) waiting.worker = workerProfile(waiting.user, 'PENDING_VERIFICATION');
-  if (overdue) overdue.worker = workerProfile(overdue.user, 'APPROVED');
+  if (waiting) {
+    waiting.nid = '1122334455';
+    waiting.worker = workerProfile(waiting.user, 'PENDING_VERIFICATION');
+  }
+  if (overdue) {
+    overdue.nid = '5544332211';
+    overdue.worker = { ...workerProfile(overdue.user, 'APPROVED'), workerCode: 'M247-105' };
+  }
   if (rejected) {
     rejected.nid = '9876543210';
     rejected.worker = {
@@ -449,6 +456,24 @@ async function adminMoneyRequest(request: Request, path: string) {
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
+/** The admin's worker pages; `path` is what follows /admin/workers. */
+async function adminWorkersRequest(request: Request, path = '') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const result = adminWorkerRoute(
+    request.method,
+    path,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    account.user.id,
+    db.users,
+  );
+  if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
 // ── Handlers ────────────────────────────────────────────────────────────
 
 /** `baseUrl` is the absolute API base, e.g. http://localhost:3000/api/v1. */
@@ -464,6 +489,9 @@ export function createHandlers(baseUrl: string) {
       );
       // Same message for an unknown phone and a wrong password (decision 0002).
       if (!match) return error(401, 'INVALID_CREDENTIALS', 'ফোন নম্বর বা পাসওয়ার্ড ভুল');
+      if (match.user.status === 'BLOCKED') {
+        return error(403, 'USER_BLOCKED', 'আপনার অ্যাকাউন্ট বন্ধ করা হয়েছে, সাপোর্টে যোগাযোগ করুন');
+      }
       db.signedInUserId = match.user.id;
       return session(match.user);
     }),
@@ -750,6 +778,17 @@ export function createHandlers(baseUrl: string) {
       moneyRequest(request, '/commissions/settlements'),
     ),
     http.get(url('/payment-accounts'), ({ request }) => moneyRequest(request, '/payment-accounts')),
+
+    http.get(url('/admin/workers'), ({ request }) => adminWorkersRequest(request)),
+    http.get(url('/admin/workers/:id'), ({ request, params }) =>
+      adminWorkersRequest(request, String(params.id)),
+    ),
+    http.get(url('/admin/workers/:id/nid'), ({ request, params }) =>
+      adminWorkersRequest(request, `${String(params.id)}/nid`),
+    ),
+    http.post(url('/admin/workers/:id/:action'), ({ request, params }) =>
+      adminWorkersRequest(request, `${String(params.id)}/${String(params.action)}`),
+    ),
 
     http.get(url('/admin/settlements'), ({ request }) =>
       adminMoneyRequest(request, '/admin/settlements'),

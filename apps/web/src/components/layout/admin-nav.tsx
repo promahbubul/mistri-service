@@ -26,7 +26,7 @@ interface NavItem {
 const NAV_ITEMS: readonly NavItem[] = [
   { label: 'ড্যাশবোর্ড', icon: LayoutDashboard, href: '/admin' },
   { label: 'বুকিং', icon: CalendarCheck },
-  { label: 'মিস্ত্রী', icon: Wrench },
+  { label: 'মিস্ত্রী', icon: Wrench, href: '/admin/workers' },
   { label: 'গ্রাহক', icon: Users },
   { label: 'পরিশোধ যাচাই', icon: BadgeCheck, href: '/admin/settlements' },
   { label: 'কমিশন', icon: HandCoins, href: '/admin/commissions' },
@@ -57,7 +57,8 @@ export function AdminNav() {
             </span>
           );
         }
-        const active = pathname === href;
+        // A page under a section (/admin/workers/:id) keeps its item lit; /admin is under nothing.
+        const active = pathname === href || (href !== '/admin' && pathname.startsWith(`${href}/`));
         return (
           <Link
             key={label}

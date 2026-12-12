@@ -182,7 +182,7 @@ function Details({ worker }: { worker: WorkerProfileData }) {
   );
 }
 
-function Portfolio({ worker }: { worker: WorkerProfileData }) {
+export function Portfolio({ worker }: { worker: Pick<WorkerProfileData, 'portfolio'> }) {
   const images = worker.portfolio.filter((item) => item.mediaType === 'IMAGE');
   if (images.length === 0) return null;
   return (
