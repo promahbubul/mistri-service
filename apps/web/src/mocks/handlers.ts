@@ -59,6 +59,7 @@ import { SESSION_COOKIE } from '@/server/session-cookies';
 
 import { adminMoneyRoute } from './admin-money';
 import { adminWorkerRoute } from './admin-workers';
+import { adminBookingRoute } from './admin-bookings';
 import { bookingRoute, seedBookings, type StoredBooking } from './bookings';
 import {
   dueSummary,
@@ -227,14 +228,19 @@ function seedBookingsFor(users: MockUser[]): StoredBooking[] {
     return found;
   };
   const contact = ({ user }: MockUser) => ({ id: user.id, name: user.name, phone: user.phone });
-  const worker = person(102);
-  return seedBookings(contact(person(101)), contact(person(103)), {
-    id: worker.worker?.id ?? '',
-    workerCode: worker.worker?.workerCode ?? null,
-    name: worker.user.name,
+  const worker = ({ user, worker: profile }: MockUser) => ({
+    id: profile?.id ?? '',
+    workerCode: profile?.workerCode ?? null,
+    name: user.name,
     avatarUrl: null,
-    phone: worker.user.phone,
+    phone: user.phone,
   });
+  return seedBookings(
+    contact(person(101)),
+    contact(person(103)),
+    worker(person(102)),
+    worker(person(105)),
+  );
 }
 
 /** Commissions of worker 102 (one of them for the confirmed seed booking) and 105. */
@@ -451,6 +457,27 @@ async function adminMoneyRequest(request: Request, path: string) {
         : [],
     ),
     db.money,
+  );
+  if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** The admin's booking pages; `path` is what follows /admin/bookings. */
+async function adminBookingsRequest(request: Request, path = '') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const { id: userId, role, name, phone } = account.user;
+  const result = adminBookingRoute(
+    request.method,
+    path,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    { userId, role, name, phone },
+    db.bookings,
+    db.users,
+    (booking) => recordCommission(db.money, booking),
   );
   if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
@@ -779,6 +806,13 @@ export function createHandlers(baseUrl: string) {
     ),
     http.get(url('/payment-accounts'), ({ request }) => moneyRequest(request, '/payment-accounts')),
 
+    http.get(url('/admin/bookings'), ({ request }) => adminBookingsRequest(request)),
+    http.get(url('/admin/bookings/:id/candidates'), ({ request, params }) =>
+      adminBookingsRequest(request, `${String(params.id)}/candidates`),
+    ),
+    http.post(url('/admin/bookings/:id/:action'), ({ request, params }) =>
+      adminBookingsRequest(request, `${String(params.id)}/${String(params.action)}`),
+    ),
     http.get(url('/admin/workers'), ({ request }) => adminWorkersRequest(request)),
     http.get(url('/admin/workers/:id'), ({ request, params }) =>
       adminWorkersRequest(request, String(params.id)),

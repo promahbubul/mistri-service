@@ -25,7 +25,7 @@ interface NavItem {
 
 const NAV_ITEMS: readonly NavItem[] = [
   { label: 'ড্যাশবোর্ড', icon: LayoutDashboard, href: '/admin' },
-  { label: 'বুকিং', icon: CalendarCheck },
+  { label: 'বুকিং', icon: CalendarCheck, href: '/admin/bookings' },
   { label: 'মিস্ত্রী', icon: Wrench, href: '/admin/workers' },
   { label: 'গ্রাহক', icon: Users },
   { label: 'পরিশোধ যাচাই', icon: BadgeCheck, href: '/admin/settlements' },

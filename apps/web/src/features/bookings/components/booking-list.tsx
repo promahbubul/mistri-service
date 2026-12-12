@@ -101,10 +101,18 @@ export function BookingList({
   );
 }
 
-function BookingCard({ booking, person }: { booking: BookingSummary; person?: string | null }) {
+export function BookingCard({
+  booking,
+  person,
+  href = `/booking/${booking.id}`,
+}: {
+  booking: BookingSummary;
+  person?: string | null;
+  href?: string;
+}) {
   return (
     <Link
-      href={`/booking/${booking.id}`}
+      href={href}
       aria-label={`${booking.skill.nameBn}, বুকিং ${booking.bookingNo}`}
       className="flex h-full flex-col gap-1.5 rounded-xl border bg-card p-4 transition-colors outline-none hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
     >

@@ -28,7 +28,7 @@ export function useBooking(id: string) {
 }
 
 /** Show the booking as the api returned it; the lists and the worker's counts are out of date. */
-function useBookingChanged() {
+export function useBookingChanged() {
   const queryClient = useQueryClient();
   return (booking: Booking) => {
     queryClient.setQueryData(bookingQueryKeys.detail(booking.id), booking);

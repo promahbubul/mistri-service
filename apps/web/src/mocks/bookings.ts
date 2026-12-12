@@ -1,7 +1,7 @@
 /**
  * Fake booking data and rules for the MSW handlers (same as apps/mobile's mock-bookings.ts): POST/GET /bookings, GET /bookings/:id and the customer and
- * worker actions (POST /bookings/:id/<action>). The admin's assign step has no screen in the
- * apps yet, so the seed below already has bookings in every status.
+ * worker actions (POST /bookings/:id/<action>). The /admin/bookings routes are in
+ * admin-bookings.ts. The seed below already has bookings in every status.
  * Rules come from @mistri/shared (canTransition, availableActions, canSeeContact), like the api.
  */
 import {
@@ -25,6 +25,7 @@ import {
   listBookingsQuerySchema,
   paginatedResponse,
   scheduleProblem,
+  resolveBookingBodySchema,
   startBookingBodySchema,
   type Booking,
   type BookingAction,
@@ -119,7 +120,7 @@ const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 const skill = (id: number) => MOCK_SKILLS.find((s) => s.id === id) ?? MOCK_SKILLS[0]!;
 const area = (id: number) => MOCK_AREAS.find((a) => a.id === id) ?? MOCK_AREAS[0]!;
 
-let sequence = 106;
+let sequence = 107;
 const nextBookingNo = () => {
   sequence += 1;
   return `B26-${String(sequence).padStart(6, '0')}`;
@@ -171,16 +172,32 @@ function seeded(
   };
 }
 
-/** Bookings of the fake customer (and one of another customer) in every status. */
+/** Bookings of the fake customer (and a few of another customer) in every status. */
 export function seedBookings(
   customer: BookingPerson,
   otherCustomer: BookingPerson,
   worker: BookingWorker,
+  requestedWorker: BookingWorker,
 ): StoredBooking[] {
-  sequence = 106;
+  sequence = 107;
   const electric = skill(1);
   const ac = skill(6);
   return [
+    // Waiting for the admin: the customer asked for one worker, the other is busy at that time.
+    seeded(
+      17,
+      otherCustomer,
+      {
+        skill: electric,
+        area: area(4),
+        scheduledAt: dhakaAt(1, 17),
+        address: 'ফুলবাড়িয়া বাজার, দোকান নং ৭',
+        description: 'দোকানের সাইনবোর্ডের লাইট জ্বলছে না।',
+        requestedWorker: { ...requestedWorker, phone: null },
+      },
+      [{ to: 'PENDING', at: ago(HOUR), by: 'customer' }],
+      null,
+    ),
     seeded(
       16,
       customer,
@@ -306,6 +323,31 @@ export function seedBookings(
       ],
       null,
     ),
+    seeded(
+      8,
+      otherCustomer,
+      {
+        skill: electric,
+        area: area(4),
+        scheduledAt: dhakaAt(-4, 10),
+        finalAmount: 120_000,
+        description: 'ঘরের দুইটা লাইট আর একটা ফ্যান লাগাতে হবে।',
+      },
+      [
+        { to: 'PENDING', at: ago(6 * DAY), by: 'customer' },
+        { to: 'ASSIGNED', at: ago(5 * DAY), by: 'admin' },
+        { to: 'ACCEPTED', at: ago(5 * DAY - HOUR), by: 'worker' },
+        { to: 'IN_PROGRESS', at: ago(4 * DAY), by: 'worker' },
+        { to: 'COMPLETED', at: ago(4 * DAY - 3 * HOUR), by: 'worker' },
+        {
+          to: 'DISPUTED',
+          at: ago(3 * DAY),
+          by: 'customer',
+          note: 'একটা লাইট এখনো জ্বলছে না, অথচ পুরো বিল চেয়েছেন।',
+        },
+      ],
+      worker,
+    ),
   ];
 }
 
@@ -318,7 +360,7 @@ function visibleTo(booking: StoredBooking, viewer: BookingViewer): boolean {
 }
 
 /** What the viewer may see: phone numbers only where canSeeContact allows, plus `actions`. */
-function view(booking: StoredBooking, viewer: BookingViewer): Booking {
+export function view(booking: StoredBooking, viewer: BookingViewer): Booking {
   const contact = canSeeContact(booking.status, viewer.role);
   return {
     ...booking,
@@ -332,7 +374,7 @@ function view(booking: StoredBooking, viewer: BookingViewer): Booking {
   };
 }
 
-const NOT_FOUND = () => fail(404, 'BOOKING_NOT_FOUND', 'বুকিং পাওয়া যায়নি');
+export const NOT_FOUND = () => fail(404, 'BOOKING_NOT_FOUND', 'বুকিং পাওয়া যায়নি');
 const BOOKING_PATH = /^\/bookings\/([0-9a-f-]{36})(?:\/([a-z]+))?$/;
 
 // ── Writing ─────────────────────────────────────────────────────────────
@@ -431,14 +473,17 @@ const PHOTO_PURPOSE: Partial<Record<BookingAction, UploadPurpose>> = {
   COMPLETE: 'BOOKING_AFTER',
 };
 
-/** Body checks and changes for one action, or the error answer when the body is wrong. */
+/** What an action changes on the booking, or the error answer when the body is wrong. */
+export type Applied = { changes: Partial<StoredBooking>; note: string | null } | MockResult;
+
+/** Body checks and changes for one action. ASSIGN is in admin-bookings.ts. */
 function applyAction(
   action: BookingAction,
   body: unknown,
   viewer: BookingViewer,
   booking: StoredBooking,
   now: string,
-): { changes: Partial<StoredBooking>; note: string | null } | MockResult {
+): Applied {
   const photosOwned = (keys: string[]): MockResult | null => {
     const purpose = PHOTO_PURPOSE[action];
     const bad = keys.findIndex(
@@ -450,12 +495,16 @@ function applyAction(
     case 'ACCEPT':
       return { changes: { acceptedAt: now }, note: null };
     case 'REJECT':
+    case 'UNASSIGN':
     case 'DISPUTE':
     case 'CANCEL': {
       const parsed = bookingReasonBodySchema.safeParse(body);
       if (!parsed.success) return validationError(parsed.error.issues);
       const reason = parsed.data.reason;
       if (action === 'REJECT') return { changes: { worker: null, assignedAt: null }, note: reason };
+      if (action === 'UNASSIGN') {
+        return { changes: { worker: null, assignedAt: null, acceptedAt: null }, note: reason };
+      }
       if (action === 'CANCEL') {
         return { changes: { cancelledAt: now, cancelledReason: reason }, note: reason };
       }
@@ -496,24 +545,30 @@ function applyAction(
         note: `পেমেন্ট: ${PAYMENT_METHOD_LABELS[parsed.data.paymentMethod]}`,
       };
     }
+    case 'RESOLVE': {
+      const parsed = resolveBookingBodySchema.safeParse(body);
+      if (!parsed.success) return validationError(parsed.error.issues);
+      return { changes: { confirmedAt: now }, note: parsed.data.note };
+    }
     default:
       return fail(404, 'NOT_FOUND', 'পাওয়া যায়নি');
   }
 }
 
-function act(
+export function act(
   action: BookingAction,
   body: unknown,
   viewer: BookingViewer,
   booking: StoredBooking,
   onConfirmed?: (booking: StoredBooking) => void,
+  apply: typeof applyAction = applyAction,
 ): MockResult {
   const to = canTransition(booking.status, action, viewer.role);
   if (!to) {
     return fail(409, 'BOOKING_STATUS_CONFLICT', 'বুকিংয়ের অবস্থা বদলে গেছে। পাতাটা আবার দেখুন।');
   }
   const now = new Date().toISOString();
-  const result = applyAction(action, body, viewer, booking, now);
+  const result = apply(action, body, viewer, booking, now);
   if ('status' in result) return result;
   Object.assign(booking, result.changes, {
     status: to,
