@@ -3,6 +3,8 @@
 import type { Booking, BookingAction, BookingActionBody, BookingScope } from '@mistri/shared';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { workerDashboardQueryKey } from '@/features/worker-dashboard/hooks';
+
 import { bookingsApi } from './api';
 
 export const bookingQueryKeys = {
@@ -25,12 +27,13 @@ export function useBooking(id: string) {
   return useQuery({ queryKey: bookingQueryKeys.detail(id), queryFn: () => bookingsApi.get(id) });
 }
 
-/** Show the booking as the api returned it; the lists are out of date now. */
+/** Show the booking as the api returned it; the lists and the worker's counts are out of date. */
 function useBookingChanged() {
   const queryClient = useQueryClient();
   return (booking: Booking) => {
     queryClient.setQueryData(bookingQueryKeys.detail(booking.id), booking);
     void queryClient.invalidateQueries({ queryKey: bookingQueryKeys.lists });
+    void queryClient.invalidateQueries({ queryKey: workerDashboardQueryKey });
   };
 }
 

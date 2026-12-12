@@ -182,6 +182,12 @@ describe('mock API', () => {
     );
   });
 
+  it('drops the role cookie when the refresh is refused, like the BFF', async () => {
+    const response = await fetch(`${BASE}/auth/refresh`, { method: 'POST' });
+    expect(response.status).toBe(401);
+    expect(response.headers.get('set-cookie')).toContain('mistri_session=; Path=/; Max-Age=0');
+  });
+
   it('changes the password and clears mustChangePassword', async () => {
     const client = createApiClient({ baseURL: BASE });
     await client.post('/auth/login', { phone: '01300000103', password: MOCK_PASSWORD });

@@ -10,7 +10,8 @@
  *   admin +8801300000100, customer +8801300000101, worker +8801300000102,
  *   customer who must change the password +8801300000103,
  *   worker whose application was rejected +8801300000104,
- *   approved worker with overdue commission +8801300000105; password MOCK_PASSWORD
+ *   approved worker with overdue commission +8801300000105,
+ *   worker waiting for approval +8801300000106; password MOCK_PASSWORD
  * NID 1234567890 is taken (by the approved worker), to see NID_ALREADY_REGISTERED.
  * The customer has a booking in every status, most with the worker (see bookings.ts).
  * Worker 102 has dues, a payment waiting for the admin and a rejected one (see commissions.ts).
@@ -21,7 +22,9 @@ import {
   createPortfolioItemBodySchema,
   PORTFOLIO_MAX_ITEMS,
   portfolioItemSchema,
+  updateAvailabilityBodySchema,
   updateWorkerProfileBodySchema,
+  workerDashboardSchema,
   areaSchema,
   buildUploadKey,
   isUploadKeyOwnedBy,
@@ -55,6 +58,7 @@ import { SESSION_COOKIE } from '@/server/session-cookies';
 
 import { bookingRoute, seedBookings, type StoredBooking } from './bookings';
 import {
+  dueSummary,
   earningsReport,
   moneyRoute,
   recordCommission,
@@ -177,10 +181,24 @@ function seedUsers(): MockUser[] {
         createdAt,
       },
     },
+    {
+      password: MOCK_PASSWORD,
+      user: {
+        id: '0193b3c4-0000-7000-8000-000000000106',
+        phone: '+8801300000106',
+        name: 'নতুন মিস্ত্রী',
+        role: 'WORKER',
+        status: 'ACTIVE',
+        avatarUrl: null,
+        mustChangePassword: false,
+        createdAt,
+      },
+    },
   ];
-  const [, , worker, , rejected, overdue] = users;
+  const [, , worker, , rejected, overdue, waiting] = users;
   if (worker)
     Object.assign(worker, { nid: '1234567890', worker: workerProfile(worker.user, 'APPROVED') });
+  if (waiting) waiting.worker = workerProfile(waiting.user, 'PENDING_VERIFICATION');
   if (overdue) overdue.worker = workerProfile(overdue.user, 'APPROVED');
   if (rejected) {
     rejected.nid = '9876543210';
@@ -440,7 +458,16 @@ export function createHandlers(baseUrl: string) {
 
     http.post(url('/auth/refresh'), () => {
       const user = signedInUser();
-      if (!user) return error(401, 'UNAUTHENTICATED', 'আবার লগইন করুন');
+      if (!user) {
+        // Like the BFF: drop the role cookie too, or proxy.ts sends /login back to the dashboard,
+        // which fails again, for ever. Happens on every reload, as the fake data is in memory.
+        return HttpResponse.json(
+          errorResponseSchema.parse({
+            error: { code: 'UNAUTHENTICATED', message: 'আবার লগইন করুন' },
+          }),
+          { status: 401, headers: { 'Set-Cookie': `${SESSION_COOKIE}=; Path=/; Max-Age=0` } },
+        );
+      }
       return session(user);
     }),
 
@@ -634,6 +661,41 @@ export function createHandlers(baseUrl: string) {
     http.post(url('/bookings/:id/:action'), ({ request, params }) =>
       bookingsRoute(request, `/bookings/${String(params.id)}/${String(params.action)}`),
     ),
+
+    // ── Dashboard ──
+    http.get(url('/workers/me/dashboard'), () => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      const worker = account.worker;
+      if (worker?.status !== 'APPROVED') {
+        return error(403, 'WORKER_NOT_APPROVED', 'অনুমোদনের পরে এটা দেখা যাবে');
+      }
+      const count = (...statuses: StoredBooking['status'][]) =>
+        db.bookings.filter((b) => b.worker?.id === worker.id && statuses.includes(b.status)).length;
+      const { dueTotal, dueCount, overdue } = dueSummary(db.money, worker.id);
+      return json(dataResponse(workerDashboardSchema), {
+        data: {
+          newBookings: count('ASSIGNED'),
+          activeBookings: count('ACCEPTED', 'IN_PROGRESS'),
+          completedJobs: worker.totalJobs,
+          thisMonthEarnings: earningsReport(db.money, worker.id, {}).summary.net,
+          commission: { dueTotal, dueCount, overdue },
+          rating: { avgRating: worker.avgRating, ratingCount: worker.ratingCount },
+          availability: worker.availability,
+        },
+      });
+    }),
+    http.patch(url('/workers/me/availability'), async ({ request }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      if (account.worker?.status !== 'APPROVED') {
+        return error(403, 'WORKER_NOT_APPROVED', 'অনুমোদনের পরে অনলাইন হতে পারবেন');
+      }
+      const body = updateAvailabilityBodySchema.safeParse(await request.json());
+      if (!body.success) return validationError(body.error.issues);
+      account.worker = { ...account.worker, availability: body.data.availability };
+      return json(dataResponse(myWorkerProfileSchema), { data: account.worker });
+    }),
 
     // ── Commissions and earnings ──
     http.get(url('/workers/me/earnings'), ({ request }) => {

@@ -258,7 +258,7 @@ function view(store: MoneyStore, c: StoredCommission): Commission {
 }
 
 /** Totals of all the worker's DUE commissions, whatever the filter. */
-function dueSummary(store: MoneyStore, workerId: string) {
+export function dueSummary(store: MoneyStore, workerId: string) {
   const due = store.commissions.filter((c) => c.workerId === workerId && c.status === 'DUE');
   const dueTotal = due.reduce((total, c) => total + c.amount, 0);
   const oldestDueAt =
