@@ -6,6 +6,7 @@ import {
   PAYMENT_METHOD_LABELS,
   SETTLEMENT_METHODS,
   createSettlementBodySchema,
+  listSettlementsQuerySchema,
   paymentAccountsSchema,
   reviewSettlementBodySchema,
   settlementSchema,
@@ -186,5 +187,20 @@ describe('OpenAPI', () => {
         'PaymentAccounts',
       ]),
     );
+  });
+});
+
+describe('listSettlementsQuerySchema', () => {
+  it('takes the pagination query and an optional status', () => {
+    expect(listSettlementsQuerySchema.parse({})).toEqual({ limit: 20 });
+    expect(listSettlementsQuerySchema.parse({ status: 'PENDING', limit: '50' })).toEqual({
+      status: 'PENDING',
+      limit: 50,
+    });
+  });
+
+  it('refuses an unknown status and a limit over 100', () => {
+    expect(listSettlementsQuerySchema.safeParse({ status: 'DONE' }).success).toBe(false);
+    expect(listSettlementsQuerySchema.safeParse({ limit: '101' }).success).toBe(false);
   });
 });

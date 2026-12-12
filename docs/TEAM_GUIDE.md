@@ -176,6 +176,7 @@ Show the table for review before writing code.
 | M19 | এই গাইড নতুন করা                                                                                                         | #37      |
 | M20 | `main`-এর পাহারা (`main-guard.yml`): PR ছাড়া push বা লাল CI নিয়ে merge হলে issue                                        | #38      |
 | M21 | [OPERATIONS.md](OPERATIONS.md): ব্যাকআপ আর restore, rollback, UptimeRobot, সমস্যা হলে কী করবেন, লঞ্চের checklist           | #39      |
+| M22 | শিহাবের API রিভিউ; API-র DB test CI-তে (MariaDB), shared-এ `listSettlementsQuerySchema`                                 | #40      |
 
 এর বাইরে: প্রথম deploy (ওয়েব আর API, [DEPLOYMENT.md](DEPLOYMENT.md), #33)।
 
