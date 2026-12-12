@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 
-import { bdPhoneSchema, idSchema, poishaSchema } from './common.js';
+import { bdPhoneSchema, idSchema, paginationQuerySchema, poishaSchema } from './common.js';
 import { settlementStatusSchema, type PaymentMethod } from './enums.js';
 import { uploadKeySchema } from './uploads.js';
 
@@ -143,6 +143,14 @@ export const settlementSchema = z
   })
   .meta({ id: 'Settlement' });
 export type Settlement = z.infer<typeof settlementSchema>;
+
+// ── GET /commissions/settlements (worker) and GET /admin/settlements ────
+
+/** Newest first; `status` narrows the list (admins usually ask for PENDING). */
+export const listSettlementsQuerySchema = paginationQuerySchema
+  .extend({ status: settlementStatusSchema.optional() })
+  .meta({ id: 'ListSettlementsQuery' });
+export type ListSettlementsQuery = z.output<typeof listSettlementsQuerySchema>;
 
 // ── Platform accounts: app_settings key `payment_accounts`, GET /payment-accounts ──
 
