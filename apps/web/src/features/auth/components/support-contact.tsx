@@ -2,10 +2,8 @@ import { Phone } from 'lucide-react';
 
 import { buttonVariants } from '@/components/ui/button';
 import { formatPhoneLocal, toBanglaDigits } from '@/lib/format';
+import { SUPPORT_PHONE } from '@/lib/site-info';
 import { cn } from '@/lib/utils';
-
-/** E.164, e.g. +8801…; not decided yet, so it may be missing. */
-const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE;
 
 /** A call button for the support line, or a note while the number is not set. */
 export function SupportContact() {

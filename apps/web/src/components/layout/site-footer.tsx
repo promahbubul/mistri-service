@@ -6,6 +6,9 @@ const LINKS = [
   { href: '/workers', label: 'মিস্ত্রী খুঁজুন' },
   { href: '/book', label: 'বুকিং দিন' },
   { href: '/become-worker', label: 'মিস্ত্রী হিসেবে যোগ দিন' },
+  { href: '/contact', label: 'যোগাযোগ' },
+  { href: '/privacy', label: 'গোপনীয়তা নীতি' },
+  { href: '/terms', label: 'ব্যবহারের শর্ত' },
 ];
 
 /** Foot of the public site. */
@@ -18,7 +21,7 @@ export function SiteFooter() {
           <p className="text-muted-foreground">ফুলবাড়িয়া, ময়মনসিংহ</p>
         </div>
         <nav aria-label="সাইটের পাতা">
-          <ul className="flex flex-col sm:items-end">
+          <ul className="grid grid-cols-2 gap-x-8">
             {LINKS.map(({ href, label }) => (
               <li key={href}>
                 <Link
