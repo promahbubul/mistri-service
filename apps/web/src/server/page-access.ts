@@ -1,0 +1,26 @@
+/**
+ * Which pages need a login. proxy.ts enforces it and robots.ts keeps the same pages out of search
+ * engines. Like session-cookies.ts, keep this file free of Node-only imports.
+ */
+import type { Role } from '@mistri/shared';
+
+/** Pages and the roles allowed on them. `null` = any signed-in user. */
+export const PROTECTED: { prefix: string; roles: Role[] | null }[] = [
+  { prefix: '/bookings', roles: ['CUSTOMER'] },
+  { prefix: '/book', roles: ['CUSTOMER'] },
+  // One booking: the customer's own, or a job given to the worker (the api checks which).
+  { prefix: '/booking', roles: ['CUSTOMER', 'WORKER'] },
+  // Customers apply; a rejected worker applies again (the page checks the rest).
+  { prefix: '/become-worker', roles: null },
+  { prefix: '/dashboard', roles: ['WORKER'] },
+  { prefix: '/my-work', roles: ['WORKER'] },
+  { prefix: '/jobs', roles: ['WORKER'] },
+  { prefix: '/commissions', roles: ['WORKER'] },
+  { prefix: '/earnings', roles: ['WORKER'] },
+  { prefix: '/admin', roles: ['ADMIN'] },
+  { prefix: '/welcome', roles: null },
+  { prefix: '/change-password', roles: null },
+];
+
+/** Pages for signed-out users only. */
+export const GUEST_ONLY = ['/login', '/register'];

@@ -1,29 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-import type { Role } from '@mistri/shared';
-
+import { GUEST_ONLY, PROTECTED } from '@/server/page-access';
 import { parseRole, ROLE_HOME, SESSION_COOKIE } from '@/server/session-cookies';
-
-/** Pages and the roles allowed on them. `null` = any signed-in user. */
-const PROTECTED: { prefix: string; roles: Role[] | null }[] = [
-  { prefix: '/bookings', roles: ['CUSTOMER'] },
-  { prefix: '/book', roles: ['CUSTOMER'] },
-  // One booking: the customer's own, or a job given to the worker (the api checks which).
-  { prefix: '/booking', roles: ['CUSTOMER', 'WORKER'] },
-  // Customers apply; a rejected worker applies again (the page checks the rest).
-  { prefix: '/become-worker', roles: null },
-  { prefix: '/dashboard', roles: ['WORKER'] },
-  { prefix: '/my-work', roles: ['WORKER'] },
-  { prefix: '/jobs', roles: ['WORKER'] },
-  { prefix: '/commissions', roles: ['WORKER'] },
-  { prefix: '/earnings', roles: ['WORKER'] },
-  { prefix: '/admin', roles: ['ADMIN'] },
-  { prefix: '/welcome', roles: null },
-  { prefix: '/change-password', roles: null },
-];
-
-/** Pages for signed-out users only. */
-const GUEST_ONLY = ['/login', '/register'];
 
 function matches(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
