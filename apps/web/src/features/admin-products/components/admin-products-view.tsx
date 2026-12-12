@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { Chip } from '@/features/bookings/components/chip';
+import { Choices, type Choice } from '@/features/bookings/components/choices';
 import { ProductImage } from '@/features/shop/components/product-image';
 import { StockBadge } from '@/features/shop/components/stock-badge';
 import { SEARCH_MAX_LENGTH } from '@/features/shop/filters';
@@ -33,7 +33,6 @@ const NO_FILTER: AdminProductFilter = {
   inStock: undefined,
 };
 
-type Choice<T> = readonly [T | undefined, string];
 const ACTIVE_CHOICES: readonly Choice<boolean>[] = [
   [undefined, 'সব'],
   [true, 'চালু'],
@@ -178,31 +177,6 @@ export function AdminProductsView() {
           ) : null}
         </>
       )}
-    </div>
-  );
-}
-
-function Choices<T extends boolean | number>({
-  label,
-  choices,
-  value,
-  onChange,
-}: {
-  label: string;
-  choices: readonly Choice<T>[];
-  value: T | undefined;
-  onChange: (value: T | undefined) => void;
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
-      <span aria-hidden className="w-12 text-sm text-muted-foreground">
-        {label}
-      </span>
-      {choices.map(([choice, text]) => (
-        <Chip key={String(choice)} selected={value === choice} onClick={() => onChange(choice)}>
-          {text}
-        </Chip>
-      ))}
     </div>
   );
 }

@@ -3,7 +3,10 @@
  * with what the admin does. The charts add a made-up past, or they would be almost empty.
  */
 import {
+  canReviewOrderPayment,
+  LOW_STOCK_THRESHOLD,
   OPEN_COMPLAINT_STATUSES,
+  ORDER_STOCK_TAKEN_STATUSES,
   STATS_CHART_DAYS,
   STATS_CHART_MONTHS,
   adminStatsSchema,
@@ -12,6 +15,7 @@ import {
   dhakaMonthKey,
   lastDhakaDays,
   lastDhakaMonths,
+  type AdminProduct,
   type BookingStatus,
 } from '@mistri/shared';
 
@@ -20,6 +24,7 @@ import type { WorkerAccount } from './admin-workers';
 import { ok, type MockResult, type StoredBooking } from './bookings';
 import { MOCK_SKILLS } from './catalog-data';
 import type { MoneyStore } from './commissions';
+import type { StoredOrder } from './shop-orders';
 
 const ACTIVE: readonly BookingStatus[] = ['ASSIGNED', 'ACCEPTED', 'IN_PROGRESS'];
 const PAST_BOOKINGS_PER_DAY = [2, 4, 3, 0, 5, 6, 3, 1, 4, 7];
@@ -33,6 +38,8 @@ export function adminStats(
   complaints: readonly StoredComplaint[],
   accounts: readonly WorkerAccount[],
   money: MoneyStore,
+  orders: readonly StoredOrder[],
+  products: readonly AdminProduct[],
   now = new Date(),
 ): MockResult {
   const today = dhakaDateOf(now);
@@ -99,6 +106,18 @@ export function adminStats(
         }))
           .filter(({ count }) => count > 0)
           .sort((a, b) => b.count - a.count),
+      },
+      shop: {
+        pendingOrders: orders.filter((o) => o.status === 'PLACED').length,
+        activeOrders: orders.filter((o) => ORDER_STOCK_TAKEN_STATUSES.includes(o.status)).length,
+        pendingPayments: orders.filter(canReviewOrderPayment).length,
+        salesThisMonth: total(
+          orders
+            .filter((o) => o.deliveredAt && dhakaMonthKey(o.deliveredAt) === thisMonth)
+            .map((o) => o.total),
+        ),
+        lowStockProducts: products.filter((p) => p.isActive && p.stock <= LOW_STOCK_THRESHOLD)
+          .length,
       },
       generatedAt: now.toISOString(),
     },

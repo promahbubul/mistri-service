@@ -7,7 +7,7 @@ import { toApiError } from '@/lib/api-error';
 
 import { adminProductsApi, type AdminProductFilter } from './api';
 
-const queryKeys = {
+export const adminProductQueryKeys = {
   all: ['admin', 'products'] as const,
   list: (filter: AdminProductFilter) => ['admin', 'products', filter] as const,
 };
@@ -15,7 +15,7 @@ const queryKeys = {
 /** The admin's products; "আরও দেখুন" loads the next page. */
 export function useAdminProducts(filter: AdminProductFilter) {
   return useInfiniteQuery({
-    queryKey: queryKeys.list(filter),
+    queryKey: adminProductQueryKeys.list(filter),
     queryFn: ({ pageParam }) => adminProductsApi.list(filter, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
@@ -27,7 +27,7 @@ function useReloadProducts() {
   const queryClient = useQueryClient();
   return () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.all }),
+      queryClient.invalidateQueries({ queryKey: adminProductQueryKeys.all }),
       queryClient.invalidateQueries({ queryKey: shopQueryKeys.all }),
     ]);
 }

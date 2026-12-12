@@ -4,32 +4,28 @@ import {
   canResubmitOrderPayment,
   DELIVERY_METHOD_LABELS,
   formatPhoneLocal,
-  formatTaka,
-  ORDER_STATUS_LABELS,
   toBanglaDigits,
   type OrderDetail as OrderData,
 } from '@mistri/shared';
 import { ArrowLeft, PackageX } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { DetailRow } from '@/features/bookings/components/detail-row';
 import { toApiError } from '@/lib/api-error';
-import { formatDateTime } from '@/lib/format';
 import { OFFICE_ADDRESS } from '@/lib/site-info';
-import { cn } from '@/lib/utils';
 
 import { useOrder } from '../hooks';
 import { mayNeedRefund, orderHint, paymentText } from '../orders';
 
 import { CancelOrderForm } from './cancel-order-form';
+import { OrderHistory, OrderItems, Section } from './order-parts';
 import { OrderStatusBadge } from './order-status-badge';
-import { ProductImage } from './product-image';
 import { ResubmitPayment } from './resubmit-payment';
 
 /** Reads the id from the URL in the browser, so the page itself stays static. */
@@ -119,42 +115,7 @@ function OrderView({ order }: { order: OrderData }) {
             </Section>
           ) : null}
 
-          <Section title="জিনিসপত্র">
-            <ul className="flex flex-col gap-3">
-              {order.items.map((item) => (
-                <li key={item.id} className="flex items-center gap-3">
-                  <ProductImage
-                    src={item.imageUrl ?? undefined}
-                    alt=""
-                    className="size-14 shrink-0 rounded-lg"
-                  />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <Link
-                      href={`/shop/${item.productId}`}
-                      className="font-medium underline-offset-4 hover:underline"
-                    >
-                      {item.nameBn}
-                    </Link>
-                    <span className="text-sm text-muted-foreground">
-                      {formatTaka(item.unitPrice)} × {toBanglaDigits(item.quantity)}
-                    </span>
-                  </span>
-                  <span className="font-medium">{formatTaka(item.lineTotal)}</span>
-                </li>
-              ))}
-            </ul>
-            <dl className="flex flex-col gap-1 border-t pt-3">
-              <Amount label="পণ্যের দাম" amount={formatTaka(order.subtotal)} />
-              <Amount
-                label="ডেলিভারি চার্জ"
-                amount={order.deliveryFee === 0 ? 'নেই' : formatTaka(order.deliveryFee)}
-              />
-              <div className="flex items-baseline justify-between gap-3 pt-1">
-                <dt className="font-semibold">মোট</dt>
-                <dd className="text-2xl font-bold text-primary">{formatTaka(order.total)}</dd>
-              </div>
-            </dl>
-          </Section>
+          <OrderItems order={order} />
 
           {canCancel && cancelling ? (
             <CancelOrderForm order={order} onClose={() => setCancelling(false)} />
@@ -197,54 +158,9 @@ function OrderView({ order }: { order: OrderData }) {
               {order.note ? <DetailRow label="নোট" value={order.note} /> : null}
             </dl>
           </Section>
-          <Section title="ইতিহাস">
-            <History history={order.history} />
-          </Section>
+          <OrderHistory history={order.history} />
         </div>
       </div>
     </>
-  );
-}
-
-function Section({ title, children }: { title?: string; children: ReactNode }) {
-  return (
-    <Card>
-      <CardContent className="flex flex-col gap-3">
-        {title ? <h2 className="text-lg font-semibold">{title}</h2> : null}
-        {children}
-      </CardContent>
-    </Card>
-  );
-}
-
-function History({ history }: { history: OrderData['history'] }) {
-  return (
-    <ol className="flex flex-col gap-3">
-      {history.map((entry, i) => (
-        <li key={`${entry.toStatus}-${entry.createdAt}`} className="flex gap-2.5">
-          <span
-            aria-hidden
-            className={cn(
-              'mt-1.5 size-2.5 shrink-0 rounded-full',
-              i === history.length - 1 ? 'bg-primary' : 'bg-border',
-            )}
-          />
-          <div className="flex flex-col">
-            <span className="font-semibold">{ORDER_STATUS_LABELS[entry.toStatus]}</span>
-            <span className="text-sm text-muted-foreground">{formatDateTime(entry.createdAt)}</span>
-            {entry.note ? <span className="text-sm">{entry.note}</span> : null}
-          </div>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function Amount({ label, amount }: { label: string; amount: string }) {
-  return (
-    <div className="flex justify-between gap-3">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd>{amount}</dd>
-    </div>
   );
 }

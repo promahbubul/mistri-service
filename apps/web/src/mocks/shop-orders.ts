@@ -1,7 +1,7 @@
 /**
  * Fake orders for the mock API: the buyer's routes (POST/GET /orders, one order, cancel, a new
- * TrxID) with the rules written in @mistri/shared shop.ts. The admin has no route here yet, so the
- * seed already has orders in every status.
+ * TrxID) with the rules written in @mistri/shared shop.ts. The admin's routes on the same orders are
+ * in admin-orders.ts. The seed has orders in every status.
  */
 import {
   buildOrderNo,
@@ -20,6 +20,7 @@ import {
   resubmitOrderPaymentBodySchema,
   SHOP_ERROR_MESSAGES,
   availableOrderActions,
+  type AdminOrderDetail,
   type AdminProduct,
   type AuthUser,
   type OrderDetail,
@@ -32,10 +33,12 @@ import { MOCK_AREAS } from './catalog-data';
 import type { MoneyStore } from './commissions';
 import { MOCK_PRODUCTS, MOCK_SHOP_SETTINGS } from './shop';
 
-export interface StoredOrder extends Omit<OrderDetail, 'actions'> {
-  buyerId: string;
+/** An order as the admin sees it; the buyer's schemas leave the rest out. */
+export interface StoredOrder extends Omit<AdminOrderDetail, 'actions' | 'proofUrl'> {
   proofKey: string | null;
 }
+
+const buyerOf = ({ id, name, phone, role }: AuthUser) => ({ id, name, phone, role });
 
 // ── Seed ────────────────────────────────────────────────────────────────
 
@@ -74,7 +77,7 @@ function seeded(seed: SeedOrder, index: number): StoredOrder {
     `0193b3c4-0000-7000-8000-0000000${kind}${String(index + 1).padStart(2, '0')}${String(n).padStart(2, '0')}`;
   return {
     id: id(1),
-    buyerId: seed.buyer.id,
+    buyer: buyerOf(seed.buyer),
     orderNo: buildOrderNo(index + 1, new Date(start)),
     status: seed.steps.at(-1) ?? 'PLACED',
     deliveryMethod,
@@ -97,6 +100,8 @@ function seeded(seed: SeedOrder, index: number): StoredOrder {
     trxId: seed.payment.trxId ?? null,
     senderAccount: seed.payment.trxId ? seed.buyer.phone : null,
     proofKey: null,
+    paymentVerifiedBy: null,
+    paymentVerifiedAt: null,
     cancelledReason: seed.cancelledReason ?? null,
     confirmedAt: timeOf('CONFIRMED'),
     deliveredAt: timeOf('DELIVERED'),
@@ -108,6 +113,7 @@ function seeded(seed: SeedOrder, index: number): StoredOrder {
       toStatus: status,
       note: status === 'CANCELLED' ? (seed.cancelledReason ?? null) : null,
       createdAt: at(i),
+      changedBy: null,
     })),
   };
 }
@@ -190,6 +196,15 @@ export function seedOrders(customer: AuthUser, worker: AuthUser): StoredOrder[] 
       steps: ['PLACED'],
       hoursAgo: 3,
     },
+    {
+      // More than the stock: the admin can check the money, but must refill before confirming.
+      buyer: worker,
+      items: [[4, 5]],
+      home: true,
+      payment: { paymentMethod: 'BKASH', paymentStatus: 'PENDING', trxId: 'SH6A8S0D2F' },
+      steps: ['PLACED'],
+      hoursAgo: 1,
+    },
   ];
   return seeds.map(seeded).reverse();
 }
@@ -258,7 +273,7 @@ function createOrder(
   const now = new Date();
   const order: StoredOrder = {
     id: crypto.randomUUID(),
-    buyerId: buyer.id,
+    buyer: buyerOf(buyer),
     orderNo: buildOrderNo(orders.length + 1, now),
     status: 'PLACED',
     deliveryMethod: data.deliveryMethod,
@@ -281,13 +296,23 @@ function createOrder(
     trxId: data.trxId,
     senderAccount: data.senderAccount,
     proofKey: data.proofKey,
+    paymentVerifiedBy: null,
+    paymentVerifiedAt: null,
     cancelledReason: null,
     confirmedAt: null,
     deliveredAt: null,
     cancelledAt: null,
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
-    history: [{ fromStatus: null, toStatus: 'PLACED', note: null, createdAt: now.toISOString() }],
+    history: [
+      {
+        fromStatus: null,
+        toStatus: 'PLACED',
+        note: null,
+        createdAt: now.toISOString(),
+        changedBy: buyerOf(buyer),
+      },
+    ],
   };
   orders.unshift(order);
   return detail(order, 201);
@@ -311,7 +336,13 @@ function cancel(order: StoredOrder, body: unknown): MockResult {
     updatedAt: now,
     history: [
       ...order.history,
-      { fromStatus: order.status, toStatus: to, note: reason, createdAt: now },
+      {
+        fromStatus: order.status,
+        toStatus: to,
+        note: reason,
+        createdAt: now,
+        changedBy: order.buyer,
+      },
     ],
   });
   return detail(order);
@@ -326,7 +357,7 @@ function resubmitPayment(
   const parsed = resubmitOrderPaymentBodySchema.safeParse(body);
   if (!parsed.success) return validationError(parsed.error.issues);
   const { data } = parsed;
-  if (data.proofKey && !isUploadKeyOwnedBy(data.proofKey, 'PAYMENT_PROOF', order.buyerId)) {
+  if (data.proofKey && !isUploadKeyOwnedBy(data.proofKey, 'PAYMENT_PROOF', order.buyer.id)) {
     return badUploadKey(['proofKey'], data.proofKey);
   }
   if (!canResubmitOrderPayment(order)) return STATUS_CONFLICT();
@@ -357,12 +388,12 @@ export function orderRoute(
     if (!parsed.success) return validationError(parsed.error.issues);
     const { status } = parsed.data;
     const mine = orders
-      .filter((o) => o.buyerId === buyer.id && (!status || o.status === status))
+      .filter((o) => o.buyer.id === buyer.id && (!status || o.status === status))
       .map((o) => ({ ...o, actions: availableOrderActions(o, 'BUYER') }));
     return ok(paginatedResponse(orderSchema), page(mine, parsed.data));
   }
   const match = ORDER_PATH.exec(path);
-  const order = orders.find((o) => o.id === match?.[1] && o.buyerId === buyer.id);
+  const order = orders.find((o) => o.id === match?.[1] && o.buyer.id === buyer.id);
   if (!order) return fail(404, 'ORDER_NOT_FOUND', SHOP_ERROR_MESSAGES.ORDER_NOT_FOUND);
   if (method === 'GET') return detail(order);
   return match?.[2] === 'cancel'

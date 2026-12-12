@@ -115,7 +115,7 @@ describe('my orders (fake api)', () => {
     expect(placed.data.map((o) => o.status)).toEqual(['PLACED', 'PLACED']);
 
     await signIn('01300000102');
-    expect(await all()).toHaveLength(1);
+    expect(await all()).toHaveLength(2);
     await expect(shopApi.order(mine[0]!.id)).rejects.toMatchObject({ status: 404 });
   });
 

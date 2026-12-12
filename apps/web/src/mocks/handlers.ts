@@ -69,6 +69,7 @@ import {
   type StoredComplaint,
 } from './admin-complaints';
 import { adminMoneyRoute } from './admin-money';
+import { adminOrderRoute } from './admin-orders';
 import { adminProductRoute } from './admin-products';
 import { adminStats } from './admin-stats';
 import { adminWorkerRoute } from './admin-workers';
@@ -551,6 +552,25 @@ async function adminComplaintsRequest(request: Request, id = '') {
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
+/** The admin's side of the shop orders; `path` is what follows /admin/orders. */
+async function adminOrdersRequest(request: Request, path = '') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const result = adminOrderRoute(
+    request.method,
+    path,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    { id: account.user.id, name: account.user.name },
+    db.orders,
+    db.products,
+  );
+  if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
 /** The admin's shop products; `id` is what follows /admin/products. */
 async function adminProductsRequest(request: Request, id = '') {
   const account = signedInAccount();
@@ -921,7 +941,14 @@ export function createHandlers(baseUrl: string) {
       if (!account) return UNAUTHENTICATED();
       if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
       followDisputes(db.complaints, db.bookings, db.users);
-      const { status, body } = adminStats(db.bookings, db.complaints, db.users, db.money);
+      const { status, body } = adminStats(
+        db.bookings,
+        db.complaints,
+        db.users,
+        db.money,
+        db.orders,
+        db.products,
+      );
       return HttpResponse.json(body as Record<string, unknown>, { status });
     }),
     http.get(url('/admin/bookings'), ({ request }) => adminBookingsRequest(request)),
@@ -934,6 +961,13 @@ export function createHandlers(baseUrl: string) {
     http.get(url('/admin/complaints'), ({ request }) => adminComplaintsRequest(request)),
     http.patch(url('/admin/complaints/:id'), ({ request, params }) =>
       adminComplaintsRequest(request, String(params.id)),
+    ),
+    http.get(url('/admin/orders'), ({ request }) => adminOrdersRequest(request)),
+    http.get(url('/admin/orders/:id'), ({ request, params }) =>
+      adminOrdersRequest(request, String(params.id)),
+    ),
+    http.post(url('/admin/orders/:id/:action'), ({ request, params }) =>
+      adminOrdersRequest(request, `${String(params.id)}/${String(params.action)}`),
     ),
     http.get(url('/admin/products'), ({ request }) => adminProductsRequest(request)),
     http.post(url('/admin/products'), ({ request }) => adminProductsRequest(request)),

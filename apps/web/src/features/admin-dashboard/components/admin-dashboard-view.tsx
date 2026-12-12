@@ -57,7 +57,7 @@ export function AdminDashboardView() {
           {formatTime(stats.generatedAt)}-এর হিসাব, প্রতি মিনিটে নিজে থেকে হালনাগাদ হয়।
         </p>
       )}
-      <StatCards cards={stats.cards} />
+      <StatCards cards={stats.cards} shop={stats.shop} />
       <Charts charts={stats.charts} />
     </div>
   );

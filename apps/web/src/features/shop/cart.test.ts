@@ -149,7 +149,7 @@ describe('POST /orders (fake api)', () => {
 
   it('takes an order with the total the cart showed', async () => {
     const placed = await order();
-    expect(placed.orderNo).toMatch(/^O\d{2}-000009$/);
+    expect(placed.orderNo).toMatch(/^O\d{2}-000010$/);
     expect(placed).toMatchObject({ status: 'PLACED', subtotal: 70000, total: 75000 });
     await signIn('01300000102');
     const pickup = await order({ deliveryMethod: 'PICKUP', paymentMethod: 'CASH' });

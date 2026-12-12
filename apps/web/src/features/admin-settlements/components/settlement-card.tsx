@@ -1,15 +1,13 @@
 'use client';
 
 import {
-  PAYMENT_METHOD_LABELS,
   SETTLEMENT_STATUS_LABELS,
   formatPhoneLocal,
   formatTaka,
   toBanglaDigits,
   type Settlement,
 } from '@mistri/shared';
-import { Copy, ImageIcon } from 'lucide-react';
-import { toast } from 'sonner';
+import { ImageIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { DetailRow } from '@/features/bookings/components/detail-row';
@@ -20,6 +18,7 @@ import { useWorkerCommissions } from '../hooks';
 import { settlementJobs } from '../jobs';
 
 import { ReviewForm } from './review-form';
+import { TrxIdBox } from './trx-id-box';
 
 const STATUS_TONES = {
   PENDING: 'bg-action/15 text-foreground',
@@ -27,14 +26,9 @@ const STATUS_TONES = {
   REJECTED: 'bg-destructive/10 text-destructive',
 } as const;
 
-/** Throws (instead of failing quietly) where `clipboard` is missing: plain http pages. */
-async function copyTrxId(trxId: string) {
-  await navigator.clipboard.writeText(trxId);
-}
-
 /** One payment a worker sent: what to look for in the account, who sent it and for which jobs. */
 export function SettlementCard({ settlement }: { settlement: Settlement }) {
-  const { status, trxId } = settlement;
+  const { status } = settlement;
   return (
     <article className="flex flex-col gap-3 rounded-xl border bg-card p-4">
       <div className="flex items-start justify-between gap-2">
@@ -52,29 +46,7 @@ export function SettlementCard({ settlement }: { settlement: Settlement }) {
         </span>
       </div>
 
-      <div className="flex items-center justify-between gap-2 rounded-lg bg-muted p-3">
-        <div className="min-w-0">
-          <p className="text-sm text-muted-foreground">
-            {PAYMENT_METHOD_LABELS[settlement.method]} TrxID
-          </p>
-          {/* English digits, exactly as the payment app shows it. */}
-          <p className="font-mono text-lg font-semibold break-all">{trxId}</p>
-        </div>
-        <Button
-          variant="outline"
-          className="h-10"
-          aria-label="TrxID কপি করুন"
-          onClick={() => {
-            copyTrxId(trxId).then(
-              () => toast.success('TrxID কপি হয়েছে'),
-              () => toast.error('কপি করা যায়নি, TrxID দেখে লিখুন'),
-            );
-          }}
-        >
-          <Copy aria-hidden />
-          কপি
-        </Button>
-      </div>
+      <TrxIdBox method={settlement.method} trxId={settlement.trxId} />
 
       <dl className="grid gap-3 sm:grid-cols-2">
         <DetailRow
