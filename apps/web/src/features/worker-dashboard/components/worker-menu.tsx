@@ -7,6 +7,7 @@ import {
   Package,
   ReceiptText,
   ShoppingBag,
+  UserRound,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
@@ -29,6 +30,8 @@ const COMPLAINTS: MenuItem = {
   title: 'অভিযোগ',
   icon: MessageSquareWarning,
 };
+
+const PROFILE: MenuItem = { href: '/profile', title: 'আমার প্রোফাইল', icon: UserRound };
 
 const MY_WORK: MenuItem = {
   href: '/my-work',
@@ -53,6 +56,7 @@ export function WorkerMenu({
         ? `${toBanglaDigits(dashboard.newBookings)}টি নতুন, অপেক্ষায়`
         : undefined,
     },
+    PROFILE,
     MY_WORK,
     { href: '/earnings', title: 'আয় ও পেমেন্ট হিসাব', icon: Wallet },
     {
@@ -66,7 +70,7 @@ export function WorkerMenu({
     ...SHOP,
     COMPLAINTS,
   ];
-  const items = approved ? all : [MY_WORK, ...SHOP, COMPLAINTS];
+  const items = approved ? all : [PROFILE, MY_WORK, ...SHOP, COMPLAINTS];
   return (
     <nav aria-labelledby="worker-menu" className="flex flex-col gap-2">
       <h2 id="worker-menu" className="text-lg font-semibold">

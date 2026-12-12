@@ -22,6 +22,7 @@ import {
   applyWorkerBodySchema,
   createPortfolioItemBodySchema,
   PORTFOLIO_MAX_ITEMS,
+  updateMeBodySchema,
   portfolioItemSchema,
   updateAvailabilityBodySchema,
   updateWorkerProfileBodySchema,
@@ -747,6 +748,25 @@ export function createHandlers(baseUrl: string) {
         status: 204,
         headers: { 'Set-Cookie': `${SESSION_COOKIE}=; Path=/; Max-Age=0` },
       });
+    }),
+
+    http.patch(url('/me'), async ({ request }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      const body = updateMeBodySchema.safeParse(await request.json());
+      if (!body.success) return validationError(body.error.issues);
+      const { name = account.user.name, avatarKey } = body.data;
+      if (avatarKey && !isUploadKeyOwnedBy(avatarKey, 'AVATAR', account.user.id)) {
+        return error(400, 'VALIDATION_ERROR', 'তথ্যে ভুল আছে', [
+          { path: 'avatarKey', message: 'সঠিক ফাইল নয়' },
+        ]);
+      }
+      const avatarUrl = avatarKey
+        ? (mockUploadUrl(avatarKey) ?? `https://res.cloudinary.com/mock/${avatarKey}`)
+        : account.user.avatarUrl;
+      account.user = { ...account.user, name, avatarUrl };
+      if (account.worker) account.worker = { ...account.worker, name: name ?? '', avatarUrl };
+      return json(dataResponse(meResponseSchema), { data: account.user });
     }),
 
     http.post(url('/me/password'), async ({ request }) => {
