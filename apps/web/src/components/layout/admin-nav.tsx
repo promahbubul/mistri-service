@@ -1,5 +1,6 @@
 'use client';
 
+import { toBanglaDigits } from '@/contracts';
 import {
   BadgeCheck,
   CalendarCheck,
@@ -14,78 +15,83 @@ import {
   ShoppingBag,
   Users,
   Wrench,
-  type LucideIcon,
 } from 'lucide-react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 
-import { cn } from '@/lib/utils';
+import { useAdminStats } from '@/features/admin-dashboard/hooks';
 
-interface NavItem {
-  label: string;
-  icon: LucideIcon;
-  /** Missing until that admin page is built; the item is shown disabled meanwhile. */
-  href?: string;
-}
+import { SidebarNav, type SidebarGroup } from './sidebar-nav';
 
-const NAV_ITEMS: readonly NavItem[] = [
-  { label: 'ড্যাশবোর্ড', icon: LayoutDashboard, href: '/admin' },
-  { label: 'বুকিং', icon: CalendarCheck, href: '/admin/bookings' },
-  { label: 'মিস্ত্রী', icon: Wrench, href: '/admin/workers' },
-  { label: 'গ্রাহক', icon: Users },
-  { label: 'পরিশোধ যাচাই', icon: BadgeCheck, href: '/admin/settlements' },
-  { label: 'কমিশন', icon: HandCoins, href: '/admin/commissions' },
-  { label: 'অর্ডার', icon: ShoppingBag, href: '/admin/orders' },
-  { label: 'পণ্য', icon: Package, href: '/admin/products' },
-  { label: 'বিভাগ ও এলাকা', icon: Shapes, href: '/admin/catalog' },
-  { label: 'অভিযোগ', icon: MessageSquareWarning, href: '/admin/complaints' },
-  { label: 'রিপোর্ট', icon: FileSpreadsheet, href: '/admin/reports' },
-  { label: 'অডিট লগ', icon: History, href: '/admin/audit-logs' },
-  { label: 'সেটিং', icon: Settings, href: '/admin/settings' },
-];
+/** A waiting count on the item, or nothing when there is none. */
+const waiting = (count: number | undefined) =>
+  count ? { badge: toBanglaDigits(count), urgent: true } : {};
 
-const itemClass =
-  'flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap';
-
-/** Admin menu: a sidebar column on desktop, a scrollable row on phones. */
+/** Admin menu, grouped by what the admin is doing; counts show what waits for them. */
 export function AdminNav() {
-  const pathname = usePathname();
+  const stats = useAdminStats().data;
+  const cards = stats?.cards;
 
-  return (
-    <nav aria-label="অ্যাডমিন মেনু" className="flex gap-1 overflow-x-auto md:flex-col">
-      {NAV_ITEMS.map(({ label, icon: Icon, href }) => {
-        if (!href) {
-          return (
-            <span
-              key={label}
-              aria-disabled
-              title="শীঘ্রই আসছে"
-              className={cn(itemClass, 'cursor-not-allowed text-muted-foreground/60')}
-            >
-              <Icon className="size-4" aria-hidden />
-              {label}
-            </span>
-          );
-        }
-        // A page under a section (/admin/workers/:id) keeps its item lit; /admin is under nothing.
-        const active = pathname === href || (href !== '/admin' && pathname.startsWith(`${href}/`));
-        return (
-          <Link
-            key={label}
-            href={href}
-            aria-current={active ? 'page' : undefined}
-            className={cn(
-              itemClass,
-              active
-                ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-                : 'text-sidebar-foreground hover:bg-muted',
-            )}
-          >
-            <Icon className="size-4" aria-hidden />
-            {label}
-          </Link>
-        );
-      })}
-    </nav>
-  );
+  const groups: SidebarGroup[] = [
+    {
+      items: [{ label: 'ড্যাশবোর্ড', icon: LayoutDashboard, href: '/admin', exact: true }],
+    },
+    {
+      title: 'পরিচালনা',
+      items: [
+        {
+          label: 'বুকিং',
+          icon: CalendarCheck,
+          href: '/admin/bookings',
+          ...waiting(cards?.pendingBookings),
+        },
+        {
+          label: 'মিস্ত্রী',
+          icon: Wrench,
+          href: '/admin/workers',
+          ...waiting(cards?.pendingWorkerApplications),
+        },
+        { label: 'গ্রাহক', icon: Users },
+        {
+          label: 'অভিযোগ',
+          icon: MessageSquareWarning,
+          href: '/admin/complaints',
+          ...waiting(cards?.openComplaints),
+        },
+      ],
+    },
+    {
+      title: 'টাকা-পয়সা',
+      items: [
+        {
+          label: 'পরিশোধ যাচাই',
+          icon: BadgeCheck,
+          href: '/admin/settlements',
+          ...waiting(cards?.pendingSettlements),
+        },
+        { label: 'কমিশন', icon: HandCoins, href: '/admin/commissions' },
+        { label: 'রিপোর্ট', icon: FileSpreadsheet, href: '/admin/reports' },
+      ],
+    },
+    {
+      title: 'শপ',
+      items: [
+        {
+          label: 'অর্ডার',
+          icon: ShoppingBag,
+          href: '/admin/orders',
+          ...waiting(stats?.shop?.pendingOrders),
+        },
+        { label: 'পণ্য', icon: Package, href: '/admin/products' },
+      ],
+    },
+    {
+      title: 'সিস্টেম',
+      items: [
+        { label: 'বিভাগ ও এলাকা', icon: Shapes, href: '/admin/catalog' },
+        { label: 'সেটিং', icon: Settings, href: '/admin/settings' },
+        { label: 'অডিট লগ', icon: History, href: '/admin/audit-logs' },
+      ],
+    },
+  ];
+
+  return <SidebarNav groups={groups} label="অ্যাডমিন মেনু" />;
 }

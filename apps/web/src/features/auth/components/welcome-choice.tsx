@@ -10,7 +10,7 @@ interface Choice {
 
 const CHOICES: readonly Choice[] = [
   {
-    href: '/bookings',
+    href: '/overview',
     icon: House,
     title: 'মিস্ত্রী খুঁজছি',
     description: 'গ্রাহক হিসেবে কাজের জন্য মিস্ত্রী বুক করুন।',
