@@ -1,0 +1,149 @@
+'use client';
+
+import { formatPhoneLocal, toBanglaDigits, type AdminWorker } from '@mistri/shared';
+import { ArrowLeft, Phone, UserX } from 'lucide-react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+
+import { EmptyState } from '@/components/feedback/empty-state';
+import { ErrorState } from '@/components/feedback/error-state';
+import { Avatar } from '@/components/ui/avatar';
+import { Card, CardContent } from '@/components/ui/card';
+import { DetailRow } from '@/features/bookings/components/detail-row';
+import { AvailabilityBadge } from '@/features/worker-search/components/availability-badge';
+import { Portfolio } from '@/features/worker-search/components/worker-profile';
+import { dailyRateText, experienceText, ratingText } from '@/features/worker-search/format';
+import { toApiError } from '@/lib/api-error';
+import { formatDate, formatDateTime } from '@/lib/format';
+
+import { useAdminWorker } from '../hooks';
+
+import { NidPanel } from './nid-panel';
+import { StatusActions } from './status-actions';
+import { WorkerStatusBadge } from './worker-status-badge';
+
+/** Reads the id from the URL in the browser, so the page itself stays static. */
+export function AdminWorkerDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  return <AdminWorkerDetail key={id} id={id} />;
+}
+
+/** Everything the admin needs to decide on one worker. */
+function AdminWorkerDetail({ id }: { id: string }) {
+  const query = useAdminWorker(id);
+  const worker = query.data;
+
+  return (
+    <div className="flex w-full max-w-3xl flex-col gap-4">
+      <Link
+        href="/admin/workers"
+        className="flex w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        সব মিস্ত্রী
+      </Link>
+      {worker ? (
+        <>
+          <Header worker={worker} />
+          <NidPanel workerId={worker.id} workerName={worker.name} />
+          <Details worker={worker} />
+          <Portfolio worker={worker} />
+        </>
+      ) : query.isError ? (
+        // A malformed id in the address is a 400 from the api.
+        [400, 404].includes(toApiError(query.error).status) ? (
+          <EmptyState icon={UserX} title="এই মিস্ত্রীকে পাওয়া যায়নি" />
+        ) : (
+          <ErrorState
+            message={toApiError(query.error).message}
+            onRetry={() => void query.refetch()}
+            retrying={query.isRefetching}
+          />
+        )
+      ) : (
+        <div aria-busy className="h-72 animate-pulse rounded-xl bg-muted">
+          <span className="sr-only">মিস্ত্রীর তথ্য আনা হচ্ছে…</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Header({ worker }: { worker: AdminWorker }) {
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-4">
+        <div className="flex items-start gap-4">
+          <Avatar src={worker.avatarUrl} name={worker.name} className="size-20 text-2xl" />
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <h1 className="text-2xl font-bold break-words">{worker.name || 'নাম দেওয়া নেই'}</h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <WorkerStatusBadge status={worker.status} />
+              {worker.status === 'APPROVED' ? (
+                <AvailabilityBadge availability={worker.availability} />
+              ) : null}
+            </div>
+            <a
+              href={`tel:${worker.phone}`}
+              className="flex w-fit items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline"
+            >
+              <Phone className="size-4" aria-hidden />
+              {formatPhoneLocal(worker.phone)}
+            </a>
+          </div>
+        </div>
+        {worker.status === 'REJECTED' && worker.rejectionReason ? (
+          <p className="rounded-lg bg-destructive/10 p-3 break-words">
+            <span className="font-semibold">প্রত্যাখ্যানের কারণ:</span> {worker.rejectionReason}
+          </p>
+        ) : null}
+        <StatusActions worker={worker} />
+      </CardContent>
+    </Card>
+  );
+}
+
+function Details({ worker }: { worker: AdminWorker }) {
+  const names = (items: readonly { nameBn: string }[]) =>
+    items.map((item) => item.nameBn).join(', ') || 'দেওয়া নেই';
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">আবেদনের তথ্য</h2>
+        <dl className="grid gap-3 break-words sm:grid-cols-2">
+          <DetailRow label="কাজের বিভাগ" value={names(worker.skills)} />
+          <DetailRow label="কাজের এলাকা" value={names(worker.areas)} />
+          <DetailRow label="অভিজ্ঞতা" value={experienceText(worker.experienceYears)} />
+          <DetailRow
+            label="দৈনিক মজুরি"
+            value={dailyRateText(worker.dailyRate) ?? 'আলোচনা সাপেক্ষে'}
+          />
+          <DetailRow label="আবেদনের সময়" value={formatDateTime(worker.createdAt)} />
+          {worker.workerCode ? <DetailRow label="মিস্ত্রী আইডি" value={worker.workerCode} /> : null}
+          {worker.approvedAt ? (
+            <DetailRow label="অনুমোদনের তারিখ" value={formatDate(worker.approvedAt)} />
+          ) : null}
+          {worker.approvedAt ? (
+            <DetailRow
+              label="কাজ ও রেটিং"
+              value={`${toBanglaDigits(worker.totalJobs)}টি কাজ · রেটিং ${ratingText(worker.avgRating, worker.ratingCount)}`}
+            />
+          ) : null}
+          {worker.training ? (
+            <DetailRow label="প্রশিক্ষণ" value={worker.training} className="sm:col-span-2" />
+          ) : null}
+          {worker.bio ? (
+            <DetailRow label="পরিচিতি" value={worker.bio} className="sm:col-span-2" />
+          ) : null}
+          {worker.contractNote ? (
+            <DetailRow
+              label="চুক্তিভিত্তিক কাজ"
+              value={worker.contractNote}
+              className="sm:col-span-2"
+            />
+          ) : null}
+        </dl>
+      </CardContent>
+    </Card>
+  );
+}
