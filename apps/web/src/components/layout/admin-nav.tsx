@@ -49,7 +49,7 @@ export function AdminNav() {
           href: '/admin/workers',
           ...waiting(cards?.pendingWorkerApplications),
         },
-        { label: 'গ্রাহক', icon: Users },
+        { label: 'গ্রাহক', icon: Users, href: '/admin/customers' },
         {
           label: 'অভিযোগ',
           icon: MessageSquareWarning,

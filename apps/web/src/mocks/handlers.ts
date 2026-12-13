@@ -48,6 +48,8 @@ import {
   SHOP_ERROR_MESSAGES,
   shopSettingsSchema,
   updateShopSettingsBodySchema,
+  adminCustomerSchema,
+  adminListCustomersQuerySchema,
   adminResetPasswordResponseSchema,
   skillSchema,
   workerCardSchema,
@@ -703,6 +705,35 @@ async function adminCatalogRequest(request: Request, kind: 'skills' | 'areas', i
 }
 
 /** A new temporary password; the old one stops working. */
+/** GET /admin/users: the customers, newest first, `q` in name or phone. */
+function adminCustomersRequest(request: Request) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const query = adminListCustomersQuerySchema.safeParse(
+    Object.fromEntries(new URL(request.url).searchParams),
+  );
+  if (!query.success) return validationError(query.error.issues);
+  const { q, cursor, limit } = query.data;
+  const customers = db.users
+    .map(({ user }) => user)
+    .filter((user) => user.role === 'CUSTOMER')
+    .filter((user) => !q || (user.name ?? '').includes(q) || user.phone.includes(q))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map((user) => ({
+      id: user.id,
+      phone: user.phone,
+      name: user.name,
+      status: user.status,
+      avatarUrl: user.avatarUrl,
+      createdAt: user.createdAt,
+      lastLoginAt: null,
+      bookingCount: db.bookings.filter((b) => b.customer.id === user.id).length,
+      orderCount: db.orders.filter((o) => o.buyer.id === user.id).length,
+    }));
+  return json(paginatedResponse(adminCustomerSchema), page(customers, cursor, limit));
+}
+
 function resetPasswordRequest(userId: string) {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
@@ -1191,6 +1222,7 @@ export function createHandlers(baseUrl: string) {
         adminCatalogRequest(request, kind, String(params.id)),
       ),
     ]),
+    http.get(url('/admin/users'), ({ request }) => adminCustomersRequest(request)),
     http.post(url('/admin/users/:id/reset-password'), ({ params }) =>
       resetPasswordRequest(String(params.id)),
     ),

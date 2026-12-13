@@ -1,11 +1,20 @@
 import { randomInt } from 'node:crypto';
 
-import type { PrismaClient } from '../../db/index.ts';
-import type { AuthUser, ChangePasswordBody, UpdateMeBody } from '../../contracts/index.ts';
+import type { Prisma, PrismaClient } from '../../db/index.ts';
+import {
+  idSchema,
+  type AdminCustomer,
+  type AdminListCustomersQuery,
+  type AuthUser,
+  type ChangePasswordBody,
+  type UpdateMeBody,
+} from '../../contracts/index.ts';
 import bcrypt from 'bcryptjs';
 import type { Logger } from 'pino';
+import { z } from 'zod';
 
 import type { Env } from '../../config/env.ts';
+import { decodeCursor, paginate } from '../../lib/cursor.ts';
 import type { Storage } from '../../lib/storage.ts';
 import { AppError } from '../../shared/app-error.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';
@@ -32,6 +41,9 @@ function generateTemporaryPassword(): string {
   return password;
 }
 
+/** Keyset of the customer list: newest first, id breaks ties. */
+const customerCursorSchema = z.object({ t: z.iso.datetime(), id: idSchema });
+
 const userNotFound = () => new AppError(404, 'NOT_FOUND', 'ইউজার পাওয়া যায়নি');
 
 export function createUsersService({ prisma, env, auth, storage, logger }: UsersServiceDeps) {
@@ -42,6 +54,47 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
   }
 
   return {
+    /** Customers for the admin, newest first; `q` matches name or phone. */
+    async listCustomers(
+      query: AdminListCustomersQuery,
+    ): Promise<{ items: AdminCustomer[]; nextCursor: string | null }> {
+      const cursor = decodeCursor(query.cursor, customerCursorSchema);
+      const at = cursor ? new Date(cursor.t) : undefined;
+      const filters: Prisma.UserWhereInput[] = [
+        { role: 'CUSTOMER' },
+        ...(query.q
+          ? [{ OR: [{ name: { contains: query.q } }, { phone: { contains: query.q } }] }]
+          : []),
+        ...(cursor && at
+          ? [{ OR: [{ createdAt: { lt: at } }, { createdAt: at, id: { lt: cursor.id } }] }]
+          : []),
+      ];
+      const rows = await prisma.user.findMany({
+        where: { AND: filters },
+        include: { _count: { select: { bookingsAsCustomer: true, orders: true } } },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: query.limit + 1,
+      });
+      const page = paginate(rows, query.limit, (row) => ({
+        t: row.createdAt.toISOString(),
+        id: row.id,
+      }));
+      return {
+        items: page.items.map((row) => ({
+          id: row.id,
+          phone: row.phone,
+          name: row.name,
+          status: row.status,
+          avatarUrl: storage.tryPublicUrl(row.avatarKey),
+          createdAt: row.createdAt.toISOString(),
+          lastLoginAt: row.lastLoginAt?.toISOString() ?? null,
+          bookingCount: row._count.bookingsAsCustomer,
+          orderCount: row._count.orders,
+        })),
+        nextCursor: page.nextCursor,
+      };
+    },
+
     async getMe(userId: string): Promise<AuthUser> {
       return toAuthUser(await findUser(userId), storage);
     },

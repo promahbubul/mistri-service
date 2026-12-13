@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 
-import { bdPhoneSchema, idSchema } from './common';
+import { bdPhoneSchema, idSchema, paginationQuerySchema } from './common';
 import { roleSchema, userStatusSchema } from './enums';
 import { uploadKeySchema } from './uploads';
 
@@ -140,3 +140,28 @@ export const adminResetPasswordResponseSchema = z
   .object({ temporaryPassword: z.string() })
   .meta({ id: 'AdminResetPasswordResponse' });
 export type AdminResetPasswordResponse = z.infer<typeof adminResetPasswordResponseSchema>;
+
+// ── GET /admin/users ────────────────────────────────────────────────────
+
+/** Customers (role CUSTOMER), newest first. Workers have their own list at /admin/workers. */
+export const adminListCustomersQuerySchema = paginationQuerySchema
+  .extend({
+    q: z.string().trim().min(1).max(100).optional().meta({ description: 'Name or phone.' }),
+  })
+  .meta({ id: 'AdminListCustomersQuery' });
+export type AdminListCustomersQuery = z.output<typeof adminListCustomersQuerySchema>;
+
+export const adminCustomerSchema = z
+  .object({
+    id: idSchema,
+    phone: z.string().meta({ example: '+8801712345678' }),
+    name: z.string().nullable(),
+    status: userStatusSchema,
+    avatarUrl: z.url().nullable(),
+    createdAt: timestampSchema,
+    lastLoginAt: timestampSchema.nullable(),
+    bookingCount: z.number().int().nonnegative(),
+    orderCount: z.number().int().nonnegative(),
+  })
+  .meta({ id: 'AdminCustomer' });
+export type AdminCustomer = z.infer<typeof adminCustomerSchema>;
