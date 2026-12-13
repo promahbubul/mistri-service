@@ -7,6 +7,7 @@ import {
   ClipboardList,
   ReceiptText,
   Settings,
+  ShoppingBag,
   Star,
   UserRound,
   Wallet,
@@ -27,7 +28,7 @@ interface MenuItem {
   href?: Href;
 }
 
-/** "আমার মেনু": the nine items from the screenshot, in the same order. */
+/** "আমার মেনু": the nine items from the screenshot in the same order, and the shop. */
 const MENU: readonly MenuItem[] = [
   { title: 'আমার প্রোফাইল', icon: UserRound, href: '/worker-profile' },
   { title: 'আমার দক্ষতা ও কাজের ছবি', icon: BriefcaseBusiness, href: '/my-work' },
@@ -37,6 +38,7 @@ const MENU: readonly MenuItem[] = [
   { title: 'কমিশন ও বকেয়া', icon: ReceiptText, href: '/commissions' },
   { title: 'গ্রাহকের রেটিং', icon: Star },
   { title: 'নোটিফিকেশন', icon: Bell },
+  { title: 'শপ', icon: ShoppingBag, href: '/shop' },
   { title: 'সেটিংস ও সাহায্য', icon: Settings, href: '/worker-profile' },
 ];
 

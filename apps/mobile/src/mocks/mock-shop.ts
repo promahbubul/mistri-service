@@ -1,0 +1,101 @@
+/**
+ * Fake shop for the mock API: products of the platform (decision 0006), with drawn pictures. The
+ * same products as the web's fake shop.
+ */
+import {
+  buildUploadKey,
+  dataResponse,
+  listProductsQuerySchema,
+  paginatedResponse,
+  productSchema,
+  type Product,
+  type ProductUnit,
+} from '@mistri/shared';
+
+import { MOCK_SKILLS } from './catalog-data';
+import { fail, ok, page, validationError, type MockResult } from './mock-http';
+
+/** name, price in taka, unit, stock, skill ids, number of pictures, description */
+type Seed = [string, number, ProductUnit, number, number[], number, string?];
+
+const SEEDS: Seed[] = [
+  [
+    'ইলেকট্রিক তার ১.৫ মিমি',
+    35,
+    'METER',
+    400,
+    [1],
+    3,
+    'তামার তার, বাতি আর ফ্যানের লাইনের জন্য।\nমিটার হিসেবে কেটে দেওয়া হয়।',
+  ],
+  ['ইলেকট্রিক তার ২.৫ মিমি', 58, 'METER', 250, [1, 6], 1, 'সকেট আর ফ্রিজের লাইনের জন্য।'],
+  ['এক গ্যাং সুইচ', 45, 'PIECE', 120, [1], 2],
+  ['LED বাল্ব ১২ ওয়াট', 180, 'PIECE', 60, [1], 1, 'সাদা আলো, বি২২ হোল্ডার।'],
+  ['সিলিং ফ্যানের রেগুলেটর', 220, 'PIECE', 3, [1], 1],
+  ['ইলেকট্রিক টেপ', 25, 'PIECE', 0, [1, 6], 1],
+  ['পিভিসি পাইপ আধা ইঞ্চি', 18, 'FOOT', 600, [2], 1, 'ঠান্ডা পানির লাইনের জন্য।'],
+  ['পানির কল', 350, 'PIECE', 25, [2], 2],
+  ['থ্রেড সিল টেপ', 15, 'PIECE', 5, [2], 1],
+  ['সিমেন্ট', 540, 'BAG', 80, [3, 8], 1, '৫০ কেজির বস্তা।'],
+  ['কর্নি', 160, 'PIECE', 18, [3, 8], 1],
+  ['মাপার ফিতা ৫ মিটার', 130, 'PIECE', 40, [3, 4, 8], 1],
+  ['পেরেক ২ ইঞ্চি', 140, 'KG', 30, [4], 1],
+  ['হাতুড়ি', 280, 'PIECE', 2, [3, 4], 1],
+  ['দেয়ালের রং, সাদা', 420, 'LITER', 45, [5], 2, 'ভেতরের দেয়ালের জন্য।'],
+  ['রং করার রোলার সেট', 250, 'SET', 0, [5], 1],
+];
+
+const BACKGROUNDS = ['#e3efe8', '#fdf0df', '#e8ecf2'];
+
+/** A plain drawing with the name on it: there are no real photos in the fake shop. */
+const picture = (name: string, index: number) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="${BACKGROUNDS[index % BACKGROUNDS.length]}"/><text x="300" y="300" font-size="44" text-anchor="middle">${name}</text><text x="300" y="370" font-size="32" text-anchor="middle">${index + 1}</text></svg>`,
+  )}`;
+
+const ADMIN_ID = '0193b3c4-0000-7000-8000-000000000100';
+
+/** In the admin's order. */
+const PRODUCTS: readonly Product[] = SEEDS.map(
+  ([nameBn, taka, unit, stock, skillIds, pictures, description], index) => ({
+    id: `0193b3c4-0000-7000-8000-000000009${String(index + 1).padStart(3, '0')}`,
+    nameBn,
+    description: description ?? null,
+    price: taka * 100,
+    unit,
+    stock,
+    images: Array.from({ length: pictures }, (_, n) => ({
+      key: buildUploadKey(
+        'PRODUCT',
+        ADMIN_ID,
+        `0193b3c4-0000-7000-8000-0000000${String(index + 1).padStart(3, '0')}${String(n + 1).padStart(2, '0')}`,
+      ),
+      url: picture(nameBn, n),
+    })),
+    skills: MOCK_SKILLS.filter((skill) => skillIds.includes(skill.id)),
+  }),
+);
+
+const PRODUCT_PATH = /^\/products\/([0-9a-f-]{36})$/;
+
+/** GET /products and /products/:id (no login needed); null when the path is neither. */
+export function productRoute(path: string, query: Record<string, unknown>): MockResult | null {
+  if (path === '/products') {
+    const parsed = listProductsQuerySchema.safeParse(query);
+    if (!parsed.success) return validationError(parsed.error.issues);
+    const { skill, q, inStock } = parsed.data;
+    const list = PRODUCTS.filter(
+      (product) =>
+        (skill === undefined || product.skills.some((s) => s.id === skill)) &&
+        (q === undefined || product.nameBn.toLowerCase().includes(q.toLowerCase())) &&
+        (inStock === undefined || product.stock > 0 === inStock),
+    );
+    return ok(paginatedResponse(productSchema), page(list, parsed.data));
+  }
+  const match = PRODUCT_PATH.exec(path);
+  if (!match) return null;
+  const product = PRODUCTS.find((item) => item.id === match[1]);
+  return product
+    ? ok(dataResponse(productSchema), { data: product })
+    : fail(404, 'NOT_FOUND', 'পণ্যটি পাওয়া যায়নি');
+}
