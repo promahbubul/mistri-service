@@ -15,7 +15,7 @@ export function AuthCard({
   children: ReactNode;
 }) {
   return (
-    <Card className="rounded-3xl shadow-soft ring-border [--card-spacing:--spacing(6)] sm:[--card-spacing:--spacing(8)]">
+    <Card className="rounded-lg shadow-raised ring-border [--card-spacing:--spacing(6)] sm:[--card-spacing:--spacing(8)]">
       <CardHeader>
         <CardTitle>
           <h1 className="text-2xl font-bold">{title}</h1>

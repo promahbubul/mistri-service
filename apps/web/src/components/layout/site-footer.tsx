@@ -32,8 +32,7 @@ const GROUPS = [
 /** Foot of the public site. */
 export function SiteFooter() {
   return (
-    <footer className="relative mt-auto overflow-hidden border-t bg-surface">
-      <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-brand-gradient" />
+    <footer className="mt-auto border-t bg-surface">
       <div className="container-page grid gap-10 py-12 sm:py-14 lg:grid-cols-[1.2fr_2fr] lg:gap-16">
         <div className="flex flex-col items-start gap-4">
           <Brand size="lg" />

@@ -11,7 +11,7 @@ import { MobileNav, NavLinks, type NavItem } from './site-nav';
  */
 export function SiteHeader({ nav, actions }: { nav?: readonly NavItem[]; actions?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl supports-backdrop-filter:bg-background/70">
+    <header className="sticky top-0 z-40 border-b bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-backdrop-filter:bg-surface/85">
       <div className="container-page flex h-16 items-center gap-3 2xl:h-20">
         <Brand priority />
         {nav ? <NavLinks items={nav} className="ml-6 hidden lg:flex" /> : null}
