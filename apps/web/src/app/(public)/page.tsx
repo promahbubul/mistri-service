@@ -1,4 +1,13 @@
-import { Hero, HowItWorks, JoinAsWorker, WhyUs } from '@/features/home/components/home-sections';
+import Link from 'next/link';
+
+import { Button } from '@/components/ui/button';
+import {
+  Hero,
+  HowItWorks,
+  JoinAsWorker,
+  SectionHeading,
+  WhyUs,
+} from '@/features/home/components/home-sections';
 import { TopWorkers } from '@/features/home/components/top-workers';
 import { SkillGrid } from '@/features/worker-search/components/skill-grid';
 
@@ -7,8 +16,17 @@ export default function HomePage() {
   return (
     <>
       <Hero />
-      <section className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-10">
-        <h2 className="text-2xl font-bold">কী কাজ করাতে চান?</h2>
+      <section className="container-page flex flex-col gap-8 py-16 sm:py-20">
+        <SectionHeading
+          eyebrow="সেবাসমূহ"
+          title="কী কাজ করাতে চান?"
+          text="বিভাগ বেছে নিন, ওই কাজের যাচাই করা মিস্ত্রীদের তালিকা দেখুন।"
+          action={
+            <Button asChild variant="link" className="h-11 px-0 text-base">
+              <Link href="/workers">সব মিস্ত্রী দেখুন</Link>
+            </Button>
+          }
+        />
         <SkillGrid />
       </section>
       <HowItWorks />

@@ -1,7 +1,8 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Hind_Siliguri } from 'next/font/google';
 
 import { Providers } from '@/components/providers';
+import { ThemeScript } from '@/components/theme/theme-script';
 import { SITE_OPEN_GRAPH, SITE_URL } from '@/server/site';
 
 import './globals.css';
@@ -27,9 +28,27 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
 };
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#0b7d45' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a120e' },
+  ],
+};
+
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="bn" className={`${hindSiliguri.variable} h-full antialiased`}>
+    <html
+      lang="bn"
+      className={`${hindSiliguri.variable} h-full antialiased`}
+      // ThemeScript adds .dark before React loads; React must not undo it.
+      suppressHydrationWarning
+    >
+      <head>
+        <ThemeScript />
+      </head>
       <body className="flex min-h-full flex-col">
         <Providers>{children}</Providers>
       </body>

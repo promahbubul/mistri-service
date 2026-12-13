@@ -3,13 +3,14 @@
 @import 'shadcn/tailwind.css';
 
 /*
- * Mistri 24/7 theme (PROJECT_STORY §10). This file is the ONLY place colours are written as hex;
- * components use the tokens (bg-primary, text-action, …), never raw colours.
+ * Mistri 24/7 theme (PROJECT_STORY §10), taken from the logo: deep green, leaf green, orange, red.
+ * This file is the ONLY place colours are written as hex; components use the tokens
+ * (bg-primary, text-action, bg-brand-gradient, …), never raw colours.
  *
- * No dark mode for now: `dark:` only applies inside a `.dark` element, which we never set,
- * so a phone in dark mode still gets the light theme the tokens below describe.
+ * Light and dark: `.dark` on <html> (set before first paint by the script in app/layout.tsx,
+ * from the saved choice or the device setting) switches every token below.
  */
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --color-background: var(--background);
@@ -24,6 +25,9 @@
   --color-action-foreground: var(--action-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-leaf: var(--leaf);
+  --color-highlight: var(--highlight);
+  --color-surface: var(--surface);
 
   /* shadcn/ui */
   --color-card: var(--card);
@@ -107,16 +111,137 @@
   --sidebar-accent-foreground: #0b7d45;
   --sidebar-border: #d9dce1;
   --sidebar-ring: #0b7d45;
+
+  /* Logo colours used by the gradients: leaf green (roof), yellow (banner highlight). */
+  --leaf: #2fb34a;
+  --highlight: #ffc93c;
+  /* A section that should stand apart from the page (alternating bands). */
+  --surface: #ffffff;
+
+  --gradient-brand: linear-gradient(135deg, #0b7d45 0%, #129a52 55%, #2fb34a 100%);
+  --gradient-action: linear-gradient(135deg, #f28c1b 0%, #f6a43a 100%);
+  --gradient-text: linear-gradient(90deg, #0b7d45 0%, #2fb34a 45%, #f28c1b 100%);
+  --gradient-glow:
+    radial-gradient(60% 55% at 0% 0%, rgb(47 179 74 / 0.18), transparent 70%),
+    radial-gradient(45% 50% at 100% 10%, rgb(242 140 27 / 0.16), transparent 70%),
+    radial-gradient(50% 60% at 50% 100%, rgb(11 125 69 / 0.1), transparent 70%);
+  --shadow-soft: 0 1px 2px rgb(16 24 20 / 0.04), 0 8px 24px -12px rgb(16 24 20 / 0.12);
+}
+
+.dark {
+  --primary: #22a862;
+  --primary-foreground: #04130b;
+  --action: #f59a32;
+  --action-foreground: #1a1206;
+  --destructive: #ef5350;
+  --destructive-foreground: #1a0606;
+  --background: #0a120e;
+  --foreground: #e6eee9;
+
+  --card: #111b16;
+  --card-foreground: #e6eee9;
+  --popover: #111b16;
+  --popover-foreground: #e6eee9;
+  --secondary: #14291e;
+  --secondary-foreground: #7fd9a5;
+  --muted: #1a2620;
+  --muted-foreground: #9db0a5;
+  --accent: #1a2620;
+  --accent-foreground: #e6eee9;
+  --border: #23332b;
+  --input: #2b3d34;
+  --ring: #22a862;
+
+  --chart-1: #22a862;
+  --chart-2: #f59a32;
+  --chart-3: #ef5350;
+  --chart-4: #9db0a5;
+  --chart-5: #7fd9a5;
+
+  --sidebar: #0e1813;
+  --sidebar-foreground: #e6eee9;
+  --sidebar-primary: #22a862;
+  --sidebar-primary-foreground: #04130b;
+  --sidebar-accent: #14291e;
+  --sidebar-accent-foreground: #7fd9a5;
+  --sidebar-border: #23332b;
+  --sidebar-ring: #22a862;
+
+  --leaf: #3cc95b;
+  --highlight: #ffd25c;
+  --surface: #0e1813;
+
+  --gradient-brand: linear-gradient(135deg, #0b6b3c 0%, #11884a 55%, #239a44 100%);
+  --gradient-action: linear-gradient(135deg, #f59a32 0%, #f8b04f 100%);
+  --gradient-text: linear-gradient(90deg, #3cc95b 0%, #7fd9a5 45%, #f8b04f 100%);
+  --gradient-glow:
+    radial-gradient(60% 55% at 0% 0%, rgb(34 168 98 / 0.22), transparent 70%),
+    radial-gradient(45% 50% at 100% 10%, rgb(245 154 50 / 0.14), transparent 70%),
+    radial-gradient(50% 60% at 50% 100%, rgb(60 201 91 / 0.08), transparent 70%);
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 30px -14px rgb(0 0 0 / 0.6);
+}
+
+/* Page width: one place, so phones, laptops, desktops and TVs all line up. */
+@utility container-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 80rem;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 2rem;
+  }
+}
+
+@utility bg-brand-gradient {
+  background-image: var(--gradient-brand);
+}
+@utility bg-action-gradient {
+  background-image: var(--gradient-action);
+}
+@utility bg-glow {
+  background-image: var(--gradient-glow);
+}
+@utility text-gradient {
+  background-image: var(--gradient-text);
+  background-clip: text;
+  color: transparent;
+}
+@utility shadow-soft {
+  box-shadow: var(--shadow-soft);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+    /* Large screens and TVs: everything grows a little, layouts stay the same. */
+    @media (width >= 120rem) {
+      font-size: 112.5%;
+    }
+    @media (width >= 160rem) {
+      font-size: 137.5%;
+    }
+  }
+  body {
+    @apply bg-background text-foreground;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background-color: color-mix(in oklch, var(--primary) 25%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

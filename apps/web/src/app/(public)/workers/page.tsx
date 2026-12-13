@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function WorkersPage() {
   return (
-    <section className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6">
+    <section className="container-page flex flex-col gap-6 py-8 sm:py-10">
       <h1 className="text-2xl font-bold">মিস্ত্রী খুঁজুন</h1>
       {/* The filters are read from the URL, which needs a Suspense boundary. */}
       <Suspense>
