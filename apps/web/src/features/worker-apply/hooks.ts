@@ -1,6 +1,6 @@
 'use client';
 
-import type { UploadPurpose } from '@mistri/shared';
+import type { UploadPurpose } from '@/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { meQueryKey } from '@/features/auth/hooks';

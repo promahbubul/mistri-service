@@ -1,6 +1,6 @@
 'use client';
 
-import { PRODUCT_IMAGES_MAX, toBanglaDigits } from '@mistri/shared';
+import { PRODUCT_IMAGES_MAX, toBanglaDigits } from '@/contracts';
 import { ArrowLeft, ImagePlus, Trash2 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 

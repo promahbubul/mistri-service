@@ -1,6 +1,6 @@
 'use client';
 
-import { BOOKING_STATUSES, BOOKING_STATUS_LABELS, type BookingStatus } from '@mistri/shared';
+import { BOOKING_STATUSES, BOOKING_STATUS_LABELS, type BookingStatus } from '@/contracts';
 import { CalendarSearch, Search, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 

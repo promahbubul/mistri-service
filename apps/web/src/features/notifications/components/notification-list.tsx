@@ -1,6 +1,6 @@
 'use client';
 
-import { toBanglaDigits, type Notification } from '@mistri/shared';
+import { toBanglaDigits, type Notification } from '@/contracts';
 import { Bell, CheckCheck } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';

@@ -6,7 +6,7 @@ import {
   notificationsResponseSchema,
   paginatedResponse,
   reviewSchema,
-} from '@mistri/shared';
+} from '@/contracts';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 

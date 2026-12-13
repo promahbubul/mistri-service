@@ -1,6 +1,6 @@
 'use client';
 
-import { formatPhoneLocal, toBanglaDigits, type AdminWorker } from '@mistri/shared';
+import { formatPhoneLocal, toBanglaDigits, type AdminWorker } from '@/contracts';
 import { ArrowLeft, Phone, UserX } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';

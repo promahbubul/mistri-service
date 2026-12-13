@@ -1,6 +1,6 @@
 'use client';
 
-import { PRODUCT_UNIT_LABELS, toBanglaDigits, type AdminProduct } from '@mistri/shared';
+import { PRODUCT_UNIT_LABELS, toBanglaDigits, type AdminProduct } from '@/contracts';
 import { PackageSearch, Pencil, Plus, Search } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';

@@ -8,7 +8,7 @@ import {
   type OrderStatus,
   type PaymentStatus,
   type ReviewOrderPaymentBody,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
 

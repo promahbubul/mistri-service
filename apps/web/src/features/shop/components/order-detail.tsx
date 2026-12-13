@@ -6,7 +6,7 @@ import {
   formatPhoneLocal,
   toBanglaDigits,
   type OrderDetail as OrderData,
-} from '@mistri/shared';
+} from '@/contracts';
 import { ArrowLeft, PackageX } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';

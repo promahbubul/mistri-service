@@ -2,7 +2,7 @@
  * Fake /admin/reports/:type for the MSW handlers. It checks the request as the api does, but always
  * sends the same sample file: building a real sheet would need an Excel package.
  */
-import { REPORT_CONTENT_TYPES, reportParamsSchema, reportQuerySchema } from '@mistri/shared';
+import { REPORT_CONTENT_TYPES, reportParamsSchema, reportQuerySchema } from '@/contracts';
 
 import { validationError, type MockResult } from './bookings';
 

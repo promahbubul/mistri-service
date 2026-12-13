@@ -1,4 +1,4 @@
-import { signUploadBodySchema } from '@mistri/shared';
+import { signUploadBodySchema } from '../../contracts/index.ts';
 import { Router } from 'express';
 
 import type { Authenticate } from '../../middlewares/authenticate.ts';

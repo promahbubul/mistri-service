@@ -1,6 +1,6 @@
 'use client';
 
-import { PAYMENT_METHOD_LABELS, type PaymentMethod } from '@mistri/shared';
+import { PAYMENT_METHOD_LABELS, type PaymentMethod } from '@/contracts';
 import { Copy } from 'lucide-react';
 import { toast } from 'sonner';
 

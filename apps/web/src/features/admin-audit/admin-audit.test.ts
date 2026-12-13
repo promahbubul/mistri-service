@@ -6,7 +6,7 @@ import {
   MOBILE_WALLET_ACCOUNT_TYPE_LABELS,
   paginatedResponse,
   REDACTED,
-} from '@mistri/shared';
+} from '@/contracts';
 import { setupServer } from 'msw/node';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 

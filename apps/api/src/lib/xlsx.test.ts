@@ -1,7 +1,7 @@
 import { PassThrough } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 
-import { REPORT_COLUMNS } from '@mistri/shared';
+import { REPORT_COLUMNS } from '../contracts/index.ts';
 import ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
 

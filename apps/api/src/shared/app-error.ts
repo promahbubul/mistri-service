@@ -1,4 +1,4 @@
-import type { ApiErrorCode, ErrorResponse } from '@mistri/shared';
+import type { ApiErrorCode, ErrorResponse } from '../contracts/index.ts';
 
 export type ErrorDetails = NonNullable<ErrorResponse['error']['details']>;
 

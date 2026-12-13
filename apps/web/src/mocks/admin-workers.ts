@@ -1,6 +1,6 @@
 /**
  * Fake admin worker routes for the MSW handlers: the list, one worker, the NID view and the status
- * changes. The rules come from @mistri/shared (canChangeWorkerStatus), like the api.
+ * changes. The rules come from src/contracts (canChangeWorkerStatus), like the api.
  */
 import {
   adminListWorkersQuerySchema,
@@ -15,7 +15,7 @@ import {
   type AuthUser,
   type MyWorkerProfile,
   type WorkerAction,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { fail, ok, page, validationError, type MockResult } from './bookings';
 import { MOCK_AREAS } from './catalog-data';

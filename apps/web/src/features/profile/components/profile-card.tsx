@@ -1,6 +1,6 @@
 'use client';
 
-import type { AuthUser } from '@mistri/shared';
+import type { AuthUser } from '@/contracts';
 import { Camera, Loader2, Pencil } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';

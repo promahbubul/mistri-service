@@ -1,4 +1,4 @@
-import type { MOBILE_WALLET_METHODS } from '@mistri/shared';
+import type { MOBILE_WALLET_METHODS } from '@/contracts';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 
 import { describedBy, FormField } from '@/components/form/form-field';

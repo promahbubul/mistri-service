@@ -6,7 +6,7 @@ import {
   PAYMENT_METHOD_LABELS,
   formatTaka,
   type Booking,
-} from '@mistri/shared';
+} from '@/contracts';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 

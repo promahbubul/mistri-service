@@ -5,7 +5,7 @@ import {
   toBanglaDigits,
   type PaymentAccounts,
   type SettlementMethod,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { toAsciiDigits } from '@/features/commissions/schemas';
 

@@ -3,7 +3,7 @@ import type {
   CreateComplaintBody,
   ListComplaintsQuery,
   UpdateComplaintBody,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import type { RequestHandler } from 'express';
 
 import { requireAuth } from '../../middlewares/authenticate.ts';

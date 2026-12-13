@@ -8,7 +8,7 @@ import {
   toBanglaDigits,
   type PaymentAccounts,
   type SettlementMethod,
-} from '@mistri/shared';
+} from '@/contracts';
 import { Copy } from 'lucide-react';
 import { toast } from 'sonner';
 

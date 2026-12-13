@@ -3,7 +3,7 @@ import {
   updateComplaintBodySchema,
   type ComplaintStatus,
   type UpdateComplaintBody,
-} from '@mistri/shared';
+} from '@/contracts';
 
 /** What the admin can move a complaint to. */
 export type ComplaintMove = UpdateComplaintBody['status'];

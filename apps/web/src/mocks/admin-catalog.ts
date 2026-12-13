@@ -14,7 +14,7 @@ import {
   updateSkillBodySchema,
   type AdminArea,
   type AdminSkill,
-} from '@mistri/shared';
+} from '@/contracts';
 import { z } from 'zod';
 
 import { fail, ok, validationError, type MockResult } from './bookings';

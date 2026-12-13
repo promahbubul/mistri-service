@@ -1,4 +1,4 @@
-import { ORDER_STATUS_LABELS, type OrderStatus } from '@mistri/shared';
+import { ORDER_STATUS_LABELS, type OrderStatus } from '@/contracts';
 
 import { cn } from '@/lib/utils';
 

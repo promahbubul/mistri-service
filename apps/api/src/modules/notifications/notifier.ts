@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from '@mistri/db';
+import type { Prisma, PrismaClient } from '../../db/index.ts';
 import {
   NOTIFICATION_RECIPIENTS,
   buildNotification,
@@ -7,7 +7,7 @@ import {
   type NotificationParams,
   type NotificationRecipient,
   type NotificationType,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import type { Logger } from 'pino';
 
 import type { PushSender } from '../../lib/push.ts';

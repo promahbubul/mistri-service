@@ -80,6 +80,7 @@
 | #42–44 | M23 সব branch `main`-এ           | শিহাবের API (s1→shop3), সাকিবের ওয়েব (k1→k12) আর মোবাইল (k1→k9) সারি, প্রতিটা আলাদা PR, CI সবুজ। API-র CI খুলতে: `@scarf/scarf`-এর build script বন্ধ, `unzipper` override `^0.12.5` (high advisory), gitleaks-এ cron test-এর নকল secret। `feat/auth-email-otp` বাকি: shared schema আর DB migration নেই |
 | #45    | M24 ওয়েব `main` থেকে auto-deploy | Hostinger-এর Git deploy (root `apps/web`, pnpm, Node 22): `pmOnFail: warn`, shared-এর `prepare`, `next.config.ts`-এ `workerThreads`; DEPLOYMENT-এর নিয়ম আর পদ্ধতি নতুন করে                                                                                                                           |
 | #46    | M25 API `main` থেকে auto-deploy  | API-র build `dist/`-এ JavaScript (`tsconfig.build.json`), Hostinger-এ Entry `dist/server.js`; `packages/db`-এ `prepare: prisma generate` (Hostinger-এ Prisma client ছিল না)                                                                                                                        |
+| #48    | M26 প্রতিটা app স্বয়ংসম্পূর্ণ         | `packages/` সরানো: `packages/db` → `apps/api/prisma` + `apps/api/src/db`, `packages/shared` → প্রতিটা app-এর `src/contracts` (`pnpm contracts:sync` / `contracts:check`), app-প্রতি `pnpm-lock.yaml` (`sharedWorkspaceLockfile: false`); Hostinger-এ API আবার Root `apps/api`                        |
 
 ### সিদ্ধান্ত যা পরিকল্পনা থেকে আলাদা হয়েছে
 
@@ -94,6 +95,7 @@
 | ২০২৬-১২-১০ | পেমেন্ট ম্যানুয়াল: বিকাশ, নগদ, রকেট, ব্যাংক                                      | গেটওয়ে নেই, প্ল্যাটফর্ম অন্যের টাকা ধরবে না                                          | [decisions/0004](decisions/0004-manual-payments.md)    |
 | ২০২৬-১২-১০ | ফাইল Cloudinary-তে, R2 বাদ                                                   | ক্লায়েন্টের পছন্দ, ছবি ছোট করা আর metadata মোছা নিজেই করে                           | [decisions/0005](decisions/0005-cloudinary-uploads.md) |
 | ২০২৬-১২-১২ | মনিটরিং UptimeRobot, Uptime Kuma আর Sentry বাদ (এখনকার জন্য)                  | Uptime Kuma-র নিজের সার্ভার লাগে; Sentry-তে তিন অ্যাপে package লাগে, আলাদা সিদ্ধান্ত | [OPERATIONS.md](OPERATIONS.md), TECH_STACK             |
+| ২০২৬-১২-১৩ | `packages/` নেই, প্রতিটা app স্বয়ংসম্পূর্ণ (contracts-এর কপি, app-প্রতি lockfile)  | Hostinger শুধু Root ফোল্ডার রাখে; মাহবুবের সিদ্ধান্ত                                   | AGENTS.md, `apps/api/src/contracts/README.md`          |
 
 ## ৪. এখনকার অবস্থা (২০২৬-১২-১০, `main` = `b42c7dc`)
 

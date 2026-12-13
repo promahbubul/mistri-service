@@ -1,7 +1,7 @@
 /**
  * Fake complaint routes for the MSW handlers: GET and POST /complaints (the caller's own), GET
  * /admin/complaints and PATCH /admin/complaints/:id. A disputed booking brings its own complaint.
- * Rules come from @mistri/shared, like the api.
+ * Rules come from src/contracts, like the api.
  */
 import {
   COMPLAINT_ERROR_MESSAGES,
@@ -17,7 +17,7 @@ import {
   paginatedResponse,
   updateComplaintBodySchema,
   type AdminComplaint,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import type { WorkerAccount } from './admin-workers';
 import { fail, ok, page, validationError, type MockResult, type StoredBooking } from './bookings';

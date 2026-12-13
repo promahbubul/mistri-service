@@ -5,7 +5,7 @@ import {
   reportQuerySchema,
   toBanglaDigits,
   type ReportQuery,
-} from '@mistri/shared';
+} from '@/contracts';
 
 export interface DateRange {
   from: string;

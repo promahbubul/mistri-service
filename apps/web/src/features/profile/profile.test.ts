@@ -1,9 +1,4 @@
-import {
-  buildUploadKey,
-  dataResponse,
-  meResponseSchema,
-  myWorkerProfileSchema,
-} from '@mistri/shared';
+import { buildUploadKey, dataResponse, meResponseSchema, myWorkerProfileSchema } from '@/contracts';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 

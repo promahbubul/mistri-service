@@ -1,5 +1,5 @@
-import type { PrismaClient } from '@mistri/db';
-import { bdPhoneSchema, paginationQuerySchema } from '@mistri/shared';
+import type { PrismaClient } from './db/index.ts';
+import { bdPhoneSchema, paginationQuerySchema } from './contracts/index.ts';
 import express from 'express';
 import { pinoHttp } from 'pino-http';
 import request from 'supertest';

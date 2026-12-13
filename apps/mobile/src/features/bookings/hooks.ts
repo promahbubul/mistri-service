@@ -1,4 +1,4 @@
-import type { Booking, BookingActionBody, BookingScope } from '@mistri/shared';
+import type { Booking, BookingActionBody, BookingScope } from '@/contracts';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { workerQueryKeys } from '@/features/worker-dashboard/hooks';

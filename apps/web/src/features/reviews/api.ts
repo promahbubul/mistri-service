@@ -1,4 +1,4 @@
-import { dataResponse, reviewSchema, type CreateReviewData } from '@mistri/shared';
+import { dataResponse, reviewSchema, type CreateReviewData } from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
 

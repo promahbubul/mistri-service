@@ -1,4 +1,4 @@
-import { Prisma, type PrismaClient } from '@mistri/db';
+import { Prisma, type PrismaClient } from '../../db/index.ts';
 import {
   areaWithDescendants,
   idSchema,
@@ -12,7 +12,7 @@ import {
   type WorkerProfile,
   type WorkerReviewsResponse,
   type WorkerSort,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import { z } from 'zod';
 
 import { decodeCursor, paginate } from '../../lib/cursor.ts';

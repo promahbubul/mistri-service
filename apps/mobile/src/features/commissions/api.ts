@@ -6,7 +6,7 @@ import {
   settlementSchema,
   type CommissionStatus,
   type CreateSettlementBody,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
 

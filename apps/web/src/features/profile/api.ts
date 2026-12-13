@@ -1,4 +1,4 @@
-import { dataResponse, meResponseSchema, type UpdateMeBody } from '@mistri/shared';
+import { dataResponse, meResponseSchema, type UpdateMeBody } from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
 

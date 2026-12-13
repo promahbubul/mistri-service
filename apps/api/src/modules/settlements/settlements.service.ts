@@ -1,4 +1,4 @@
-import { Prisma, type PrismaClient } from '@mistri/db';
+import { Prisma, type PrismaClient } from '../../db/index.ts';
 import {
   idSchema,
   paginationQuerySchema,
@@ -10,7 +10,7 @@ import {
   type ReviewSettlementBody,
   type Settlement,
   type SettlementStatus,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import { z } from 'zod';
 
 import { decodeCursor, paginate } from '../../lib/cursor.ts';
@@ -40,7 +40,7 @@ const cursorSchema = z.object({ t: z.iso.datetime(), id: idSchema });
 
 /**
  * List query for settlements: the shared pagination query plus a status filter. Not in
- * @mistri/shared yet (built only from its parts); move it there when Mahbub adds it.
+ * src/contracts yet (built only from its parts); move it there when Mahbub adds it.
  */
 export const listSettlementsQuerySchema = paginationQuerySchema.extend({
   status: settlementStatusSchema.optional(),

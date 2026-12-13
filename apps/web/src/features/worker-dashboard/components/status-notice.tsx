@@ -1,4 +1,4 @@
-import type { MyWorkerProfile } from '@mistri/shared';
+import type { MyWorkerProfile } from '@/contracts';
 import { Clock, ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
 

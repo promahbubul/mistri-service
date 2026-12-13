@@ -1,4 +1,4 @@
-import type { Product } from '@mistri/shared';
+import type { Product } from '@/contracts';
 import type { Metadata } from 'next';
 
 import type { Lookup } from '@/server/public-api';

@@ -1,6 +1,6 @@
 'use client';
 
-import { AREA_TYPE_LABELS, type AdminArea } from '@mistri/shared';
+import { AREA_TYPE_LABELS, type AdminArea } from '@/contracts';
 import { MapPinned, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 

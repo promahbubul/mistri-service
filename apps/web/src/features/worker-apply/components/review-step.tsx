@@ -1,6 +1,6 @@
 'use client';
 
-import { formatTaka, toBanglaDigits } from '@mistri/shared';
+import { formatTaka, toBanglaDigits } from '@/contracts';
 import type { ReactNode } from 'react';
 import { useWatch } from 'react-hook-form';
 

@@ -1,7 +1,7 @@
 /**
  * Fake admin order routes for the MSW handlers: GET /admin/orders, GET /admin/orders/:id, POST
  * /admin/orders/:id/<action> and /payment. They change the same orders the buyer sees, and the
- * stock of the same products. Rules come from @mistri/shared, like the api.
+ * stock of the same products. Rules come from src/contracts, like the api.
  */
 import {
   adminListOrdersQuerySchema,
@@ -23,7 +23,7 @@ import {
   SHOP_ERROR_MESSAGES,
   type AdminProduct,
   type OrderAction,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { fail, ok, page, uploadUrl, validationError, type MockResult } from './bookings';
 import type { StoredOrder } from './shop-orders';

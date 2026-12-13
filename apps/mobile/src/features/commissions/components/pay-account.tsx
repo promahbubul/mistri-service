@@ -6,7 +6,7 @@ import {
   toBanglaDigits,
   type PaymentAccounts,
   type SettlementMethod,
-} from '@mistri/shared';
+} from '@/contracts';
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';

@@ -6,7 +6,7 @@ import {
   type BookingActionBody,
   type BookingStatus,
   type CUSTOMER_PAYMENT_METHODS,
-} from '@mistri/shared';
+} from '@/contracts';
 
 export type CustomerPaymentMethod = (typeof CUSTOMER_PAYMENT_METHODS)[number];
 

@@ -10,7 +10,7 @@ import {
   reviewOrderPaymentBodySchema,
   type AdminOrderDetail,
   type ReviewOrderPaymentBody,
-} from '@mistri/shared';
+} from '@/contracts';
 import { ImageIcon } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';

@@ -4,7 +4,7 @@ import {
   paginatedResponse,
   type ComplaintStatus,
   type CreateComplaintBody,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
 

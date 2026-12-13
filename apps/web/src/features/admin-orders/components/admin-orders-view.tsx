@@ -14,7 +14,7 @@ import {
   type DeliveryMethod,
   type OrderStatus,
   type PaymentStatus,
-} from '@mistri/shared';
+} from '@/contracts';
 import { PackageSearch, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';

@@ -1,6 +1,6 @@
 'use client';
 
-import { REPORT_COLUMNS, REPORT_TYPE_LABELS, REPORT_TYPES, type ReportType } from '@mistri/shared';
+import { REPORT_COLUMNS, REPORT_TYPE_LABELS, REPORT_TYPES, type ReportType } from '@/contracts';
 import {
   CalendarCheck,
   ChartColumn,

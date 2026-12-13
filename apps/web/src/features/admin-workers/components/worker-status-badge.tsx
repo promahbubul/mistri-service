@@ -1,4 +1,4 @@
-import { WORKER_STATUS_LABELS, type WorkerStatus } from '@mistri/shared';
+import { WORKER_STATUS_LABELS, type WorkerStatus } from '@/contracts';
 
 import { cn } from '@/lib/utils';
 

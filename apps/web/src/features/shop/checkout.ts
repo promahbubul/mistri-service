@@ -4,7 +4,7 @@ import {
   isMobileWallet,
   type CreateOrderBody,
   type DeliveryMethod,
-} from '@mistri/shared';
+} from '@/contracts';
 import { z } from 'zod';
 
 import { toAsciiDigits } from '@/features/commissions/schemas';

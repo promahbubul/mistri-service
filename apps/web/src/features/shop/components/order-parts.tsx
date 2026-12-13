@@ -4,7 +4,7 @@ import {
   toBanglaDigits,
   type Order,
   type OrderStatusLog,
-} from '@mistri/shared';
+} from '@/contracts';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 

@@ -5,7 +5,7 @@ import {
   COMPLAINT_STATUSES,
   type Complaint,
   type ComplaintStatus,
-} from '@mistri/shared';
+} from '@/contracts';
 import { MessageSquareWarning } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';

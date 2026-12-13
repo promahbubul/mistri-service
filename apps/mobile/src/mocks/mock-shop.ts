@@ -10,7 +10,7 @@ import {
   productSchema,
   type Product,
   type ProductUnit,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { MOCK_SKILLS } from './catalog-data';
 import { fail, ok, page, validationError, type MockResult } from './mock-http';

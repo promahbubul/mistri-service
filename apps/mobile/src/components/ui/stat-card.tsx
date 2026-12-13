@@ -16,7 +16,7 @@ const TONES: Record<StatTone, { soft: ColorName; strong: ColorName }> = {
 
 export interface StatCardProps {
   label: string;
-  /** Already formatted for display: toBanglaDigits(n) or formatTaka(poisha) from @mistri/shared. */
+  /** Already formatted for display: toBanglaDigits(n) or formatTaka(poisha) from src/contracts. */
   value: string;
   icon: ReactNode;
   /** `danger` for dues (কমিশন বকেয়া), `primary` otherwise. */

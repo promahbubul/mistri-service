@@ -1,6 +1,6 @@
 'use client';
 
-import type { MyWorkerProfile } from '@mistri/shared';
+import type { MyWorkerProfile } from '@/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { myWorkerQueryKey } from '@/features/worker-apply/hooks';

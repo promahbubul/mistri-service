@@ -1,4 +1,4 @@
-import { createPrismaClient } from '@mistri/db';
+import { createPrismaClient } from './db/index.ts';
 
 import { createApp } from './app.ts';
 import { loadEnv } from './config/env.ts';

@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { COMPLAINT_DESCRIPTION_MAX_LENGTH } from '@mistri/shared';
+import { COMPLAINT_DESCRIPTION_MAX_LENGTH } from '@/contracts';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';

@@ -4,7 +4,7 @@ import {
   PRODUCT_UNIT_LABELS,
   toBanglaDigits,
   type Product,
-} from '@mistri/shared';
+} from '@/contracts';
 
 /** "৳৩৫/মিটার" */
 export const priceText = ({ price, unit }: Pick<Product, 'price' | 'unit'>) =>

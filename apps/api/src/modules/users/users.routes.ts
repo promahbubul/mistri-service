@@ -1,4 +1,4 @@
-import { changePasswordBodySchema, idSchema, updateMeBodySchema } from '@mistri/shared';
+import { changePasswordBodySchema, idSchema, updateMeBodySchema } from '../../contracts/index.ts';
 import { Router } from 'express';
 import { z } from 'zod';
 

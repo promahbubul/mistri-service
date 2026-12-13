@@ -5,7 +5,7 @@ import {
   type ComplaintStatus,
   type CreateComplaintBody,
   type Role,
-} from '@mistri/shared';
+} from '@/contracts';
 import { z } from 'zod';
 
 import { formatDate } from '@/lib/format';

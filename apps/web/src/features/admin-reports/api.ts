@@ -3,7 +3,7 @@ import {
   reportFileName,
   type ReportQuery,
   type ReportType,
-} from '@mistri/shared';
+} from '@/contracts';
 import type { AxiosInstance } from 'axios';
 
 import { apiClient } from '@/lib/api-client';

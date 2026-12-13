@@ -1,4 +1,4 @@
-import { dataResponse, paginatedResponse, productSchema } from '@mistri/shared';
+import { dataResponse, paginatedResponse, productSchema } from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
 

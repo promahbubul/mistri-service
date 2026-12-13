@@ -1,4 +1,4 @@
-import { formatTaka, toBanglaDigits, type WorkerDashboard } from '@mistri/shared';
+import { formatTaka, toBanglaDigits, type WorkerDashboard } from '@/contracts';
 import {
   BriefcaseBusiness,
   ChevronRight,

@@ -1,4 +1,4 @@
-import { auditLogSchema, paginatedResponse, type AuditEntity } from '@mistri/shared';
+import { auditLogSchema, paginatedResponse, type AuditEntity } from '@/contracts';
 
 import { dayRange } from '@/features/admin-bookings/actions';
 import { apiRequest } from '@/lib/api-client';

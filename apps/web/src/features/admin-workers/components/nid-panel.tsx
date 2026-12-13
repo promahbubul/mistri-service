@@ -1,6 +1,6 @@
 'use client';
 
-import type { WorkerNidResponse } from '@mistri/shared';
+import type { WorkerNidResponse } from '@/contracts';
 import { EyeOff, IdCard } from 'lucide-react';
 import { useEffect, useState } from 'react';
 

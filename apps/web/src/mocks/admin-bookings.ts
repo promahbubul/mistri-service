@@ -17,7 +17,7 @@ import {
   schedulesClash,
   type AssignCandidate,
   type BookingStatus,
-} from '@mistri/shared';
+} from '@/contracts';
 import { z } from 'zod';
 
 import type { WorkerAccount } from './admin-workers';

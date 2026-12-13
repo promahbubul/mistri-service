@@ -3,7 +3,7 @@ import {
   SETTLEMENT_STATUS_LABELS,
   formatTaka,
   type EarningsResponse,
-} from '@mistri/shared';
+} from '@/contracts';
 import { StyleSheet, View } from 'react-native';
 
 import { Badge } from '@/components/ui/badge';

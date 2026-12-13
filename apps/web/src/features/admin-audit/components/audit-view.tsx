@@ -1,6 +1,6 @@
 'use client';
 
-import { AUDIT_ACTION_LABELS, AUDIT_ENTITIES, AUDIT_ENTITY_LABELS } from '@mistri/shared';
+import { AUDIT_ACTION_LABELS, AUDIT_ENTITIES, AUDIT_ENTITY_LABELS } from '@/contracts';
 import { History, X } from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
 

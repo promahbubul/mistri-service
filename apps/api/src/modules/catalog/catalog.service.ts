@@ -3,7 +3,7 @@ import {
   type Area as AreaRow,
   type PrismaClient,
   type Skill as SkillRow,
-} from '@mistri/db';
+} from '../../db/index.ts';
 import {
   AREA_PARENT_TYPES,
   type AdminArea,
@@ -14,7 +14,7 @@ import {
   type Skill,
   type UpdateAreaBody,
   type UpdateSkillBody,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 
 import { AppError } from '../../shared/app-error.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';

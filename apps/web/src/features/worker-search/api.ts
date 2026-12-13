@@ -6,7 +6,7 @@ import {
   workerCardSchema,
   workerProfileSchema,
   workerReviewsResponseSchema,
-} from '@mistri/shared';
+} from '@/contracts';
 import { z } from 'zod';
 
 import { apiRequest } from '@/lib/api-client';

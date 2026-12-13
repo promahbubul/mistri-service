@@ -1,4 +1,4 @@
-import type { ListNotificationsQuery, RegisterPushTokenBody } from '@mistri/shared';
+import type { ListNotificationsQuery, RegisterPushTokenBody } from '../../contracts/index.ts';
 import type { RequestHandler } from 'express';
 
 import { requireAuth } from '../../middlewares/authenticate.ts';

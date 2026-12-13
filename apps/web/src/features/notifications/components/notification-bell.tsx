@@ -1,6 +1,6 @@
 'use client';
 
-import { toBanglaDigits } from '@mistri/shared';
+import { toBanglaDigits } from '@/contracts';
 import { Bell } from 'lucide-react';
 import Link from 'next/link';
 

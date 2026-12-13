@@ -8,7 +8,7 @@ import {
   toBanglaDigits,
   type BookingActionBody,
   type CreateBookingBody,
-} from '@mistri/shared';
+} from '@/contracts';
 import type { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 

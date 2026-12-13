@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from '@mistri/db';
+import type { Prisma, PrismaClient } from '../../db/index.ts';
 import {
   SHOP_DELIVERY_FEE_SETTING_KEY,
   SHOP_ERROR_MESSAGES,
@@ -10,7 +10,7 @@ import {
   type ShopSettings,
   type UpdateProductData,
   type UpdateShopSettingsBody,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import { z } from 'zod';
 
 import { decodeCursor, paginate } from '../../lib/cursor.ts';

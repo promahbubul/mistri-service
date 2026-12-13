@@ -1,4 +1,4 @@
-import { formatTaka, toBanglaDigits, type EarningsResponse } from '@mistri/shared';
+import { formatTaka, toBanglaDigits, type EarningsResponse } from '@/contracts';
 import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';

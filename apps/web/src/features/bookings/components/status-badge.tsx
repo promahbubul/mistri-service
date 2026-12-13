@@ -1,4 +1,4 @@
-import { BOOKING_STATUS_LABELS, type BookingStatus } from '@mistri/shared';
+import { BOOKING_STATUS_LABELS, type BookingStatus } from '@/contracts';
 
 import { cn } from '@/lib/utils';
 

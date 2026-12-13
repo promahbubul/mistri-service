@@ -4,19 +4,19 @@
 
 ## ১. অংশগুলো
 
-| অংশ               | কী                                                               | মালিক | কোথায় চলে                                           |
-| ----------------- | ---------------------------------------------------------------- | ----- | --------------------------------------------------- |
-| `apps/api`        | Express 5 REST API, `/api/v1`                                    | শিহাব | Hostinger, `api.mistri24seven.com`                  |
-| `apps/web`        | Next.js: পাবলিক সাইট, অ্যাডমিন প্যানেল, গ্রাহক আর মিস্ত্রীর ওয়েব অ্যাপ | সাকিব | Hostinger, `mistri24seven.com`                      |
-| `apps/mobile`     | Expo: গ্রাহক আর মিস্ত্রী একই অ্যাপে, রোল দেখে আলাদা tab              | সাকিব | Play Store (EAS Build)                              |
-| `packages/db`     | Prisma schema, migration, seed, `createPrismaClient`             | মাহবুব | শুধু API আর CLI ব্যবহার করে                            |
-| `packages/shared` | zod schema, enum, বাংলা লেবেল, নিয়মের function, OpenAPI          | মাহবুব | api, web আর mobile তিনটাই import করে (`dist/` থেকে) |
+| অংশ                    | কী                                                               | মালিক | কোথায় চলে                                           |
+| ---------------------- | ---------------------------------------------------------------- | ----- | --------------------------------------------------- |
+| `apps/api`             | Express 5 REST API, `/api/v1`                                    | শিহাব | Hostinger, `api.mistri24seven.com`                  |
+| `apps/web`             | Next.js: পাবলিক সাইট, অ্যাডমিন প্যানেল, গ্রাহক আর মিস্ত্রীর ওয়েব অ্যাপ | সাকিব | Hostinger, `mistri24seven.com`                      |
+| `apps/mobile`          | Expo: গ্রাহক আর মিস্ত্রী একই অ্যাপে, রোল দেখে আলাদা tab              | সাকিব | Play Store (EAS Build)                              |
+| `apps/api/prisma`      | Prisma schema, migration, seed, `createPrismaClient`             | মাহবুব | শুধু API আর CLI ব্যবহার করে                            |
+| `apps/*/src/contracts` | zod schema, enum, বাংলা লেবেল, নিয়মের function, OpenAPI          | মাহবুব | api, web আর mobile তিনটাই import করে (`dist/` থেকে) |
 
 বাইরের সেবা: ডাটাবেস (dev-এ TiDB Cloud, CI আর production-এ MariaDB/MySQL), Cloudinary (ছবি), Expo Push (নোটিফিকেশন)। কোনো Docker, Redis, Socket.IO বা SMS নেই ([0002](decisions/0002-password-login.md), [0003](decisions/0003-hostinger-hosting.md))।
 
 ## ২. মূল নিয়ম: contract আগে, তারপর কোড
 
-প্রতিটা ফিচারের contract আগে লেখা হয় `packages/shared`-এ: request আর response-এর zod schema, অবস্থা বদলের টেবিল, error code আর বাংলা লেখা। তারপর শিহাব API আর সাকিব UI বানান একই schema দিয়ে।
+প্রতিটা ফিচারের contract আগে লেখা হয় `apps/*/src/contracts`-এ: request আর response-এর zod schema, অবস্থা বদলের টেবিল, error code আর বাংলা লেখা। তারপর শিহাব API আর সাকিব UI বানান একই schema দিয়ে।
 
 - API ভুল ডাটা নেয় না, কারণ `validate()` একই schema দিয়ে যাচাই করে।
 - UI-র form একই schema দিয়ে যাচাই করে, তাই error message দুই জায়গায় এক।
@@ -41,7 +41,7 @@
 | `audit.ts`, `admin-stats.ts`, `reports.ts`                    | অডিট লগ, অ্যাডমিন ড্যাশবোর্ড, Excel রিপোর্ট                                            | Phase G (E6–E8)                                                                 |
 | `shop.ts`                                                     | মিস্ত্রী শপ: পণ্য, অর্ডার, অর্ডারের ধাপ                                                 | Phase S, [0006](decisions/0006-product-shop.md)                                 |
 | `system.ts`                                                   | cron কাজ আর health                                                                 | M16 (C1–C6), [0003](decisions/0003-hostinger-hosting.md)                        |
-| `openapi.ts` (`@mistri/shared/openapi`)                       | OpenAPI document বানানো, শুধু API-র জন্য                                              | [API_DOCUMENTATION.md](API_DOCUMENTATION.md)                                    |
+| `openapi.ts` (`apps/api/src/contracts/openapi.ts`)            | OpenAPI document বানানো, শুধু API-র জন্য                                              | [API_DOCUMENTATION.md](API_DOCUMENTATION.md)                                    |
 
 ## ৩. একটা request কোন পথে যায় (API)
 

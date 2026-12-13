@@ -6,7 +6,7 @@ import {
   ROLE_LABELS,
   type AuditEntity,
   type AuditLog,
-} from '@mistri/shared';
+} from '@/contracts';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { useId, useState, type ReactNode } from 'react';

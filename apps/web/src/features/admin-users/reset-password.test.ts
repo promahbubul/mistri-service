@@ -5,7 +5,7 @@ import {
   bookingSummarySchema,
   dataResponse,
   paginatedResponse,
-} from '@mistri/shared';
+} from '@/contracts';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';

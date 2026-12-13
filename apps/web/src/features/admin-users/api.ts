@@ -1,4 +1,4 @@
-import { adminResetPasswordResponseSchema, dataResponse } from '@mistri/shared';
+import { adminResetPasswordResponseSchema, dataResponse } from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
 

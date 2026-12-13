@@ -1,6 +1,6 @@
 'use client';
 
-import { ORDER_MAX_LINES, PRODUCT_UNIT_LABELS, toBanglaDigits, type Product } from '@mistri/shared';
+import { ORDER_MAX_LINES, PRODUCT_UNIT_LABELS, toBanglaDigits, type Product } from '@/contracts';
 import { ShoppingCart } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';

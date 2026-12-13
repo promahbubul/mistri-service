@@ -6,7 +6,7 @@ import {
   PAYMENT_METHOD_LABELS,
   type Order,
   type PaymentAccounts,
-} from '@mistri/shared';
+} from '@/contracts';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';

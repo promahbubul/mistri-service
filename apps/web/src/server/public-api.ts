@@ -9,7 +9,7 @@ import {
   paginatedResponse,
   productSchema,
   workerProfileSchema,
-} from '@mistri/shared';
+} from '@/contracts';
 import { z } from 'zod';
 
 const TIMEOUT_MS = 5_000;

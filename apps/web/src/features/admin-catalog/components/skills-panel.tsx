@@ -1,6 +1,6 @@
 'use client';
 
-import { toBanglaDigits, type AdminSkill } from '@mistri/shared';
+import { toBanglaDigits, type AdminSkill } from '@/contracts';
 import { Pencil, Plus, Shapes } from 'lucide-react';
 import { useState } from 'react';
 

@@ -1,4 +1,4 @@
-import type { Prisma } from '@mistri/db';
+import type { Prisma } from '../../db/index.ts';
 import type {
   AdminWorker,
   Area,
@@ -7,7 +7,7 @@ import type {
   Skill,
   WorkerCard,
   WorkerProfile,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 
 import type { Storage } from '../../lib/storage.ts';
 

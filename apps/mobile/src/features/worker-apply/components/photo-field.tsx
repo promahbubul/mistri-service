@@ -1,4 +1,4 @@
-import type { UploadPurpose } from '@mistri/shared';
+import type { UploadPurpose } from '@/contracts';
 import { Image } from 'expo-image';
 import { Camera, ImageIcon, ImagePlus, RotateCcw } from 'lucide-react-native';
 import { useState } from 'react';

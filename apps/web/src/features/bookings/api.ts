@@ -8,7 +8,7 @@ import {
   type BookingActionBody,
   type BookingScope,
   type CreateBookingBody,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { apiClient, apiRequest } from '@/lib/api-client';
 

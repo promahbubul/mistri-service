@@ -8,7 +8,7 @@ import {
   type MOBILE_WALLET_METHODS,
   type Order,
   type ResubmitOrderPaymentBody,
-} from '@mistri/shared';
+} from '@/contracts';
 import { z } from 'zod';
 
 import { toAsciiDigits } from '@/features/commissions/schemas';

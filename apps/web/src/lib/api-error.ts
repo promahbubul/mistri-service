@@ -1,4 +1,4 @@
-import { errorResponseSchema, type ApiErrorCode } from '@mistri/shared';
+import { errorResponseSchema, type ApiErrorCode } from '@/contracts';
 import { isAxiosError } from 'axios';
 
 /** Codes the client adds on top of the API's own (it never sends these). */

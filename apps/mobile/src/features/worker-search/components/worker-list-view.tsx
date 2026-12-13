@@ -1,4 +1,4 @@
-import { WORKER_SORTS, type WorkerSort } from '@mistri/shared';
+import { WORKER_SORTS, type WorkerSort } from '@/contracts';
 import { useLocalSearchParams } from 'expo-router';
 import { SearchX } from 'lucide-react-native';
 import { useState } from 'react';

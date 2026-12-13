@@ -19,7 +19,7 @@ import {
   WORKER_STATUS_LABELS,
   type AuditEntity,
   type AuditLog,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { formatRate } from '@/features/commissions/format';
 import { formatDateTime } from '@/lib/format';

@@ -9,7 +9,7 @@
 | Swagger UI       | `/api/v1/docs` (লোকালে `http://localhost:5000/api/v1/docs`)                  |
 | OpenAPI 3.1 JSON | `/api/v1/docs/openapi.json` (web আর mobile চাইলে এখান থেকে টাইপ বানাতে পারে) |
 
-document বানায় `@mistri/shared/openapi`-এর `createApiRegistry()` আর `generateOpenApiDocument()`। schema-তে `.meta({ id: 'Name' })` থাকলে সেটা component হয়ে যায়।
+document বানায় `apps/api/src/contracts/openapi.ts`-এর `createApiRegistry()` আর `generateOpenApiDocument()`। schema-তে `.meta({ id: 'Name' })` থাকলে সেটা component হয়ে যায়।
 
 ### নতুন route যোগ করলে (শিহাব)
 

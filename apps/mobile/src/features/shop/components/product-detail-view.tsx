@@ -1,4 +1,4 @@
-import { toBanglaDigits, type Product } from '@mistri/shared';
+import { toBanglaDigits, type Product } from '@/contracts';
 import { router } from 'expo-router';
 import { PackageX } from 'lucide-react-native';
 import { useState } from 'react';

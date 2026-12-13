@@ -5,7 +5,7 @@ import {
   toBanglaDigits,
   type AdminSkill,
   type UpdateSkillBody,
-} from '@mistri/shared';
+} from '@/contracts';
 import { z } from 'zod';
 
 import { commissionSettingsFormSchema, typed } from '@/features/admin-settings/schemas';

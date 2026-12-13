@@ -1,6 +1,6 @@
 'use client';
 
-import { ADMIN_STATS_POLL_SECONDS } from '@mistri/shared';
+import { ADMIN_STATS_POLL_SECONDS } from '@/contracts';
 import { useQuery } from '@tanstack/react-query';
 
 import { adminDashboardApi } from './api';

@@ -6,7 +6,7 @@ import {
   formatTaka,
   toBanglaDigits,
   type Settlement,
-} from '@mistri/shared';
+} from '@/contracts';
 import { ImageIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';

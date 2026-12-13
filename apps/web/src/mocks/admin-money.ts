@@ -23,7 +23,7 @@ import {
   type AdminCommission,
   type CommissionStatus,
   type Settlement,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { fail, ok, page, uploadUrl, validationError, type MockResult } from './bookings';
 import {
@@ -34,7 +34,7 @@ import {
   type StoredSettlement,
 } from './commissions';
 
-/** Same as the api's: not in @mistri/shared yet. */
+/** Same as the api's: not in src/contracts yet. */
 const listSettlementsQuerySchema = paginationQuerySchema.extend({
   status: settlementStatusSchema.optional(),
 });

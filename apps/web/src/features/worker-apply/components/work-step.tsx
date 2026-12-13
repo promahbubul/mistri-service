@@ -6,7 +6,7 @@ import {
   buildAreaTree,
   type Area,
   type AreaNode,
-} from '@mistri/shared';
+} from '@/contracts';
 import { Controller } from 'react-hook-form';
 
 import { ErrorState } from '@/components/feedback/error-state';

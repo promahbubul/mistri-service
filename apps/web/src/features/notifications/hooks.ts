@@ -1,6 +1,6 @@
 'use client';
 
-import { NOTIFICATIONS_POLL_SECONDS } from '@mistri/shared';
+import { NOTIFICATIONS_POLL_SECONDS } from '@/contracts';
 import {
   useInfiniteQuery,
   useMutation,

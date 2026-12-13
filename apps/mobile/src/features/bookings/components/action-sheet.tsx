@@ -8,7 +8,7 @@ import {
   formatTaka,
   type Booking,
   type BookingAction,
-} from '@mistri/shared';
+} from '@/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { X } from 'lucide-react-native';

@@ -1,4 +1,4 @@
-import { formatTaka, toBanglaDigits, type AdminStats } from '@mistri/shared';
+import { formatTaka, toBanglaDigits, type AdminStats } from '@/contracts';
 import {
   BadgeCheck,
   CalendarClock,

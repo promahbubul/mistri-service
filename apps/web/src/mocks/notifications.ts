@@ -1,6 +1,6 @@
 /**
  * Fake notifications for the MSW handlers: the /notifications routes, and the bookings, orders and
- * complaints that write them. Texts and recipients come from @mistri/shared, like the api.
+ * complaints that write them. Texts and recipients come from src/contracts, like the api.
  */
 import {
   BOOKING_ACTION_NOTIFICATIONS,
@@ -21,7 +21,7 @@ import {
   type NotificationParams,
   type NotificationRecipient,
   type NotificationType,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import type { StoredComplaint } from './admin-complaints';
 import type { WorkerAccount } from './admin-workers';

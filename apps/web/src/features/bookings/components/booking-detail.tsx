@@ -6,7 +6,7 @@ import {
   type BookingAction,
   type BookingStatus,
   type Role,
-} from '@mistri/shared';
+} from '@/contracts';
 import { ArrowLeft, CalendarX2, MessageSquareWarning } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';

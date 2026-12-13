@@ -1,4 +1,4 @@
-import { toBanglaDigits, type Notification, type NotificationsResponse } from '@mistri/shared';
+import { toBanglaDigits, type Notification, type NotificationsResponse } from '@/contracts';
 
 /** What the infinite list query keeps. */
 export interface NotificationPages {

@@ -5,7 +5,7 @@ import {
   ROLE_LABELS,
   formatPhoneLocal,
   type Booking,
-} from '@mistri/shared';
+} from '@/contracts';
 import { Phone } from 'lucide-react';
 
 import { Avatar } from '@/components/ui/avatar';

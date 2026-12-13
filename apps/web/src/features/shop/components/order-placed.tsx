@@ -4,7 +4,7 @@ import {
   PAYMENT_METHOD_LABELS,
   toBanglaDigits,
   type Order,
-} from '@mistri/shared';
+} from '@/contracts';
 import { CircleCheckBig } from 'lucide-react';
 import Link from 'next/link';
 

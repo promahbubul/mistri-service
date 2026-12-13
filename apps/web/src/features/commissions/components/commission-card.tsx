@@ -1,4 +1,4 @@
-import { formatTaka, type Commission } from '@mistri/shared';
+import { formatTaka, type Commission } from '@/contracts';
 
 import { SkillIcon } from '@/features/worker-search/components/skill-icon';
 import { formatDate } from '@/lib/format';

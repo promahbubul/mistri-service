@@ -1,4 +1,4 @@
-import { errorResponseSchema, type ApiErrorCode } from '@mistri/shared';
+import { errorResponseSchema, type ApiErrorCode } from '@/contracts';
 import { isAxiosError } from 'axios';
 
 // Same shape as apps/web/src/lib/api-error.ts, so screens on both apps handle errors alike.

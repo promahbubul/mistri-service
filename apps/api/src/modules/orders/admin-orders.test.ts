@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
-import type { PrismaClient } from '@mistri/db';
-import { SHOP_DELIVERY_FEE_SETTING_KEY, buildUploadKey } from '@mistri/shared';
+import type { PrismaClient } from '../../db/index.ts';
+import { SHOP_DELIVERY_FEE_SETTING_KEY, buildUploadKey } from '../../contracts/index.ts';
 import type { Express } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

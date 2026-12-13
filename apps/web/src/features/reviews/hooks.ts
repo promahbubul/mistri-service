@@ -1,6 +1,6 @@
 'use client';
 
-import type { CreateReviewData, Review } from '@mistri/shared';
+import type { CreateReviewData, Review } from '@/contracts';
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { toApiError } from '@/lib/api-error';

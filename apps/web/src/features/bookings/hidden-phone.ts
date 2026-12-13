@@ -1,4 +1,4 @@
-import { FINAL_BOOKING_STATUSES, type BookingStatus } from '@mistri/shared';
+import { FINAL_BOOKING_STATUSES, type BookingStatus } from '@/contracts';
 
 /** Why there is no phone number: not accepted yet, or the booking is over (see canSeeContact). */
 export function hiddenPhoneText(status: BookingStatus, viewer: 'CUSTOMER' | 'WORKER'): string {

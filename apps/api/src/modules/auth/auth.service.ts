@@ -1,13 +1,13 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
-import { Prisma, type PrismaClient, type User } from '@mistri/db';
+import { Prisma, type PrismaClient, type User } from '../../db/index.ts';
 import {
   LOGIN_LOCK_MINUTES,
   LOGIN_MAX_FAILED_ATTEMPTS,
   type AuthUser,
   type LoginBody,
   type RegisterBody,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import bcrypt from 'bcryptjs';
 
 import type { Env } from '../../config/env.ts';

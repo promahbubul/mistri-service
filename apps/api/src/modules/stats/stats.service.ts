@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@mistri/db';
+import type { PrismaClient } from '../../db/index.ts';
 import {
   ACTIVE_ORDER_STATUSES,
   LOW_STOCK_THRESHOLD,
@@ -9,7 +9,7 @@ import {
   lastDhakaDays,
   lastDhakaMonths,
   type AdminStats,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 
 import { toSkill } from '../catalog/catalog.service.ts';
 

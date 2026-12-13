@@ -4,7 +4,7 @@ import {
   createSkillBodySchema,
   updateAreaBodySchema,
   updateSkillBodySchema,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import { Router } from 'express';
 import { z } from 'zod';
 

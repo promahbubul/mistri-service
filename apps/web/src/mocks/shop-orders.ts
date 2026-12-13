@@ -1,6 +1,6 @@
 /**
  * Fake orders for the mock API: the buyer's routes (POST/GET /orders, one order, cancel, a new
- * TrxID) with the rules written in @mistri/shared shop.ts. The admin's routes on the same orders are
+ * TrxID) with the rules written in src/contracts shop.ts. The admin's routes on the same orders are
  * in admin-orders.ts. The seed has orders in every status.
  */
 import {
@@ -26,7 +26,7 @@ import {
   type OrderDetail,
   type OrderStatus,
   type PaymentMethod,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { badUploadKey, fail, ok, page, validationError, type MockResult } from './bookings';
 import { MOCK_AREAS } from './catalog-data';

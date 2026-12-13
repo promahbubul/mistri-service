@@ -1,6 +1,6 @@
 'use client';
 
-import { ORDER_MAX_QUANTITY, toBanglaDigits } from '@mistri/shared';
+import { ORDER_MAX_QUANTITY, toBanglaDigits } from '@/contracts';
 import { Minus, Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';

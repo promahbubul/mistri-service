@@ -4,7 +4,7 @@ import {
   WORKER_DASHBOARD_POLL_SECONDS,
   type Availability,
   type MyWorkerProfile,
-} from '@mistri/shared';
+} from '@/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { myWorkerQueryKey } from '@/features/worker-apply/hooks';

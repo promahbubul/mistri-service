@@ -1,4 +1,4 @@
-import { COMPLAINT_STATUS_LABELS, type Complaint, type ComplaintStatus } from '@mistri/shared';
+import { COMPLAINT_STATUS_LABELS, type Complaint, type ComplaintStatus } from '@/contracts';
 
 import { Badge } from '@/components/ui/badge';
 import { formatDateTime } from '@/lib/format';

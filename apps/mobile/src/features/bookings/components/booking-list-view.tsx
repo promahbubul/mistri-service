@@ -1,4 +1,4 @@
-import type { BookingScope, BookingSummary } from '@mistri/shared';
+import type { BookingScope, BookingSummary } from '@/contracts';
 import type { LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';

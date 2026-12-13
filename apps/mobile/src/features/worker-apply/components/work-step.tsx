@@ -4,7 +4,7 @@ import {
   buildAreaTree,
   type Area,
   type AreaNode,
-} from '@mistri/shared';
+} from '@/contracts';
 import { Controller } from 'react-hook-form';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 

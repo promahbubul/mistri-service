@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { AdminSkill } from '@mistri/shared';
+import type { AdminSkill } from '@/contracts';
 import { useId, useState, type ComponentProps } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';

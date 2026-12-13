@@ -2,7 +2,7 @@
  * Picking when the worker should come: a day (today … 30 days ahead) and a half-hour slot, both
  * in Asia/Dhaka (always UTC+6), turned into the UTC time the api wants.
  */
-import { BOOKING_MAX_DAYS_AHEAD, scheduleProblem, toBanglaDigits } from '@mistri/shared';
+import { BOOKING_MAX_DAYS_AHEAD, scheduleProblem, toBanglaDigits } from '@/contracts';
 
 import { formatTime } from '@/lib/format';
 

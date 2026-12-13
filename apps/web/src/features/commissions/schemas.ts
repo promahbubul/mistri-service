@@ -4,7 +4,7 @@ import {
   type Commission,
   type CreateSettlementData,
   type SettlementMethod,
-} from '@mistri/shared';
+} from '@/contracts';
 import { z } from 'zod';
 
 import type { UploadedPhoto } from '@/lib/upload';

@@ -1,10 +1,6 @@
 'use client';
 
-import {
-  SETTLEMENT_STATUSES,
-  SETTLEMENT_STATUS_LABELS,
-  type SettlementStatus,
-} from '@mistri/shared';
+import { SETTLEMENT_STATUSES, SETTLEMENT_STATUS_LABELS, type SettlementStatus } from '@/contracts';
 import { BadgeCheck } from 'lucide-react';
 import { useState } from 'react';
 

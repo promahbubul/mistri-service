@@ -1,4 +1,4 @@
-import { COMMISSION_STATUS_LABELS, type CommissionStatus } from '@mistri/shared';
+import { COMMISSION_STATUS_LABELS, type CommissionStatus } from '@/contracts';
 
 /** OVERDUE: the dues of workers who are past the due limit (the amount or the days). */
 export type CommissionFilter = CommissionStatus | 'OVERDUE' | 'ALL';

@@ -17,7 +17,7 @@ import {
   lastDhakaMonths,
   type AdminProduct,
   type BookingStatus,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import type { StoredComplaint } from './admin-complaints';
 import type { WorkerAccount } from './admin-workers';

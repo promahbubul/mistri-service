@@ -1,8 +1,4 @@
-import {
-  COMMISSION_STATUS_LABELS,
-  SETTLEMENT_STATUS_LABELS,
-  type Commission,
-} from '@mistri/shared';
+import { COMMISSION_STATUS_LABELS, SETTLEMENT_STATUS_LABELS, type Commission } from '@/contracts';
 
 import { cn } from '@/lib/utils';
 

@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@mistri/db';
+import type { PrismaClient } from '../../db/index.ts';
 import {
   dhakaDayRangeToUtc,
   dhakaMonthKey,
@@ -11,7 +11,7 @@ import {
   type PaymentMethod,
   type SettlementMethod,
   type WorkerDashboard,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 
 import { loadCommissionSettings } from '../../lib/commission-settings.ts';
 import { AppError } from '../../shared/app-error.ts';

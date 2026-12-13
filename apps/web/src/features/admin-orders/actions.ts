@@ -9,7 +9,7 @@ import {
   type CancelOrderBody,
   type OrderAction,
   type OrderNoteBody,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { toAsciiDigits } from '@/features/commissions/schemas';
 

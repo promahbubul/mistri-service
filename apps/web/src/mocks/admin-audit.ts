@@ -9,7 +9,7 @@ import {
   type AuditAction,
   type AuditEntity,
   type AuditLog,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { ok, page, validationError, type MockResult } from './bookings';
 

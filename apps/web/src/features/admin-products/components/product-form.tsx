@@ -6,7 +6,7 @@ import {
   PRODUCT_UNIT_LABELS,
   PRODUCT_UNITS,
   type AdminProduct,
-} from '@mistri/shared';
+} from '@/contracts';
 import { useId, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';

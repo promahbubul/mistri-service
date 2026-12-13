@@ -1,6 +1,6 @@
 'use client';
 
-import { ORDER_REASON_MAX_LENGTH, type AdminOrderDetail, type OrderAction } from '@mistri/shared';
+import { ORDER_REASON_MAX_LENGTH, type AdminOrderDetail, type OrderAction } from '@/contracts';
 import Link from 'next/link';
 import { useId, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';

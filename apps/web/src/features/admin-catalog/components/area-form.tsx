@@ -7,7 +7,7 @@ import {
   AREA_TYPES,
   type AdminArea,
   type UpdateAreaBody,
-} from '@mistri/shared';
+} from '@/contracts';
 import { useId, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';

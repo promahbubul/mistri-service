@@ -8,7 +8,7 @@ import {
   type Booking,
   type CreateReviewBody,
   type CreateReviewData,
-} from '@mistri/shared';
+} from '@/contracts';
 import { Star } from 'lucide-react';
 import { useState } from 'react';
 import { useController, useForm, type Control } from 'react-hook-form';

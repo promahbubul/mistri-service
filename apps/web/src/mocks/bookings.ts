@@ -2,7 +2,7 @@
  * Fake booking data and rules for the MSW handlers (same as apps/mobile's mock-bookings.ts): POST/GET /bookings, GET /bookings/:id and the customer and
  * worker actions (POST /bookings/:id/<action>). The /admin/bookings routes are in
  * admin-bookings.ts. The seed below already has bookings in every status.
- * Rules come from @mistri/shared (canTransition, availableActions, canSeeContact), like the api.
+ * Rules come from src/contracts (canTransition, availableActions, canSeeContact), like the api.
  */
 import {
   BOOKING_ACTIONS,
@@ -35,7 +35,7 @@ import {
   type BookingWorker,
   type Role,
   type UploadPurpose,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import type { z } from 'zod';
 

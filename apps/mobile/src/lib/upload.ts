@@ -12,7 +12,7 @@ import {
   type MediaType,
   type UploadContentType,
   type UploadPurpose,
-} from '@mistri/shared';
+} from '@/contracts';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';

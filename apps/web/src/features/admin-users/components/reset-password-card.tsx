@@ -1,6 +1,6 @@
 'use client';
 
-import { formatPhoneLocal } from '@mistri/shared';
+import { formatPhoneLocal } from '@/contracts';
 import { Copy, KeyRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';

@@ -1,6 +1,6 @@
 'use client';
 
-import type { UploadPurpose } from '@mistri/shared';
+import type { UploadPurpose } from '@/contracts';
 import { ImagePlus, Loader2 } from 'lucide-react';
 import { useId, useRef } from 'react';
 

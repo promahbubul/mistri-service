@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { cancelOrderBodySchema, isMobileWallet, type Order } from '@mistri/shared';
+import { cancelOrderBodySchema, isMobileWallet, type Order } from '@/contracts';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 

@@ -1,6 +1,6 @@
 'use client';
 
-import type { AdminOrderDetail, ReviewOrderPaymentBody } from '@mistri/shared';
+import type { AdminOrderDetail, ReviewOrderPaymentBody } from '@/contracts';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 

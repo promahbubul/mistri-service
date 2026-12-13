@@ -1,6 +1,6 @@
 /**
  * Fake admin product routes for the MSW handlers: GET and POST /admin/products, PATCH
- * /admin/products/:id. Rules come from @mistri/shared, like the api.
+ * /admin/products/:id. Rules come from src/contracts, like the api.
  */
 import {
   adminListProductsQuerySchema,
@@ -12,7 +12,7 @@ import {
   SHOP_ERROR_MESSAGES,
   updateProductBodySchema,
   type AdminProduct,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { fail, ok, page, uploadUrl, validationError, type MockResult } from './bookings';
 import { MOCK_SKILLS } from './catalog-data';

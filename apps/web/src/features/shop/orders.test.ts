@@ -1,4 +1,4 @@
-import { resubmitOrderPaymentBodySchema } from '@mistri/shared';
+import { resubmitOrderPaymentBodySchema } from '@/contracts';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 

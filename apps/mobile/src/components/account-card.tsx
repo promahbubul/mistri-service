@@ -1,4 +1,4 @@
-import { formatPhoneLocal, toBanglaDigits } from '@mistri/shared';
+import { formatPhoneLocal, toBanglaDigits } from '@/contracts';
 import { UserRound } from 'lucide-react-native';
 
 import { useSession } from '@/lib/session';

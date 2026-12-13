@@ -5,7 +5,7 @@ import type {
   OrderDetail,
   OrderStatus,
   ResubmitOrderPaymentBody,
-} from '@mistri/shared';
+} from '@/contracts';
 import {
   queryOptions,
   useInfiniteQuery,

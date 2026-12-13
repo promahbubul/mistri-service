@@ -1,4 +1,4 @@
-import { cronJobSchema } from '@mistri/shared';
+import { cronJobSchema } from '../../contracts/index.ts';
 import type { RequestHandler } from 'express';
 
 import { AppError } from '../../shared/app-error.ts';

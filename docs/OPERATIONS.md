@@ -143,7 +143,7 @@ hPanel → File Manager থেকে সবচেয়ে নতুন `mistri-
 - [ ] API আর ওয়েবের সব production env Hostinger-এ বসানো ([ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md)), dev-এর কোনো মান নেই
 - [ ] `NODE_ENV=production`। `CRON_SECRET`, `JWT_ACCESS_SECRET` আর `NID_ENCRYPTION_KEY` নতুন করে বানানো, dev-এর থেকে আলাদা
 - [ ] Cloudinary-র production key, dev-এর আলাদা
-- [ ] production DB-তে `pnpm --filter @mistri/db migrate:deploy` চলেছে
+- [ ] production DB-তে `pnpm --filter @mistri/api db:migrate:deploy` চলেছে
 - [ ] seed-এ শুধু আসল বিভাগ আর এলাকা। নকল অ্যাডমিন আর নকল মিস্ত্রী নেই, `SEED_PASSWORD` শক্ত আর অ্যাডমিন প্রথম লগইনে পাসওয়ার্ড বদলেছেন
 - [ ] `www` থেকে মূল ডোমেইনে redirect, https চলছে
 - [ ] দুটো cron (DEPLOYMENT.md) আর `db-backup` (§১) বসানো, প্রতিটা একবার হাতে চালিয়ে দেখা

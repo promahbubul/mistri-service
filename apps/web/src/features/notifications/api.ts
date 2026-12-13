@@ -4,7 +4,7 @@ import {
   notificationSchema,
   notificationsResponseSchema,
   unreadCountSchema,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
 

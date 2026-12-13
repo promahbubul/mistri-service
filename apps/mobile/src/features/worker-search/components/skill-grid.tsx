@@ -1,4 +1,4 @@
-import type { Skill } from '@mistri/shared';
+import type { Skill } from '@/contracts';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';

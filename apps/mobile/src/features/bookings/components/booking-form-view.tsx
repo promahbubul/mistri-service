@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { BOOKING_MAX_PHOTOS, type Skill } from '@mistri/shared';
+import { BOOKING_MAX_PHOTOS, type Skill } from '@/contracts';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';

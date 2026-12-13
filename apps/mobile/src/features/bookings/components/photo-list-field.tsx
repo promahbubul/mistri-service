@@ -1,4 +1,4 @@
-import { toBanglaDigits, type UploadPurpose } from '@mistri/shared';
+import { toBanglaDigits, type UploadPurpose } from '@/contracts';
 import { Image } from 'expo-image';
 import { Camera, ImageIcon, X } from 'lucide-react-native';
 import { useState } from 'react';

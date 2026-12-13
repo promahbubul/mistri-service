@@ -1,4 +1,4 @@
-import { updateMeBodySchema } from '@mistri/shared';
+import { updateMeBodySchema } from '@/contracts';
 import { z } from 'zod';
 
 /** The api's own rule for a name, but here it must be filled in. */

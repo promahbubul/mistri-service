@@ -5,7 +5,7 @@ import {
   settlementSchema,
   type ReviewSettlementBody,
   type SettlementStatus,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
 

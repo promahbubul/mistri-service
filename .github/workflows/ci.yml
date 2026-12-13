@@ -43,14 +43,16 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+          cache-dependency-path: '**/pnpm-lock.yaml'
 
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm format:check
+      - run: pnpm contracts:check
       - run: pnpm lint
       - run: pnpm typecheck
       - name: Apply migrations to the test database
-        run: pnpm --filter @mistri/db migrate:deploy
+        run: pnpm --filter @mistri/api db:migrate:deploy
         env:
           DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
       - run: pnpm test
@@ -87,11 +89,12 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+          cache-dependency-path: '**/pnpm-lock.yaml'
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm --filter @mistri/db generate
-      - run: pnpm --filter @mistri/db migrate:deploy
-      - run: pnpm --filter @mistri/db seed
+      - run: pnpm --filter @mistri/api db:generate
+      - run: pnpm --filter @mistri/api db:migrate:deploy
+      - run: pnpm --filter @mistri/api db:seed
       # A second run must not fail: the seed is idempotent (upserts).
-      - run: pnpm --filter @mistri/db seed
+      - run: pnpm --filter @mistri/api db:seed

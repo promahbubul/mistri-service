@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { formatTaka, type ShopSettings } from '@mistri/shared';
+import { formatTaka, type ShopSettings } from '@/contracts';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';

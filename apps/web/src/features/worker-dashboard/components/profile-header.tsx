@@ -1,6 +1,6 @@
 'use client';
 
-import { WORKER_STATUS_LABELS, type MyWorkerProfile } from '@mistri/shared';
+import { WORKER_STATUS_LABELS, type MyWorkerProfile } from '@/contracts';
 import { BadgeCheck } from 'lucide-react';
 
 import { Avatar } from '@/components/ui/avatar';

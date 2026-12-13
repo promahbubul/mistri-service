@@ -7,7 +7,7 @@ import {
   type AdminProduct,
   type CreateProductData,
   type UpdateProductBody,
-} from '@mistri/shared';
+} from '@/contracts';
 import { z } from 'zod';
 
 import { hundredths, typed, UP_TO_2_DECIMALS } from '@/features/admin-settings/schemas';

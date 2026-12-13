@@ -1,4 +1,4 @@
-import { AREA_PARENT_TYPES, type AdminArea, type AreaType } from '@mistri/shared';
+import { AREA_PARENT_TYPES, type AdminArea, type AreaType } from '@/contracts';
 
 import { areaRows } from '@/features/worker-search/area-rows';
 

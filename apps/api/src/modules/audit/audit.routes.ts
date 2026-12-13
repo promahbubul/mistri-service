@@ -1,4 +1,4 @@
-import { adminListAuditLogsQuerySchema } from '@mistri/shared';
+import { adminListAuditLogsQuerySchema } from '../../contracts/index.ts';
 import { Router } from 'express';
 
 import { authorize, type Authenticate } from '../../middlewares/authenticate.ts';

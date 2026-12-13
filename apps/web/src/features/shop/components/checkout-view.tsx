@@ -13,7 +13,7 @@ import {
   type Area,
   type DeliveryMethod,
   type PaymentAccounts,
-} from '@mistri/shared';
+} from '@/contracts';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';

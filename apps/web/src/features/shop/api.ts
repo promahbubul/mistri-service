@@ -9,7 +9,7 @@ import {
   type CreateOrderBody,
   type OrderStatus,
   type ResubmitOrderPaymentBody,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
 

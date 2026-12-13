@@ -1,4 +1,4 @@
-import type { Skill } from '@mistri/shared';
+import type { Skill } from '@/contracts';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';

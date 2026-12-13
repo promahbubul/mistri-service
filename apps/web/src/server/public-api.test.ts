@@ -1,4 +1,4 @@
-import { productSchema } from '@mistri/shared';
+import { productSchema } from '@/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MOCK_WORKERS } from '@/mocks/catalog-data';

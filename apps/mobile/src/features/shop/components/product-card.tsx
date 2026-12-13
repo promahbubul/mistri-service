@@ -1,4 +1,4 @@
-import type { Product } from '@mistri/shared';
+import type { Product } from '@/contracts';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 

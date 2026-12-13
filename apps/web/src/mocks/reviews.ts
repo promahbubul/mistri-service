@@ -1,6 +1,6 @@
 /**
  * Fake POST /bookings/:id/review for the MSW handlers: one review per confirmed booking. The rules
- * come from @mistri/shared (reviewProblem), like the api.
+ * come from src/contracts (reviewProblem), like the api.
  */
 import {
   averageRating,
@@ -12,7 +12,7 @@ import {
   reviewSchema,
   type AuthUser,
   type Review,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import type { WorkerAccount } from './admin-workers';
 import {

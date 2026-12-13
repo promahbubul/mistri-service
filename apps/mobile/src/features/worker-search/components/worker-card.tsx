@@ -1,4 +1,4 @@
-import type { WorkerCard as WorkerCardData } from '@mistri/shared';
+import type { WorkerCard as WorkerCardData } from '@/contracts';
 import { router } from 'expo-router';
 import { BadgeCheck, Star } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';

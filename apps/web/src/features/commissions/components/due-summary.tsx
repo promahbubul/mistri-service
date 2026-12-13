@@ -1,4 +1,4 @@
-import { formatTaka, toBanglaDigits, type CommissionsResponse } from '@mistri/shared';
+import { formatTaka, toBanglaDigits, type CommissionsResponse } from '@/contracts';
 import { HandCoins, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 

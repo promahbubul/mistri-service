@@ -1,4 +1,4 @@
-import { REPORT_CONTENT_TYPES, REPORT_ERROR_MESSAGES } from '@mistri/shared';
+import { REPORT_CONTENT_TYPES, REPORT_ERROR_MESSAGES } from '@/contracts';
 import { http, HttpResponse } from 'msw/http';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
