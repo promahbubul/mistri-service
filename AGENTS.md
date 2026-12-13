@@ -24,7 +24,7 @@ pnpm workspace (`apps/*` only, one lockfile per app) + Turborepo · TypeScript s
 - **Every app is self-contained** (no `packages/`): its own code, `package.json`, `pnpm-lock.yaml` and `node_modules` inside its folder, so Hostinger can deploy `apps/<name>` alone.
 - `apps/api/prisma` (schema, migrations, seed) + `apps/api/src/db` (`createPrismaClient`, generated client). Only the API uses the database.
 - `apps/<app>/src/contracts`: zod schemas, enums, Bangla labels, `formatTaka`. `apps/api/src/contracts` is the source (see its README); web and mobile hold copies (`@/contracts`). Change the API copy, then `pnpm contracts:sync`; CI runs `pnpm contracts:check`. Enum values and Bangla enum text come ONLY from `src/contracts`.
-- Shared tooling at the repo root: `tsconfig.base.json` (every app extends it), `.prettierrc.json`, `commitlint.config.mjs`, `.editorconfig`. ESLint config is per app (Next / Expo / Node rules differ).
+- Each app has its own full `tsconfig.json` and `pnpm-workspace.yaml` (settings for a standalone install; keep them in step with the root one). Tooling at the repo root: `.prettierrc.json`, `commitlint.config.mjs`, `.editorconfig`. ESLint config is per app (Next / Expo / Node rules differ).
 
 Commands (run from the repo root): `pnpm install` · `pnpm dev` (all) · `pnpm dev:api` · `pnpm dev:web` · `pnpm dev:mobile` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm format`. Git hooks (Husky) format staged files and check the commit message on every commit. CI (`.github/workflows/ci.yml`) runs format:check, lint, typecheck, test and build on every PR. To add a dependency to one app: `pnpm --filter @mistri/<api|web|mobile> add <pkg>`.
 

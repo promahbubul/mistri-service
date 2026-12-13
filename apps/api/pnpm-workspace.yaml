@@ -1,0 +1,16 @@
+# pnpm settings for apps/api on its own (Hostinger builds only this folder: Root directory apps/api).
+# Keep in sync with the repo-root pnpm-workspace.yaml.
+
+# Which dependencies may run install scripts (pnpm supply-chain protection).
+allowBuilds:
+  '@prisma/engines': true
+  '@scarf/scarf': false # telemetry postinstall of swagger-ui-dist; not needed
+  esbuild: true # needed by tsx
+  prisma: true
+
+# Hostinger builds with its own pnpm (11.x via corepack): warn about the version instead of failing.
+pmOnFail: warn
+
+# Security fixes for transitive dependencies.
+overrides:
+  unzipper: ^0.12.5 # exceljs pins ^0.10; 0.10.x has a high Zip Slip advisory

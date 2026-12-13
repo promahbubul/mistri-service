@@ -1,5 +1,11 @@
 {
   "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
     "target": "esnext",
     "module": "nodenext",
     "rewriteRelativeImportExtensions": true,
@@ -7,6 +13,5 @@
     "verbatimModuleSyntax": true,
     "noEmit": true
   },
-  "extends": "../../tsconfig.base.json",
   "include": ["src", "prisma", "prisma.config.ts"]
 }
