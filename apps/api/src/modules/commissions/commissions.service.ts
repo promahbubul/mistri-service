@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from '@mistri/db';
+import type { Prisma, PrismaClient } from '../../db/index.ts';
 import {
   canWaiveCommission,
   COMMISSION_ERROR_MESSAGES,
@@ -15,7 +15,7 @@ import {
   type ListCommissionsQuery,
   type SettlementStatus,
   type UpdateCommissionSettingsBody,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import { z } from 'zod';
 
 import { loadCommissionSettings } from '../../lib/commission-settings.ts';

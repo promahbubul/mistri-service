@@ -1,6 +1,6 @@
 'use client';
 
-import type { Product } from '@mistri/shared';
+import type { Product } from '@/contracts';
 import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';

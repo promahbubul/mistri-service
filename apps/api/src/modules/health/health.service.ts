@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@mistri/db';
+import type { PrismaClient } from '../../db/index.ts';
 
 import { AppError } from '../../shared/app-error.ts';
 

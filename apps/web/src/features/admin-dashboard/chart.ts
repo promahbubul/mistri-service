@@ -1,4 +1,4 @@
-import { toBanglaDigits } from '@mistri/shared';
+import { toBanglaDigits } from '@/contracts';
 
 const MAX_STEPS = 4;
 

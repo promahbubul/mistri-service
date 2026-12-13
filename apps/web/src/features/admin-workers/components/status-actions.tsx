@@ -1,6 +1,6 @@
 'use client';
 
-import { workerReasonBodySchema, type AdminWorker } from '@mistri/shared';
+import { workerReasonBodySchema, type AdminWorker } from '@/contracts';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 

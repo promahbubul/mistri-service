@@ -1,4 +1,4 @@
-import { toBanglaDigits, type WorkerProfile } from '@mistri/shared';
+import { toBanglaDigits, type WorkerProfile } from '@/contracts';
 import type { Metadata } from 'next';
 
 import type { Lookup } from '@/server/public-api';

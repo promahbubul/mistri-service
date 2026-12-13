@@ -1,7 +1,7 @@
 # ডাটাবেস
 
-> মূল সূত্র: [`packages/db/prisma/schema.prisma`](../packages/db/prisma/schema.prisma)। এই ডক schema-র সারাংশ। দুটোর মধ্যে অমিল হলে schema ঠিক ধরবেন, আর এই ডক আপডেট করবেন।
-> ডাটাবেস: dev-এ **TiDB Cloud** (TLS বাধ্যতামূলক), production-এ **Hostinger MySQL (MariaDB)** `localhost`-এ ([0003](decisions/0003-hostinger-hosting.md))। CI প্রতিটা PR-এ MariaDB-তে migration আর seed চালায় · Prisma 7 · migration: `packages/db/prisma/migrations/` · অবস্থা: ২৭টা টেবিল, ৪টা migration (২০২৬-১২-১২, শপ যোগ হয়েছে M14-এ)
+> মূল সূত্র: [`apps/api/prisma/schema.prisma`](../apps/api/prisma/schema.prisma)। এই ডক schema-র সারাংশ। দুটোর মধ্যে অমিল হলে schema ঠিক ধরবেন, আর এই ডক আপডেট করবেন।
+> ডাটাবেস: dev-এ **TiDB Cloud** (TLS বাধ্যতামূলক), production-এ **Hostinger MySQL (MariaDB)** `localhost`-এ ([0003](decisions/0003-hostinger-hosting.md))। CI প্রতিটা PR-এ MariaDB-তে migration আর seed চালায় · Prisma 7 · migration: `apps/api/prisma/migrations/` · অবস্থা: ২৭টা টেবিল, ৪টা migration (২০২৬-১২-১২, শপ যোগ হয়েছে M14-এ)
 
 ## ১. সম্পর্কের ডায়াগ্রাম (ER)
 
@@ -110,7 +110,7 @@ erDiagram
 - **ফোন:** E.164 (`+8801XXXXXXXXX`), `users.phone` unique।
 - **ফাইল:** শুধু storage key (`avatar_key`, `media_key`, `nid_front_key` …), কখনো URL না। নিয়ম: [STORAGE.md](STORAGE.md)।
 - **NID:** নম্বর AES-256-GCM দিয়ে এনক্রিপ্ট (`nid_number_enc`), আর একই NID দুবার ঠেকাতে HMAC-SHA256 (`nid_number_hash`, unique)। চাবি থাকে শুধু env-এ।
-- **Enum:** মান `UPPER_SNAKE`। `@mistri/shared`-এর enum-এর সাথে হুবহু মিলতে হবে (`packages/db/src/enums-sync.test.ts` না মিললে ফেল করবে)। নতুন enum মান যোগ করলে shared আর বাংলা লেবেলও যোগ করবেন।
+- **Enum:** মান `UPPER_SNAKE`। `src/contracts`-এর enum-এর সাথে হুবহু মিলতে হবে (`apps/api/src/db/enums-sync.test.ts` না মিললে ফেল করবে)। নতুন enum মান যোগ করলে shared আর বাংলা লেবেলও যোগ করবেন।
 
 ## ৪. মুছে ফেলার নিয়ম (`onDelete`)
 
@@ -146,7 +146,7 @@ erDiagram
 
 এগুলো সবসময় **একটা Prisma transaction**-এর ভেতরে হবে:
 
-- **বুকিংয়ের অবস্থা বদল:** `bookings` আপডেট + `booking_status_logs`-এ সারি + `notifications`-এ সারি। কোন বদল চলবে তা ঠিক করে `@mistri/shared`-এর `canTransition()`। push পাঠানো হবে transaction শেষ হওয়ার পর।
+- **বুকিংয়ের অবস্থা বদল:** `bookings` আপডেট + `booking_status_logs`-এ সারি + `notifications`-এ সারি। কোন বদল চলবে তা ঠিক করে `src/contracts`-এর `canTransition()`। push পাঠানো হবে transaction শেষ হওয়ার পর।
 - **বরাদ্দ (ASSIGN):** মিস্ত্রীর সারি `SELECT … FOR UPDATE` দিয়ে লক করে একই সময়ের অন্য বুকিং আছে কিনা দেখা।
 - **CONFIRMED হলে:** `payments` + `commissions` (হার = বিভাগের `commission_rate_bps`, না থাকলে `app_settings.default_commission_rate_bps`, হিসাব `calculateCommission()`) + `workers.total_jobs` আপডেট।
 - **রিভিউ দিলে (গ্রাহক):** `reviews` সারি (`booking_id` unique, দ্বিতীয়বার হলে `REVIEW_ALREADY_EXISTS`) → ওই মিস্ত্রীর সব রিভিউ থেকে `rating_count` আর `avg_rating = averageRating(SUM, COUNT)` + `audit_logs`। রেটিং CONFIRMED-এ না, কারণ তখনো রিভিউ থাকে না।
@@ -158,12 +158,12 @@ erDiagram
 - **অর্ডার দেওয়া (শপ):** দাম `products` থেকে (client-এর দাম কখনো না) → `order_items`-এ নাম আর দাম কপি → `counters` (`order_no`) `FOR UPDATE` → `O26-000123` + প্রথম `order_status_logs` সারি।
 - **অর্ডার নিশ্চিত (অ্যাডমিন):** অর্ডারের পণ্যগুলো `FOR UPDATE` দিয়ে লক → স্টক যথেষ্ট কিনা দেখে কমানো → `CONFIRMED` + `order_status_logs`। অনলাইন পেমেন্ট যাচাই (`PAID`) না হলে নিশ্চিত হবে না। বাতিল হলে স্টক ফেরত। TrxID যাচাই `orders` আর `commission_settlements` দুই জায়গায়।
 - **মিস্ত্রী অনুমোদন:** `counters` (`worker_code`) `FOR UPDATE` দিয়ে বাড়িয়ে `M247-NNN` বসানো + `audit_logs`।
-- **টাকা বা অ্যাডমিনের যেকোনো কাজ** (কমিশন পরিশোধ, ব্লক, পাসওয়ার্ড রিসেট, NID দেখা): `audit_logs`-এ আগের আর পরের মান। action-এর নাম `@mistri/shared`-এর `AUDIT_ACTIONS` থেকে; `before`/`after` লেখার আগে `redactAuditValue()`।
+- **টাকা বা অ্যাডমিনের যেকোনো কাজ** (কমিশন পরিশোধ, ব্লক, পাসওয়ার্ড রিসেট, NID দেখা): `audit_logs`-এ আগের আর পরের মান। action-এর নাম `src/contracts`-এর `AUDIT_ACTIONS` থেকে; `before`/`after` লেখার আগে `redactAuditValue()`।
 
 ## ৭. Migration-এর নিয়ম
 
 - schema আর migration-এর মালিক মাহবুব। একটা PR-এ একটাই migration। migration বানানোর আগে `main`-এর ওপর rebase।
-- বানানো: `pnpm --filter @mistri/db migrate -- --name <short_name>`। তারপর `pnpm --filter @mistri/db generate` (Prisma 7-এ নিজে থেকে হয় না)।
+- বানানো: `pnpm --filter @mistri/api db:migrate -- --name <short_name>`। তারপর `pnpm --filter @mistri/api db:generate` (Prisma 7-এ নিজে থেকে হয় না)।
 - **কিছু মুছে ফেলে এমন migration** (কলাম বা টেবিল drop, rename) মাহবুবের লিখিত অনুমোদন ছাড়া হবে না। নিরাপদ পথ: নতুন কলাম যোগ → কোড বদল → পরের রিলিজে পুরনোটা মোছা।
 - চালু হয়ে যাওয়া migration ফাইল কখনো বদলাবেন না। ভুল হলে নতুন migration।
 - production-এ শুধু `prisma migrate deploy` চলবে, ডিপ্লয়ের আগে (Phase J)।
@@ -176,6 +176,6 @@ erDiagram
 
 ## ৮. Seed আর ডাটাবেসের নাম
 
-- প্রত্যেক ডেভেলপারের নিজস্ব `mistri_dev_<নাম>` আর `mistri_shadow_<নাম>`। টেস্টের জন্য `mistri_test`। সেটআপ: [packages/db/README.md](../packages/db/README.md)।
-- `pnpm --filter @mistri/db seed` বারবার চালালেও সমস্যা নেই। এতে আসে ৮টা বিভাগ, ফুলবাড়িয়ার পৌরসভা + ৯টা ওয়ার্ড + ১৩টা ইউনিয়ন, একজন নকল অ্যাডমিন, ৫ জন নকল মিস্ত্রী (`M247-001`…`005`), counter আর সেটিং।
+- প্রত্যেক ডেভেলপারের নিজস্ব `mistri_dev_<নাম>` আর `mistri_shadow_<নাম>`। টেস্টের জন্য `mistri_test`। সেটআপ: [apps/api/prisma/README.md](../apps/api/prisma/README.md)।
+- `pnpm --filter @mistri/api db:seed` বারবার চালালেও সমস্যা নেই। এতে আসে ৮টা বিভাগ, ফুলবাড়িয়ার পৌরসভা + ৯টা ওয়ার্ড + ১৩টা ইউনিয়ন, একজন নকল অ্যাডমিন, ৫ জন নকল মিস্ত্রী (`M247-001`…`005`), counter আর সেটিং।
 - seed শুধু `mistri_dev_*` বা `mistri_test` নামের ডাটাবেসে চলে, অন্য কোথাও না। নকল নম্বরগুলো `+88010…`, যা কোনো অপারেটর দেয় না।

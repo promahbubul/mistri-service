@@ -1,6 +1,9 @@
 packages:
   - 'apps/*'
-  - 'packages/*'
+
+# Each app is self-contained: its own pnpm-lock.yaml and node_modules inside its folder,
+# so Hostinger can publish only apps/<name> (Root directory) and it still runs.
+sharedWorkspaceLockfile: false
 
 # Which dependencies may run install scripts (pnpm supply-chain protection).
 allowBuilds:

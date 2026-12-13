@@ -8,7 +8,7 @@ import {
   type Product,
   type ProductUnit,
   type ShopSettings,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { MOCK_SKILLS } from './catalog-data';
 

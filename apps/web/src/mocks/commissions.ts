@@ -3,7 +3,7 @@
  * and GET /payment-accounts. A confirmed booking adds a DUE commission (recordCommission), like the
  * api does at CONFIRM. The admin's side (review, every worker's list) is in admin-money.ts; the
  * seed below already has settlements in every status.
- * Rules come from @mistri/shared (calculateCommission, isCommissionOverdue), like the api.
+ * Rules come from src/contracts (calculateCommission, isCommissionOverdue), like the api.
  */
 import {
   DEFAULT_COMMISSION_SETTINGS,
@@ -30,7 +30,7 @@ import {
   type Settlement,
   type SettlementStatus,
   type Skill,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { MOCK_SKILLS } from './catalog-data';
 import {

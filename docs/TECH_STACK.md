@@ -12,7 +12,7 @@
 ## Backend — Express + TiDB/MySQL (`apps/api/`)
 
 ```bash
-pnpm add @mistri/db@workspace:* @mistri/shared@workspace:* \
+pnpm add \
   express cors helmet compression cookie-parser express-rate-limit pino pino-http \
   zod jose bcryptjs \
   cloudinary \
@@ -24,24 +24,24 @@ pnpm add -D tsx typescript @types/node @types/express @types/cors \
   @types/pdfkit vitest supertest @types/supertest pino-pretty
 ```
 
-| প্যাকেজ                             | কাজ                                                                                                                               |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| express                            | সার্ভার আর API                                                                                                                     |
-| @mistri/db (workspace)             | Prisma 7 client (`createPrismaClient`): TiDB-তে TLS, Hostinger-এর `localhost` MySQL-এ TLS ছাড়া। Prisma আর adapter এই প্যাকেজেই আছে |
-| @mistri/shared (workspace)         | zod schema, enum, বাংলা লেবেল, OpenAPI জেনারেটর (zod-to-openapi এখানেই আছে)                                                       |
-| zod                                | রিকোয়েস্ট ভ্যালিডেশন (একই schema frontend আর mobile-এও ব্যবহার হয়)                                                                   |
-| jose                               | access token (JWT) সই আর যাচাই                                                                                                    |
-| bcryptjs                           | পাসওয়ার্ড হ্যাশ (সব ইউজার)                                                                                                          |
-| helmet, cors, express-rate-limit   | নিরাপত্তা আর সাধারণ rate limit (memory store)। ভুল পাসওয়ার্ডের লক `users` টেবিলে                                                     |
-| compression, cookie-parser         | response gzip আর httpOnly cookie                                                                                                  |
-| pino, pino-http                    | লগ                                                                                                                                |
-| multer, sharp                      | ছবি আপলোড আর কম্প্রেস                                                                                                               |
-| cloudinary                         | Cloudinary-তে আপলোডের সই, Admin API দিয়ে ফাইল যাচাই আর মোছা, private ফাইলের লিংক                                                  |
-| expo-server-sdk                    | মোবাইলে পুশ নোটিফিকেশন                                                                                                             |
-| swagger-ui-express, zod-to-openapi | API Documentation (ডেলিভারি চেকলিস্টে আছে)                                                                                         |
-| exceljs, pdfkit                    | রিপোর্ট ডাউনলোড                                                                                                                    |
-| dayjs, nanoid                      | তারিখ আর বুকিং নম্বর                                                                                                                |
-| vitest, supertest                  | টেস্ট                                                                                                                              |
+| প্যাকেজ                             | কাজ                                                                                                                                     |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| express                            | সার্ভার আর API                                                                                                                           |
+| `apps/api/src/db`                  | Prisma 7 client (`createPrismaClient`): TiDB-তে TLS, Hostinger-এর `localhost` MySQL-এ TLS ছাড়া। schema আর migration `apps/api/prisma`-এ |
+| `apps/<app>/src/contracts`         | zod schema, enum, বাংলা লেবেল। OpenAPI জেনারেটর (zod-to-openapi) শুধু api-র কপিতে                                                         |
+| zod                                | রিকোয়েস্ট ভ্যালিডেশন (একই schema frontend আর mobile-এও ব্যবহার হয়)                                                                         |
+| jose                               | access token (JWT) সই আর যাচাই                                                                                                          |
+| bcryptjs                           | পাসওয়ার্ড হ্যাশ (সব ইউজার)                                                                                                                |
+| helmet, cors, express-rate-limit   | নিরাপত্তা আর সাধারণ rate limit (memory store)। ভুল পাসওয়ার্ডের লক `users` টেবিলে                                                           |
+| compression, cookie-parser         | response gzip আর httpOnly cookie                                                                                                        |
+| pino, pino-http                    | লগ                                                                                                                                      |
+| multer, sharp                      | ছবি আপলোড আর কম্প্রেস                                                                                                                     |
+| cloudinary                         | Cloudinary-তে আপলোডের সই, Admin API দিয়ে ফাইল যাচাই আর মোছা, private ফাইলের লিংক                                                        |
+| expo-server-sdk                    | মোবাইলে পুশ নোটিফিকেশন                                                                                                                   |
+| swagger-ui-express, zod-to-openapi | API Documentation (ডেলিভারি চেকলিস্টে আছে)                                                                                               |
+| exceljs, pdfkit                    | রিপোর্ট ডাউনলোড                                                                                                                          |
+| dayjs, nanoid                      | তারিখ আর বুকিং নম্বর                                                                                                                      |
+| vitest, supertest                  | টেস্ট                                                                                                                                    |
 
 খরচের কারণে SMS OTP নেই, লগইন ফোন + পাসওয়ার্ড (`docs/decisions/0002-password-login.md`)। পেমেন্ট গেটওয়ে নেই, বিকাশ/নগদ/রকেট/ব্যাংকে ম্যানুয়াল TrxID (`docs/decisions/0004-manual-payments.md`)। পরে গেটওয়ে লাগলে SSLCommerz-এর `sslcommerz-lts` প্যাকেজ আছে।
 
@@ -91,10 +91,10 @@ pnpm add @tanstack/react-query axios zustand react-hook-form @hookform/resolvers
 | @tanstack/react-query, axios, zustand                  | API আর state                                                |
 | react-hook-form, zod                                   | ফর্ম                                                         |
 
-## শেয়ার্ড কোড (`packages/`)
+## প্রতিটা app-এর নিজের কোড (`packages/` নেই)
 
-- `@mistri/shared`: zod schema, enum, বাংলা লেবেল, `formatTaka`, OpenAPI জেনারেটর। api, web আর mobile তিনটাই এখান থেকে নেবে। বিস্তারিত: `packages/shared/README.md`
-- `@mistri/db`: Prisma schema, migration, seed আর `createPrismaClient`। শুধু api ব্যবহার করবে। বিস্তারিত: `packages/db/README.md`
+- `src/contracts`: zod schema, enum, বাংলা লেবেল, `formatTaka`। আসল কপি `apps/api/src/contracts`, web আর mobile-এ তার কপি (`pnpm contracts:sync`, CI-তে `pnpm contracts:check`)। বিস্তারিত: `apps/api/src/contracts/README.md`
+- `apps/api/prisma` + `apps/api/src/db`: Prisma schema, migration, seed আর `createPrismaClient`। শুধু api ব্যবহার করে। বিস্তারিত: `apps/api/prisma/README.md`
 
 ## অবকাঠামো
 

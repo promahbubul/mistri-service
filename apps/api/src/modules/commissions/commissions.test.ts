@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
-import type { PrismaClient } from '@mistri/db';
-import { COMMISSION_SETTING_KEYS, DEFAULT_COMMISSION_SETTINGS } from '@mistri/shared';
+import type { PrismaClient } from '../../db/index.ts';
+import { COMMISSION_SETTING_KEYS, DEFAULT_COMMISSION_SETTINGS } from '../../contracts/index.ts';
 import type { Express } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

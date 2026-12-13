@@ -1,4 +1,4 @@
-import type { AdminCommission, Settlement } from '@mistri/shared';
+import type { AdminCommission, Settlement } from '@/contracts';
 
 /**
  * Who sent the money and for which jobs. `missing` counts the covered commissions that are not

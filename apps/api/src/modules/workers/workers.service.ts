@@ -1,4 +1,4 @@
-import { Prisma, type PrismaClient } from '@mistri/db';
+import { Prisma, type PrismaClient } from '../../db/index.ts';
 import {
   PORTFOLIO_MAX_ITEMS,
   type ApplyWorkerData,
@@ -7,7 +7,7 @@ import {
   type MyWorkerProfile,
   type PortfolioItem,
   type UpdateWorkerProfileData,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import type { Logger } from 'pino';
 
 import type { NidCrypto } from '../../lib/nid-crypto.ts';

@@ -6,7 +6,7 @@ import {
   formatTaka,
   type AdminCommission,
   type AdminCommissionsResponse,
-} from '@mistri/shared';
+} from '@/contracts';
 import { ReceiptText, X } from 'lucide-react';
 import { useState } from 'react';
 

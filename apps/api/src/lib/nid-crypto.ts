@@ -4,7 +4,7 @@ import type { Env } from '../config/env.ts';
 import { AppError } from '../shared/app-error.ts';
 
 /**
- * NID numbers at rest (packages/shared workers.ts): AES-256-GCM ciphertext so the admin can read
+ * NID numbers at rest (src/contracts/workers.ts): AES-256-GCM ciphertext so the admin can read
  * it back, plus a keyed HMAC-SHA256 so a duplicate NID is found without decrypting every row.
  * Two separate keys: leaking the hash key does not reveal any number.
  */

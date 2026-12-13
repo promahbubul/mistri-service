@@ -2,7 +2,7 @@
  * Fake catalog and public worker data for the mock API (same as apps/mobile/src/mocks): skills,
  * Fulbaria areas, approved workers and reviews. Names are made up; no phone numbers.
  */
-import type { Area, PublicReview, Skill, WorkerProfile } from '@mistri/shared';
+import type { Area, PublicReview, Skill, WorkerProfile } from '@/contracts';
 
 export const MOCK_SKILLS: Skill[] = [
   { id: 1, slug: 'electrician', nameBn: 'ইলেকট্রিশিয়ান', nameEn: 'Electrician', icon: 'zap' },

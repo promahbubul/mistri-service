@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-import type { Role } from '@mistri/shared';
+import type { Role } from '../contracts/index.ts';
 import { jwtVerify, SignJWT } from 'jose';
 
 const ALGORITHM = 'HS256';

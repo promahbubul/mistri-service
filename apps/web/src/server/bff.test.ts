@@ -1,4 +1,4 @@
-import type { AuthUser } from '@mistri/shared';
+import type { AuthUser } from '@/contracts';
 import { HttpResponse, http } from 'msw/http';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';

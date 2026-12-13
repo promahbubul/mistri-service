@@ -11,7 +11,7 @@ import {
   type BookingStatus,
   type BookingWorker,
   type Role,
-} from '@mistri/shared';
+} from '@/contracts';
 import { Image } from 'expo-image';
 import { Phone } from 'lucide-react-native';
 import { useState } from 'react';

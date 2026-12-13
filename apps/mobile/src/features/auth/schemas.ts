@@ -1,4 +1,4 @@
-import { changePasswordBodySchema } from '@mistri/shared';
+import { changePasswordBodySchema } from '@/contracts';
 import { z } from 'zod';
 
 /**

@@ -1,4 +1,4 @@
-import { createOrderBodySchema, ORDER_MAX_LINES } from '@mistri/shared';
+import { createOrderBodySchema, ORDER_MAX_LINES } from '@/contracts';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 

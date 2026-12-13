@@ -1,10 +1,10 @@
-import type { PrismaClient } from '@mistri/db';
+import type { PrismaClient } from '../db/index.ts';
 import {
   COMMISSION_SETTING_KEYS,
   commissionSettingsSchema,
   DEFAULT_COMMISSION_SETTINGS,
   type CommissionSettings,
-} from '@mistri/shared';
+} from '../contracts/index.ts';
 
 type Field = keyof CommissionSettings;
 const FIELDS = Object.keys(COMMISSION_SETTING_KEYS) as Field[];

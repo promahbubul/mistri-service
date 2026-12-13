@@ -3,7 +3,7 @@ import {
   myWorkerProfileSchema,
   workerDashboardSchema,
   type Availability,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { formatTaka } from '@mistri/shared';
+import { formatTaka } from '@/contracts';
 import { ShoppingCart, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 

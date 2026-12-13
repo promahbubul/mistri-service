@@ -3,7 +3,7 @@ import {
   type Availability,
   type MyWorkerProfile,
   type WorkerDashboard,
-} from '@mistri/shared';
+} from '@/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 

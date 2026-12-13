@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import type { PrismaClient } from '@mistri/db';
+import type { PrismaClient } from '../../db/index.ts';
 import type { ExpoPushMessage, ExpoPushTicket } from 'expo-server-sdk';
 import type { Express } from 'express';
 import request from 'supertest';

@@ -1,4 +1,4 @@
-import { formatTaka, toBanglaDigits, type EarningsResponse } from '@mistri/shared';
+import { formatTaka, toBanglaDigits, type EarningsResponse } from '@/contracts';
 
 import { Card, CardContent } from '@/components/ui/card';
 import { formatMonth } from '@/lib/format';

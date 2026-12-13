@@ -1,4 +1,4 @@
-import { formatTaka, toBanglaDigits, type MyWorkerProfile } from '@mistri/shared';
+import { formatTaka, toBanglaDigits, type MyWorkerProfile } from '@/contracts';
 import { router } from 'expo-router';
 import { MapPin, Pencil } from 'lucide-react-native';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';

@@ -4,4 +4,5 @@
 /apps/api/          @Shihab177
 /apps/web/          @Nazmus-sakib5566
 /apps/mobile/       @Nazmus-sakib5566
-/packages/shared/   @promahbubul @Shihab177
+/apps/api/prisma/   @promahbubul @Shihab177
+/apps/*/src/contracts/ @promahbubul @Shihab177

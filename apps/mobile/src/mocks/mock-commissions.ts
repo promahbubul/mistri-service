@@ -3,7 +3,7 @@
  * and GET /payment-accounts, plus the numbers of GET /workers/me/earnings. A confirmed booking adds
  * a DUE commission (recordCommission), like the api does at CONFIRM. Admin review (VERIFIED / REJECTED) has no screen in the apps yet, so the
  * seed below already has settlements in every status.
- * Rules come from @mistri/shared (calculateCommission, isCommissionOverdue), like the api.
+ * Rules come from src/contracts (calculateCommission, isCommissionOverdue), like the api.
  */
 import {
   DEFAULT_COMMISSION_SETTINGS,
@@ -29,7 +29,7 @@ import {
   type SettlementStatus,
   type Skill,
   type WorkerDashboard,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { MOCK_SKILLS } from './catalog-data';
 import type { StoredBooking } from './mock-bookings';

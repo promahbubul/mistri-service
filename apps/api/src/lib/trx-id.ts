@@ -1,5 +1,5 @@
-import type { Prisma } from '@mistri/db';
-import type { PaymentMethod } from '@mistri/shared';
+import type { Prisma } from '../db/index.ts';
+import type { PaymentMethod } from '../contracts/index.ts';
 
 import { AppError } from '../shared/app-error.ts';
 

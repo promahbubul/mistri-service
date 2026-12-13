@@ -1,4 +1,4 @@
-import { dataResponse, paymentAccountsSchema, type PaymentAccounts } from '@mistri/shared';
+import { dataResponse, paymentAccountsSchema, type PaymentAccounts } from '@/contracts';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 

@@ -1,4 +1,4 @@
-import { toBanglaDigits, type RatingBreakdown } from '@mistri/shared';
+import { toBanglaDigits, type RatingBreakdown } from '@/contracts';
 
 import { Stars } from './stars';
 

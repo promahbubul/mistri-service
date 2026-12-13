@@ -2,7 +2,7 @@
  * Fake booking routes (Phase E): POST/GET /bookings, GET /bookings/:id and the customer and
  * worker actions (POST /bookings/:id/<action>). The admin's assign step has no screen in the
  * apps yet, so the seed below already has bookings in every status.
- * Rules come from @mistri/shared (canTransition, availableActions, canSeeContact), like the api.
+ * Rules come from src/contracts (canTransition, availableActions, canSeeContact), like the api.
  */
 import {
   BOOKING_ACTIONS,
@@ -32,7 +32,7 @@ import {
   type BookingWorker,
   type Role,
   type UploadPurpose,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS } from './catalog-data';
 import {

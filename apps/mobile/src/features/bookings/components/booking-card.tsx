@@ -1,4 +1,4 @@
-import { formatTaka, type BookingSummary } from '@mistri/shared';
+import { formatTaka, type BookingSummary } from '@/contracts';
 import { router } from 'expo-router';
 import { CalendarClock, MapPin, UserRound } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';

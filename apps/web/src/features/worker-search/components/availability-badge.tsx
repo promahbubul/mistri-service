@@ -1,4 +1,4 @@
-import { AVAILABILITY_LABELS, type Availability } from '@mistri/shared';
+import { AVAILABILITY_LABELS, type Availability } from '@/contracts';
 
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';

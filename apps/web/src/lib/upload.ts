@@ -12,7 +12,7 @@ import {
   type MediaType,
   type UploadContentType,
   type UploadPurpose,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { rememberMockUpload } from '@/mocks/uploads';
 

@@ -3,7 +3,7 @@
  * Authorization header; on a 401 the refresh token (sent in the body, mobile only) gets a new
  * pair once, and the request is retried. If that fails too, the session is over.
  */
-import { authTokensResponseSchema, dataResponse } from '@mistri/shared';
+import { authTokensResponseSchema, dataResponse } from '@/contracts';
 import axios, {
   create,
   type AxiosAdapter,
@@ -123,7 +123,7 @@ export function onSessionExpired(listener: (() => void) | null): void {
 export const apiClient = createApiClient({ onSessionExpired: () => sessionExpiredListener?.() });
 
 /**
- * Send a request and check the response against a @mistri/shared schema, e.g.
+ * Send a request and check the response against a src/contracts schema, e.g.
  * `apiRequest({ url: '/me' }, dataResponse(meResponseSchema))`.
  * A response that does not match the contract becomes INVALID_RESPONSE instead of bad data on screen.
  */

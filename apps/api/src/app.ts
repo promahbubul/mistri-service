@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@mistri/db';
+import type { PrismaClient } from './db/index.ts';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';

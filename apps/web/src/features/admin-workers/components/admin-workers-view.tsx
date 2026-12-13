@@ -6,7 +6,7 @@ import {
   formatPhoneLocal,
   type AdminWorker,
   type WorkerStatus,
-} from '@mistri/shared';
+} from '@/contracts';
 import { Search, UserSearch, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';

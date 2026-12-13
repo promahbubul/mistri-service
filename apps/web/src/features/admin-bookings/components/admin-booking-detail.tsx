@@ -1,6 +1,6 @@
 'use client';
 
-import { formatTaka, type Booking } from '@mistri/shared';
+import { formatTaka, type Booking } from '@/contracts';
 import { ArrowLeft, CalendarX2 } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';

@@ -1,4 +1,4 @@
-import type { AuthUser } from '@mistri/shared';
+import type { AuthUser } from '@/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { pathAfterSignIn, safeNextPath } from './navigation';

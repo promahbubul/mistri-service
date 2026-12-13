@@ -1,10 +1,10 @@
-import type { Prisma, PrismaClient } from '@mistri/db';
+import type { Prisma, PrismaClient } from '../../db/index.ts';
 import {
   idSchema,
   redactAuditValue,
   type AdminListAuditLogsQuery,
   type AuditLog,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import { z } from 'zod';
 
 import { decodeCursor, paginate } from '../../lib/cursor.ts';

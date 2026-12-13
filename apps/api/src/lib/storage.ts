@@ -15,7 +15,7 @@ import {
   type UploadContentType,
   type UploadPurpose,
   type UploadResourceType,
-} from '@mistri/shared';
+} from '../contracts/index.ts';
 import { v2 as cloudinary } from 'cloudinary';
 
 import type { Env } from '../config/env.ts';

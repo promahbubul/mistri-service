@@ -1,4 +1,4 @@
-import { formatTaka, toBanglaDigits } from '@mistri/shared';
+import { formatTaka, toBanglaDigits } from '@/contracts';
 
 /** "৪.৮" or "নতুন" when nobody has rated yet. */
 export function ratingText(avgRating: number, ratingCount: number): string {

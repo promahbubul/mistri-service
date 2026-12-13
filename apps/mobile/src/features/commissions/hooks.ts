@@ -1,4 +1,4 @@
-import type { CommissionStatus } from '@mistri/shared';
+import type { CommissionStatus } from '@/contracts';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { earningsQueryKeys } from '@/features/earnings/hooks';

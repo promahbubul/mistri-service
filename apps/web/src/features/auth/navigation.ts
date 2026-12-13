@@ -1,4 +1,4 @@
-import type { AuthUser } from '@mistri/shared';
+import type { AuthUser } from '@/contracts';
 
 import { ROLE_HOME } from '@/server/session-cookies';
 

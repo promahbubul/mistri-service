@@ -5,7 +5,7 @@ import {
   productSchema,
   shopSettingsSchema,
   type CreateOrderBody,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
 

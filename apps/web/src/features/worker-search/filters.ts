@@ -1,4 +1,4 @@
-import { WORKER_SORTS, type WorkerSort } from '@mistri/shared';
+import { WORKER_SORTS, type WorkerSort } from '@/contracts';
 
 /** What the list can filter by (GET /workers). The API has no price or rating filter. */
 export interface WorkerFilters {

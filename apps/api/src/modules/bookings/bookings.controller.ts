@@ -1,4 +1,8 @@
-import type { AdminListBookingsQuery, CreateBookingData, ListBookingsQuery } from '@mistri/shared';
+import type {
+  AdminListBookingsQuery,
+  CreateBookingData,
+  ListBookingsQuery,
+} from '../../contracts/index.ts';
 import type { RequestHandler } from 'express';
 
 import { requireAuth } from '../../middlewares/authenticate.ts';

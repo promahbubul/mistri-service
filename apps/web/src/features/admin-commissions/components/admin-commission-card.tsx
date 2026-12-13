@@ -3,7 +3,7 @@ import {
   formatPhoneLocal,
   formatTaka,
   type AdminCommission,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { Button } from '@/components/ui/button';
 import { CommissionStatusBadge } from '@/features/commissions/components/commission-status-badge';

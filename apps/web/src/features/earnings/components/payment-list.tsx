@@ -3,7 +3,7 @@ import {
   SETTLEMENT_STATUS_LABELS,
   formatTaka,
   type EarningsResponse,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';

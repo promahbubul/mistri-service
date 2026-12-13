@@ -4,7 +4,7 @@ import {
   formatTaka,
   toBanglaDigits,
   type Commission,
-} from '@mistri/shared';
+} from '@/contracts';
 import { StyleSheet, View } from 'react-native';
 
 import { Badge } from '@/components/ui/badge';

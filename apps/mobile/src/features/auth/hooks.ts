@@ -1,4 +1,4 @@
-import type { ChangePasswordBody, LoginBody, RegisterBody } from '@mistri/shared';
+import type { ChangePasswordBody, LoginBody, RegisterBody } from '@/contracts';
 import { useMutation } from '@tanstack/react-query';
 
 import { useSession } from '@/lib/session';

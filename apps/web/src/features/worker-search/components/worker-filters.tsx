@@ -1,6 +1,6 @@
 'use client';
 
-import { WORKER_SORTS, type Area, type Skill } from '@mistri/shared';
+import { WORKER_SORTS, type Area, type Skill } from '@/contracts';
 import { MapPin } from 'lucide-react';
 import { useMemo } from 'react';
 

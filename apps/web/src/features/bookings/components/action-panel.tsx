@@ -10,7 +10,7 @@ import {
   formatTaka,
   type Booking,
   type BookingAction,
-} from '@mistri/shared';
+} from '@/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { useState } from 'react';

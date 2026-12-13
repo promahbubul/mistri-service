@@ -4,7 +4,7 @@ import {
   paymentAccountsSchema,
   type PaymentAccounts,
   type UpdateCommissionSettingsBody,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
 

@@ -1,4 +1,4 @@
-import type { WorkerCard as WorkerCardData } from '@mistri/shared';
+import type { WorkerCard as WorkerCardData } from '@/contracts';
 import { BadgeCheck, Star } from 'lucide-react';
 import Link from 'next/link';
 

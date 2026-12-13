@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@mistri/db';
+import type { PrismaClient } from '../../db/index.ts';
 import {
   BOOKING_STATUS_LABELS,
   COMMISSION_STATUS_LABELS,
@@ -13,7 +13,7 @@ import {
   reportFileName,
   type ReportQuery,
   type ReportType,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 
 import type { ReportRow, ReportSheet } from '../../lib/xlsx.ts';
 import { AppError } from '../../shared/app-error.ts';

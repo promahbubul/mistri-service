@@ -2,7 +2,7 @@ import {
   applyWorkerBodySchema,
   updateWorkerProfileBodySchema,
   type MyWorkerProfile,
-} from '@mistri/shared';
+} from '@/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { MOCK_WORKERS } from '@/mocks/catalog-data';

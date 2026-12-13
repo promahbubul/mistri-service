@@ -1,4 +1,4 @@
-import type { Role, UserStatus } from '@mistri/shared';
+import type { Role, UserStatus } from '../contracts/index.ts';
 
 /** Set by authenticate() on `req.auth`: the signed-in user, freshly loaded from the database. */
 export interface AuthContext {

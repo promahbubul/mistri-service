@@ -4,7 +4,7 @@ import {
   type ChangePasswordBody,
   type LoginBody,
   type RegisterBody,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { apiClient, apiRequest } from '@/lib/api-client';
 

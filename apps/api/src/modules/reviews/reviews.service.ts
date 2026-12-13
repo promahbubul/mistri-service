@@ -1,4 +1,4 @@
-import { Prisma, type PrismaClient } from '@mistri/db';
+import { Prisma, type PrismaClient } from '../../db/index.ts';
 import {
   averageRating,
   REVIEW_ERROR_MESSAGES,
@@ -7,7 +7,7 @@ import {
   type BookingStatus,
   type CreateReviewData,
   type Review,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 
 import { AppError } from '../../shared/app-error.ts';
 import type { AuthContext } from '../../shared/auth-context.ts';

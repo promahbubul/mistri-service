@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from '@mistri/db';
+import type { Prisma, PrismaClient } from '../../db/index.ts';
 import {
   COMPLAINT_ERROR_MESSAGES,
   OPEN_COMPLAINT_STATUSES,
@@ -15,7 +15,7 @@ import {
   type CreateComplaintBody,
   type ListComplaintsQuery,
   type UpdateComplaintBody,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import { z } from 'zod';
 
 import { decodeCursor, paginate } from '../../lib/cursor.ts';

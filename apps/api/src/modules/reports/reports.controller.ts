@@ -1,4 +1,4 @@
-import { REPORT_CONTENT_TYPES, type ReportQuery, type ReportType } from '@mistri/shared';
+import { REPORT_CONTENT_TYPES, type ReportQuery, type ReportType } from '../../contracts/index.ts';
 import type { RequestHandler } from 'express';
 
 import { writeReportXlsx } from '../../lib/xlsx.ts';

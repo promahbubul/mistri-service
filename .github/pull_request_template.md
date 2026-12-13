@@ -13,7 +13,7 @@ Closes #
 - [ ] Scoped to one issue; no unrelated changes
 - [ ] `pnpm lint`, `pnpm typecheck` and `pnpm test` pass locally
 - [ ] Tests added or updated for new or changed logic
-- [ ] API change: `packages/shared` schemas / OpenAPI updated (no silent breaking change)
+- [ ] API change: `src/contracts` updated in api, web and mobile (`pnpm contracts:check`) / OpenAPI updated (no silent breaking change)
 - [ ] DB change: one migration, nothing destructive without approval
 - [ ] UI: loading, empty and error states; checked at mobile width
 - [ ] Docs / `.env.example` updated if config changed

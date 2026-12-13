@@ -1,4 +1,4 @@
-import { dataResponse, earningsResponseSchema, type EarningsQuery } from '@mistri/shared';
+import { dataResponse, earningsResponseSchema, type EarningsQuery } from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
 

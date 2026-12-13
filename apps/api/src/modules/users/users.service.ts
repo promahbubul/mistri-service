@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 
-import type { PrismaClient } from '@mistri/db';
-import type { AuthUser, ChangePasswordBody, UpdateMeBody } from '@mistri/shared';
+import type { PrismaClient } from '../../db/index.ts';
+import type { AuthUser, ChangePasswordBody, UpdateMeBody } from '../../contracts/index.ts';
 import bcrypt from 'bcryptjs';
 import type { Logger } from 'pino';
 

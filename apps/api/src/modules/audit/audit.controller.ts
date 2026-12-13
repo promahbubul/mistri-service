@@ -1,4 +1,4 @@
-import type { AdminListAuditLogsQuery } from '@mistri/shared';
+import type { AdminListAuditLogsQuery } from '../../contracts/index.ts';
 import type { RequestHandler } from 'express';
 
 import type { AuditService } from './audit.service.ts';

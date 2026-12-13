@@ -1,4 +1,4 @@
-/** Fake orders for the mock API: POST /orders with the rules written in @mistri/shared shop.ts. */
+/** Fake orders for the mock API: POST /orders with the rules written in src/contracts shop.ts. */
 import {
   buildOrderNo,
   calculateOrderTotals,
@@ -10,7 +10,7 @@ import {
   availableOrderActions,
   type AuthUser,
   type Order,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { badUploadKey, fail, ok, validationError, type MockResult } from './bookings';
 import { MOCK_AREAS } from './catalog-data';

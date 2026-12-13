@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from '@mistri/db';
+import type { Prisma, PrismaClient } from '../../db/index.ts';
 import {
   PUSH_TOKENS_MAX_PER_USER,
   idSchema,
@@ -10,7 +10,7 @@ import {
   type NotificationsResponse,
   type RegisterPushTokenBody,
   type UnreadCount,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import { z } from 'zod';
 
 import { decodeCursor, paginate } from '../../lib/cursor.ts';

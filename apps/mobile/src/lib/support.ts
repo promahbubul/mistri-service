@@ -1,4 +1,4 @@
-import { formatPhoneLocal, toBanglaDigits } from '@mistri/shared';
+import { formatPhoneLocal, toBanglaDigits } from '@/contracts';
 import { Alert, Linking } from 'react-native';
 
 /** E.164, e.g. +8801…; not decided yet, so it may be missing. */

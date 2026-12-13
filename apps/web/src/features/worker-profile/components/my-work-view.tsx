@@ -1,6 +1,6 @@
 'use client';
 
-import { formatTaka, toBanglaDigits, type MyWorkerProfile } from '@mistri/shared';
+import { formatTaka, toBanglaDigits, type MyWorkerProfile } from '@/contracts';
 import { MapPin, Pencil } from 'lucide-react';
 import Link from 'next/link';
 

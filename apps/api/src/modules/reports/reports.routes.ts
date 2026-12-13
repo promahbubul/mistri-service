@@ -1,4 +1,4 @@
-import { reportParamsSchema, reportQuerySchema } from '@mistri/shared';
+import { reportParamsSchema, reportQuerySchema } from '../../contracts/index.ts';
 import { Router } from 'express';
 
 import { authorize, type Authenticate } from '../../middlewares/authenticate.ts';

@@ -1,4 +1,4 @@
-import { formatTaka, toBanglaDigits, type WorkerDashboard } from '@mistri/shared';
+import { formatTaka, toBanglaDigits, type WorkerDashboard } from '@/contracts';
 import { router } from 'expo-router';
 import { CalendarPlus, CircleCheckBig, HandCoins, Wallet } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';

@@ -95,7 +95,7 @@ export const apiClient = createApiClient({
 });
 
 /**
- * Send a request and check the response against a @mistri/shared schema, e.g.
+ * Send a request and check the response against a src/contracts schema, e.g.
  * `apiRequest({ url: '/me' }, dataResponse(meResponseSchema))`.
  * A response that does not match the contract becomes INVALID_RESPONSE instead of bad data on screen.
  */

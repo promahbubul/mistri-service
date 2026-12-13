@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { BOOKING_MAX_PHOTOS, toBanglaDigits, type Skill } from '@mistri/shared';
+import { BOOKING_MAX_PHOTOS, toBanglaDigits, type Skill } from '@/contracts';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';

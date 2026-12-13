@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@mistri/db';
+import type { PrismaClient } from '../../db/index.ts';
 import bcrypt from 'bcryptjs';
 import express, { type Express } from 'express';
 import { SignJWT } from 'jose';

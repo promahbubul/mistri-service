@@ -3,7 +3,7 @@ import type {
   ChangePasswordBody,
   MeResponse,
   UpdateMeBody,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import type { RequestHandler } from 'express';
 
 import type { Env } from '../../config/env.ts';

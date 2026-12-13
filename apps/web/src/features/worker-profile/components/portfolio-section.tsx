@@ -5,7 +5,7 @@ import {
   PORTFOLIO_MAX_ITEMS,
   toBanglaDigits,
   type PortfolioItem,
-} from '@mistri/shared';
+} from '@/contracts';
 import { Images, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 

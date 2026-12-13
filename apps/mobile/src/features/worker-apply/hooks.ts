@@ -1,4 +1,4 @@
-import type { UploadPurpose } from '@mistri/shared';
+import type { UploadPurpose } from '@/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ImagePickerAsset } from 'expo-image-picker';
 

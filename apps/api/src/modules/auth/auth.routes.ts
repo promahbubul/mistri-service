@@ -3,7 +3,7 @@ import {
   logoutBodySchema,
   refreshBodySchema,
   registerBodySchema,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import { Router } from 'express';
 
 import { rateLimitPerIp } from '../../middlewares/rate-limit.ts';

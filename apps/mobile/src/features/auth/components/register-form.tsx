@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { registerBodySchema } from '@mistri/shared';
+import { registerBodySchema } from '@/contracts';
 import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { TextInputInstance } from 'react-native';

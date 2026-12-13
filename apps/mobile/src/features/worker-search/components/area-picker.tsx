@@ -1,4 +1,4 @@
-import { AREA_TYPE_LABELS, buildAreaTree, type Area, type AreaNode } from '@mistri/shared';
+import { AREA_TYPE_LABELS, buildAreaTree, type Area, type AreaNode } from '@/contracts';
 import { Check, ChevronDown, MapPin, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';

@@ -5,7 +5,7 @@ import {
   formatPhoneLocal,
   type AssignCandidate,
   type Booking,
-} from '@mistri/shared';
+} from '@/contracts';
 import { Phone, UserSearch } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';

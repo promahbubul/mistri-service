@@ -1,4 +1,4 @@
-import { BOOKING_STATUS_LABELS, type BookingStatus } from '@mistri/shared';
+import { BOOKING_STATUS_LABELS, type BookingStatus } from '@/contracts';
 
 import { Badge } from '@/components/ui/badge';
 

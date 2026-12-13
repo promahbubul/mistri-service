@@ -6,7 +6,7 @@ import {
   formatTaka,
   toBanglaDigits,
   type AdminStats,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { ErrorState } from '@/components/feedback/error-state';
 import { toApiError } from '@/lib/api-error';

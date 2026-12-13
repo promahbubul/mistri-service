@@ -2,7 +2,7 @@
  * Which pages need a login. proxy.ts enforces it and robots.ts keeps the same pages out of search
  * engines. Like session-cookies.ts, keep this file free of Node-only imports.
  */
-import type { Role } from '@mistri/shared';
+import type { Role } from '@/contracts';
 
 /** Pages and the roles allowed on them. `null` = any signed-in user. */
 export const PROTECTED: { prefix: string; roles: Role[] | null }[] = [

@@ -1,4 +1,4 @@
-import type { Product } from '@mistri/shared';
+import type { Product } from '@/contracts';
 import Link from 'next/link';
 
 import { priceText, stockLevel } from '../format';

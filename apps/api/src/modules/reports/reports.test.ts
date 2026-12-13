@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
-import type { Prisma, PrismaClient } from '@mistri/db';
-import { REPORT_CONTENT_TYPES } from '@mistri/shared';
+import type { Prisma, PrismaClient } from '../../db/index.ts';
+import { REPORT_CONTENT_TYPES } from '../../contracts/index.ts';
 import ExcelJS from 'exceljs';
 import type { Express } from 'express';
 import request from 'supertest';

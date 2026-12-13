@@ -1,6 +1,6 @@
 'use client';
 
-import type { Product } from '@mistri/shared';
+import type { Product } from '@/contracts';
 import { ArrowLeft, PackageX } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';

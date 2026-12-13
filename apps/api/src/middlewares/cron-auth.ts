@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 
-import { CRON_SECRET_HEADER } from '@mistri/shared';
+import { CRON_SECRET_HEADER } from '../contracts/index.ts';
 import type { RequestHandler } from 'express';
 
 import { AppError } from '../shared/app-error.ts';

@@ -3,7 +3,7 @@ import {
   PORTFOLIO_MAX_ITEMS,
   toBanglaDigits,
   type PortfolioItem,
-} from '@mistri/shared';
+} from '@/contracts';
 import type { ImagePickerAsset } from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { Camera, ImageIcon, Images, PlayCircle, Trash2 } from 'lucide-react-native';

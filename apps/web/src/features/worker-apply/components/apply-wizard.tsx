@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { toBanglaDigits } from '@mistri/shared';
+import { toBanglaDigits } from '@/contracts';
 import { useRef, useState } from 'react';
 import { useForm, type FieldErrors } from 'react-hook-form';
 
