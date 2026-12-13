@@ -31,6 +31,7 @@ import { formatDateTime } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { colors, radius, spacing } from '@/theme';
 
+import { hiddenPhoneText } from '../hidden-phone';
 import { useBooking, useBookingAction } from '../hooks';
 
 import { ActionSheet, isSheetAction, type SheetAction } from './action-sheet';
@@ -123,7 +124,7 @@ export function BookingDetailView({ id }: { id: string }) {
             title="গ্রাহক"
             name={data.customer.name}
             phone={data.customer.phone}
-            hiddenPhone="কাজটা গ্রহণ করলে গ্রাহকের ফোন নম্বর দেখতে পাবেন।"
+            hiddenPhone={hiddenPhoneText(data.status, 'WORKER')}
           />
         ) : (
           <WorkerCard booking={data} />
@@ -222,7 +223,7 @@ function WorkerCard({ booking }: { booking: Booking }) {
       code={worker.workerCode}
       avatarUrl={worker.avatarUrl}
       phone={worker.phone}
-      hiddenPhone="মিস্ত্রী কাজটা গ্রহণ করলে তার ফোন নম্বর দেখতে পাবেন।"
+      hiddenPhone={hiddenPhoneText(booking.status, 'CUSTOMER')}
     />
   );
 }

@@ -10,6 +10,7 @@ import {
   type BookingAction,
 } from '@mistri/shared';
 import { useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -32,7 +33,7 @@ import { Text } from '@/components/ui/text';
 import { toApiError, type ApiError } from '@/lib/api-error';
 import { colors, MIN_TOUCH_SIZE, radius, spacing } from '@/theme';
 
-import { bookingQueryKeys, useBookingAction } from '../hooks';
+import { bookingQueryKeys, useBookingAction, useRejectBooking } from '../hooks';
 import {
   completeFormSchema,
   startFormSchema,
@@ -111,8 +112,10 @@ export function ActionSheet({
               <StartForm booking={booking} onDone={onClose} />
             ) : action === 'COMPLETE' ? (
               <CompleteForm booking={booking} onDone={onClose} />
+            ) : action === 'REJECT' ? (
+              <RejectForm booking={booking} onDone={onClose} />
             ) : (
-              <ReasonForm booking={booking} action={action} onDone={onClose} />
+              <CustomerReasonForm booking={booking} action={action} onDone={onClose} />
             )}
           </ScrollView>
         </SafeAreaView>
@@ -131,16 +134,59 @@ function useConflictRefresh(bookingId: string) {
   };
 }
 
-function ReasonForm({
+function CustomerReasonForm({
   booking,
   action,
   onDone,
 }: {
   booking: Booking;
-  action: ReasonAction;
+  action: Exclude<ReasonAction, 'REJECT'>;
   onDone: () => void;
 }) {
   const mutation = useBookingAction(booking.id, action);
+  return (
+    <ReasonForm
+      booking={booking}
+      action={action}
+      pending={mutation.isPending}
+      send={async (body) => {
+        await mutation.mutateAsync(body);
+        onDone();
+      }}
+    />
+  );
+}
+
+/** Turning a job down takes it away from the worker, so they go back to where they came from. */
+function RejectForm({ booking, onDone }: { booking: Booking; onDone: () => void }) {
+  const mutation = useRejectBooking(booking.id);
+  return (
+    <ReasonForm
+      booking={booking}
+      action="REJECT"
+      pending={mutation.isPending || mutation.isSuccess}
+      send={async (body) => {
+        await mutation.mutateAsync(body);
+        onDone();
+        if (router.canGoBack()) router.back();
+        else router.replace('/jobs');
+      }}
+    />
+  );
+}
+
+function ReasonForm({
+  booking,
+  action,
+  pending,
+  send,
+}: {
+  booking: Booking;
+  action: ReasonAction;
+  pending: boolean;
+  /** Rejects with the api's error. */
+  send: (body: { reason: string }) => Promise<void>;
+}) {
   const refreshOnConflict = useConflictRefresh(booking.id);
   const [formError, setFormError] = useState<string | null>(null);
   const { control, handleSubmit, setError } = useForm({
@@ -150,18 +196,17 @@ function ReasonForm({
   });
   const copy = REASON_ACTIONS[action];
 
-  const send = handleSubmit((body) => {
+  const submit = handleSubmit(async (body) => {
     setFormError(null);
-    mutation.mutate(body, {
-      onSuccess: onDone,
-      onError: (error) => {
-        const apiError = toApiError(error);
-        refreshOnConflict(apiError);
-        const reason = apiError.fieldErrors().reason;
-        if (reason) setError('reason', { type: 'server', message: reason });
-        else setFormError(apiError.message);
-      },
-    });
+    try {
+      await send(body);
+    } catch (error) {
+      const apiError = toApiError(error);
+      refreshOnConflict(apiError);
+      const reason = apiError.fieldErrors().reason;
+      if (reason) setError('reason', { type: 'server', message: reason });
+      else setFormError(apiError.message);
+    }
   });
 
   return (
@@ -181,8 +226,8 @@ function ReasonForm({
         title={copy.submit}
         variant={action === 'DISPUTE' ? 'action' : 'danger'}
         fullWidth
-        loading={mutation.isPending}
-        onPress={() => void send()}
+        loading={pending}
+        onPress={() => void submit()}
       />
     </>
   );
