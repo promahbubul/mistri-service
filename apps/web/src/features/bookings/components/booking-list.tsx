@@ -1,6 +1,6 @@
 'use client';
 
-import { formatTaka, type BookingScope, type BookingSummary } from '@mistri/shared';
+import { formatTaka, type BookingScope, type BookingSummary } from '@/contracts';
 import { CalendarClock, MapPin, UserRound, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';

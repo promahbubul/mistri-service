@@ -1,4 +1,4 @@
-import { toBanglaDigits } from '@mistri/shared';
+import { toBanglaDigits } from '@/contracts';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 

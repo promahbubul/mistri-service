@@ -1,4 +1,4 @@
-import { Prisma, type PrismaClient } from '@mistri/db';
+import { Prisma, type PrismaClient } from '../../db/index.ts';
 import {
   WORKER_ACTION_NOTIFICATIONS,
   areaWithDescendants,
@@ -10,7 +10,7 @@ import {
   type WorkerAction,
   type WorkerNidResponse,
   type WorkerStatus,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import { z } from 'zod';
 
 import { decodeCursor, paginate } from '../../lib/cursor.ts';

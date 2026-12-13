@@ -9,7 +9,7 @@ import {
   idSchema,
   listOrdersQuerySchema,
   resubmitOrderPaymentBodySchema,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import { Router } from 'express';
 import { z } from 'zod';
 

@@ -1,4 +1,4 @@
-import type { AssignCandidatesQuery, BookingActionData } from '@mistri/shared';
+import type { AssignCandidatesQuery, BookingActionData } from '../../contracts/index.ts';
 import type { RequestHandler } from 'express';
 
 import { requireAuth } from '../../middlewares/authenticate.ts';

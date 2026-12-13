@@ -1,7 +1,7 @@
 /**
  * Fake API for development without apps/api (EXPO_PUBLIC_API_MOCKING=enabled), used as an axios
  * adapter: MSW does not run in React Native without packages we chose not to add (K2).
- * Every answer is parsed with the @mistri/shared schema first, so it cannot drift from the contract.
+ * Every answer is parsed with the src/contracts schema first, so it cannot drift from the contract.
  * Data lives in memory and resets when the app reloads.
  *
  * Fake users (password MOCK_PASSWORD). They only exist here; nothing ever calls or texts them.
@@ -48,7 +48,7 @@ import {
   type AuthUser,
   type MyWorkerProfile,
   type WorkerDashboard,
-} from '@mistri/shared';
+} from '@/contracts';
 import {
   AxiosError,
   AxiosHeaders,

@@ -1,14 +1,14 @@
 /**
- * Display formatting for the web app. Money and digits come from @mistri/shared so web and
+ * Display formatting for the web app. Money and digits come from src/contracts so web and
  * mobile show the same text; this file only adds dates and times in Asia/Dhaka.
  *
- * Dates are formatted by hand instead of Intl, like @mistri/shared's formatTaka: the output must
+ * Dates are formatted by hand instead of Intl, like the contracts' formatTaka: the output must
  * match on every browser and on the mobile app. Bangladesh has no daylight saving, so Asia/Dhaka
  * is always UTC+6.
  */
-import { toBanglaDigits } from '@mistri/shared';
+import { toBanglaDigits } from '@/contracts';
 
-export { formatPhoneLocal, formatTaka, toBanglaDigits } from '@mistri/shared';
+export { formatPhoneLocal, formatTaka, toBanglaDigits } from '@/contracts';
 
 const DHAKA_OFFSET_MS = 6 * 60 * 60 * 1000;
 

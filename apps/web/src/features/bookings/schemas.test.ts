@@ -3,7 +3,7 @@ import {
   BOOKING_MAX_FINAL_AMOUNT,
   completeBookingBodySchema,
   createBookingBodySchema,
-} from '@mistri/shared';
+} from '@/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { dayOptions, dhakaToUtc, timeOptions } from './schedule';

@@ -11,7 +11,7 @@ import {
   type ApplyWorkerBody,
   type UpdateWorkerProfileBody,
   type MyWorkerProfile,
-} from '@mistri/shared';
+} from '@/contracts';
 import type { Control } from 'react-hook-form';
 import { z } from 'zod';
 

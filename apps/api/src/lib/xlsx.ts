@@ -1,6 +1,6 @@
 import type { Writable } from 'node:stream';
 
-import { bpsToPercent, poishaToTaka, type ReportColumn } from '@mistri/shared';
+import { bpsToPercent, poishaToTaka, type ReportColumn } from '../contracts/index.ts';
 import ExcelJS from 'exceljs';
 
 /**

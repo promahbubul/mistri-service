@@ -9,7 +9,7 @@
 ## ধাপগুলো
 
 1. **একটা issue = একটা branch = একটা PR।** `main` থেকে branch নিন: `feat/<issue>-short-name`, `fix/…` বা `chore/…`। `main`-এ সরাসরি push নয়। GitHub এখন এটা আটকায় না (Free প্ল্যান), কিন্তু main guard ধরে ফেলে আর issue খোলে। লাল CI নিয়ে merge করলেও একই।
-2. **শুধু নিজের অংশ।** `apps/api` শিহাব, `apps/web` আর `apps/mobile` সাকিব, `packages/*`, `.github/`, রুটের config আর `docs/` মাহবুব। অন্যের অংশে কিছু বদলাতে হলে আগে তাঁকে বলুন, নিজে বদলাবেন না।
+2. **শুধু নিজের অংশ।** `apps/api` শিহাব, `apps/web` আর `apps/mobile` সাকিব, `apps/*/src/contracts`, `apps/api/prisma`, `.github/`, রুটের config আর `docs/` মাহবুব। অন্যের অংশে কিছু বদলাতে হলে আগে তাঁকে বলুন, নিজে বদলাবেন না।
 3. **commit:** Conventional Commits: `feat(api): add complaint routes`, `fix(mobile): …`, `docs: …`। scope দিলে এগুলোর একটা: `api`, `web`, `mobile`, `db`, `shared`, `config`, `ci`, `docs`, `deps`, `repo`। Husky প্রতিটা commit-এ Prettier চালায় আর commitlint মেসেজ দেখে (প্রতিটা লাইন ১০০ অক্ষরের মধ্যে)। hook কখনো `--no-verify` দিয়ে এড়াবেন না।
 4. **PR খোলার আগে নিজে চালান** (রুট থেকে):
 
@@ -23,9 +23,9 @@
 
 ## যখন shared contract বা ডাটাবেস বদলাতে হবে
 
-- **`packages/shared`:** API-র request বা response বদলালে আগে মাহবুবকে বলুন। শুধু নতুন field যোগ করা যায়। কিছু ভাঙলে আলাদা PR আর টিমকে জানানো। নতুন error code যায় `common.ts`-এর `API_ERROR_CODES`-এ।
-- **`packages/db`:** PR-প্রতি একটাই migration, `main`-এ rebase করে তারপর বানানো। কলাম বা টেবিল মোছা বা নাম বদলানো শুধু অনুমতি নিয়ে। নতুন enum হলে shared-এর `enums.ts`-এও একই মান (টেস্ট মিলিয়ে দেখে)।
-- pull করার পর migration বা schema বদলে থাকলে: `pnpm --filter @mistri/db migrate:deploy` আর `pnpm --filter @mistri/db generate`।
+- **`apps/*/src/contracts`:** API-র request বা response বদলালে আগে মাহবুবকে বলুন। শুধু নতুন field যোগ করা যায়। কিছু ভাঙলে আলাদা PR আর টিমকে জানানো। নতুন error code যায় `common.ts`-এর `API_ERROR_CODES`-এ।
+- **`apps/api/prisma`:** PR-প্রতি একটাই migration, `main`-এ rebase করে তারপর বানানো। কলাম বা টেবিল মোছা বা নাম বদলানো শুধু অনুমতি নিয়ে। নতুন enum হলে shared-এর `enums.ts`-এও একই মান (টেস্ট মিলিয়ে দেখে)।
+- pull করার পর migration বা schema বদলে থাকলে: `pnpm --filter @mistri/api db:migrate:deploy` আর `pnpm --filter @mistri/api db:generate`।
 
 ## কখনো না
 

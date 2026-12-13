@@ -1,4 +1,4 @@
-import { formatTaka, toBanglaDigits, type CommissionsResponse } from '@mistri/shared';
+import { formatTaka, toBanglaDigits, type CommissionsResponse } from '@/contracts';
 import { router } from 'expo-router';
 import { HandCoins, TriangleAlert } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';

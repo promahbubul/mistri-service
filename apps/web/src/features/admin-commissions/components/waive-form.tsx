@@ -5,7 +5,7 @@ import {
   formatTaka,
   waiveCommissionBodySchema,
   type AdminCommission,
-} from '@mistri/shared';
+} from '@/contracts';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 

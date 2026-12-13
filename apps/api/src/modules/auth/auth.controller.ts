@@ -4,7 +4,7 @@ import type {
   LogoutBody,
   RefreshBody,
   RegisterBody,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import type { CookieOptions, Request, RequestHandler, Response } from 'express';
 
 import type { Env } from '../../config/env.ts';

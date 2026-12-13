@@ -1,4 +1,4 @@
-import type { Prisma } from '@mistri/db';
+import type { Prisma } from '../../db/index.ts';
 import {
   availableActions,
   canSeeContact,
@@ -9,7 +9,7 @@ import {
   type BookingWorker,
   type Role,
   type UploadPurpose,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 
 import type { Storage } from '../../lib/storage.ts';
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { toBanglaDigits, type WorkerProfile as WorkerProfileData } from '@mistri/shared';
+import { toBanglaDigits, type WorkerProfile as WorkerProfileData } from '@/contracts';
 import { ArrowLeft, BadgeCheck, CalendarPlus, MapPin, Star, UserX } from 'lucide-react';
 import Link from 'next/link';
 

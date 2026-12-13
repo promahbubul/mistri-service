@@ -1,5 +1,5 @@
 /** The periods offered on "আয় ও পেমেন্ট হিসাব": always whole months in Asia/Dhaka. */
-import { currentDhakaMonth, type EarningsQuery } from '@mistri/shared';
+import { currentDhakaMonth, type EarningsQuery } from '@/contracts';
 
 export const EARNINGS_PERIODS = [
   'THIS_MONTH',

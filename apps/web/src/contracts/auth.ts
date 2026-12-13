@@ -1,0 +1,142 @@
+/**
+ * Auth contract (Phase C): phone + password login (decision 0002, no SMS OTP),
+ * token refresh, logout, the current user and admin password reset.
+ * apps/api validates with these; web and mobile build their forms and types from them.
+ */
+import { z } from 'zod';
+
+import { bdPhoneSchema, idSchema } from './common';
+import { roleSchema, userStatusSchema } from './enums';
+import { uploadKeySchema } from './uploads';
+
+/** bcrypt only uses the first 72 bytes, so longer passwords are refused. */
+export const PASSWORD_MIN_LENGTH = 6;
+export const PASSWORD_MAX_LENGTH = 72;
+/** Wrong passwords in a row before the account is locked, and for how long. */
+export const LOGIN_MAX_FAILED_ATTEMPTS = 5;
+export const LOGIN_LOCK_MINUTES = 15;
+
+/** A new password (register, change, reset). Checks the rules; login itself does not. */
+export const passwordSchema = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH, `পাসওয়ার্ড কমপক্ষে ${PASSWORD_MIN_LENGTH} অক্ষরের হতে হবে`)
+  .refine((value) => new TextEncoder().encode(value).length <= PASSWORD_MAX_LENGTH, {
+    message: 'পাসওয়ার্ড অনেক বড়',
+  })
+  .meta({ id: 'Password' });
+
+const nameSchema = z
+  .string()
+  .trim()
+  .min(2, 'নাম কমপক্ষে ২ অক্ষরের হতে হবে')
+  .max(100, 'নাম ১০০ অক্ষরের বেশি হতে পারবে না');
+
+/** ISO 8601 timestamp in UTC, as sent over JSON. */
+const timestampSchema = z.iso.datetime({ message: 'সঠিক সময় নয়' });
+
+// ── POST /auth/register, POST /auth/login ───────────────────────────────
+
+/** Creates a CUSTOMER. Becoming a worker goes through POST /workers/apply (Phase D). */
+export const registerBodySchema = z
+  .object({ phone: bdPhoneSchema, name: nameSchema, password: passwordSchema })
+  .meta({ id: 'RegisterBody' });
+export type RegisterBody = z.infer<typeof registerBodySchema>;
+
+export const loginBodySchema = z
+  .object({
+    phone: bdPhoneSchema,
+    password: z.string().min(1, 'পাসওয়ার্ড দিন').max(200),
+  })
+  .meta({ id: 'LoginBody' });
+export type LoginBody = z.infer<typeof loginBodySchema>;
+
+/** The signed-in user as every client sees it. */
+export const authUserSchema = z
+  .object({
+    id: idSchema,
+    phone: z.string().meta({ example: '+8801712345678' }),
+    name: z.string().nullable(),
+    role: roleSchema,
+    status: userStatusSchema,
+    avatarUrl: z.url().nullable(),
+    mustChangePassword: z.boolean().meta({
+      description: 'True after an admin reset: the app must show "set a new password" first.',
+    }),
+    createdAt: timestampSchema,
+  })
+  .meta({ id: 'AuthUser' });
+export type AuthUser = z.infer<typeof authUserSchema>;
+
+/** Returned by /auth/register, /auth/login and /auth/refresh. */
+export const authTokensResponseSchema = z
+  .object({
+    accessToken: z.string(),
+    accessTokenExpiresAt: timestampSchema,
+    refreshToken: z.string().optional().meta({
+      description: 'Mobile only. Web gets it as an httpOnly cookie instead.',
+    }),
+    user: authUserSchema,
+  })
+  .meta({ id: 'AuthTokensResponse' });
+export type AuthTokensResponse = z.infer<typeof authTokensResponseSchema>;
+
+// ── POST /auth/refresh, POST /auth/logout ───────────────────────────────
+
+const refreshTokenField = z
+  .string()
+  .min(1)
+  .optional()
+  .meta({ description: 'Mobile sends it in the body; web relies on the cookie.' });
+
+export const refreshBodySchema = z
+  .object({ refreshToken: refreshTokenField })
+  .meta({ id: 'RefreshBody' });
+export type RefreshBody = z.infer<typeof refreshBodySchema>;
+
+export const logoutBodySchema = z
+  .object({ refreshToken: refreshTokenField })
+  .meta({ id: 'LogoutBody' });
+export type LogoutBody = z.infer<typeof logoutBodySchema>;
+
+// ── GET /me, PATCH /me, POST /me/password ───────────────────────────────
+
+export const meResponseSchema = authUserSchema;
+export type MeResponse = AuthUser;
+
+export const updateMeBodySchema = z
+  .object({
+    name: nameSchema.optional(),
+    avatarKey: uploadKeySchema
+      .optional()
+      .meta({ description: 'AVATAR key returned by POST /uploads/sign.' }),
+  })
+  .refine((body) => body.name !== undefined || body.avatarKey !== undefined, {
+    message: 'অন্তত একটা তথ্য দিন',
+  })
+  .meta({ id: 'UpdateMeBody' });
+export type UpdateMeBody = z.infer<typeof updateMeBodySchema>;
+
+/** Changing the password revokes every other session (all refresh tokens). */
+export const changePasswordBodySchema = z
+  .object({
+    currentPassword: z.string().min(1, 'বর্তমান পাসওয়ার্ড দিন').max(200),
+    newPassword: passwordSchema,
+  })
+  .refine((body) => body.newPassword !== body.currentPassword, {
+    message: 'নতুন পাসওয়ার্ড আগেরটার মতো হতে পারবে না',
+    path: ['newPassword'],
+  })
+  .meta({ id: 'ChangePasswordBody' });
+export type ChangePasswordBody = z.infer<typeof changePasswordBodySchema>;
+
+// ── POST /admin/users/:id/reset-password ────────────────────────────────
+
+/**
+ * Forgotten password: the user calls support, the admin verifies them and resets.
+ * The temporary password is shown once to the admin (never stored in plain text or logged);
+ * the user must set a new one at the next login (mustChangePassword).
+ */
+export const adminResetPasswordResponseSchema = z
+  .object({ temporaryPassword: z.string() })
+  .meta({ id: 'AdminResetPasswordResponse' });
+export type AdminResetPasswordResponse = z.infer<typeof adminResetPasswordResponseSchema>;

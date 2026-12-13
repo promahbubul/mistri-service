@@ -1,4 +1,8 @@
-import { canUploadPurpose, type SignUploadBody, type SignUploadResponse } from '@mistri/shared';
+import {
+  canUploadPurpose,
+  type SignUploadBody,
+  type SignUploadResponse,
+} from '../../contracts/index.ts';
 
 import type { Storage } from '../../lib/storage.ts';
 import type { AuthContext } from '../../shared/auth-context.ts';

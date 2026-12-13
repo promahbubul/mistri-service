@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { PUSH_MAX_ATTEMPTS } from '@mistri/shared';
+import { PUSH_MAX_ATTEMPTS } from '../contracts/index.ts';
 import { Expo, type ExpoPushMessage, type ExpoPushTicket } from 'expo-server-sdk';
 import type { Logger } from 'pino';
 

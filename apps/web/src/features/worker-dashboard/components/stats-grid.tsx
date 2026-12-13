@@ -1,4 +1,4 @@
-import { formatTaka, toBanglaDigits, type WorkerDashboard } from '@mistri/shared';
+import { formatTaka, toBanglaDigits, type WorkerDashboard } from '@/contracts';
 import { CalendarPlus, CircleCheckBig, HandCoins, Wallet, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 

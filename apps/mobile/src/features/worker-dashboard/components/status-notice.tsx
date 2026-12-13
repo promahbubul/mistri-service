@@ -1,4 +1,4 @@
-import type { MyWorkerProfile } from '@mistri/shared';
+import type { MyWorkerProfile } from '@/contracts';
 import { router } from 'expo-router';
 import { Clock, ShieldAlert } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';

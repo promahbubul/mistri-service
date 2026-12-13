@@ -1,4 +1,4 @@
-import { dataResponse, myWorkerProfileSchema, type ApplyWorkerBody } from '@mistri/shared';
+import { dataResponse, myWorkerProfileSchema, type ApplyWorkerBody } from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
 

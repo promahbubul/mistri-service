@@ -13,7 +13,7 @@ import {
   type PaymentAccounts,
   type Settlement,
   type SettlementMethod,
-} from '@mistri/shared';
+} from '@/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { CircleCheckBig, Wallet } from 'lucide-react';
 import Link from 'next/link';

@@ -1,4 +1,4 @@
-import type { AuthTokensResponse, AuthUser, Role } from '@mistri/shared';
+import type { AuthTokensResponse, AuthUser, Role } from '@/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   createContext,

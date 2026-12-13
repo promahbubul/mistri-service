@@ -1,4 +1,4 @@
-import { createReviewBodySchema, idSchema } from '@mistri/shared';
+import { createReviewBodySchema, idSchema } from '../../contracts/index.ts';
 import { Router } from 'express';
 import { z } from 'zod';
 

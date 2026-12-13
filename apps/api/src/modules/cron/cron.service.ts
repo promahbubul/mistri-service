@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@mistri/db';
+import type { PrismaClient } from '../../db/index.ts';
 import {
   CRON_BATCH_SIZE,
   cleanupCutoffs,
@@ -6,7 +6,7 @@ import {
   reminderDayStart,
   type CronJob,
   type CronResult,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 
 import { loadCommissionSettings } from '../../lib/commission-settings.ts';
 import type { CreatedNotification, Notifier } from '../notifications/notifier.ts';

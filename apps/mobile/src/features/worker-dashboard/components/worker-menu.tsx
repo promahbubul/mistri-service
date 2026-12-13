@@ -1,4 +1,4 @@
-import { formatTaka, toBanglaDigits, type WorkerDashboard } from '@mistri/shared';
+import { formatTaka, toBanglaDigits, type WorkerDashboard } from '@/contracts';
 import { router, type Href } from 'expo-router';
 import {
   Bell,

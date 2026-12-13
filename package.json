@@ -12,12 +12,13 @@
     "dev:web": "turbo run dev --filter=@mistri/web",
     "dev:mobile": "pnpm --filter @mistri/mobile start",
     "build": "turbo run build",
-    "build:api": "pnpm --filter @mistri/api run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "contracts:check": "node scripts/check-contracts.mjs",
+    "contracts:sync": "node scripts/sync-contracts.mjs",
     "prepare": "husky"
   },
   "devDependencies": {

@@ -2,7 +2,7 @@
  * Cookie names and rules shared by the BFF (route handler) and proxy.ts (page protection).
  * Keep this file free of Node-only imports: proxy.ts may run in a lighter runtime.
  */
-import type { Role } from '@mistri/shared';
+import type { Role } from '@/contracts';
 
 /** Access token, set by the BFF. Only sent to /api/v1, never readable by page JavaScript. */
 export const ACCESS_COOKIE = 'mistri_at';

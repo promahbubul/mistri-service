@@ -1,6 +1,6 @@
 'use client';
 
-import type { AuthUser } from '@mistri/shared';
+import type { AuthUser } from '@/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';

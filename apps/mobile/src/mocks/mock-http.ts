@@ -1,8 +1,8 @@
 /**
  * Small helpers shared by the fake API files (mock-api.ts, mock-bookings.ts).
- * Every answer is parsed with the @mistri/shared schema first, so it cannot drift from the contract.
+ * Every answer is parsed with the src/contracts schema first, so it cannot drift from the contract.
  */
-import { errorResponseSchema, type ApiErrorCode } from '@mistri/shared';
+import { errorResponseSchema, type ApiErrorCode } from '@/contracts';
 import { z } from 'zod';
 
 export interface MockResult {

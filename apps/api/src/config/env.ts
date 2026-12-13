@@ -1,4 +1,4 @@
-import { cronSecretSchema } from '@mistri/shared';
+import { cronSecretSchema } from '../contracts/index.ts';
 import { z } from 'zod';
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
@@ -6,7 +6,7 @@ const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65_535).default(5000),
-  /** mysql://… — TLS rules are enforced by createPrismaClient (@mistri/db). */
+  /** mysql://… — TLS rules are enforced by createPrismaClient (src/db). */
   DATABASE_URL: z.string().min(1),
   /** Keep small: TiDB Serverless and shared hosting limit connections. */
   DB_CONNECTION_LIMIT: z.coerce.number().int().min(1).max(50).default(5),

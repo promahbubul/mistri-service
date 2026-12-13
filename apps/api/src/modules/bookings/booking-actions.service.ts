@@ -1,4 +1,4 @@
-import { Prisma, type PrismaClient } from '@mistri/db';
+import { Prisma, type PrismaClient } from '../../db/index.ts';
 import {
   BOOKING_ACTION_NOTIFICATIONS,
   OPEN_COMPLAINT_STATUSES,
@@ -15,7 +15,7 @@ import {
   type BookingStatus,
   type CommissionSettings,
   type CUSTOMER_PAYMENT_METHODS,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 
 import { loadCommissionSettings } from '../../lib/commission-settings.ts';
 import type { Storage } from '../../lib/storage.ts';
@@ -27,7 +27,7 @@ import { toWorkerCard, workerInclude } from '../workers/workers.mapper.ts';
 
 import type { BookingsService } from './bookings.service.ts';
 
-/** Not exported by @mistri/shared as a type; derived from its list. */
+/** Not exported by src/contracts as a type; derived from its list. */
 type CustomerPaymentMethod = (typeof CUSTOMER_PAYMENT_METHODS)[number];
 
 export interface BookingActionsServiceDeps {

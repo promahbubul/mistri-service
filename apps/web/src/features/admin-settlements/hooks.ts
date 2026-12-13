@@ -1,6 +1,6 @@
 'use client';
 
-import { UPLOAD_RULES, type SettlementStatus } from '@mistri/shared';
+import { UPLOAD_RULES, type SettlementStatus } from '@/contracts';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { adminCommissionQueryKeys } from '@/features/admin-commissions/hooks';

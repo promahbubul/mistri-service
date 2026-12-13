@@ -1,5 +1,5 @@
-import { Prisma } from '@mistri/db';
-import type { ErrorResponse } from '@mistri/shared';
+import { Prisma } from '../db/index.ts';
+import type { ErrorResponse } from '../contracts/index.ts';
 import type { ErrorRequestHandler, Response } from 'express';
 
 import { AppError } from '../shared/app-error.ts';

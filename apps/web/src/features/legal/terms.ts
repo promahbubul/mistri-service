@@ -1,6 +1,6 @@
 import type { LegalText } from './components/legal-page';
 
-/** Follows the booking and commission rules in @mistri/shared. Change it together with them. */
+/** Follows the booking and commission rules in src/contracts. Change it together with them. */
 export const TERMS: LegalText = {
   title: 'ব্যবহারের শর্ত',
   intro:

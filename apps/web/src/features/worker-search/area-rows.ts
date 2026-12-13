@@ -1,4 +1,4 @@
-import { buildAreaTree, type Area, type AreaNode } from '@mistri/shared';
+import { buildAreaTree, type Area, type AreaNode } from '@/contracts';
 
 function flatten(nodes: AreaNode[], depth = 0): { area: Area; depth: number }[] {
   return nodes.flatMap((node) => [{ area: node, depth }, ...flatten(node.children, depth + 1)]);

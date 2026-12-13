@@ -52,7 +52,7 @@ describe('formatDateTime', () => {
   });
 });
 
-describe('re-exports from @mistri/shared', () => {
+describe('re-exports from src/contracts', () => {
   it('formats poisha as taka', () => {
     expect(formatTaka(240000)).toBe('৳২,৪০০');
   });

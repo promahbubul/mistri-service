@@ -1,10 +1,6 @@
 'use client';
 
-import {
-  COMMISSION_STATUSES,
-  COMMISSION_STATUS_LABELS,
-  type CommissionStatus,
-} from '@mistri/shared';
+import { COMMISSION_STATUSES, COMMISSION_STATUS_LABELS, type CommissionStatus } from '@/contracts';
 import { ReceiptText } from 'lucide-react';
 import { useState } from 'react';
 

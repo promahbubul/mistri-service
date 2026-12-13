@@ -8,7 +8,7 @@ import {
   ORDER_MAX_QUANTITY,
   type DeliveryMethod,
   type Product,
-} from '@mistri/shared';
+} from '@/contracts';
 import { z } from 'zod';
 
 const cartItemSchema = z.object({

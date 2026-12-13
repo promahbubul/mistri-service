@@ -13,7 +13,7 @@ import {
   lastDhakaDays,
   lastDhakaMonths,
   type BookingStatus,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import type { StoredComplaint } from './admin-complaints';
 import type { WorkerAccount } from './admin-workers';

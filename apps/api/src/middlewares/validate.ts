@@ -12,7 +12,7 @@ export interface RequestSchemas {
 const PARTS = ['params', 'query', 'body'] as const;
 
 /**
- * Validate `req.params`, `req.query` and `req.body` with zod (schemas from @mistri/shared).
+ * Validate `req.params`, `req.query` and `req.body` with zod (schemas from src/contracts).
  * On success the parsed values (defaults applied, phones normalised…) replace the raw ones.
  * On failure: 400 VALIDATION_ERROR with one detail per problem, path prefixed by the part.
  */

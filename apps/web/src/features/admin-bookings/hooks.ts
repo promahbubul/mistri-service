@@ -1,6 +1,6 @@
 'use client';
 
-import type { BookingActionBody } from '@mistri/shared';
+import type { BookingActionBody } from '@/contracts';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { adminCommissionQueryKeys } from '@/features/admin-commissions/hooks';

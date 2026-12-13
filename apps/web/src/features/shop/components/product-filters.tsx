@@ -1,6 +1,6 @@
 'use client';
 
-import type { Skill } from '@mistri/shared';
+import type { Skill } from '@/contracts';
 import { Search } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';

@@ -3,7 +3,7 @@ import {
   availableWorkerActions,
   type WorkerAction,
   type WorkerStatus,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { toAsciiDigits } from '@/features/commissions/schemas';
 

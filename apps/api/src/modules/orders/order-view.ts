@@ -1,11 +1,11 @@
-import type { Prisma } from '@mistri/db';
+import type { Prisma } from '../../db/index.ts';
 import {
   availableOrderActions,
   type customerPaymentMethodSchema,
   type Order,
   type OrderActor,
   type OrderStatusLog,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import type { z } from 'zod';
 
 import type { Storage } from '../../lib/storage.ts';

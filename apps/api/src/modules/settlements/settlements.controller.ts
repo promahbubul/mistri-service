@@ -1,4 +1,8 @@
-import type { CreateSettlementData, PaymentAccounts, ReviewSettlementBody } from '@mistri/shared';
+import type {
+  CreateSettlementData,
+  PaymentAccounts,
+  ReviewSettlementBody,
+} from '../../contracts/index.ts';
 import type { RequestHandler } from 'express';
 
 import { requireAuth } from '../../middlewares/authenticate.ts';

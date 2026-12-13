@@ -7,7 +7,7 @@ import {
   formatPhoneLocal,
   type AdminComplaint,
   type ComplaintStatus,
-} from '@mistri/shared';
+} from '@/contracts';
 import { MessageSquareWarning, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';

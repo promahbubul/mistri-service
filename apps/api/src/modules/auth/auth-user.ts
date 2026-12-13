@@ -1,9 +1,9 @@
-import type { User } from '@mistri/db';
-import type { AuthUser } from '@mistri/shared';
+import type { User } from '../../db/index.ts';
+import type { AuthUser } from '../../contracts/index.ts';
 
 import type { Storage } from '../../lib/storage.ts';
 
-/** The user as every client sees it (AuthUser in @mistri/shared). Never exposes the hash. */
+/** The user as every client sees it (AuthUser in src/contracts). Never exposes the hash. */
 export function toAuthUser(user: User, storage: Pick<Storage, 'tryPublicUrl'>): AuthUser {
   return {
     id: user.id,

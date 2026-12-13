@@ -9,7 +9,7 @@
  * CSRF: cookies are SameSite=Lax, and every request that changes something must come from our own
  * origin and carry JSON (a cross-site HTML form can do neither).
  */
-import { authTokensResponseSchema, type AuthUser } from '@mistri/shared';
+import { authTokensResponseSchema, type AuthUser } from '@/contracts';
 
 import {
   ACCESS_COOKIE,

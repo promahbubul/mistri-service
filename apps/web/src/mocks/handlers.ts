@@ -1,5 +1,5 @@
 /**
- * Fake API for development and tests, built from the @mistri/shared contract (MSW).
+ * Fake API for development and tests, built from the src/contracts contract (MSW).
  * It answers like the web BFF (src/server/bff.ts), not like the raw API: session routes return the
  * user without tokens and set the `mistri_session` cookie that proxy.ts reads.
  * Every response is parsed with the shared schema before it is sent, so a mock can never drift
@@ -52,7 +52,7 @@ import {
   workerReviewsResponseSchema,
   type ApiErrorCode,
   type AuthUser,
-} from '@mistri/shared';
+} from '@/contracts';
 import { HttpResponse, http } from 'msw/http';
 import { z } from 'zod';
 

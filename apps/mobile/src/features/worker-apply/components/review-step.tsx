@@ -1,4 +1,4 @@
-import { formatTaka, toBanglaDigits } from '@mistri/shared';
+import { formatTaka, toBanglaDigits } from '@/contracts';
 import { Image } from 'expo-image';
 import { useWatch } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';

@@ -1,6 +1,6 @@
 'use client';
 
-import type { PaymentAccounts, SettlementMethod } from '@mistri/shared';
+import type { PaymentAccounts, SettlementMethod } from '@/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { adminCommissionQueryKeys } from '@/features/admin-commissions/hooks';

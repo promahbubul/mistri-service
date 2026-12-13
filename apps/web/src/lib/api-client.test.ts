@@ -10,7 +10,7 @@ import {
   workerCardSchema,
   workerProfileSchema,
   workerReviewsResponseSchema,
-} from '@mistri/shared';
+} from '@/contracts';
 import { HttpResponse, http } from 'msw/http';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';

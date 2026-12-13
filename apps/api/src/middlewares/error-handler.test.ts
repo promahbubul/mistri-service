@@ -1,4 +1,4 @@
-import { Prisma } from '@mistri/db';
+import { Prisma } from '../db/index.ts';
 import express from 'express';
 import { pinoHttp } from 'pino-http';
 import request from 'supertest';

@@ -6,7 +6,6 @@
     "@expo-google-fonts/hind-siliguri": "^0.4.1",
     "@expo/ui": "~58.1.1",
     "@hookform/resolvers": "^7.0.13",
-    "@mistri/shared": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "axios": "^1.22.0",
     "expo": "~58.1.2",

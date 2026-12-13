@@ -6,7 +6,7 @@ import {
   reviewSettlementBodySchema,
   type ReviewSettlementBody,
   type Settlement,
-} from '@mistri/shared';
+} from '@/contracts';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ComplaintStatus } from '@mistri/shared';
+import type { ComplaintStatus } from '@/contracts';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { bookingQueryKeys } from '@/features/bookings/hooks';

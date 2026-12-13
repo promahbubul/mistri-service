@@ -3,7 +3,7 @@ import {
   WORKER_STATUS_LABELS,
   type Availability,
   type MyWorkerProfile,
-} from '@mistri/shared';
+} from '@/contracts';
 import { BadgeCheck } from 'lucide-react-native';
 import { StyleSheet, Switch, View } from 'react-native';
 

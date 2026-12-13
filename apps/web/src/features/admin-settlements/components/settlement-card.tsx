@@ -7,7 +7,7 @@ import {
   formatTaka,
   toBanglaDigits,
   type Settlement,
-} from '@mistri/shared';
+} from '@/contracts';
 import { Copy, ImageIcon } from 'lucide-react';
 import { toast } from 'sonner';
 

@@ -10,7 +10,7 @@
    - **শিহাব:** শুধু `apps/api` (Express)
    - **সাকিব:** `apps/web` (Next.js) আর `apps/mobile` (Expo)
 3. **তিনটা সোনালি নিয়ম:**
-   - **API আগে:** শিহাব আর মাহবুব `packages/shared`-এ schema ঠিক করবেন। সাকিব সেটা দেখে MSW-র নকল ডাটা দিয়ে UI বানাবেন। কাউকে কারো জন্য বসে থাকতে হবে না।
+   - **API আগে:** শিহাব আর মাহবুব `apps/*/src/contracts`-এ schema ঠিক করবেন। সাকিব সেটা দেখে MSW-র নকল ডাটা দিয়ে UI বানাবেন। কাউকে কারো জন্য বসে থাকতে হবে না।
    - **নিজের ফোল্ডারে থাকুন:** অন্যের অংশে কিছু বদলাতে হলে আগে তাঁকে জানাতে হবে।
    - **ছোট PR, রোজ rebase:** একটা Issue মানে একটা branch, মানে একটা PR, ১–২ দিনের কাজ।
 4. **AI-এর নিয়ম:** রিপোর রুটের [AGENTS.md](../AGENTS.md) (Claude Code পড়ে `CLAUDE.md` হয়ে) সব AI নিজে থেকেই পড়বে। এর বাইরে কিছু করতে বলবেন না।
@@ -63,7 +63,7 @@ After coding: run lint, typecheck and tests, and paste the real results.
 Read AGENTS.md and docs/IMPLEMENTATION_PLAN.md sections 3 and 6 (Phase A1).
 Task: convert this repo into a pnpm workspace + Turborepo monorepo.
 - git mv backend → apps/api, frontend → apps/web, mobile-app → apps/mobile (keep history).
-- Root package.json (packageManager pnpm), pnpm-workspace.yaml (apps/*, packages/*), turbo.json with dev/build/lint/typecheck/test tasks.
+- Root package.json (packageManager pnpm), pnpm-workspace.yaml (apps/*), turbo.json with dev/build/lint/typecheck/test tasks.
 - Remove the 3 per-app lockfiles and create one root lockfile. Move settings from frontend/pnpm-workspace.yaml to the root.
 - Configure Expo Metro for the monorepo according to the Expo docs for the installed SDK version.
 - Rename the mobile app: name "Mistri 24/7", slug "mistri247", scheme "mistri247". Delete apps/mobile/LICENSE (it is Expo's template license).
@@ -87,8 +87,8 @@ Show the plan first. Run everything locally and report.
 
 ```
 Read AGENTS.md, PROJECT_STORY.md section 7 and IMPLEMENTATION_PLAN.md Phase B4 (including the index list).
-Task: packages/db with Prisma 7 (MySQL provider) against TiDB Cloud, .env.example (no Docker, no Redis).
-Create packages/db with the Prisma schema for all tables (22 in the end): snake_case @map, FKs with explicit onDelete,
+Task: apps/api/prisma with Prisma 7 (MySQL provider) against TiDB Cloud, .env.example (no Docker, no Redis).
+Create apps/api/prisma with the Prisma schema for all tables (22 in the end): snake_case @map, FKs with explicit onDelete,
 unique constraints and indexes from the plan, money as Int (poisha), enums from the story.
 Add seed.ts: skills, Fulbaria areas, 1 admin, 5 fake workers (fake data only).
 Show me the schema for review BEFORE creating the migration.
@@ -98,7 +98,7 @@ Show me the schema for review BEFORE creating the migration.
 
 ```
 Read AGENTS.md and IMPLEMENTATION_PLAN.md sections 4 and B5.
-Task: create packages/shared with enums (roles, booking status, worker status, availability, payment method),
+Task: create apps/*/src/contracts with enums (roles, booking status, worker status, availability, payment method),
 Bangla labels for each enum value, common zod schemas (pagination, error response, phone E.164 BD),
 and OpenAPI generation with @asteasolutions/zod-to-openapi, so apps/api can serve Swagger UI at /api/v1/docs.
 Export types for web and mobile. Show the plan first.
@@ -111,8 +111,8 @@ Docker আর Redis বাদ দেওয়ার পর `IMPLEMENTATION_PLAN.
 ### Prompt M6 — Auth-এর shared schema (Phase C, শিহাবের S2-এর আগে) ✅ করা হয়েছে, পরে OTP বাদ দিয়ে পাসওয়ার্ডে বদলানো (PR #10)
 
 ```
-Read AGENTS.md, packages/shared/README.md and IMPLEMENTATION_PLAN.md Phase C.
-Task: add the auth contract to packages/shared (new file src/auth.ts, exported from the index):
+Read AGENTS.md, apps/*/src/contracts/README.md and IMPLEMENTATION_PLAN.md Phase C.
+Task: add the auth contract to apps/*/src/contracts (new file src/auth.ts, exported from the index):
 - otpRequestBody { phone }, otpVerifyBody { phone, code (6 digits) }, refreshBody { refreshToken } (mobile only; web uses the cookie)
 - authTokensResponse { accessToken, accessTokenExpiresAt, refreshToken?, user }
 - meResponse (id, phone, name, role, avatarUrl, createdAt) and updateMeBody (name, avatarUrl; all optional, at least one)
@@ -121,7 +121,7 @@ Task: add the auth contract to packages/shared (new file src/auth.ts, exported f
 Tests for valid and invalid inputs. Additive change only. Show the schema list first and wait for my OK.
 ```
 
-শেষ হলে শিহাব আর সাকিবকে জানাবেন: "auth schema `@mistri/shared`-এ আছে, S2 আর K2 শুরু করা যায়।"
+শেষ হলে শিহাব আর সাকিবকে জানাবেন: "auth schema `src/contracts`-এ আছে, S2 আর K2 শুরু করা যায়।"
 
 ### Prompt M7 — SMS গেটওয়ে বাছাই (সিদ্ধান্ত D6) ⏸️ করা হয়েছে, পরে স্থগিত (OTP বাদ, সিদ্ধান্ত 0002)
 
@@ -141,7 +141,7 @@ Do not write code. Do not sign up or contact any provider.
 
 ```
 Read AGENTS.md, IMPLEMENTATION_PLAN.md Phase D and the security checklist.
-Task: add the uploads contract to packages/shared: presignUploadBody (purpose: AVATAR | NID | PORTFOLIO | BOOKING_BEFORE | BOOKING_AFTER,
+Task: add the uploads contract to apps/*/src/contracts: presignUploadBody (purpose: AVATAR | NID | PORTFOLIO | BOOKING_BEFORE | BOOKING_AFTER,
 contentType, sizeBytes), presignUploadResponse (uploadUrl, key, expiresAt), and per-purpose limits (allowed MIME types, max size)
 as exported constants so api, web and mobile use the same numbers. NID goes to the private bucket.
 Also write docs/STORAGE.md: bucket layout, key naming (random, no user data), signed URL lifetimes, EXIF stripping.
@@ -152,7 +152,7 @@ Additive change only. Show the plan first.
 
 ```
 Read PROJECT_STORY.md section 5 and IMPLEMENTATION_PLAN.md Phase E.
-Task: add packages/shared/src/booking-transitions.ts: a pure, typed table (from status × action → to status, allowed roles)
+Task: add apps/api/src/contracts/booking-transitions.ts: a pure, typed table (from status × action → to status, allowed roles)
 plus canTransition(from, action, role). No I/O. Exhaustive tests for every valid and invalid pair.
 apps/api (S4) will import it so the server, web and mobile agree on which buttons to show.
 Show the table for review before writing code.
@@ -180,6 +180,7 @@ Show the table for review before writing code.
 | M23 | সব branch `main`-এ (API, ওয়েব, মোবাইল), CI খোলার root সেটিং                                                             | #42–#44  |
 | M24 | ওয়েব `main` থেকে নিজে থেকে Hostinger-এ deploy                                                                           | #45      |
 | M25 | API `main` থেকে নিজে থেকে Hostinger-এ deploy (`dist/` build, Prisma generate)                                           | #46      |
+| M26 | `packages/` নেই: প্রতিটা app-এর নিজের contracts, lockfile আর `node_modules`; API Root `apps/api` থেকে deploy             | #48      |
 
 এর বাইরে: প্রথম deploy (ওয়েব আর API, [DEPLOYMENT.md](DEPLOYMENT.md), #33)।
 
@@ -201,8 +202,8 @@ Task: restructure apps/api: src/config/env.ts (zod-validated env, fail fast), sr
 authorization, password, nid, phone), app.ts (exports the express app) and server.ts (listen + graceful shutdown on SIGTERM).
 Middlewares: helmet, cors (origins from env), json limit 1mb, requestId, validate(zodSchema), notFound, errorHandler with an AppError class
 and the error format from AGENTS.md. Add GET /health and GET /ready (checks the DB with SELECT 1). Remove the demo "/" and "/profile" routes.
-Use createPrismaClient from @mistri/db (one client per process). Serve Swagger UI at /api/v1/docs from
-generateOpenApiDocument() in @mistri/shared/openapi (finishes task B5). Tests run against the mistri_test database.
+Use createPrismaClient from src/db (one client per process). Serve Swagger UI at /api/v1/docs from
+generateOpenApiDocument() in `apps/api/src/contracts/openapi.ts` (finishes task B5). Tests run against the mistri_test database.
 Add build/start/test scripts, plus Vitest + Supertest with tests for health, 404 format and validation error format.
 Scope: apps/api only. Show the plan first, then run lint/typecheck/test and report.
 ```
@@ -222,7 +223,7 @@ Tokens: jose, access 15 min, refresh 30 days, rotated, stored hashed, reuse dete
 Middlewares authenticate() and authorize(...roles).
 Tests: register + duplicate phone 409, wrong password, lock after 5 failures, mustChangePassword flow, refresh rotation,
 password change revokes sessions, 401 without token, 403 wrong role.
-Use the request/response schemas from @mistri/shared (added by Mahbub in M6). If one is missing, ask Mahbub; do not edit packages/shared.
+Use the request/response schemas from src/contracts (added by Mahbub in M6). If one is missing, ask Mahbub; do not edit apps/*/src/contracts.
 ```
 
 ### Prompt S3 — মিস্ত্রী module (Phase D)
@@ -239,7 +240,7 @@ Tests per endpoint, including IDOR (a worker editing another worker → 403).
 
 ```
 Read AGENTS.md, PROJECT_STORY.md section 5 (status flow) and IMPLEMENTATION_PLAN.md Phase E.
-Task: modules/bookings. The transition table already exists: canTransition() / availableActions() from @mistri/shared
+Task: modules/bookings. The transition table already exists: canTransition() / availableActions() from src/contracts
 (booking-transitions.ts, read its header for what YOU must still check: ownership, photos, finalAmount, reasons).
 Implement the endpoints from Phase E on top of it; never re-encode the rules in apps/api. Each transition runs in one Prisma transaction:
 update the booking, insert booking_status_logs, enqueue a notification. An invalid transition returns 409.
@@ -260,7 +261,7 @@ S1–S4 আর Phase D, E, F-এর কাজ branch-এ push করা আছ�
 ### Prompt S5 — নোটিফিকেশন আর push (Phase G)
 
 ```
-Read AGENTS.md, IMPLEMENTATION_PLAN.md Phase G and packages/shared/src/notifications.ts (its header lists what YOU must check).
+Read AGENTS.md, IMPLEMENTATION_PLAN.md Phase G and apps/api/src/contracts/notifications.ts (its header lists what YOU must check).
 Task: modules/notifications: GET /notifications?unreadOnly=&cursor=, GET /notifications/unread-count,
 POST /notifications/:id/read, POST /notifications/read-all, POST /push-tokens, DELETE /push-tokens/:token.
 Add lib/notify: one helper that writes notifications rows inside the caller's transaction (buildNotification,
@@ -274,7 +275,7 @@ Scope: apps/api only. Show the plan first.
 ### Prompt S6 — অভিযোগ (Phase G)
 
 ```
-Read AGENTS.md, IMPLEMENTATION_PLAN.md Phase G and packages/shared/src/complaints.ts (header: decisions E1–E3).
+Read AGENTS.md, IMPLEMENTATION_PLAN.md Phase G and apps/api/src/contracts/complaints.ts (header: decisions E1–E3).
 Task: modules/complaints: POST /complaints, GET /complaints, GET /admin/complaints, PATCH /admin/complaints/:id.
 Use COMPLAINT_TRANSITIONS / canChangeComplaintStatus / canCloseComplaint; never re-encode them.
 Change the booking DISPUTE action to create the complaint in the same transaction, and RESOLVE / CANCEL of a DISPUTED
@@ -287,7 +288,7 @@ Scope: apps/api only. Show the plan first.
 ### Prompt S7 — অ্যাডমিনের পরিসংখ্যান, অডিট লগ আর রিপোর্ট (Phase G)
 
 ```
-Read AGENTS.md, IMPLEMENTATION_PLAN.md Phase G and packages/shared/src/{admin-stats,audit,reports}.ts.
+Read AGENTS.md, IMPLEMENTATION_PLAN.md Phase G and apps/api/src/contracts/{admin-stats,audit,reports}.ts.
 Task: GET /admin/stats (adminStatsSchema; buckets from lastDhakaDays / lastDhakaMonths, bounds from dhakaDayRangeToUtc,
 every bucket present, zeros included), GET /admin/audit-logs (filters from adminListAuditLogsQuerySchema, newest first,
 before/after through redactAuditValue), GET /admin/reports/:type?from=&to=&format=xlsx (REPORT_COLUMNS, Bangla headers,
@@ -300,7 +301,7 @@ Scope: apps/api only. Show the plan first.
 ### Prompt S8 — মিস্ত্রী শপ (Phase S)
 
 ```
-Read AGENTS.md, docs/decisions/0006-product-shop.md, IMPLEMENTATION_PLAN.md Phase S and packages/shared/src/shop.ts
+Read AGENTS.md, docs/decisions/0006-product-shop.md, IMPLEMENTATION_PLAN.md Phase S and apps/api/src/contracts/shop.ts
 (its header is the checklist).
 Task: modules/products and modules/orders with the routes in Phase S. Prices and names come from the database, never the
 client; refuse with ORDER_PRICE_CHANGED when the total differs from expectedTotal. CONFIRM locks the product rows
@@ -315,7 +316,7 @@ Scope: apps/api only. Show the plan first.
 ### Prompt S9 — cron আর deploy-এর জন্য তৈরি হওয়া
 
 ```
-Read AGENTS.md, docs/DEPLOYMENT.md, docs/ENVIRONMENT_VARIABLES.md and packages/shared/src/system.ts.
+Read AGENTS.md, docs/DEPLOYMENT.md, docs/ENVIRONMENT_VARIABLES.md and apps/api/src/contracts/system.ts.
 Task 1: POST /api/v1/internal/cron/:job (cronJobParamsSchema). Compare X-Cron-Secret with env CRON_SECRET using
 crypto.timingSafeEqual, else 401; unknown job 404. Jobs commission-reminder and cleanup exactly as the system.ts header
 says (idempotent, CRON_BATCH_SIZE, cleanupCutoffs, reminderDayStart). Return cronResultSchema. Add CRON_SECRET to env.ts
@@ -329,7 +330,7 @@ Scope: apps/api only. Show the plan first.
 
 ## ৬. সাকিবের কাজ (Web + Mobile) আর AI prompt
 
-সাকিবকে বলবেন: "তুমি `apps/web` আর `apps/mobile`-এ কাজ করবে। API রেডি না থাকলে `packages/shared`-এর schema দেখে MSW দিয়ে নকল ডাটা বানাবে। রং আর ফন্ট শুধু theme token থেকে নেবে। প্রতিটা স্ক্রিনে loading, empty আর error অবস্থা দেখাতে হবে।"
+সাকিবকে বলবেন: "তুমি `apps/web` আর `apps/mobile`-এ কাজ করবে। API রেডি না থাকলে `apps/*/src/contracts`-এর schema দেখে MSW দিয়ে নকল ডাটা বানাবে। রং আর ফন্ট শুধু theme token থেকে নেবে। প্রতিটা স্ক্রিনে loading, empty আর error অবস্থা দেখাতে হবে।"
 
 ### Prompt K1 — ডিজাইন সিস্টেম (Sprint 0–1)
 
@@ -354,7 +355,7 @@ Use `pnpm expo install` for packages. Show the plan first.
 ```
 Task: in apps/web and apps/mobile create lib/api-client (fetch/axios wrapper: base URL from env, attaches the token,
 on 401 refreshes once then logs out, parses the {data}/{error} format into a typed ApiError), lib/query-client (TanStack Query defaults),
-and MSW handlers built from packages/shared schemas, so screens work before the API exists.
+and MSW handlers built from apps/*/src/contracts schemas, so screens work before the API exists.
 ```
 
 ### Prompt K3 — লগইন (Phase C)
@@ -396,7 +397,7 @@ schemas. Loading, empty and error states; check at mobile width. Scope: apps/web
 ### Prompt K10 — নোটিফিকেশন (web + mobile)
 
 ```
-Read packages/shared/src/notifications.ts and IMPLEMENTATION_PLAN.md Phase G.
+Read apps/api/src/contracts/notifications.ts and IMPLEMENTATION_PLAN.md Phase G.
 Task: features/notifications: bell with the unread count (poll GET /notifications/unread-count every
 NOTIFICATIONS_POLL_SECONDS while visible, stop in the background), list with unreadOnly filter and infinite scroll,
 mark one / all read, open the related screen from notification.data (ids only).
@@ -407,7 +408,7 @@ Scope: apps/web and apps/mobile only. Show the plan first.
 ### Prompt K11 — অভিযোগ (web + mobile)
 
 ```
-Read packages/shared/src/complaints.ts.
+Read apps/api/src/contracts/complaints.ts.
 Task: features/complaints for customers and workers: "অভিযোগ করুন" (from a booking or general, createComplaintBodySchema),
 my complaints list with status badges (COMPLAINT_STATUS_LABELS) and the admin's resolution. Scope: apps/web and apps/mobile.
 ```
@@ -415,7 +416,7 @@ my complaints list with status badges (COMPLAINT_STATUS_LABELS) and the admin's 
 ### Prompt K12 — অ্যাডমিন প্যানেল (web)
 
 ```
-Read IMPLEMENTATION_PLAN.md Phases D–G and packages/shared (admin-stats, workers, bookings, booking-actions, commissions,
+Read IMPLEMENTATION_PLAN.md Phases D–G and apps/*/src/contracts (admin-stats, workers, bookings, booking-actions, commissions,
 payments, complaints, audit, reports).
 Task (apps/web, admin/*, TanStack Table): dashboard (8 cards, 3 charts, poll every ADMIN_STATS_POLL_SECONDS);
 bookings with assign / unassign / resolve (actions from the API's `actions`); worker applications with approve / reject /
@@ -427,7 +428,7 @@ Scope: apps/web only. One feature per PR. Show the plan first.
 ### Prompt K13 — মিস্ত্রী শপ (web + mobile)
 
 ```
-Read docs/decisions/0006-product-shop.md and packages/shared/src/shop.ts.
+Read docs/decisions/0006-product-shop.md and apps/api/src/contracts/shop.ts.
 Task: customers and workers: product list (filter by skill, workers start with their own skills), product detail, cart on
 the device (Zustand + AsyncStorage / localStorage), checkout (pickup or home delivery with GET /shop/settings fee, cash or
 TrxID, send expectedTotal; on ORDER_PRICE_CHANGED reload the cart), my orders with status and cancel while PLACED.
@@ -453,7 +454,7 @@ without it, see DEPLOYMENT.md). Scope: apps/web only. Show the plan first.
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | merge conflict                   | `git pull --rebase origin main`। lockfile-এ কনফ্লিক্ট হলে `main`-এর ভার্সন নিয়ে `pnpm install`। বুঝতে না পারলে মাহবুবকে ডাকবেন, AI-কে দিয়ে আন্দাজে ঠিক করাবেন না                                              |
 | AI অন্যের ফোল্ডারে হাত দিয়েছে      | `git restore <path>` দিয়ে ফেরত আনুন, prompt-এ Scope আরও পরিষ্কার করে লিখুন                                                                                                                                 |
-| API-তে নতুন field লাগবে           | Issue খুলে শিহাব আর মাহবুবকে tag করুন, নিজে `packages/shared` বদলাবেন না                                                                                                                                   |
+| API-তে নতুন field লাগবে           | Issue খুলে শিহাব আর মাহবুবকে tag করুন, নিজে `apps/*/src/contracts` বদলাবেন না                                                                                                                              |
 | CI লাল                           | লগ পড়ুন, নিজের মেশিনে একই কমান্ড চালান। CI বন্ধ করে merge করবেন না                                                                                                                                         |
 | AI বলছে "done" কিন্তু টেস্ট চালায়নি | বিশ্বাস করবেন না। "Run the tests and show me the output" বলুন                                                                                                                                             |
 | gitleaks PR লাল করেছে            | log-এ কোন ফাইল আর লাইন দেখুন। সত্যিই secret হলে সেটা বদলে ফেলুন (নতুন key), শুধু মুছলে ইতিহাসে থাকে। ভুল করে ধরলে মাহবুবকে বলুন, তিনি `.gitleaks.toml`-এ ছাড় দেবেন                                                |
@@ -464,13 +465,13 @@ without it, see DEPLOYMENT.md). Scope: apps/web only. Show the plan first.
 
 Renovate প্রতি **সোমবার সকাল ৯টার আগে** (ঢাকার সময়) প্যাকেজ আপডেটের PR খোলে। নিয়মগুলো `renovate.json`-এ।
 
-| PR                                                      | কী করবেন                                                                              |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **"all non-major dependencies"** (patch + minor একসাথে) | CI সবুজ হলে মাহবুব একবার দেখে merge করবেন                                               |
-| **major** লেবেল (একটা প্যাকেজ)                           | changelog পড়ুন। যার app-এ প্রভাব পড়বে, তিনি নিজের মেশিনে চালিয়ে দেখবেন, তারপর merge     |
-| **security** লেবেল                                      | যত দ্রুত সম্ভব। এগুলো ৩ দিন অপেক্ষা না করে সাথে সাথে আসে                                   |
-| **prisma** / **next** গ্রুপ                               | সংশ্লিষ্ট প্যাকেজ একসাথে আপডেট হয়। Prisma আপডেটের পর `pnpm --filter @mistri/db generate` |
-| মাসে একবার **lock file maintenance**                    | শুধু `pnpm-lock.yaml` নতুন করে বানায়। CI সবুজ হলে merge                                   |
+| PR                                                      | কী করবেন                                                                                  |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **"all non-major dependencies"** (patch + minor একসাথে) | CI সবুজ হলে মাহবুব একবার দেখে merge করবেন                                                   |
+| **major** লেবেল (একটা প্যাকেজ)                           | changelog পড়ুন। যার app-এ প্রভাব পড়বে, তিনি নিজের মেশিনে চালিয়ে দেখবেন, তারপর merge         |
+| **security** লেবেল                                      | যত দ্রুত সম্ভব। এগুলো ৩ দিন অপেক্ষা না করে সাথে সাথে আসে                                       |
+| **prisma** / **next** গ্রুপ                               | সংশ্লিষ্ট প্যাকেজ একসাথে আপডেট হয়। Prisma আপডেটের পর `pnpm --filter @mistri/api db:generate` |
+| মাসে একবার **lock file maintenance**                    | শুধু `pnpm-lock.yaml` নতুন করে বানায়। CI সবুজ হলে merge                                       |
 
 - নতুন রিলিজ অন্তত **৩ দিন পুরনো** না হলে Renovate PR খোলে না। এটা নষ্ট বা ক্ষতিকর রিলিজ থেকে সুরক্ষা।
 - **Expo-র প্যাকেজ** (`expo`, `react-native`, `react` ইত্যাদি, `apps/mobile`-এ) Renovate আপডেট করে না। সাকিব `pnpm expo install --fix` বা Expo SDK upgrade দিয়ে করবেন।

@@ -1,4 +1,4 @@
-import { BOOKING_MIN_LEAD_MINUTES, toBanglaDigits } from '@mistri/shared';
+import { BOOKING_MIN_LEAD_MINUTES, toBanglaDigits } from '@/contracts';
 import { useState } from 'react';
 import { useController } from 'react-hook-form';
 import { ScrollView, StyleSheet, View } from 'react-native';

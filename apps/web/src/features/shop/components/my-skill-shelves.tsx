@@ -1,6 +1,6 @@
 'use client';
 
-import type { Skill } from '@mistri/shared';
+import type { Skill } from '@/contracts';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 

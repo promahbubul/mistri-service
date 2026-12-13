@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 
-import { createPrismaClient, type PrismaClient } from '@mistri/db';
+import { createPrismaClient, type PrismaClient } from '../db/index.ts';
 import { pino } from 'pino';
 
 import type { AppEnv } from '../app.ts';

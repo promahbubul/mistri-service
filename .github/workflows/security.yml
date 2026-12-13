@@ -50,6 +50,14 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # Reads pnpm-lock.yaml; no install needed. Moderate and low advisories are left to Renovate,
-      # so one transitive Expo advisory cannot block every PR.
-      - run: pnpm audit --prod --audit-level=high
+      # Reads each app's pnpm-lock.yaml (one lockfile per app); no install needed. Moderate and low
+      # advisories are left to Renovate, so one transitive Expo advisory cannot block every PR.
+      - name: pnpm audit (root and every app)
+        run: |
+          status=0
+          for dir in . apps/api apps/web apps/mobile; do
+            echo "::group::$dir"
+            (cd "$dir" && pnpm audit --prod --audit-level=high) || status=1
+            echo '::endgroup::'
+          done
+          exit $status

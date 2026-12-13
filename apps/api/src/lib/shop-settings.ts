@@ -1,10 +1,10 @@
-import type { PrismaClient } from '@mistri/db';
+import type { PrismaClient } from '../db/index.ts';
 import {
   DEFAULT_SHOP_DELIVERY_FEE,
   SHOP_DELIVERY_FEE_SETTING_KEY,
   shopSettingsSchema,
   type ShopSettings,
-} from '@mistri/shared';
+} from '../contracts/index.ts';
 
 /**
  * Shop settings from app_settings. A missing or invalid value falls back to the default (the same

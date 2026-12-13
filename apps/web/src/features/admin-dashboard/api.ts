@@ -1,4 +1,4 @@
-import { adminStatsSchema, dataResponse } from '@mistri/shared';
+import { adminStatsSchema, dataResponse } from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
 

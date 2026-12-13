@@ -5,7 +5,7 @@
 
 > **সিদ্ধান্ত (২০২৬-১২-০৯): Docker আর Redis ব্যবহার হবে না।** তার বদলে:
 >
-> - **ডাটাবেস:** dev-এ TiDB Cloud (TLS বাধ্যতামূলক), production-এ Hostinger MySQL (MariaDB, `localhost`), Prisma 7 + `@prisma/adapter-mariadb`। CI-তে MariaDB-তে migration যাচাই। প্রত্যেক ডেভেলপারের আলাদা ডাটাবেস `mistri_dev_<নাম>`, টেস্টের জন্য `mistri_test`। কোড আছে `packages/db`-এ।
+> - **ডাটাবেস:** dev-এ TiDB Cloud (TLS বাধ্যতামূলক), production-এ Hostinger MySQL (MariaDB, `localhost`), Prisma 7 + `@prisma/adapter-mariadb`। CI-তে MariaDB-তে migration যাচাই। প্রত্যেক ডেভেলপারের আলাদা ডাটাবেস `mistri_dev_<নাম>`, টেস্টের জন্য `mistri_test`। কোড আছে `apps/api/prisma`-এ।
 > - **Rate limit:** ভুল পাসওয়ার্ডের লক `users` টেবিলে (`failed_login_count`, `locked_until`)। সাধারণ API rate limit-এর জন্য `express-rate-limit`-এর memory store।
 > - **পুশ নোটিফিকেশন:** queue ছাড়া সরাসরি পাঠানো হবে, ব্যর্থ হলে কয়েকবার আবার চেষ্টা। SMS নেই (সিদ্ধান্ত [0002](decisions/0002-password-login.md))।
 > - **নির্দিষ্ট সময়ের কাজ** (বকেয়ার রিমাইন্ডার): Hostinger-এর cron থেকে সুরক্ষিত endpoint `POST /api/v1/internal/cron/<job>` ডাকা হবে ([0003](decisions/0003-hostinger-hosting.md))।
@@ -32,14 +32,14 @@
 
 ## ১. টিম আর দায়িত্ব
 
-| সদস্য      | ভূমিকা                      | যে অংশের মালিক (CODEOWNERS)                                                            |
-| --------- | -------------------------- | -------------------------------------------------------------------------------------- |
-| **মাহবুব** | সিস্টেম ডেভেলপার / টিম লিড  | `packages/db`, `packages/shared`, `.github/`, রুটের config, `AGENTS.md`, `docs/`, ডিপ্লয় |
-| **শিহাব** | Backend ডেভেলপার           | `apps/api`                                                                             |
-| **সাকিব** | Frontend + মোবাইল ডেভেলপার | `apps/web`, `apps/mobile`                                                              |
+| সদস্য      | ভূমিকা                      | যে অংশের মালিক (CODEOWNERS)                                                                     |
+| --------- | -------------------------- | ----------------------------------------------------------------------------------------------- |
+| **মাহবুব** | সিস্টেম ডেভেলপার / টিম লিড  | `apps/api/prisma`, `apps/*/src/contracts`, `.github/`, রুটের config, `AGENTS.md`, `docs/`, ডিপ্লয় |
+| **শিহাব** | Backend ডেভেলপার           | `apps/api`                                                                                      |
+| **সাকিব** | Frontend + মোবাইল ডেভেলপার | `apps/web`, `apps/mobile`                                                                       |
 
 - কেউ অন্যের ফোল্ডারে কিছু বদলালে সেই ফোল্ডারের মালিকের রিভিউ বাধ্যতামূলক।
-- `packages/shared`-এর API schema বদলাতে মাহবুব আর শিহাব দুজনেরই অনুমোদন লাগবে, আর সাকিবকে জানাতে হবে।
+- `apps/*/src/contracts`-এর API schema বদলাতে মাহবুব আর শিহাব দুজনেরই অনুমোদন লাগবে, আর সাকিবকে জানাতে হবে।
 
 `.github/CODEOWNERS`:
 
@@ -48,7 +48,7 @@
 /apps/api/           @Shihab177
 /apps/web/           @Nazmus-sakib5566
 /apps/mobile/        @Nazmus-sakib5566
-/packages/shared/    @promahbubul @Shihab177
+/apps/*/src/contracts/    @promahbubul @Shihab177
 ```
 
 ---
@@ -119,9 +119,7 @@ mistri-service/
 │        ├─ components/
 │        ├─ lib/                   # api-client, secure-store, notifications
 │        └─ theme/                 # রং, spacing, ফন্ট
-├─ packages/
-│  ├─ db/                          # prisma/schema.prisma · migrations/ · seed.ts · src/index.ts (createPrismaClient)
-│  └─ shared/                      # zod schema (request/response), enum, বাংলা লেবেল, OpenAPI জেনারেটর (dist/-এ compile হয়)
+├─ scripts/                       # check-contracts.mjs · sync-contracts.mjs (api-র src/contracts → web, mobile)
 ├─ docs/
 ├─ .github/                        # workflows/ci.yml · CODEOWNERS · pull_request_template.md · ISSUE_TEMPLATE/
 ├─ AGENTS.md                       # সব AI-এর জন্য একই নিয়ম (CLAUDE.md শুধু এটাকে দেখায়)
@@ -149,7 +147,7 @@ flowchart TB
   MOB & WEB --> CLD[(Cloudinary<br/>সরাসরি আপলোড · NID প্রাইভেট)]
   API --> CLD
   API --> EXPO[Expo Push]
-  SHARED[[packages/shared<br/>zod + টাইপ]] -.-> API & WEB & MOB
+  SHARED[[apps/*/src/contracts<br/>zod + টাইপ]] -.-> API & WEB & MOB
 ```
 
 ---
@@ -161,7 +159,7 @@ flowchart TB
 - ফাইল: `kebab-case` (`booking.service.ts`, `worker-card.tsx`)
 - React কম্পোনেন্ট: `PascalCase`। হুক: `useXxx`।
 - DB টেবিল আর কলাম: `snake_case` (Prisma-তে `@@map`/`@map`)। কোডে `camelCase`।
-- Enum মান: `UPPER_SNAKE` (`IN_PROGRESS`)। ইউজার যা দেখবেন তার বাংলা লেবেল থাকবে `packages/shared/labels.ts`-এ।
+- Enum মান: `UPPER_SNAKE` (`IN_PROGRESS`)। ইউজার যা দেখবেন তার বাংলা লেবেল থাকবে `apps/*/src/contracts/labels.ts`-এ।
 - Branch: `feat/<issue-no>-short-name`, `fix/…`, `chore/…`
 
 ### API কনভেনশন
@@ -180,7 +178,7 @@ flowchart TB
 - page বা screen ফাইলে শুধু লেআউট আর feature কম্পোনেন্ট জোড়া লাগানো হবে, লজিক থাকবে `features/*/hooks`-এ।
 - সার্ভারের ডাটা থাকবে React Query-তে। Zustand শুধু UI state আর auth session-এর জন্য।
 - প্রতিটা লিস্টে loading, empty আর error অবস্থা দেখাতে হবে।
-- ফর্মে react-hook-form + zod, schema আসবে `packages/shared` থেকে।
+- ফর্মে react-hook-form + zod, schema আসবে `apps/*/src/contracts` থেকে।
 - রং আর ফন্ট শুধু theme token থেকে নেওয়া হবে, কোডে hex হাতে লেখা যাবে না।
 
 ---
@@ -222,7 +220,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 | ---------------------------- | ---------------------------------------------------------------------------------------------- |
 | `schema.prisma` আর migration | একসাথে শুধু একটা PR-এ migration। migration বানানোর আগে rebase। migration-এর নাম `YYYYMMDD_short` |
 | `pnpm-lock.yaml`             | কনফ্লিক্ট হলে `main`-এর ভার্সন নিয়ে `pnpm install` চালিয়ে নতুন করে বানানো                          |
-| `packages/shared`            | schema শুধু যোগ করা হবে। বিদ্যমান field বদলানো breaking change, আলাদা PR আর তিনজনকে জানিয়ে        |
+| `apps/*/src/contracts`       | schema শুধু যোগ করা হবে। বিদ্যমান field বদলানো breaking change, আলাদা PR আর তিনজনকে জানিয়ে        |
 | route বা নেভিগেশন ফাইল       | প্রতিটা feature নিজের ফোল্ডারে। কেন্দ্রীয় ফাইলে শুধু এক লাইনের import                                |
 
 ---
@@ -240,7 +238,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 | A1  | রুটে `pnpm-workspace.yaml`, `turbo.json`, `package.json`। `git mv backend apps/api`, `frontend apps/web`, `mobile-app apps/mobile`। তিনটা lockfile বাদ দিয়ে একটা। `frontend/pnpm-workspace.yaml`-এর সেটিং রুটে নেওয়া। Expo-র Metro config মনোরেপো অনুযায়ী ঠিক করা | রুট থেকে `pnpm install` চলে। `pnpm dev`-এ তিনটা app চালু হয় |
 | A2  | রুটে শেয়ার্ড tsconfig (`strict`, `noUncheckedIndexedAccess`), ESLint flat config, Prettier                                                                                                                                                                       | `pnpm lint` আর `pnpm typecheck` সব জায়গায় পাস করে         |
 | A3  | Husky + lint-staged + commitlint, `.editorconfig`, `.nvmrc` (Node 24), `packageManager` ঠিক করা                                                                                                                                                                | ভুল commit মেসেজ দিলে আটকে যায়                             |
-| A4  | ~~`docker-compose.yml`~~ বাতিল। প্রত্যেকে TiDB Cloud-এ নিজের ডাটাবেস (`mistri_dev_<নাম>`) বানাবেন, `packages/db/.env.example` দেখে                                                                                                                               | `pnpm --filter @mistri/db migrate` চলে                    |
+| A4  | ~~`docker-compose.yml`~~ বাতিল। প্রত্যেকে TiDB Cloud-এ নিজের ডাটাবেস (`mistri_dev_<নাম>`) বানাবেন, `apps/api/.env.example` দেখে                                                                                                                                  | `pnpm --filter @mistri/api db:migrate` চলে                |
 | A5  | রুটে `AGENTS.md` (আর `CLAUDE.md` যা এটাকে দেখায়)। `CODEOWNERS`, PR আর Issue template                                                                                                                                                                            | GitHub-এ PR খুললে template আসে                             |
 | A6  | GitHub Actions `ci.yml`: install (pnpm cache) → lint → typecheck → test → build। turbo দিয়ে শুধু বদলানো অংশ চলবে                                                                                                                                                 | একটা ডেমো PR-এ CI সবুজ                                     |
 | A7  | Branch protection চালু, Renovate (সপ্তাহে একবার, minor আপডেটগুলো একসাথে)                                                                                                                                                                                          | `main`-এ সরাসরি push করা যায় না                           |
@@ -248,20 +246,20 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 ### Phase B — Backend কাঠামো আর ডাটাবেস (Sprint 1, ~২ সপ্তাহ) · শিহাব + মাহবুব
 
-| #   | কাজ                                                                                                                                                              | মালিক         | কখন শেষ ধরা হবে                                  |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------ |
-| B1  | `apps/api` সাজানো: `config/env.ts` (zod), `lib/logger` (pino), `app.ts`/`server.ts` আলাদা, graceful shutdown, `build`/`start` script। ডেমো `/` আর `/profile` বাদ | শিহাব         | `pnpm --filter api build && start` চলে           |
-| B2  | Middleware: helmet, CORS (শুধু অনুমোদিত origin), JSON body সীমা ১MB, `requestId`, `errorHandler` (`AppError`), `validate(zodSchema)`, `notFound`                    | শিহাব         | ভুল ইনপুটে ৪০০ আর একই error ফরম্যাট (টেস্টে যাচাই)   |
-| B3  | `GET /health` (process চালু আছে কিনা) আর `GET /ready` (DB-তে `SELECT 1`)                                                                                          | শিহাব         | Hostinger আর Uptime মনিটর এগুলো দেখে              |
-| B4  | ✅ `packages/db`: Prisma schema, ২২টা টেবিল। FK, unique আর index ঠিকঠাক। প্রথম migration আর `seed.ts` (বিভাগ, ফুলবাড়িয়ার এলাকা, একজন অ্যাডমিন, নকল মিস্ত্রী) (PR #3)  | মাহবুব         | `pnpm --filter @mistri/db migrate` আর `seed` চলে |
-| B5  | `packages/shared`: enum, বাংলা লেবেল, pagination আর error schema, OpenAPI জেনারেটর ✅ (মাহবুব, PR #5)। `/api/v1/docs`-এ Swagger UI বসানো বাকি (শিহাব)             | মাহবুব + শিহাব | Swagger পেজ খোলে                                 |
-| B6  | Vitest + Supertest সেটআপ, আলাদা টেস্ট ডাটাবেস (TiDB-তে `mistri_test`। CI-তে GitHub Actions secret `TEST_DATABASE_URL` থেকে)                                       | শিহাব         | CI-তে integration টেস্ট চলে                       |
+| #   | কাজ                                                                                                                                                                 | মালিক         | কখন শেষ ধরা হবে                                      |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---------------------------------------------------- |
+| B1  | `apps/api` সাজানো: `config/env.ts` (zod), `lib/logger` (pino), `app.ts`/`server.ts` আলাদা, graceful shutdown, `build`/`start` script। ডেমো `/` আর `/profile` বাদ    | শিহাব         | `pnpm --filter api build && start` চলে               |
+| B2  | Middleware: helmet, CORS (শুধু অনুমোদিত origin), JSON body সীমা ১MB, `requestId`, `errorHandler` (`AppError`), `validate(zodSchema)`, `notFound`                       | শিহাব         | ভুল ইনপুটে ৪০০ আর একই error ফরম্যাট (টেস্টে যাচাই)       |
+| B3  | `GET /health` (process চালু আছে কিনা) আর `GET /ready` (DB-তে `SELECT 1`)                                                                                             | শিহাব         | Hostinger আর Uptime মনিটর এগুলো দেখে                  |
+| B4  | ✅ `apps/api/prisma`: Prisma schema, ২২টা টেবিল। FK, unique আর index ঠিকঠাক। প্রথম migration আর `seed.ts` (বিভাগ, ফুলবাড়িয়ার এলাকা, একজন অ্যাডমিন, নকল মিস্ত্রী) (PR #3) | মাহবুব         | `pnpm --filter @mistri/api db:migrate` আর `seed` চলে |
+| B5  | `apps/*/src/contracts`: enum, বাংলা লেবেল, pagination আর error schema, OpenAPI জেনারেটর ✅ (মাহবুব, PR #5)। `/api/v1/docs`-এ Swagger UI বসানো বাকি (শিহাব)           | মাহবুব + শিহাব | Swagger পেজ খোলে                                     |
+| B6  | Vitest + Supertest সেটআপ, আলাদা টেস্ট ডাটাবেস (TiDB-তে `mistri_test`। CI-তে GitHub Actions secret `TEST_DATABASE_URL` থেকে)                                          | শিহাব         | CI-তে integration টেস্ট চলে                           |
 
 **গুরুত্বপূর্ণ index:** `users(phone)` unique · `workers(worker_code)` unique · `workers(verification_status, availability)` · `worker_skills(skill_id, worker_id)` · `worker_areas(area_id, worker_id)` · `bookings(customer_id, created_at)` · `bookings(worker_id, status)` · `bookings(status, created_at)` · `commissions(worker_id, status)` · `notifications(user_id, read_at)` · `reviews(booking_id)` unique
 
 ### Phase C — লগইন আর অনুমতি (Sprint 2) · শিহাব (API), সাকিব (UI)
 
-- **API:** `POST /auth/register` (ফোন, নাম, পাসওয়ার্ড → CUSTOMER) · `POST /auth/login` → access token (১৫ মিনিট, `jose`) + refresh token (৩০ দিন, ঘোরানো হয়, DB-তে হ্যাশ রাখা)। `POST /auth/refresh`, `POST /auth/logout`, `GET/PATCH /me`, `POST /me/password`, অ্যাডমিনের `POST /admin/users/:id/reset-password`। schema: `@mistri/shared` (`auth.ts`)।
+- **API:** `POST /auth/register` (ফোন, নাম, পাসওয়ার্ড → CUSTOMER) · `POST /auth/login` → access token (১৫ মিনিট, `jose`) + refresh token (৩০ দিন, ঘোরানো হয়, DB-তে হ্যাশ রাখা)। `POST /auth/refresh`, `POST /auth/logout`, `GET/PATCH /me`, `POST /me/password`, অ্যাডমিনের `POST /admin/users/:id/reset-password`। schema: `src/contracts` (`auth.ts`)।
 - **পাসওয়ার্ড:** bcrypt হ্যাশ, ৬–৭২ বাইট। পরপর ৫ বার ভুলে ১৫ মিনিট লক (`users.failed_login_count`, `locked_until`), সাথে IP প্রতি সাধারণ rate limit। ভুল নম্বর আর ভুল পাসওয়ার্ডে একই বার্তা (`INVALID_CREDENTIALS`)। পাসওয়ার্ড ভুলে গেলে সাপোর্টে ফোন → অ্যাডমিন রিসেট → অস্থায়ী পাসওয়ার্ড → পরের লগইনে নতুন পাসওয়ার্ড (`must_change_password`)। বদল বা রিসেটে সব refresh token বাতিল। বিস্তারিত: [0002](decisions/0002-password-login.md)।
 - **RBAC:** `authorize('ADMIN')`-এর মতো middleware। মালিকানা যাচাই service-এ হবে (মিস্ত্রী শুধু নিজের বুকিং দেখবেন)।
 - **অ্যাডমিন লগইন:** বাকিদের মতোই ফোন + পাসওয়ার্ড, তবে লম্বা পাসওয়ার্ড। পরের রিলিজে TOTP (SMS খরচ নেই)।
@@ -287,7 +285,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 ### Phase E — বুকিং (Sprint 5–6) · সবচেয়ে গুরুত্বপূর্ণ
 
-- **অবস্থা বদলানোর নিয়ম এক জায়গায়:** `@mistri/shared`-এর `booking-transitions.ts`-এ (`BOOKING_TRANSITIONS`, `canTransition`, `availableActions`) লেখা আছে কোন অবস্থা থেকে কোথায় যাওয়া যায়, আর কে নিতে পারবে সেই পদক্ষেপ। ভুল পদক্ষেপে `409`।
+- **অবস্থা বদলানোর নিয়ম এক জায়গায়:** `src/contracts`-এর `booking-transitions.ts`-এ (`BOOKING_TRANSITIONS`, `canTransition`, `availableActions`) লেখা আছে কোন অবস্থা থেকে কোথায় যাওয়া যায়, আর কে নিতে পারবে সেই পদক্ষেপ। ভুল পদক্ষেপে `409`।
 - **API:** `POST /bookings` · `GET /bookings` (রোল অনুযায়ী) · `GET /bookings/:id` (schema: `bookings.ts`, admin তালিকা `GET /admin/bookings`) · `/cancel` · Admin `/assign` · Worker `/accept` `/reject` `/start` (আগের ছবি) `/complete` (বিল + পরের ছবি) · Customer `/confirm` `/dispute` (body আর route: `booking-actions.ts`, বরাদ্দের তালিকা `GET /admin/bookings/:id/candidates`)
 - প্রতিটা পরিবর্তনে `booking_status_logs` + `notifications` সারি একসাথে transaction-এ। transaction শেষ হলে পুশ পাঠানো (পাঠানো ব্যর্থ হলেও বুকিং বদল টিকে থাকবে)।
 - একই মিস্ত্রীকে একই সময়ে দুটো বুকিং দেওয়া ঠেকাতে assign-এর সময় সারি লক করে (`SELECT … FOR UPDATE`) যাচাই।
@@ -307,7 +305,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 ### Phase S — মিস্ত্রী শপ (Sprint 8) · সিদ্ধান্ত [0006](decisions/0006-product-shop.md)
 
-- **মাহবুব:** M14 migration (`products`, `product_images`, `product_skills`, `orders`, `order_items`, `order_status_logs`, শুধু যোগ), M15 `packages/shared`-এ `shop.ts` (পণ্য, অর্ডার, অর্ডারের অবস্থা বদলের নিয়ম, পেমেন্ট যাচাই, অর্ডার নম্বর `O26-000123`), `PRODUCT` আপলোড (শুধু অ্যাডমিন), অর্ডারের নোটিফিকেশন আর অডিট, অ্যাডমিন ড্যাশবোর্ডে শপের সংখ্যা।
+- **মাহবুব:** M14 migration (`products`, `product_images`, `product_skills`, `orders`, `order_items`, `order_status_logs`, শুধু যোগ), M15 `apps/*/src/contracts`-এ `shop.ts` (পণ্য, অর্ডার, অর্ডারের অবস্থা বদলের নিয়ম, পেমেন্ট যাচাই, অর্ডার নম্বর `O26-000123`), `PRODUCT` আপলোড (শুধু অ্যাডমিন), অর্ডারের নোটিফিকেশন আর অডিট, অ্যাডমিন ড্যাশবোর্ডে শপের সংখ্যা।
 - **API (শিহাব):** `GET /products?skill=&q=&inStock=&cursor=` · `GET /products/:id` · `GET /shop/settings` · `POST /orders` · `GET /orders` · `GET /orders/:id` · `POST /orders/:id/cancel` · `POST /orders/:id/payment` (TrxID না মিললে নতুন TrxID) · Admin `GET/POST /admin/products` · `PATCH /admin/products/:id` · `PATCH /admin/shop/settings` · `GET /admin/orders?status=&paymentStatus=&q=` · `GET /admin/orders/:id` · `POST /admin/orders/:id/confirm|ready|dispatch|deliver|cancel` · `POST /admin/orders/:id/payment` (যাচাই)
 - অর্ডার দেওয়ার সময় দাম সার্ভারে `products` থেকে নেওয়া হবে (client-এর দাম কখনো না), `order_items`-এ কপি। app যে মোট দেখিয়েছে (`expectedTotal`) তার সাথে না মিললে `409 ORDER_PRICE_CHANGED`। নিশ্চিত করার সময় transaction-এ সারি লক করে স্টক কমানো, বাতিলে ফেরত। প্রতিটা বদল `order_status_logs`-এ, টাকা `audit_logs`-এ।
 - **UI (সাকিব):** গ্রাহক আর মিস্ত্রীর শপ, পণ্যের বিস্তারিত, কার্ট (ডিভাইসে, Zustand + AsyncStorage), চেকআউট, আমার অর্ডার। অ্যাডমিনের পণ্য, স্টক আর অর্ডারের পেজ।
@@ -439,7 +437,7 @@ flowchart LR
 - [ ] কোড `AGENTS.md`-এর নিয়ম মেনে লেখা
 - [ ] lint, typecheck আর test CI-তে সবুজ
 - [ ] নতুন বা বদলানো লজিকের জন্য টেস্ট আছে
-- [ ] API বদলালে `packages/shared` আর OpenAPI আপডেট
+- [ ] API বদলালে `apps/*/src/contracts` আর OpenAPI আপডেট
 - [ ] UI-তে loading, empty আর error অবস্থা আছে, মোবাইলের সাইজে দেখা হয়েছে
 - [ ] env বা DB বদলালে ডকুমেন্টেশন আপডেট
 - [ ] CODEOWNER approve করেছেন

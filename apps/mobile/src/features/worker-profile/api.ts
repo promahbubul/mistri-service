@@ -4,7 +4,7 @@ import {
   portfolioItemSchema,
   type CreatePortfolioItemBody,
   type UpdateWorkerProfileBody,
-} from '@mistri/shared';
+} from '@/contracts';
 
 import { apiClient, apiRequest } from '@/lib/api-client';
 

@@ -1,4 +1,4 @@
-import { formatTaka, toBanglaDigits, type EarningsResponse } from '@mistri/shared';
+import { formatTaka, toBanglaDigits, type EarningsResponse } from '@/contracts';
 import { Wallet } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 

@@ -1,5 +1,5 @@
-import type { PrismaClient } from '@mistri/db';
-import type { Role } from '@mistri/shared';
+import type { PrismaClient } from '../db/index.ts';
+import type { Role } from '../contracts/index.ts';
 import type { Request, RequestHandler } from 'express';
 
 import type { Env } from '../config/env.ts';

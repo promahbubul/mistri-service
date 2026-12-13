@@ -1,6 +1,6 @@
 'use client';
 
-import { toBanglaDigits, type UploadPurpose } from '@mistri/shared';
+import { toBanglaDigits, type UploadPurpose } from '@/contracts';
 import { ImagePlus, Loader2, X } from 'lucide-react';
 import { useId, useRef } from 'react';
 

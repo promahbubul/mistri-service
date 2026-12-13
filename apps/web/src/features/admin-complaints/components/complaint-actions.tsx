@@ -5,7 +5,7 @@ import {
   canCloseComplaint,
   type AdminComplaint,
   type UpdateComplaintBody,
-} from '@mistri/shared';
+} from '@/contracts';
 import Link from 'next/link';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';

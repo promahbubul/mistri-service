@@ -110,12 +110,12 @@ import {
   workerNidResponseSchema,
   workerReasonBodySchema,
   workerReviewsResponseSchema,
-} from '@mistri/shared';
+} from '../../contracts/index.ts';
 import {
   createApiRegistry,
   generateOpenApiDocument,
   type OpenApiDocument,
-} from '@mistri/shared/openapi';
+} from '../../contracts/openapi.ts';
 
 import { listSettlementsQuerySchema } from '../settlements/settlements.service.ts';
 import { z } from 'zod';

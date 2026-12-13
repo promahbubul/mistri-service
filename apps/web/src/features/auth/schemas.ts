@@ -1,4 +1,4 @@
-import { authUserSchema, changePasswordBodySchema, dataResponse } from '@mistri/shared';
+import { authUserSchema, changePasswordBodySchema, dataResponse } from '@/contracts';
 import { z } from 'zod';
 
 /**

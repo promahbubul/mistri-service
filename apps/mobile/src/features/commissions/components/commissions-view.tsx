@@ -1,8 +1,4 @@
-import {
-  COMMISSION_STATUSES,
-  COMMISSION_STATUS_LABELS,
-  type CommissionStatus,
-} from '@mistri/shared';
+import { COMMISSION_STATUSES, COMMISSION_STATUS_LABELS, type CommissionStatus } from '@/contracts';
 import { ReceiptText } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react-native';
