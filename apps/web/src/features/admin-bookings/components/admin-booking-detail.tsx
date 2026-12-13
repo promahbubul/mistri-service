@@ -8,6 +8,7 @@ import { useParams } from 'next/navigation';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Card, CardContent } from '@/components/ui/card';
+import { ResetPasswordCard } from '@/features/admin-users/components/reset-password-card';
 import { Person, Photos, Timeline } from '@/features/bookings/components/booking-parts';
 import { DetailRow } from '@/features/bookings/components/detail-row';
 import { BookingStatusBadge } from '@/features/bookings/components/status-badge';
@@ -151,6 +152,11 @@ function Details({ booking }: { booking: Booking }) {
             />
           ) : null}
           <Timeline booking={booking} />
+          <ResetPasswordCard
+            userId={booking.customer.id}
+            name={booking.customer.name}
+            phone={booking.customer.phone}
+          />
         </div>
       </div>
     </>

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { BadgeCheck, CalendarPlus, ChevronRight, Search } from 'lucide-react-native';
+import { BadgeCheck, CalendarPlus, ChevronRight, Search, ShoppingBag } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { ListItem } from '@/components/ui/list-item';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { toApiError } from '@/lib/api-error';
@@ -96,6 +97,15 @@ export function CustomerHomeView() {
         ) : (
           <SkillGrid skills={skills.data} onPick={(skill) => openList(skill.id)} />
         )}
+      </Card>
+
+      <Card>
+        <ListItem
+          title="শপ"
+          subtitle="তার, সুইচ, পাইপ আর কাজের যন্ত্রপাতি"
+          icon={<ShoppingBag size={20} color={colors.primary} />}
+          onPress={() => router.push('/shop')}
+        />
       </Card>
 
       <View style={styles.sectionHead}>

@@ -7,6 +7,9 @@ import {
   Hammer,
   HandCoins,
   MessageSquareWarning,
+  PackageMinus,
+  ShoppingBag,
+  Truck,
   UserRoundCheck,
   Wallet,
   type LucideIcon,
@@ -25,7 +28,7 @@ interface Stat {
 }
 
 /** First what waits for the admin, then how things stand. */
-export function StatCards({ cards }: { cards: AdminStats['cards'] }) {
+export function StatCards({ cards, shop }: Pick<AdminStats, 'cards' | 'shop'>) {
   const waiting = (label: string, count: number, icon: LucideIcon, href: string): Stat => ({
     label,
     value: toBanglaDigits(count),
@@ -77,6 +80,23 @@ export function StatCards({ cards }: { cards: AdminStats['cards'] }) {
           },
         ]}
       />
+      {shop ? (
+        <StatGroup
+          title="শপ"
+          stats={[
+            waiting('নতুন অর্ডার', shop.pendingOrders, ShoppingBag, '/admin/orders'),
+            // They are all new orders, so the same page shows them.
+            waiting('অর্ডারের টাকা যাচাই বাকি', shop.pendingPayments, BadgeCheck, '/admin/orders'),
+            { label: 'চলমান অর্ডার', value: toBanglaDigits(shop.activeOrders), icon: Truck },
+            { label: 'এই মাসের বিক্রি', value: formatTaka(shop.salesThisMonth), icon: Wallet },
+            {
+              label: 'স্টক কম বা শেষ এমন পণ্য',
+              value: toBanglaDigits(shop.lowStockProducts),
+              icon: PackageMinus,
+            },
+          ]}
+        />
+      ) : null}
     </>
   );
 }

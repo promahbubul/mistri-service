@@ -3,10 +3,15 @@
 import {
   BadgeCheck,
   CalendarCheck,
+  FileSpreadsheet,
   HandCoins,
+  History,
   LayoutDashboard,
   MessageSquareWarning,
+  Package,
   Settings,
+  Shapes,
+  ShoppingBag,
   Users,
   Wrench,
   type LucideIcon,
@@ -30,7 +35,12 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'গ্রাহক', icon: Users },
   { label: 'পরিশোধ যাচাই', icon: BadgeCheck, href: '/admin/settlements' },
   { label: 'কমিশন', icon: HandCoins, href: '/admin/commissions' },
+  { label: 'অর্ডার', icon: ShoppingBag, href: '/admin/orders' },
+  { label: 'পণ্য', icon: Package, href: '/admin/products' },
+  { label: 'বিভাগ ও এলাকা', icon: Shapes, href: '/admin/catalog' },
   { label: 'অভিযোগ', icon: MessageSquareWarning, href: '/admin/complaints' },
+  { label: 'রিপোর্ট', icon: FileSpreadsheet, href: '/admin/reports' },
+  { label: 'অডিট লগ', icon: History, href: '/admin/audit-logs' },
   { label: 'সেটিং', icon: Settings, href: '/admin/settings' },
 ];
 

@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminCommissionQueryKeys } from '@/features/admin-commissions/hooks';
 import { commissionsApi } from '@/features/commissions/api';
 import { commissionQueryKeys } from '@/features/commissions/hooks';
+import { shopQueryKeys } from '@/features/shop/hooks';
 
 import { adminSettingsApi } from './api';
 import { withAccount } from './payment-accounts';
@@ -28,6 +29,14 @@ export function useUpdateCommissionSettings() {
       // New limits change which workers are overdue.
       void queryClient.invalidateQueries({ queryKey: adminCommissionQueryKeys.all });
     },
+  });
+}
+
+export function useUpdateShopSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminSettingsApi.updateShop,
+    onSuccess: (settings) => queryClient.setQueryData(shopQueryKeys.settings, settings),
   });
 }
 

@@ -3,8 +3,11 @@ import {
   BriefcaseBusiness,
   ChevronRight,
   ClipboardList,
+  MessageSquareWarning,
+  Package,
   ReceiptText,
   ShoppingBag,
+  UserRound,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
@@ -17,7 +20,18 @@ interface MenuItem {
   note?: string;
 }
 
-const SHOP: MenuItem = { href: '/shop', title: 'শপ: কাজের জিনিস', icon: ShoppingBag };
+const SHOP: MenuItem[] = [
+  { href: '/shop', title: 'শপ: কাজের জিনিস', icon: ShoppingBag },
+  { href: '/orders', title: 'আমার অর্ডার', icon: Package },
+];
+
+const COMPLAINTS: MenuItem = {
+  href: '/complaints',
+  title: 'অভিযোগ',
+  icon: MessageSquareWarning,
+};
+
+const PROFILE: MenuItem = { href: '/profile', title: 'আমার প্রোফাইল', icon: UserRound };
 
 const MY_WORK: MenuItem = {
   href: '/my-work',
@@ -42,6 +56,7 @@ export function WorkerMenu({
         ? `${toBanglaDigits(dashboard.newBookings)}টি নতুন, অপেক্ষায়`
         : undefined,
     },
+    PROFILE,
     MY_WORK,
     { href: '/earnings', title: 'আয় ও পেমেন্ট হিসাব', icon: Wallet },
     {
@@ -52,9 +67,10 @@ export function WorkerMenu({
         ? `${formatTaka(dashboard.commission.dueTotal)} বকেয়া`
         : undefined,
     },
-    SHOP,
+    ...SHOP,
+    COMPLAINTS,
   ];
-  const items = approved ? all : [MY_WORK, SHOP];
+  const items = approved ? all : [PROFILE, MY_WORK, ...SHOP, COMPLAINTS];
   return (
     <nav aria-labelledby="worker-menu" className="flex flex-col gap-2">
       <h2 id="worker-menu" className="text-lg font-semibold">

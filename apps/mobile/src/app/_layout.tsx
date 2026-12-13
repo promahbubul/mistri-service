@@ -76,6 +76,10 @@ function RootNavigator() {
       <Stack.Protected guard={(role === 'CUSTOMER' || role === 'WORKER') && !mustChangePassword}>
         <Stack.Screen name="booking" />
       </Stack.Protected>
+      {/* Products of the platform, for both roles (decision 0006). */}
+      <Stack.Protected guard={role !== null && !mustChangePassword}>
+        <Stack.Screen name="shop" />
+      </Stack.Protected>
       {/* A customer applies; a rejected worker applies again. Both roles keep it while the role changes. */}
       <Stack.Protected guard={role !== null && !mustChangePassword}>
         <Stack.Screen name="worker-apply" />

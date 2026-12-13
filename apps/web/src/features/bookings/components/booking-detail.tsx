@@ -7,7 +7,7 @@ import {
   type BookingStatus,
   type Role,
 } from '@/contracts';
-import { ArrowLeft, CalendarX2 } from 'lucide-react';
+import { ArrowLeft, CalendarX2, MessageSquareWarning } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
@@ -18,10 +18,14 @@ import { FormError } from '@/components/form/form-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useMe } from '@/features/auth/hooks';
+import { canReportProblem } from '@/features/complaints/complaints';
+import { ReviewCard } from '@/features/reviews/components/review-card';
+import { ProductShelf } from '@/features/shop/components/product-shelf';
 import { toApiError } from '@/lib/api-error';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+import { hiddenPhoneText } from '../hidden-phone';
 import { useBooking, useBookingAction } from '../hooks';
 
 import { ActionPanel, isPanelAction, type PanelAction } from './action-panel';
@@ -56,6 +60,9 @@ const STATUS_HINTS: Partial<Record<Role, Record<BookingStatus, string>>> = {
 
 /** The main step of each action goes first and in orange; the way out is a plain button. */
 const PRIMARY_ACTIONS: readonly BookingAction[] = ['ACCEPT', 'START', 'COMPLETE', 'CONFIRM'];
+
+/** While the job is still ahead or going on, the customer may need something for it. */
+const SHELF_STATUSES: readonly BookingStatus[] = ['PENDING', 'ASSIGNED', 'ACCEPTED', 'IN_PROGRESS'];
 
 /** Reads the id from the URL in the browser, so the page itself stays static. */
 export function BookingDetailPage() {
@@ -187,6 +194,8 @@ export function BookingDetail({ id }: { id: string }) {
             <ActionPanel key={panel} booking={data} action={panel} onClose={() => setPanel(null)} />
           ) : null}
 
+          {role === 'CUSTOMER' ? <ReviewCard key={data.id} booking={data} /> : null}
+
           <Card>
             <CardContent className="flex flex-col gap-3">
               <h2 className="text-lg font-semibold">কাজের তথ্য</h2>
@@ -213,7 +222,7 @@ export function BookingDetail({ id }: { id: string }) {
               title="গ্রাহক"
               name={data.customer.name}
               phone={data.customer.phone}
-              hiddenPhone="কাজটা গ্রহণ করলে গ্রাহকের ফোন নম্বর দেখতে পাবেন।"
+              hiddenPhone={hiddenPhoneText(data.status, 'WORKER')}
             />
           ) : data.worker ? (
             <Person
@@ -222,7 +231,7 @@ export function BookingDetail({ id }: { id: string }) {
               code={data.worker.workerCode}
               avatarUrl={data.worker.avatarUrl}
               phone={data.worker.phone}
-              hiddenPhone="মিস্ত্রী কাজটা গ্রহণ করলে তার ফোন নম্বর দেখতে পাবেন।"
+              hiddenPhone={hiddenPhoneText(data.status, 'CUSTOMER')}
             />
           ) : (
             <Card>
@@ -233,8 +242,19 @@ export function BookingDetail({ id }: { id: string }) {
             </Card>
           )}
           <Timeline booking={data} />
+          {canReportProblem(data, role) ? (
+            <Button asChild variant="outline" className="h-11">
+              <Link href={`/complaints/new?booking=${data.id}`}>
+                <MessageSquareWarning aria-hidden />
+                সমস্যা জানান
+              </Link>
+            </Button>
+          ) : null}
         </div>
       </div>
+      {role === 'CUSTOMER' && SHELF_STATUSES.includes(data.status) ? (
+        <ProductShelf title="এই কাজে লাগতে পারে" skillId={data.skill.id} inStockOnly />
+      ) : null}
     </div>
   );
 }

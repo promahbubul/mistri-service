@@ -78,6 +78,7 @@ import {
   validationError,
   type MockResult,
 } from './mock-http';
+import { productRoute } from './mock-shop';
 
 export { rememberMockUpload } from './mock-http';
 
@@ -330,6 +331,9 @@ function publicRoute(
     const cards = list.map((w) => workerCardSchema.parse(w));
     return ok(paginatedResponse(workerCardSchema), page(cards, q));
   }
+
+  const products = productRoute(path, query);
+  if (products) return products;
 
   const match = WORKER_PATH.exec(path);
   if (!match) return null;

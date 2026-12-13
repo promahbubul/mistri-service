@@ -29,7 +29,6 @@ import { useMe } from '@/features/auth/hooks';
 import { Chip } from '@/features/bookings/components/chip';
 import { PayAccount } from '@/features/commissions/components/pay-account';
 import { usePaymentAccounts } from '@/features/commissions/hooks';
-import { PhotoField } from '@/features/worker-apply/components/photo-field';
 import { areaRows } from '@/features/worker-search/area-rows';
 import { useAreas } from '@/features/worker-search/hooks';
 import { toApiError } from '@/lib/api-error';
@@ -48,6 +47,7 @@ import { useCartLines, useCreateOrder, useShopSettings } from '../hooks';
 
 import { CartSkeleton, EmptyCart } from './cart-view';
 import { OrderPlaced } from './order-placed';
+import { WalletFields } from './wallet-fields';
 
 const DELIVERY_METHODS: readonly DeliveryMethod[] = ['HOME_DELIVERY', 'PICKUP'];
 
@@ -339,48 +339,20 @@ function CheckoutForm({
                   টাকা পাঠানোর পর যে মেসেজ আসে, সেখানে TrxID থাকে। অ্যাডমিন টাকা মিলিয়ে দেখে অর্ডার
                   নিশ্চিত করবেন।
                 </p>
-                <FormField id="trxId" label="TrxID" error={errors.trxId?.message}>
-                  <Input
-                    id="trxId"
-                    placeholder="যেমন: 9A7B6C5D4E"
-                    autoCapitalize="characters"
-                    autoComplete="off"
-                    spellCheck={false}
-                    className="h-11"
-                    aria-invalid={Boolean(errors.trxId)}
-                    aria-describedby={describedBy('trxId', errors.trxId?.message)}
-                    {...form.register('trxId')}
-                  />
-                </FormField>
-                <FormField
-                  id="senderAccount"
-                  label="যে নম্বর থেকে পাঠিয়েছেন"
-                  error={errors.senderAccount?.message}
-                >
-                  <Input
-                    id="senderAccount"
-                    inputMode="tel"
-                    placeholder={
-                      wallet === 'ROCKET' ? 'যেমন: ০১৭১২৩৪৫৬৭৮৯ (১২ সংখ্যা)' : 'যেমন: ০১৭১২৩৪৫৬৭৮'
-                    }
-                    autoComplete="off"
-                    className="h-11"
-                    aria-invalid={Boolean(errors.senderAccount)}
-                    aria-describedby={describedBy('senderAccount', errors.senderAccount?.message)}
-                    {...form.register('senderAccount')}
-                  />
-                </FormField>
                 <Controller
                   control={control}
                   name="proof"
-                  render={({ field, fieldState }) => (
-                    <PhotoField
-                      label="টাকা পাঠানোর স্ক্রিনশট (ইচ্ছা হলে)"
-                      hint="থাকলে অ্যাডমিন দ্রুত মিলিয়ে নিতে পারবেন।"
-                      purpose="PAYMENT_PROOF"
-                      value={field.value}
-                      onChange={field.onChange}
-                      error={fieldState.error?.message}
+                  render={({ field }) => (
+                    <WalletFields
+                      wallet={wallet}
+                      trxId={form.register('trxId')}
+                      senderAccount={form.register('senderAccount')}
+                      proof={field}
+                      errors={{
+                        trxId: errors.trxId?.message,
+                        senderAccount: errors.senderAccount?.message,
+                        proof: errors.proof?.message,
+                      }}
                     />
                   )}
                 />

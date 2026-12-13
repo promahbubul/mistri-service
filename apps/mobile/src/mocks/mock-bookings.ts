@@ -493,6 +493,8 @@ function act(
     ],
   });
   if (to === 'CONFIRMED') onConfirmed?.(booking);
+  // The worker cannot see it any more, so the api answers with nothing.
+  if (action === 'REJECT') return { status: 204 };
   return ok(dataResponse(bookingSchema), { data: view(booking, viewer) });
 }
 

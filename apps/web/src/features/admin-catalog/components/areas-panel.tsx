@@ -1,0 +1,114 @@
+'use client';
+
+import { AREA_TYPE_LABELS, type AdminArea } from '@/contracts';
+import { MapPinned, Pencil, Plus } from 'lucide-react';
+import { useState } from 'react';
+
+import { EmptyState } from '@/components/feedback/empty-state';
+import { ErrorState } from '@/components/feedback/error-state';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { toApiError } from '@/lib/api-error';
+import { cn } from '@/lib/utils';
+
+import { adminAreaRows } from '../areas';
+import { useAdminAreas, useUpdateArea } from '../hooks';
+
+import { ActiveSwitch } from './active-switch';
+import { AreaForm } from './area-form';
+
+const INDENT = ['', 'ml-5', 'ml-10'] as const;
+
+/** "এলাকা": municipality and unions with their wards, villages and markets below them. */
+export function AreasPanel() {
+  const areas = useAdminAreas();
+  const [adding, setAdding] = useState(false);
+
+  if (areas.isPending) {
+    return (
+      <ul aria-busy className="flex max-w-3xl flex-col gap-2">
+        {Array.from({ length: 6 }, (_, i) => (
+          <li key={i} className="h-16 animate-pulse rounded-xl bg-muted" />
+        ))}
+        <li className="sr-only">এলাকা আনা হচ্ছে…</li>
+      </ul>
+    );
+  }
+  if (!areas.data) {
+    return (
+      <ErrorState
+        message={toApiError(areas.error).message}
+        onRetry={() => void areas.refetch()}
+        retrying={areas.isRefetching}
+      />
+    );
+  }
+  return (
+    <div className="flex max-w-3xl flex-col gap-4">
+      {adding ? (
+        <div className="rounded-xl border border-primary bg-card p-4">
+          <AreaForm areas={areas.data} onClose={() => setAdding(false)} />
+        </div>
+      ) : (
+        <Button className="h-11 w-fit px-5" onClick={() => setAdding(true)}>
+          <Plus aria-hidden />
+          নতুন এলাকা
+        </Button>
+      )}
+      {areas.data.length === 0 ? (
+        <EmptyState icon={MapPinned} title="এখনো কোনো এলাকা নেই" />
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {adminAreaRows(areas.data).map(({ area, depth }) => (
+            <li key={area.id} className={INDENT[Math.min(depth, INDENT.length - 1)]}>
+              <AreaRow area={area} areas={areas.data} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function AreaRow({ area, areas }: { area: AdminArea; areas: readonly AdminArea[] }) {
+  const [editing, setEditing] = useState(false);
+  const update = useUpdateArea();
+  const hasAreasInside = areas.some((other) => other.parentId === area.id && other.isActive);
+
+  if (editing) {
+    return (
+      <div className="rounded-xl border border-primary bg-card p-4">
+        <AreaForm area={area} areas={areas} onClose={() => setEditing(false)} />
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border bg-card px-4 py-2">
+      <div className={cn('flex min-w-40 flex-1 flex-col', !area.isActive && 'opacity-60')}>
+        <h2 className="font-medium break-words">{area.nameBn}</h2>
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <Badge variant="secondary">{AREA_TYPE_LABELS[area.type]}</Badge>
+          {area.nameEn}
+        </p>
+      </div>
+      <ActiveSwitch
+        name={area.nameBn}
+        isActive={area.isActive}
+        offNote={`বন্ধ করলে খোঁজা, বুকিং আর অর্ডারের তালিকায় এই এলাকা দেখাবে না।${
+          hasAreasInside ? ' ভেতরের এলাকাগুলো চালু থাকবে, দরকার হলে সেগুলো আলাদা করে বন্ধ করুন।' : ''
+        }`}
+        onSave={(isActive) => update.mutateAsync({ id: area.id, body: { isActive } })}
+      >
+        <Button
+          variant="outline"
+          className="h-11 px-3"
+          aria-label={`${area.nameBn} বদলান`}
+          onClick={() => setEditing(true)}
+        >
+          <Pencil aria-hidden />
+          <span className="max-sm:sr-only">বদলান</span>
+        </Button>
+      </ActiveSwitch>
+    </div>
+  );
+}

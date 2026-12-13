@@ -15,6 +15,7 @@ import {
   dataResponse,
   dhakaDayRangeToUtc,
   dhakaMonthKey,
+  effectiveCommissionRate,
   isCommissionOverdue,
   isUploadKeyOwnedBy,
   listCommissionsQuerySchema,
@@ -265,7 +266,8 @@ export function seedMoney(
 /** CONFIRM adds the commission at the default rate (the fake skills have no own rate). */
 export function recordCommission(store: MoneyStore, booking: StoredBooking): void {
   if (!booking.worker || booking.finalAmount === null || !booking.confirmedAt) return;
-  const rateBps = store.settings.defaultRateBps;
+  const ownRate = MOCK_SKILLS.find((s) => s.id === booking.skill.id)?.commissionRateBps;
+  const rateBps = effectiveCommissionRate(ownRate, store.settings.defaultRateBps);
   store.commissions.unshift({
     id: crypto.randomUUID(),
     bookingId: booking.id,

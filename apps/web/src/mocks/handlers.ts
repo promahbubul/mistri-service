@@ -22,6 +22,7 @@ import {
   applyWorkerBodySchema,
   createPortfolioItemBodySchema,
   PORTFOLIO_MAX_ITEMS,
+  updateMeBodySchema,
   portfolioItemSchema,
   updateAvailabilityBodySchema,
   updateWorkerProfileBodySchema,
@@ -46,12 +47,18 @@ import {
   registerBodySchema,
   SHOP_ERROR_MESSAGES,
   shopSettingsSchema,
+  updateShopSettingsBodySchema,
+  adminResetPasswordResponseSchema,
   skillSchema,
   workerCardSchema,
   workerProfileSchema,
   workerReviewsResponseSchema,
+  canUploadPurpose,
+  cloudinaryDeliveryType,
+  type AdminProduct,
   type ApiErrorCode,
   type AuthUser,
+  type Review,
 } from '@/contracts';
 import { HttpResponse, http } from 'msw/http';
 import { z } from 'zod';
@@ -59,17 +66,23 @@ import { z } from 'zod';
 import { webSessionResponseSchema } from '@/features/auth/schemas';
 import { SESSION_COOKIE } from '@/server/session-cookies';
 
+import { adminAuditRoute } from './admin-audit';
+import { adminCatalogRoute } from './admin-catalog';
 import {
   adminComplaintRoute,
+  complaintRoute,
   followDisputes,
   seedComplaints,
   type StoredComplaint,
 } from './admin-complaints';
 import { adminMoneyRoute } from './admin-money';
+import { adminOrderRoute } from './admin-orders';
+import { adminProductRoute } from './admin-products';
+import { adminReportRoute } from './admin-reports';
 import { adminStats } from './admin-stats';
 import { adminWorkerRoute } from './admin-workers';
 import { adminBookingRoute } from './admin-bookings';
-import { bookingRoute, seedBookings, type StoredBooking } from './bookings';
+import { bookingRoute, seedBookings, type BookingListener, type StoredBooking } from './bookings';
 import {
   dueSummary,
   earningsReport,
@@ -78,9 +91,33 @@ import {
   seedMoney,
   type MoneyStore,
 } from './commissions';
-import { MOCK_AREAS, MOCK_SKILLS, MOCK_WORKERS, mockReviews } from './catalog-data';
-import { MOCK_SHOP_SETTINGS, productById, productPage } from './shop';
-import { createOrder, type StoredOrder } from './shop-orders';
+import {
+  bySortOrder,
+  MOCK_AREAS,
+  MOCK_SKILLS,
+  MOCK_WORKERS,
+  mockReviews,
+  resetMockCatalog,
+} from './catalog-data';
+import {
+  bookingEvent,
+  complaintEvent,
+  notificationRoute,
+  notify,
+  orderEvent,
+  seedNotifications,
+  type NotifyInput,
+  type StoredNotification,
+} from './notifications';
+import {
+  MOCK_PRODUCTS,
+  MOCK_SHOP_SETTINGS,
+  productById,
+  productPage,
+  resetMockShopSettings,
+} from './shop';
+import { reviewRoute } from './reviews';
+import { orderRoute, seedOrders, type StoredOrder } from './shop-orders';
 import { mockUploadUrl } from './uploads';
 
 export const MOCK_PASSWORD = 'mock-password';
@@ -271,6 +308,12 @@ function seedMoneyFor(users: MockUser[], bookings: StoredBooking[]): MoneyStore 
   );
 }
 
+/** Shop orders of the customer (101) and the approved worker (102). */
+function seedOrdersFor(users: MockUser[]): StoredOrder[] {
+  const account = (n: number) => users.find((u) => u.user.phone === `+8801300000${n}`)!.user;
+  return seedOrders(account(101), account(102));
+}
+
 /** In-memory state behind the handlers. Tests call `resetMockDb()` between cases. */
 const db: {
   users: MockUser[];
@@ -279,6 +322,9 @@ const db: {
   complaints: StoredComplaint[];
   money: MoneyStore;
   orders: StoredOrder[];
+  products: AdminProduct[];
+  notifications: StoredNotification[];
+  reviews: Review[];
 } = {
   users: seedUsers(),
   signedInUserId: null,
@@ -291,16 +337,24 @@ const db: {
     paymentAccounts: {},
   },
   orders: [],
+  products: [],
+  notifications: [],
+  reviews: [],
 };
 resetMockDb();
 
 export function resetMockDb(): void {
+  resetMockCatalog();
+  resetMockShopSettings();
   db.users = seedUsers();
   db.signedInUserId = null;
   db.bookings = seedBookingsFor(db.users);
   db.complaints = seedComplaints(db.users, db.bookings);
   db.money = seedMoneyFor(db.users, db.bookings);
-  db.orders = [];
+  db.orders = seedOrdersFor(db.users);
+  db.products = [...MOCK_PRODUCTS];
+  db.reviews = [];
+  db.notifications = seedNotifications(db.users, db.bookings, db.orders, db.complaints);
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────
@@ -410,6 +464,47 @@ function applyAsWorker(account: MockUser, body: unknown) {
   return json(dataResponse(myWorkerProfileSchema), { data: account.worker }, 201);
 }
 
+const tell = (event: NotifyInput | null) => {
+  if (event) notify(db.notifications, db.users, event);
+};
+
+/** A confirmed job adds its commission; every change tells the people it concerns. */
+const bookingChanged: BookingListener = (booking, action, workerId) => {
+  if (booking.status === 'CONFIRMED') recordCommission(db.money, booking);
+  const commission = db.money.commissions.find((c) => c.bookingId === booking.id)?.amount;
+  tell(bookingEvent(booking, action, workerId, db.users, commission));
+};
+
+/** The order or complaint that was made or changed, when the answer is a success. */
+function changedRow<T extends { id: string }>(
+  { status, body }: { status: number; body: unknown },
+  rows: readonly T[],
+): T | undefined {
+  if (status >= 300) return undefined;
+  const { data } = body as { data: { id?: string } };
+  return rows.find((row) => row.id === data.id);
+}
+
+/** Every /orders route: the caller's own shop orders. */
+async function ordersRoute(request: Request, path: string) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const result = orderRoute(
+    request.method,
+    path,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    account.user,
+    db.orders,
+    db.money,
+    db.products,
+  );
+  const order = request.method === 'POST' ? changedRow(result, db.orders) : undefined;
+  if (order) tell(orderEvent(order, path.split('/')[3] ?? '', account.user.id));
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
 /** Every /bookings route: the caller's own bookings (customer) or jobs (worker). */
 async function bookingsRoute(request: Request, path: string) {
   const account = signedInAccount();
@@ -431,9 +526,10 @@ async function bookingsRoute(request: Request, path: string) {
       workerId: account.worker?.id,
     },
     db.bookings,
-    (booking) => recordCommission(db.money, booking),
+    bookingChanged,
   );
   if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  if (result.status === 204) return new HttpResponse(null, { status: 204 });
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
@@ -494,9 +590,28 @@ async function adminBookingsRequest(request: Request, path = '') {
     { userId, role, name, phone },
     db.bookings,
     db.users,
-    (booking) => recordCommission(db.money, booking),
+    bookingChanged,
   );
   if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** The caller's own complaints. */
+async function complaintsRequest(request: Request) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const result = complaintRoute(
+    request.method,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    account,
+    db.complaints,
+    db.bookings,
+    db.users,
+  );
+  const complaint = request.method === 'POST' ? changedRow(result, db.complaints) : undefined;
+  if (complaint) tell(complaintEvent(complaint, account.user.id));
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
@@ -517,6 +632,118 @@ async function adminComplaintsRequest(request: Request, id = '') {
     db.users,
   );
   if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  const complaint = request.method === 'PATCH' ? changedRow(result, db.complaints) : undefined;
+  // Only the decision is sent, not that somebody is looking at it.
+  if (complaint?.resolvedAt) tell(complaintEvent(complaint, account.user.id));
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** The caller's own notifications; `path` is what follows /notifications. */
+function notificationsRequest(request: Request, path = '') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  const result = notificationRoute(
+    request.method,
+    path,
+    Object.fromEntries(new URL(request.url).searchParams),
+    account.user.id,
+    db.notifications,
+  );
+  if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** The admin's side of the shop orders; `path` is what follows /admin/orders. */
+async function adminOrdersRequest(request: Request, path = '') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const result = adminOrderRoute(
+    request.method,
+    path,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    { id: account.user.id, name: account.user.name },
+    db.orders,
+    db.products,
+  );
+  if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  const order = request.method === 'POST' ? changedRow(result, db.orders) : undefined;
+  const { note } = body as { note?: string };
+  if (order) tell(orderEvent(order, path.split('/')[1] ?? '', account.user.id, note));
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** The admin's shop products; `id` is what follows /admin/products. */
+async function adminProductsRequest(request: Request, id = '') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body: unknown = request.method === 'GET' ? {} : await request.json().catch(() => ({}));
+  const result = adminProductRoute(
+    request.method,
+    id,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    account.user.id,
+    db.products,
+  );
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** The admin's work categories and areas. */
+async function adminCatalogRequest(request: Request, kind: 'skills' | 'areas', id = '') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body: unknown = request.method === 'GET' ? {} : await request.json().catch(() => ({}));
+  const result = adminCatalogRoute(kind, request.method, id, body);
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** A new temporary password; the old one stops working. */
+function resetPasswordRequest(userId: string) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  if (account.user.id === userId) {
+    return error(400, 'VALIDATION_ERROR', 'নিজের পাসওয়ার্ড প্রোফাইল থেকে বদলান');
+  }
+  const target = db.users.find(({ user }) => user.id === userId);
+  if (!target) return error(404, 'NOT_FOUND', 'ইউজার পাওয়া যায়নি');
+  const temporaryPassword = `mock${crypto.randomUUID().slice(0, 6)}`;
+  target.password = temporaryPassword;
+  target.user = { ...target.user, mustChangePassword: true };
+  return json(dataResponse(adminResetPasswordResponseSchema), { data: { temporaryPassword } });
+}
+
+async function shopSettingsRequest(request: Request) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body = updateShopSettingsBodySchema.safeParse(await request.json().catch(() => ({})));
+  if (!body.success) return validationError(body.error.issues);
+  Object.assign(MOCK_SHOP_SETTINGS, body.data);
+  return json(dataResponse(shopSettingsSchema), { data: MOCK_SHOP_SETTINGS });
+}
+
+/** The admin's audit log. */
+function adminAuditRequest(request: Request) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const result = adminAuditRoute(new URL(request.url).searchParams);
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** The admin's report files; a refusal is JSON. */
+function adminReportRequest(request: Request, type: string) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const result = adminReportRoute(type, new URL(request.url).searchParams);
+  if (result instanceof Response) return result;
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
@@ -604,6 +831,25 @@ export function createHandlers(baseUrl: string) {
       });
     }),
 
+    http.patch(url('/me'), async ({ request }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      const body = updateMeBodySchema.safeParse(await request.json());
+      if (!body.success) return validationError(body.error.issues);
+      const { name = account.user.name, avatarKey } = body.data;
+      if (avatarKey && !isUploadKeyOwnedBy(avatarKey, 'AVATAR', account.user.id)) {
+        return error(400, 'VALIDATION_ERROR', 'তথ্যে ভুল আছে', [
+          { path: 'avatarKey', message: 'সঠিক ফাইল নয়' },
+        ]);
+      }
+      const avatarUrl = avatarKey
+        ? (mockUploadUrl(avatarKey) ?? `https://res.cloudinary.com/mock/${avatarKey}`)
+        : account.user.avatarUrl;
+      account.user = { ...account.user, name, avatarUrl };
+      if (account.worker) account.worker = { ...account.worker, name: name ?? '', avatarUrl };
+      return json(dataResponse(meResponseSchema), { data: account.user });
+    }),
+
     http.post(url('/me/password'), async ({ request }) => {
       const current = db.users.find((u) => u.user.id === db.signedInUserId);
       if (!current) return error(401, 'UNAUTHENTICATED', 'আবার লগইন করুন');
@@ -623,9 +869,11 @@ export function createHandlers(baseUrl: string) {
       if (!account) return UNAUTHENTICATED();
       const body = signUploadBodySchema.safeParse(await request.json());
       if (!body.success) return validationError(body.error.issues);
+      if (!canUploadPurpose(body.data.purpose, account.user.role)) {
+        return error(403, 'FORBIDDEN', 'এই ধরনের ছবি আপলোড করার অনুমতি নেই');
+      }
       const key = buildUploadKey(body.data.purpose, account.user.id, crypto.randomUUID());
       const kind = body.data.contentType.startsWith('video/') ? 'video' : 'image';
-      const isPublic = body.data.purpose === 'AVATAR' || body.data.purpose === 'PORTFOLIO';
       return json(dataResponse(signUploadResponseSchema), {
         data: {
           key,
@@ -635,7 +883,7 @@ export function createHandlers(baseUrl: string) {
             api_key: 'mock',
             timestamp: String(Math.floor(Date.now() / 1000)),
             public_id: `mistri-dev/${key}`,
-            type: isPublic ? 'upload' : 'authenticated',
+            type: cloudinaryDeliveryType(body.data.purpose),
             allowed_formats: 'jpg,png,webp',
             overwrite: 'false',
             signature: 'mock-signature',
@@ -725,15 +973,21 @@ export function createHandlers(baseUrl: string) {
     }),
 
     // ── Public catalog and worker search ──
-    http.get(url('/skills'), () => json(dataResponse(z.array(skillSchema)), { data: MOCK_SKILLS })),
-    http.get(url('/areas'), () => json(dataResponse(z.array(areaSchema)), { data: MOCK_AREAS })),
+    http.get(url('/skills'), () =>
+      json(dataResponse(z.array(skillSchema)), {
+        data: MOCK_SKILLS.filter((skill) => skill.isActive).sort(bySortOrder),
+      }),
+    ),
+    http.get(url('/areas'), () =>
+      json(dataResponse(z.array(areaSchema)), { data: MOCK_AREAS.filter((area) => area.isActive) }),
+    ),
 
     http.get(url('/products'), ({ request }) => {
-      const body = productPage(Object.fromEntries(new URL(request.url).searchParams));
+      const body = productPage(db.products, Object.fromEntries(new URL(request.url).searchParams));
       return body ? HttpResponse.json(body) : validationError([]);
     }),
     http.get(url('/products/:id'), ({ params }) => {
-      const body = productById(String(params.id));
+      const body = productById(db.products, String(params.id));
       return body
         ? HttpResponse.json(body)
         : error(404, 'PRODUCT_NOT_FOUND', SHOP_ERROR_MESSAGES.PRODUCT_NOT_FOUND);
@@ -742,13 +996,14 @@ export function createHandlers(baseUrl: string) {
     http.get(url('/shop/settings'), () =>
       json(dataResponse(shopSettingsSchema), { data: MOCK_SHOP_SETTINGS }),
     ),
-    http.post(url('/orders'), async ({ request }) => {
-      const account = signedInAccount();
-      if (!account) return UNAUTHENTICATED();
-      const body: unknown = await request.json().catch(() => ({}));
-      const result = createOrder(body, account.user, db.orders, db.money);
-      return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
-    }),
+    http.get(url('/orders'), ({ request }) => ordersRoute(request, '/orders')),
+    http.post(url('/orders'), ({ request }) => ordersRoute(request, '/orders')),
+    http.get(url('/orders/:id'), ({ request, params }) =>
+      ordersRoute(request, `/orders/${String(params.id)}`),
+    ),
+    http.post(url('/orders/:id/:action'), ({ request, params }) =>
+      ordersRoute(request, `/orders/${String(params.id)}/${String(params.action)}`),
+    ),
 
     http.get(url('/workers'), ({ request }) => {
       const query = listWorkersQuerySchema.safeParse(
@@ -805,6 +1060,20 @@ export function createHandlers(baseUrl: string) {
     http.get(url('/bookings/:id'), ({ request, params }) =>
       bookingsRoute(request, `/bookings/${String(params.id)}`),
     ),
+    http.post(url('/bookings/:id/review'), async ({ request, params }) => {
+      const account = signedInAccount();
+      if (!account) return UNAUTHENTICATED();
+      const { status, body } = reviewRoute(
+        String(params.id),
+        await request.json().catch(() => ({})),
+        account.user,
+        db.bookings,
+        db.users,
+        db.reviews,
+        tell,
+      );
+      return HttpResponse.json(body as Record<string, unknown>, { status });
+    }),
     http.post(url('/bookings/:id/:action'), ({ request, params }) =>
       bookingsRoute(request, `/bookings/${String(params.id)}/${String(params.action)}`),
     ),
@@ -870,7 +1139,14 @@ export function createHandlers(baseUrl: string) {
       if (!account) return UNAUTHENTICATED();
       if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
       followDisputes(db.complaints, db.bookings, db.users);
-      const { status, body } = adminStats(db.bookings, db.complaints, db.users, db.money);
+      const { status, body } = adminStats(
+        db.bookings,
+        db.complaints,
+        db.users,
+        db.money,
+        db.orders,
+        db.products,
+      );
       return HttpResponse.json(body as Record<string, unknown>, { status });
     }),
     http.get(url('/admin/bookings'), ({ request }) => adminBookingsRequest(request)),
@@ -880,9 +1156,48 @@ export function createHandlers(baseUrl: string) {
     http.post(url('/admin/bookings/:id/:action'), ({ request, params }) =>
       adminBookingsRequest(request, `${String(params.id)}/${String(params.action)}`),
     ),
+    http.get(url('/notifications'), ({ request }) => notificationsRequest(request)),
+    http.get(url('/notifications/unread-count'), ({ request }) =>
+      notificationsRequest(request, 'unread-count'),
+    ),
+    http.post(url('/notifications/read-all'), ({ request }) =>
+      notificationsRequest(request, 'read-all'),
+    ),
+    http.post(url('/notifications/:id/read'), ({ request, params }) =>
+      notificationsRequest(request, `${String(params.id)}/read`),
+    ),
+    http.get(url('/complaints'), ({ request }) => complaintsRequest(request)),
+    http.post(url('/complaints'), ({ request }) => complaintsRequest(request)),
     http.get(url('/admin/complaints'), ({ request }) => adminComplaintsRequest(request)),
     http.patch(url('/admin/complaints/:id'), ({ request, params }) =>
       adminComplaintsRequest(request, String(params.id)),
+    ),
+    http.get(url('/admin/orders'), ({ request }) => adminOrdersRequest(request)),
+    http.get(url('/admin/orders/:id'), ({ request, params }) =>
+      adminOrdersRequest(request, String(params.id)),
+    ),
+    http.post(url('/admin/orders/:id/:action'), ({ request, params }) =>
+      adminOrdersRequest(request, `${String(params.id)}/${String(params.action)}`),
+    ),
+    http.get(url('/admin/products'), ({ request }) => adminProductsRequest(request)),
+    http.post(url('/admin/products'), ({ request }) => adminProductsRequest(request)),
+    http.patch(url('/admin/products/:id'), ({ request, params }) =>
+      adminProductsRequest(request, String(params.id)),
+    ),
+    ...(['skills', 'areas'] as const).flatMap((kind) => [
+      http.get(url(`/admin/${kind}`), ({ request }) => adminCatalogRequest(request, kind)),
+      http.post(url(`/admin/${kind}`), ({ request }) => adminCatalogRequest(request, kind)),
+      http.patch(url(`/admin/${kind}/:id`), ({ request, params }) =>
+        adminCatalogRequest(request, kind, String(params.id)),
+      ),
+    ]),
+    http.post(url('/admin/users/:id/reset-password'), ({ params }) =>
+      resetPasswordRequest(String(params.id)),
+    ),
+    http.patch(url('/admin/shop/settings'), ({ request }) => shopSettingsRequest(request)),
+    http.get(url('/admin/audit-logs'), ({ request }) => adminAuditRequest(request)),
+    http.get(url('/admin/reports/:type'), ({ request, params }) =>
+      adminReportRequest(request, String(params.type)),
     ),
     http.get(url('/admin/workers'), ({ request }) => adminWorkersRequest(request)),
     http.get(url('/admin/workers/:id'), ({ request, params }) =>

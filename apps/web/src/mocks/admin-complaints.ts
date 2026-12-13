@@ -1,7 +1,7 @@
 /**
- * Fake admin complaint routes for the MSW handlers: GET /admin/complaints and PATCH
- * /admin/complaints/:id. Nobody can file one in the apps yet, so a few are made up here; a disputed
- * booking brings its own. Rules come from src/contracts, like the api.
+ * Fake complaint routes for the MSW handlers: GET and POST /complaints (the caller's own), GET
+ * /admin/complaints and PATCH /admin/complaints/:id. A disputed booking brings its own complaint.
+ * Rules come from src/contracts, like the api.
  */
 import {
   COMPLAINT_ERROR_MESSAGES,
@@ -10,7 +10,10 @@ import {
   adminListComplaintsQuerySchema,
   canChangeComplaintStatus,
   canCloseComplaint,
+  complaintSchema,
+  createComplaintBodySchema,
   dataResponse,
+  listComplaintsQuerySchema,
   paginatedResponse,
   updateComplaintBodySchema,
   type AdminComplaint,
@@ -196,6 +199,69 @@ function update(
     complaint.resolvedBy = admin;
   }
   return ok(dataResponse(adminComplaintSchema), { data: adminComplaintSchema.parse(complaint) });
+}
+
+const newest = (a: StoredComplaint, b: StoredComplaint) =>
+  Date.parse(b.createdAt) - Date.parse(a.createdAt);
+
+/** GET and POST /complaints of a customer or worker. */
+export function complaintRoute(
+  method: string,
+  body: unknown,
+  query: Record<string, unknown>,
+  account: WorkerAccount,
+  store: StoredComplaint[],
+  bookings: readonly StoredBooking[],
+  accounts: readonly WorkerAccount[],
+): MockResult {
+  const { user, worker } = account;
+  if (user.role === 'ADMIN') return fail(403, 'FORBIDDEN', 'অ্যাডমিন অভিযোগ জমা দিতে পারেন না');
+  followDisputes(store, bookings, accounts);
+  const mine = store.filter((c) => c.raisedBy.id === user.id);
+  if (method === 'GET') {
+    const parsed = listComplaintsQuerySchema.safeParse(query);
+    if (!parsed.success) return validationError(parsed.error.issues);
+    const { status } = parsed.data;
+    const rows = mine.filter((c) => !status || c.status === status).sort(newest);
+    return ok(paginatedResponse(complaintSchema), page(rows, parsed.data));
+  }
+
+  const parsed = createComplaintBodySchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  const { bookingId, description } = parsed.data;
+  const booking = bookings.find(
+    (b) =>
+      b.id === bookingId && (b.customer.id === user.id || (worker && b.worker?.id === worker.id)),
+  );
+  if (bookingId && !booking) return fail(404, 'BOOKING_NOT_FOUND', 'বুকিং পাওয়া যায়নি');
+  if (
+    booking &&
+    mine.some((c) => c.booking?.id === booking.id && OPEN_COMPLAINT_STATUSES.includes(c.status))
+  ) {
+    return fail(409, 'COMPLAINT_ALREADY_OPEN', COMPLAINT_ERROR_MESSAGES.COMPLAINT_ALREADY_OPEN);
+  }
+  const against = accounts.find((a) =>
+    user.role === 'WORKER'
+      ? a.user.id === booking?.customer.id
+      : a.worker && a.worker.id === booking?.worker?.id,
+  );
+  const now = new Date().toISOString();
+  const complaint: StoredComplaint = {
+    id: crypto.randomUUID(),
+    booking: booking ? { id: booking.id, bookingNo: booking.bookingNo } : null,
+    raisedBy: partyOf(account),
+    against: against ? partyOf(against) : null,
+    description,
+    status: 'OPEN',
+    resolution: null,
+    resolvedAt: null,
+    resolvedBy: null,
+    createdAt: now,
+    updatedAt: now,
+    fromDispute: false,
+  };
+  store.push(complaint);
+  return ok(dataResponse(complaintSchema), { data: complaint }, 201);
 }
 
 /** `id` is what follows /admin/complaints. Null when it is not a route. */
