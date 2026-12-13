@@ -15,10 +15,10 @@ export function AuthCard({
   children: ReactNode;
 }) {
   return (
-    <Card>
+    <Card className="rounded-3xl shadow-soft ring-border [--card-spacing:--spacing(6)] sm:[--card-spacing:--spacing(8)]">
       <CardHeader>
         <CardTitle>
-          <h1 className="text-xl">{title}</h1>
+          <h1 className="text-2xl font-bold">{title}</h1>
         </CardTitle>
         {description ? <CardDescription>{description}</CardDescription> : null}
       </CardHeader>

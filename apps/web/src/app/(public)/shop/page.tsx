@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function ShopPage() {
   return (
-    <section className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6">
+    <section className="container-page flex flex-col gap-6 py-8 sm:py-10">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">শপ</h1>
         <div className="flex gap-2">

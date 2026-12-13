@@ -17,7 +17,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         actions={
           <>
             <NotificationBell />
-            <Button asChild variant="ghost" className="size-11">
+            <Button asChild variant="ghost" className="size-10 rounded-full">
               <Link href="/profile" aria-label="আমার প্রোফাইল">
                 <CircleUserRound className="size-5" aria-hidden />
               </Link>
@@ -25,7 +25,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </>
         }
       />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
+      <main className="container-page flex-1 py-6 sm:py-8">{children}</main>
     </>
   );
 }

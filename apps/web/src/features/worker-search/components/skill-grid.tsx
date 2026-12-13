@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 
+import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { toApiError } from '@/lib/api-error';
 
@@ -15,9 +16,12 @@ export function SkillGrid() {
 
   if (skills.isPending) {
     return (
-      <ul aria-busy className="grid grid-cols-4 gap-3 sm:grid-cols-8">
+      <ul
+        aria-busy
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6"
+      >
         {Array.from({ length: 8 }, (_, i) => (
-          <li key={i} className="aspect-square animate-pulse rounded-xl bg-muted" />
+          <li key={i} className="h-32 animate-pulse rounded-2xl bg-muted" />
         ))}
       </ul>
     );
@@ -30,18 +34,28 @@ export function SkillGrid() {
       />
     );
   }
+  if (skills.data.length === 0) {
+    return (
+      <div className="rounded-2xl border bg-card">
+        <EmptyState
+          title="এখনো কোনো বিভাগ যোগ করা হয়নি"
+          description="শিগগিরই কাজের বিভাগগুলো এখানে দেখা যাবে।"
+        />
+      </div>
+    );
+  }
   return (
-    <ul className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-8">
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6">
       {skills.data.map((skill) => (
         <li key={skill.id}>
           <Link
             href={`/workers?skill=${skill.id}`}
-            className="flex flex-col items-center gap-1.5 rounded-xl p-1 text-center outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="group flex h-full flex-col items-center gap-3 rounded-2xl border bg-card p-5 text-center shadow-soft transition-all duration-300 outline-none hover:-translate-y-1 hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <span className="flex size-14 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <SkillIcon name={skill.icon} className="size-6" />
+            <span className="flex size-14 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground transition-colors group-hover:bg-brand-gradient group-hover:text-white">
+              <SkillIcon name={skill.icon} className="size-7" />
             </span>
-            <span className="text-xs font-medium">{skill.nameBn}</span>
+            <span className="text-sm font-semibold sm:text-base">{skill.nameBn}</span>
           </Link>
         </li>
       ))}

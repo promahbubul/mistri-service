@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: PageProps<'/shop/[id]'>): Pro
 /** The server only names the page, for search engines and shared links; the browser loads the rest. */
 export default function ProductPage() {
   return (
-    <section className="mx-auto w-full max-w-5xl px-4 py-6">
+    <section className="container-page py-8 sm:py-10">
       <ProductDetail />
       <Suspense fallback={null}>
         <TitleAtRequestTime />
