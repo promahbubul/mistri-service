@@ -125,7 +125,7 @@ mistri-service/
 ├─ AGENTS.md                       # সব AI-এর জন্য একই নিয়ম (CLAUDE.md শুধু এটাকে দেখায়)
 ├─ renovate.json                   # সাপ্তাহিক প্যাকেজ আপডেট
 ├─ turbo.json · pnpm-workspace.yaml · package.json
-├─ tsconfig.base.json · .prettierrc.json · commitlint.config.mjs   # সবার জন্য একই tooling
+├─ .prettierrc.json · commitlint.config.mjs   # সবার জন্য একই tooling (tsconfig প্রতিটা app-এর নিজের)
 └─ .editorconfig · .nvmrc · .gitignore · .gitattributes · .husky/
 ```
 

@@ -1,0 +1,14 @@
+# pnpm settings for apps/web on its own (Hostinger builds only this folder: Root directory apps/web).
+# Keep in sync with the repo-root pnpm-workspace.yaml.
+
+# Which dependencies may run install scripts (pnpm supply-chain protection).
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+
+# Hostinger builds with its own pnpm (11.x via corepack): warn about the version instead of failing.
+pmOnFail: warn
+
+# Same overrides as the repo root (recorded in this lockfile).
+overrides:
+  unzipper: ^0.12.5 # exceljs pins ^0.10; 0.10.x has a high Zip Slip advisory

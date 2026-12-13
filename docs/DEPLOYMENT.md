@@ -48,8 +48,6 @@ hPanel-এ ওয়েবের website GitHub-এর `promahbubul/mistri-servi
 
 ```sh
 git archive HEAD apps/web | tar -x -C <কপির-ফোল্ডার> --strip-components=2
-cp tsconfig.base.json <কপির-ফোল্ডার>/
-# কপির tsconfig.json-এ: "extends": "./tsconfig.base.json"
 ```
 
 ২. কপিটা লোকালি `npm install` আর build করে দেখা, যেমন Hostinger করবে (pnpm workspace ছাড়া)।
@@ -89,6 +87,7 @@ API-র সারিটা এখনকার খালি কাঠামোর
 - `"build": "tsc -p tsconfig.build.json"` (M25): `src/` থেকে `dist/`-এ JavaScript বানায় (test ফাইল বাদে)। Hostinger-এ Entry file `dist/server.js`, Node **24**। লোকালে `dev`/`start` আগের মতো `src/server.ts` চালায়।
 - port আর বাকি সব env থেকে (`src/config/env.ts`, ভুল হলে চালুই হয় না)। `.env` ফাইল লাগবে না, Hostinger-এর env-ই যথেষ্ট।
 - **API-ও `main` থেকে নিজে থেকে deploy (M26):** hPanel-এ Express, branch `main`, Node 24, Root `apps/api`, pnpm, build `pnpm run build`, Entry `dist/server.js`। `apps/api` স্বয়ংসম্পূর্ণ: নিজের `pnpm-lock.yaml` আর `node_modules` (`sharedWorkspaceLockfile: false`), `src/contracts` আর `src/db` ভেতরেই, build-এ `prisma generate` তারপর `tsc`। তাই Hostinger শুধু `apps/api` রাখলেও চলে। env-এর তালিকা: [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md)।
+- **Hostinger শুধু Root ফোল্ডারটাই build করে** (repo-র বাকি অংশ ছাড়া)। তাই প্রতিটা app-এর বাইরের কিছু লাগে না: `tsconfig.json`-এ নিজের সব সেটিং (root-এ `tsconfig.base.json` নেই), আর নিজের `pnpm-workspace.yaml` (allowBuilds, overrides, `pmOnFail`)। root-এর `pnpm-workspace.yaml` বদলালে app-এরটাও মিলিয়ে বদলান।
 - Hostinger-এ সবসময় চলা timer বা node-cron চলে না। নিয়মিত কাজ Hostinger-এর cron একটা সুরক্ষিত endpoint ডেকে করবে (0003)।
 
 ## Cron (hPanel → Advanced → Cron Jobs)
