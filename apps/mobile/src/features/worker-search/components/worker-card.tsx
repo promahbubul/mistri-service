@@ -21,7 +21,7 @@ export function WorkerCard({ worker }: { worker: WorkerCardData }) {
       onPress={() => router.push({ pathname: '/workers/[id]', params: { id: worker.id } })}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <Avatar uri={worker.avatarUrl} name={worker.name} size={56} />
+      <Avatar uri={worker.avatarUrl} name={worker.name} placeholder="worker" size={56} />
       <View style={styles.body}>
         <View style={styles.nameRow}>
           <Text variant="label" weight="semibold" style={styles.flex} numberOfLines={1}>

@@ -1,7 +1,8 @@
-import { CloudOff } from 'lucide-react-native';
+import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
+import { images } from '@/theme/images';
 
 import { Button } from './button';
 import { Text } from './text';
@@ -12,6 +13,8 @@ export interface ErrorStateProps {
   onRetry?: () => void;
   /** True while the retry is running. */
   retrying?: boolean;
+  /** The server could not be reached at all: shows the no-internet picture. */
+  offline?: boolean;
 }
 
 /** What a screen or list shows when loading failed. */
@@ -19,12 +22,19 @@ export function ErrorState({
   message = 'তথ্য আনা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
   onRetry,
   retrying = false,
+  offline = false,
 }: ErrorStateProps) {
   return (
     <View style={styles.container} accessibilityRole="alert">
-      <CloudOff size={40} color={colors.danger} strokeWidth={1.5} />
+      <Image
+        source={offline ? images.system.noInternet : images.system.error}
+        style={styles.illustration}
+        contentFit="contain"
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      />
       <Text variant="heading" style={styles.center}>
-        কিছু একটা সমস্যা হয়েছে
+        {offline ? 'ইন্টারনেট সংযোগ নেই' : 'কিছু একটা সমস্যা হয়েছে'}
       </Text>
       <Text color="textMuted" style={styles.center}>
         {message}
@@ -43,5 +53,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.md,
   },
+  illustration: { width: 140, height: 140, marginBottom: spacing.xs },
   center: { textAlign: 'center' },
 });

@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { Inbox, type LucideIcon } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
@@ -10,6 +11,8 @@ export interface EmptyStateProps {
   title: string;
   description?: string;
   icon?: LucideIcon;
+  /** A picture from `images.*` (empty / status / system); shown instead of the icon. */
+  illustration?: number;
   /** Optional next step, e.g. "মিস্ত্রী বুক করুন". */
   actionLabel?: string;
   onAction?: () => void;
@@ -20,12 +23,23 @@ export function EmptyState({
   title,
   description,
   icon: Icon = Inbox,
+  illustration,
   actionLabel,
   onAction,
 }: EmptyStateProps) {
   return (
     <View style={styles.container}>
-      <Icon size={40} color={colors.textMuted} strokeWidth={1.5} />
+      {illustration ? (
+        <Image
+          source={illustration}
+          style={styles.illustration}
+          contentFit="contain"
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        />
+      ) : (
+        <Icon size={40} color={colors.textMuted} strokeWidth={1.5} />
+      )}
       <Text variant="heading" style={styles.center}>
         {title}
       </Text>
@@ -48,5 +62,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.md,
   },
+  illustration: { width: 160, height: 160, marginBottom: spacing.xs },
   center: { textAlign: 'center' },
 });

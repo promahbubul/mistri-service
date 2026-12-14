@@ -10,6 +10,7 @@ import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { toApiError } from '@/lib/api-error';
 import { colors, spacing } from '@/theme';
+import { images } from '@/theme/images';
 
 import { useEarnings } from '../hooks';
 import { EARNINGS_PERIODS, EARNINGS_PERIOD_LABELS, type EarningsPeriod } from '../ranges';
@@ -57,6 +58,7 @@ export function EarningsView() {
             </>
           ) : (
             <EmptyState
+              illustration={images.empty.earnings}
               icon={Wallet}
               title="এই সময়ে কোনো আয় নেই"
               description="গ্রাহক কাজ নিশ্চিত করলে সেই কাজের আয় এখানে যোগ হবে।"

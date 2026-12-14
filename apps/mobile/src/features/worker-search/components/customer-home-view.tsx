@@ -1,23 +1,25 @@
 import { router } from 'expo-router';
-import { BadgeCheck, CalendarPlus, ChevronRight, Search, ShoppingBag } from 'lucide-react-native';
+import { BadgeCheck, ChevronRight, Search } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
-import { ListItem } from '@/components/ui/list-item';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { toApiError } from '@/lib/api-error';
+import { callSupport } from '@/lib/support';
 import { useSession } from '@/lib/session';
 import { colors, MIN_TOUCH_SIZE, radius, spacing } from '@/theme';
+import { images } from '@/theme/images';
 
 import { useAreas, useSkills, useWorkerList } from '../hooks';
 
 import { AreaPicker } from './area-picker';
+import { PromoBanners, type PromoBanner } from './promo-banners';
+import { QuickActions, type QuickAction } from './quick-actions';
 import { SkillGrid } from './skill-grid';
 import { WorkerCard } from './worker-card';
 
@@ -41,6 +43,41 @@ export function CustomerHomeView() {
       },
     });
 
+  const bookNow = () =>
+    router.push({ pathname: '/book', params: area ? { area: String(area) } : {} });
+  const skillBySlug = (slug: string) => skills.data?.find((skill) => skill.slug === slug)?.id;
+
+  const actions: QuickAction[] = [
+    { label: 'সরাসরি বুকিং', image: images.actions.book, onPress: bookNow },
+    { label: 'মিস্ত্রী খুঁজুন', image: images.actions.findWorker, onPress: () => openList() },
+    { label: 'শপ', image: images.actions.shop, onPress: () => router.push('/shop') },
+    { label: 'সাহায্য', image: images.actions.help, onPress: callSupport },
+  ];
+
+  const banners: PromoBanner[] = [
+    {
+      key: 'paint',
+      image: images.banners.homePaint,
+      title: 'ঘর রং করাবেন?',
+      subtitle: 'যাচাই করা রংমিস্ত্রী, আপনার এলাকায়',
+      onPress: () => openList(skillBySlug('painter')),
+    },
+    {
+      key: 'ac',
+      image: images.banners.acService,
+      title: 'এসি ও ফ্রিজ সার্ভিস',
+      subtitle: 'গরমের আগেই সার্ভিস করিয়ে নিন',
+      onPress: () => openList(skillBySlug('ac-fridge')),
+    },
+    {
+      key: 'join',
+      image: images.banners.joinWorker,
+      title: 'মিস্ত্রী হিসেবে যোগ দিন',
+      subtitle: 'নিজের এলাকায় কাজ পান, নিয়মিত আয় করুন',
+      onPress: () => router.push('/worker-apply'),
+    },
+  ];
+
   const refresh = () => {
     void skills.refetch();
     void areas.refetch();
@@ -58,6 +95,8 @@ export function CustomerHomeView() {
         />
       </View>
 
+      <PromoBanners banners={banners} />
+
       <AreaPicker areas={areas.data ?? []} value={area} onChange={setArea} />
 
       <Pressable
@@ -69,21 +108,7 @@ export function CustomerHomeView() {
         <Text color="textMuted">কী কাজের মিস্ত্রী দরকার?</Text>
       </Pressable>
 
-      <Card style={styles.book}>
-        <Text variant="heading">মিস্ত্রী বাছাই করতে চান না?</Text>
-        <Text color="textMuted">
-          কাজের কথা লিখে দিন, অ্যাডমিন আপনার এলাকার যাচাই করা মিস্ত্রী পাঠাবেন।
-        </Text>
-        <Button
-          title="সরাসরি বুক করুন"
-          variant="action"
-          fullWidth
-          icon={<CalendarPlus size={18} color={colors.actionForeground} />}
-          onPress={() =>
-            router.push({ pathname: '/book', params: area ? { area: String(area) } : {} })
-          }
-        />
-      </Card>
+      <QuickActions actions={actions} />
 
       <Card>
         <Text variant="heading">কাজের বিভাগ</Text>
@@ -95,17 +120,12 @@ export function CustomerHomeView() {
             onRetry={() => void skills.refetch()}
           />
         ) : (
-          <SkillGrid skills={skills.data} onPick={(skill) => openList(skill.id)} />
+          <SkillGrid
+            skills={skills.data}
+            onPick={(skill) => openList(skill.id)}
+            onPickAll={() => openList()}
+          />
         )}
-      </Card>
-
-      <Card>
-        <ListItem
-          title="শপ"
-          subtitle="তার, সুইচ, পাইপ আর কাজের যন্ত্রপাতি"
-          icon={<ShoppingBag size={20} color={colors.primary} />}
-          onPress={() => router.push('/shop')}
-        />
       </Card>
 
       <View style={styles.sectionHead}>
@@ -131,6 +151,7 @@ export function CustomerHomeView() {
         />
       ) : popularWorkers.length === 0 ? (
         <EmptyState
+          illustration={images.empty.results}
           title="এই এলাকায় এখনো মিস্ত্রী নেই"
           description="পাশের এলাকা বেছে দেখুন। আমরা নতুন মিস্ত্রী যোগ করছি।"
         />
@@ -161,6 +182,5 @@ const styles = StyleSheet.create({
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   seeAll: { flexDirection: 'row', alignItems: 'center', minHeight: MIN_TOUCH_SIZE },
   list: { gap: spacing.sm },
-  book: { backgroundColor: colors.actionSoft, borderColor: colors.action },
   pressed: { opacity: 0.8 },
 });

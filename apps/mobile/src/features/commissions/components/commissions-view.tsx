@@ -11,6 +11,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Text } from '@/components/ui/text';
 import { toApiError } from '@/lib/api-error';
 import { colors, spacing } from '@/theme';
+import { images } from '@/theme/images';
 
 import { useCommissionList } from '../hooks';
 
@@ -102,7 +103,12 @@ export function CommissionsView() {
               retrying={list.isRefetching}
             />
           ) : (
-            <EmptyState icon={ReceiptText} title={empty.title} description={empty.description} />
+            <EmptyState
+              illustration={images.empty.earnings}
+              icon={ReceiptText}
+              title={empty.title}
+              description={empty.description}
+            />
           )
         }
         ListFooterComponent={

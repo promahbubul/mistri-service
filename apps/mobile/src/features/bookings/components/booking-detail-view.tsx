@@ -30,6 +30,7 @@ import { toApiError } from '@/lib/api-error';
 import { formatDateTime } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { colors, radius, spacing } from '@/theme';
+import { images } from '@/theme/images';
 
 import { hiddenPhoneText } from '../hidden-phone';
 import { useBooking, useBookingAction } from '../hooks';
@@ -60,6 +61,20 @@ const STATUS_HINTS: Partial<Record<Role, Record<BookingStatus, string>>> = {
     CONFIRMED: 'গ্রাহক কাজ নিশ্চিত করেছেন।',
     DISPUTED: 'গ্রাহক অভিযোগ করেছেন। অ্যাডমিন আপনার সাথে যোগাযোগ করবেন।',
     CANCELLED: 'বুকিংটা বাতিল হয়েছে।',
+  },
+};
+
+/** A picture above the hint where it helps: the booking went in, the photo steps, the work is done. */
+const STATUS_PICTURES: Partial<Record<Role, Partial<Record<BookingStatus, number>>>> = {
+  CUSTOMER: {
+    PENDING: images.status.bookingSuccess,
+    COMPLETED: images.status.workComplete,
+    CONFIRMED: images.status.ratingThanks,
+  },
+  WORKER: {
+    ACCEPTED: images.guides.beforeAfterPhoto,
+    IN_PROGRESS: images.guides.beforeAfterPhoto,
+    CONFIRMED: images.status.workComplete,
   },
 };
 
@@ -187,9 +202,19 @@ export function BookingDetailView({ id }: { id: string }) {
 
 function StatusCard({ booking, role }: { booking: Booking; role: Role | null }) {
   const hint = role ? STATUS_HINTS[role]?.[booking.status] : undefined;
+  const picture = role ? STATUS_PICTURES[role]?.[booking.status] : undefined;
   if (!hint && booking.finalAmount === null) return null;
   return (
     <Card style={booking.status === 'COMPLETED' ? styles.highlight : undefined}>
+      {picture ? (
+        <Image
+          source={picture}
+          style={styles.statusPicture}
+          contentFit="contain"
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        />
+      ) : null}
       {hint ? <Text>{hint}</Text> : null}
       {booking.finalAmount !== null ? (
         <View style={styles.bill}>
@@ -338,6 +363,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   loading: { flex: 1 },
+  statusPicture: { width: 132, height: 132, alignSelf: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   highlight: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   bill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

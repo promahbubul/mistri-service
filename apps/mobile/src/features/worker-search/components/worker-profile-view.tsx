@@ -86,7 +86,7 @@ function Header({ worker }: { worker: WorkerProfile }) {
   const rate = dailyRateText(worker.dailyRate);
   return (
     <Card style={styles.header}>
-      <Avatar uri={worker.avatarUrl} name={worker.name} size={88} />
+      <Avatar uri={worker.avatarUrl} name={worker.name} placeholder="worker" size={88} />
       <Text variant="title" style={styles.center}>
         {worker.name}
       </Text>

@@ -51,7 +51,7 @@ export function ProfileHeader({
       </View>
 
       <View style={styles.person}>
-        <Avatar uri={profile.avatarUrl} name={profile.name} />
+        <Avatar uri={profile.avatarUrl} name={profile.name} placeholder="worker" />
         <View style={styles.personText}>
           <Text variant="heading" numberOfLines={2}>
             {profile.name}

@@ -1,13 +1,15 @@
 import type { MyWorkerProfile } from '@/contracts';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Clock, ShieldAlert } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { callSupport } from '@/lib/support';
-import { Button } from '@/components/ui/button';
 import { colors, spacing } from '@/theme';
+import { images } from '@/theme/images';
 
 const NOTICES: Record<
   Exclude<MyWorkerProfile['status'], 'APPROVED'>,
@@ -36,8 +38,22 @@ export function StatusNotice({ profile }: { profile: MyWorkerProfile }) {
   if (profile.status === 'APPROVED') return null;
   const notice = NOTICES[profile.status];
   const waiting = profile.status === 'PENDING_VERIFICATION';
+  const picture = waiting
+    ? images.status.applicationPending
+    : profile.status === 'REJECTED'
+      ? images.status.applicationNeedsUpdate
+      : null;
   return (
     <Card>
+      {picture ? (
+        <Image
+          source={picture}
+          style={styles.picture}
+          contentFit="contain"
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        />
+      ) : null}
       <View style={styles.title}>
         {waiting ? (
           <Clock size={22} color={colors.action} />
@@ -70,4 +86,5 @@ export function StatusNotice({ profile }: { profile: MyWorkerProfile }) {
 const styles = StyleSheet.create({
   title: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1 },
+  picture: { width: 140, height: 140, alignSelf: 'center' },
 });

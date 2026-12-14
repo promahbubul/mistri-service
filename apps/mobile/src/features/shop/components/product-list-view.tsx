@@ -15,6 +15,7 @@ import { useSkills } from '@/features/worker-search/hooks';
 import { toApiError } from '@/lib/api-error';
 import { useSession } from '@/lib/session';
 import { colors, spacing } from '@/theme';
+import { images } from '@/theme/images';
 
 import { hasFilters, NO_FILTERS, SEARCH_MAX_LENGTH, type ProductFilters } from '../filters';
 import { useProductList } from '../hooks';
@@ -114,6 +115,7 @@ export function ProductListView() {
             />
           ) : hasFilters(filters) ? (
             <EmptyState
+              illustration={images.empty.results}
               icon={PackageSearch}
               title="এই খোঁজে কোনো পণ্য পাওয়া যায়নি"
               description="অন্য নামে খুঁজুন বা অন্য বিভাগ বেছে দেখুন।"
@@ -121,7 +123,11 @@ export function ProductListView() {
               onAction={() => setFilters(NO_FILTERS)}
             />
           ) : (
-            <EmptyState icon={PackageSearch} title="শপে এখনো কোনো পণ্য নেই" />
+            <EmptyState
+              illustration={images.empty.orders}
+              icon={PackageSearch}
+              title="শপে এখনো কোনো পণ্য নেই"
+            />
           )
         }
         ListFooterComponent={

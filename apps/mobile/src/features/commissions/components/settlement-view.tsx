@@ -13,8 +13,9 @@ import {
   type SettlementMethod,
 } from '@/contracts';
 import { useQueryClient } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { CircleCheckBig, Square, SquareCheckBig, Wallet } from 'lucide-react-native';
+import { Square, SquareCheckBig, Wallet } from 'lucide-react-native';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
@@ -33,6 +34,7 @@ import { PhotoField } from '@/features/worker-apply/components/photo-field';
 import { toApiError } from '@/lib/api-error';
 import { formatDate } from '@/lib/format';
 import { colors, MIN_TOUCH_SIZE, radius, spacing } from '@/theme';
+import { images } from '@/theme/images';
 
 import {
   commissionQueryKeys,
@@ -116,6 +118,7 @@ export function SettlementView() {
       {header}
       {payable.length === 0 ? (
         <EmptyState
+          illustration={images.empty.earnings}
           icon={Wallet}
           title="পরিশোধ করার মতো বকেয়া নেই"
           description={
@@ -128,6 +131,7 @@ export function SettlementView() {
         />
       ) : methods.length === 0 ? (
         <EmptyState
+          illustration={images.system.error}
           icon={Wallet}
           title="এখন অ্যাপ থেকে পরিশোধ করা যাচ্ছে না"
           description="প্ল্যাটফর্মের কোনো পেমেন্ট অ্যাকাউন্ট দেওয়া নেই। অ্যাডমিনের সাথে যোগাযোগ করুন।"
@@ -405,7 +409,13 @@ function DueRow({
 function Submitted({ settlement }: { settlement: Settlement }) {
   return (
     <Card style={styles.done}>
-      <CircleCheckBig size={48} color={colors.primary} strokeWidth={1.5} />
+      <Image
+        source={images.status.paymentSubmitted}
+        style={styles.donePicture}
+        contentFit="contain"
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      />
       <Text variant="heading" style={styles.center}>
         পরিশোধের তথ্য জমা হয়েছে
       </Text>
@@ -421,6 +431,7 @@ function Submitted({ settlement }: { settlement: Settlement }) {
 
 const styles = StyleSheet.create({
   loading: { paddingVertical: spacing.xl },
+  donePicture: { width: 140, height: 140 },
   list: { gap: spacing.sm },
   row: {
     minHeight: MIN_TOUCH_SIZE,
