@@ -31,9 +31,7 @@ export function SectionHeading({
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="flex max-w-2xl flex-col gap-2">
-        <h2 className="text-2xl leading-snug font-bold tracking-tight text-balance sm:text-3xl">
-          {title}
-        </h2>
+        <h2 className="text-2xl leading-snug font-bold text-balance sm:text-3xl">{title}</h2>
         {text ? <p className="text-base text-muted-foreground sm:text-lg">{text}</p> : null}
       </div>
       {action}
@@ -72,7 +70,7 @@ export function Hero() {
             <MapPin className="size-4 text-primary" aria-hidden />
             ফুলবাড়ীয়া উপজেলা, ময়মনসিংহ
           </p>
-          <h1 className="text-4xl leading-tight font-bold tracking-tight text-balance sm:text-5xl sm:leading-tight xl:text-[3.5rem] xl:leading-[1.15]">
+          <h1 className="text-4xl leading-tight font-bold text-balance sm:text-5xl sm:leading-tight xl:text-[3.5rem] xl:leading-[1.15]">
             ঘরের যেকোনো কাজে যাচাই করা মিস্ত্রী
           </h1>
           <p className="max-w-xl text-lg text-muted-foreground">
@@ -237,7 +235,7 @@ export function JoinAsWorker() {
     <section className="bg-brand-deep text-brand-deep-foreground">
       <div className="container-page grid items-center gap-10 py-14 sm:py-16 lg:grid-cols-2 lg:gap-16">
         <div className="flex flex-col items-start gap-4">
-          <h2 className="text-3xl leading-snug font-bold tracking-tight">আপনি কি মিস্ত্রী?</h2>
+          <h2 className="text-3xl leading-snug font-bold">আপনি কি মিস্ত্রী?</h2>
           <p className="max-w-xl text-lg opacity-85">
             আবেদনে NID, কাজের বিভাগ আর কোন এলাকায় কাজ করেন জানাতে হবে। যাচাই শেষে মিস্ত্রী আইডি পাবেন।
             কাজ শেষ হলে বিলের একটা অংশ কমিশন হিসেবে দিতে হয়।

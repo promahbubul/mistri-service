@@ -38,10 +38,7 @@ export function StatTile({
         </span>
       </span>
       <span
-        className={cn(
-          'text-2xl font-bold tracking-tight break-words',
-          tone === 'danger' && 'text-destructive',
-        )}
+        className={cn('text-2xl font-bold break-words', tone === 'danger' && 'text-destructive')}
       >
         {value}
       </span>

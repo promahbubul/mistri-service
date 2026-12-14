@@ -16,9 +16,7 @@ export default function AuthLayout({ children }: LayoutProps<'/'>) {
       <aside className="hidden flex-col justify-between bg-brand-deep p-10 text-brand-deep-foreground lg:flex xl:p-14">
         <Brand size="lg" className="self-start bg-white/95 px-2 py-1" />
         <div className="flex max-w-md flex-col gap-6">
-          <p className="text-3xl leading-snug font-bold tracking-tight">
-            ফুলবাড়ীয়ার যাচাই করা মিস্ত্রী, এক জায়গায়।
-          </p>
+          <p className="text-3xl leading-snug font-bold">ফুলবাড়ীয়ার যাচাই করা মিস্ত্রী, এক জায়গায়।</p>
           <ul className="flex flex-col gap-3">
             {POINTS.map((point) => (
               <li key={point} className="flex gap-3 text-base opacity-90">
