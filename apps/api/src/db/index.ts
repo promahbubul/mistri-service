@@ -64,6 +64,12 @@ export function createPrismaClient({
     ...connectionOptionsFromUrl(databaseUrl),
     connectionLimit,
     connectTimeout: 10_000,
+    // Hostinger caps new connections per database user per hour (500). The driver's default keeps
+    // `connectionLimit` idle connections open and re-opens them whenever the server drops one, so
+    // a quiet API used up that cap. Keep no idle connections, and close them ourselves before the
+    // server's wait_timeout does.
+    minimumIdle: 0,
+    idleTimeout: 50,
   });
   return new PrismaClient({ adapter });
 }
