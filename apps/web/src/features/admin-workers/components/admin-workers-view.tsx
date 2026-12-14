@@ -11,6 +11,7 @@ import { Search, UserSearch, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 
+import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Avatar } from '@/components/ui/avatar';
@@ -23,6 +24,7 @@ import { formatDate } from '@/lib/format';
 import { searchText } from '../actions';
 import { useAdminWorkers } from '../hooks';
 
+import { workerColumns } from './worker-columns';
 import { WorkerStatusBadge } from './worker-status-badge';
 
 /** The admin's "মিস্ত্রী": opens on the applications waiting for a decision. */
@@ -89,12 +91,7 @@ export function AdminWorkersView() {
       ) : null}
 
       {list.isPending ? (
-        <ul aria-busy className="grid gap-3 xl:grid-cols-2">
-          {Array.from({ length: 4 }, (_, i) => (
-            <li key={i} className="h-28 animate-pulse rounded-xl bg-muted" />
-          ))}
-          <li className="sr-only">মিস্ত্রীদের তালিকা আনা হচ্ছে…</li>
-        </ul>
+        <DataTableSkeleton />
       ) : list.isError && workers.length === 0 ? (
         <ErrorState
           message={toApiError(list.error).message}
@@ -115,13 +112,14 @@ export function AdminWorkersView() {
         />
       ) : (
         <>
-          <ul className="grid gap-3 xl:grid-cols-2">
-            {workers.map((worker) => (
-              <li key={worker.id}>
-                <WorkerRow worker={worker} />
-              </li>
-            ))}
-          </ul>
+          <DataTable
+            label="মিস্ত্রী"
+            columns={workerColumns}
+            data={workers}
+            getRowId={(worker) => worker.id}
+            rowHref={(worker) => `/admin/workers/${worker.id}`}
+            renderCard={(worker) => <WorkerRow worker={worker} />}
+          />
           {list.isFetchNextPageError ? (
             <ErrorState onRetry={() => void list.fetchNextPage()} />
           ) : list.hasNextPage ? (

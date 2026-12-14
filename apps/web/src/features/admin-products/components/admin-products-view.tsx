@@ -1,29 +1,28 @@
 'use client';
 
-import { PRODUCT_UNIT_LABELS, toBanglaDigits, type AdminProduct } from '@/contracts';
-import { PackageSearch, Pencil, Plus, Search } from 'lucide-react';
+import type { AdminProduct } from '@/contracts';
+import { PackageSearch, Plus, Search } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { toast } from 'sonner';
 
+import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FormDialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
 import { Choices, type Choice } from '@/features/bookings/components/choices';
 import { ProductImage } from '@/features/shop/components/product-image';
-import { StockBadge } from '@/features/shop/components/stock-badge';
 import { SEARCH_MAX_LENGTH } from '@/features/shop/filters';
-import { priceText, stockLevel } from '@/features/shop/format';
+import { priceText } from '@/features/shop/format';
 import { useSkills } from '@/features/worker-search/hooks';
 import { toApiError } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 
 import type { AdminProductFilter } from '../api';
-import { useAdminProducts, useUpdateProduct } from '../hooks';
+import { useAdminProducts } from '../hooks';
 
+import { ProductActiveSwitch, ProductEditButton } from './product-cells';
+import { ProductStock, productColumns } from './product-columns';
 import { ProductForm } from './product-form';
 
 const NO_FILTER: AdminProductFilter = {
@@ -122,12 +121,7 @@ export function AdminProductsView() {
       </div>
 
       {list.isPending ? (
-        <ul aria-busy className="grid gap-3 xl:grid-cols-2">
-          {Array.from({ length: 4 }, (_, i) => (
-            <li key={i} className="h-40 animate-pulse rounded-xl bg-muted" />
-          ))}
-          <li className="sr-only">পণ্যের তালিকা আনা হচ্ছে…</li>
-        </ul>
+        <DataTableSkeleton />
       ) : list.isError && products.length === 0 ? (
         <ErrorState
           message={toApiError(list.error).message}
@@ -158,11 +152,13 @@ export function AdminProductsView() {
         />
       ) : (
         <>
-          <ul className="grid items-start gap-3 xl:grid-cols-2">
-            {products.map((product) => (
-              <ProductRow key={product.id} product={product} />
-            ))}
-          </ul>
+          <DataTable
+            label="পণ্য"
+            columns={productColumns}
+            data={products}
+            getRowId={(product) => String(product.id)}
+            renderCard={(product) => <ProductRow product={product} />}
+          />
           {list.isFetchNextPageError ? (
             <ErrorState onRetry={() => void list.fetchNextPage()} />
           ) : list.hasNextPage ? (
@@ -182,25 +178,14 @@ export function AdminProductsView() {
   );
 }
 
-/** One product. "বদলান" opens the form in a side panel, so the admin keeps their place in the list. */
+/** One product as a card, for phones. */
 function ProductRow({ product }: { product: AdminProduct }) {
-  const [editing, setEditing] = useState(false);
-  const update = useUpdateProduct();
-
-  const isActive =
-    (update.isPending ? update.variables.body.isActive : undefined) ?? product.isActive;
-  const toggle = (next: boolean) =>
-    update.mutate(
-      { id: product.id, body: { isActive: next } },
-      { onError: (error) => toast.error(toApiError(error).message) },
-    );
-
   return (
-    <li className="flex gap-3 rounded-xl border bg-card p-4">
+    <article className="flex gap-3 rounded-xl border bg-card p-4">
       <ProductImage
         src={product.images[0]?.url}
         alt=""
-        className={cn('size-20 shrink-0 rounded-lg', !isActive && 'opacity-50')}
+        className={cn('size-20 shrink-0 rounded-lg', !product.isActive && 'opacity-50')}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h2 className="font-semibold break-words">{product.nameBn}</h2>
@@ -209,45 +194,13 @@ function ProductRow({ product }: { product: AdminProduct }) {
           {product.skills.map((skill) => skill.nameBn).join(', ')}
         </p>
         <div>
-          {stockLevel(product.stock) === 'IN' ? (
-            <Badge variant="secondary">
-              স্টক {toBanglaDigits(product.stock)} {PRODUCT_UNIT_LABELS[product.unit]}
-            </Badge>
-          ) : (
-            <StockBadge product={product} />
-          )}
+          <ProductStock product={product} />
         </div>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
-            <Switch
-              checked={isActive}
-              disabled={update.isPending}
-              aria-label={`${product.nameBn} শপে চালু`}
-              onCheckedChange={toggle}
-            />
-            {isActive ? 'চালু' : 'বন্ধ'}
-          </label>
-          <Button
-            variant="outline"
-            className="h-11 px-4"
-            aria-label={`${product.nameBn} বদলান`}
-            disabled={update.isPending}
-            onClick={() => setEditing(true)}
-          >
-            <Pencil aria-hidden />
-            বদলান
-          </Button>
+          <ProductActiveSwitch product={product} />
+          <ProductEditButton product={product} />
         </div>
       </div>
-      <FormDialog
-        open={editing}
-        onOpenChange={setEditing}
-        side="right"
-        title="পণ্য বদলান"
-        description={product.nameBn}
-      >
-        <ProductForm product={product} onClose={() => setEditing(false)} />
-      </FormDialog>
-    </li>
+    </article>
   );
 }

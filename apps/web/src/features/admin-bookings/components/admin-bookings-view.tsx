@@ -4,6 +4,7 @@ import { BOOKING_STATUSES, BOOKING_STATUS_LABELS, type BookingStatus } from '@/c
 import { CalendarSearch, Search, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
+import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,8 @@ import { Chip } from '@/features/bookings/components/chip';
 import { toApiError } from '@/lib/api-error';
 
 import { useAdminBookings } from '../hooks';
+
+import { bookingColumns } from './booking-columns';
 
 /** The admin's "বুকিং": opens on the bookings that still need a worker. */
 export function AdminBookingsView() {
@@ -99,12 +102,7 @@ export function AdminBookingsView() {
       ) : null}
 
       {list.isPending ? (
-        <ul aria-busy className="grid gap-3 xl:grid-cols-2">
-          {Array.from({ length: 4 }, (_, i) => (
-            <li key={i} className="h-36 animate-pulse rounded-xl bg-muted" />
-          ))}
-          <li className="sr-only">বুকিং আনা হচ্ছে…</li>
-        </ul>
+        <DataTableSkeleton />
       ) : list.isError && bookings.length === 0 ? (
         <ErrorState
           message={toApiError(list.error).message}
@@ -125,17 +123,20 @@ export function AdminBookingsView() {
         />
       ) : (
         <>
-          <ul className="grid gap-3 xl:grid-cols-2">
-            {bookings.map((booking) => (
-              <li key={booking.id}>
-                <BookingCard
-                  booking={booking}
-                  person={booking.worker?.name ?? null}
-                  href={`/admin/bookings/${booking.id}`}
-                />
-              </li>
-            ))}
-          </ul>
+          <DataTable
+            label="বুকিং"
+            data={bookings}
+            columns={bookingColumns}
+            getRowId={(booking) => booking.id}
+            rowHref={(booking) => `/admin/bookings/${booking.id}`}
+            renderCard={(booking) => (
+              <BookingCard
+                booking={booking}
+                person={booking.worker?.name ?? null}
+                href={`/admin/bookings/${booking.id}`}
+              />
+            )}
+          />
           {list.isFetchNextPageError ? (
             <ErrorState onRetry={() => void list.fetchNextPage()} />
           ) : list.hasNextPage ? (

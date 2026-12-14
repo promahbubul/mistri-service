@@ -19,6 +19,7 @@ import { PackageSearch, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 
+import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Button } from '@/components/ui/button';
@@ -33,6 +34,8 @@ import { cn } from '@/lib/utils';
 import { searchText } from '../actions';
 import type { AdminOrderFilter } from '../api';
 import { useAdminOrders } from '../hooks';
+
+import { orderColumns } from './order-columns';
 
 const SEARCH_MAX_LENGTH = 30;
 const ALL: AdminOrderFilter = {
@@ -116,12 +119,7 @@ export function AdminOrdersView() {
       </div>
 
       {list.isPending ? (
-        <ul aria-busy className="grid gap-3 xl:grid-cols-2">
-          {Array.from({ length: 4 }, (_, i) => (
-            <li key={i} className="h-40 animate-pulse rounded-xl bg-muted" />
-          ))}
-          <li className="sr-only">অর্ডারের তালিকা আনা হচ্ছে…</li>
-        </ul>
+        <DataTableSkeleton />
       ) : list.isError && orders.length === 0 ? (
         <ErrorState
           message={toApiError(list.error).message}
@@ -160,13 +158,14 @@ export function AdminOrdersView() {
         />
       ) : (
         <>
-          <ul className="grid gap-3 xl:grid-cols-2">
-            {orders.map((order) => (
-              <li key={order.id}>
-                <OrderRow order={order} />
-              </li>
-            ))}
-          </ul>
+          <DataTable
+            label="অর্ডার"
+            columns={orderColumns}
+            data={orders}
+            getRowId={(order) => String(order.id)}
+            rowHref={(order) => `/admin/orders/${order.id}`}
+            renderCard={(order) => <OrderRow order={order} />}
+          />
           {list.isFetchNextPageError ? (
             <ErrorState onRetry={() => void list.fetchNextPage()} />
           ) : list.hasNextPage ? (
