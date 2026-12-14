@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Hind_Siliguri } from 'next/font/google';
+import { Anek_Bangla, Noto_Sans_Bengali } from 'next/font/google';
 
 import { Providers } from '@/components/providers';
 import { ThemeScript } from '@/components/theme/theme-script';
@@ -7,10 +7,19 @@ import { SITE_OPEN_GRAPH, SITE_URL } from '@/server/site';
 
 import './globals.css';
 
-const hindSiliguri = Hind_Siliguri({
-  variable: '--font-hind-siliguri',
+/** Body text: the most complete Bangla shaping (conjuncts) and easy to read at small sizes. */
+const notoSansBengali = Noto_Sans_Bengali({
+  variable: '--font-noto-sans-bengali',
   subsets: ['bengali', 'latin'],
   weight: ['400', '500', '600', '700'],
+  display: 'swap',
+});
+
+/** Headings: a modern Bangla face that gives the brand its own look. */
+const anekBangla = Anek_Bangla({
+  variable: '--font-anek-bangla',
+  subsets: ['bengali', 'latin'],
+  weight: ['500', '600', '700'],
   display: 'swap',
 });
 
@@ -42,7 +51,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="bn"
-      className={`${hindSiliguri.variable} h-full antialiased`}
+      className={`${notoSansBengali.variable} ${anekBangla.variable} h-full antialiased`}
       // ThemeScript adds .dark before React loads; React must not undo it.
       suppressHydrationWarning
     >

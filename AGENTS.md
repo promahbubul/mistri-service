@@ -56,7 +56,7 @@ Need a change outside your task's area (especially `apps/*/src/contracts` or `ap
 - Money is an integer in **poisha** (৳1 = 100). Never float. Dates are stored in UTC and displayed in `Asia/Dhaka`. Phones are E.164 `+8801…`.
 - **API layering:** `*.routes.ts` → `*.controller.ts` (HTTP only) → `*.service.ts` (business logic, no `req`/`res`) → Prisma. Validate every input with zod via the `validate()` middleware. Throw `AppError`. Never `res.status(500)` by hand.
 - Status changes to bookings or money run inside a Prisma transaction and write `audit_logs` / `booking_status_logs`.
-- **Web/Mobile:** pages and screens only compose feature components. Logic lives in `features/<name>/{api,hooks,components,schemas}`. Server state goes in TanStack Query. Zustand is only for UI/session. Every list has loading, empty and error states. Colours and fonts come only from theme tokens (green `#0B7D45`, orange `#F28C1B`, red `#D62828`, bg `#F2F3F5`, font Hind Siliguri).
+- **Web/Mobile:** pages and screens only compose feature components. Logic lives in `features/<name>/{api,hooks,components,schemas}`. Server state goes in TanStack Query. Zustand is only for UI/session. Every list has loading, empty and error states. Colours and fonts come only from theme tokens (green `#0B7D45`, orange `#F28C1B`, red `#D62828`, bg `#F2F3F5`, web fonts Noto Sans Bengali for text and Anek Bangla for headings; mobile still Hind Siliguri).
 - No `any`, no `// @ts-ignore`, no commented-out code, no `console.log` (use the logger).
 
 ## Git

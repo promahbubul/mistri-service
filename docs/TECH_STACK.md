@@ -54,18 +54,18 @@ pnpm add lucide-react @tanstack/react-query @tanstack/react-table axios zustand 
 pnpm dlx shadcn@latest init
 ```
 
-| প্যাকেজ                    | কাজ                                       |
-| ------------------------- | ----------------------------------------- |
-| tailwindcss (আছে)         | স্টাইল                                     |
-| shadcn/ui (Radix)         | বাটন, ডায়ালগ, টেবিল, ফর্ম কম্পোনেন্ট         |
-| **lucide-react**          | **আইকন** (স্ক্রিনশটের আউটলাইন আইকনের স্টাইল) |
-| @tanstack/react-query     | API ডাটা ফেচ আর ক্যাশ                      |
-| @tanstack/react-table     | অ্যাডমিনের টেবিল (ফিল্টার, পেজিনেশন)        |
-| react-hook-form, zod      | ফর্ম আর ভ্যালিডেশন                          |
-| recharts                  | ড্যাশবোর্ডের চার্ট                           |
-| sonner                    | টোস্ট মেসেজ                                |
-| zustand                   | ছোট গ্লোবাল state                          |
-| next/font (Hind Siliguri) | বাংলা ফন্ট (আলাদা প্যাকেজ লাগে না)          |
+| প্যাকেজ                                     | কাজ                                       |
+| ------------------------------------------ | ----------------------------------------- |
+| tailwindcss (আছে)                          | স্টাইল                                     |
+| shadcn/ui (Radix)                          | বাটন, ডায়ালগ, টেবিল, ফর্ম কম্পোনেন্ট         |
+| **lucide-react**                           | **আইকন** (স্ক্রিনশটের আউটলাইন আইকনের স্টাইল) |
+| @tanstack/react-query                      | API ডাটা ফেচ আর ক্যাশ                      |
+| @tanstack/react-table                      | অ্যাডমিনের টেবিল (ফিল্টার, পেজিনেশন)        |
+| react-hook-form, zod                       | ফর্ম আর ভ্যালিডেশন                          |
+| recharts                                   | ড্যাশবোর্ডের চার্ট                           |
+| sonner                                     | টোস্ট মেসেজ                                |
+| zustand                                    | ছোট গ্লোবাল state                          |
+| next/font (Noto Sans Bengali, Anek Bangla) | বাংলা ফন্ট (আলাদা প্যাকেজ লাগে না)          |
 
 ## Mobile — Expo (গ্রাহক + মিস্ত্রী একই অ্যাপে, রোল অনুযায়ী স্ক্রিন) (`apps/mobile/`)
 
