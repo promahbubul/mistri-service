@@ -15,6 +15,9 @@ export interface CreatePrismaClientOptions {
   connectionLimit?: number;
 }
 
+/** Run on every new connection: strings in queries use the same collation as the tables. */
+export const SESSION_INIT_SQL = 'SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci';
+
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
 export interface ConnectionOptions {
@@ -70,6 +73,10 @@ export function createPrismaClient({
     // server's wait_timeout (20 s on Hostinger) does.
     minimumIdle: 0,
     idleTimeout: 15,
+    // MariaDB 11.2+ gives prepared-statement strings utf8mb4_general_ci while the tables use
+    // utf8mb4_unicode_ci, so Prisma's `contains` (LIKE CONCAT('%', ?, '%')) failed with
+    // "Illegal mix of collations". Pin the session to the tables' collation.
+    initSql: SESSION_INIT_SQL,
   });
   return new PrismaClient({ adapter });
 }
