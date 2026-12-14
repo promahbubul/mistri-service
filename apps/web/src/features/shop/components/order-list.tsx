@@ -61,6 +61,7 @@ export function OrderList() {
       ) : orders.length === 0 ? (
         <EmptyState
           icon={ShoppingBag}
+          illustration="orders"
           title={status ? 'এই অবস্থায় কোনো অর্ডার নেই' : 'এখনো কোনো অর্ডার নেই'}
           description={status ? undefined : 'শপ থেকে জিনিস কিনলে অর্ডার এখানে দেখতে পাবেন।'}
           action={

@@ -3,19 +3,24 @@ import {
   BadgeCheck,
   Check,
   HandCoins,
-  IdCard,
   MapPin,
   MessageSquareWarning,
   ShieldCheck,
   Star,
-  UserRoundCheck,
   type LucideIcon,
 } from 'lucide-react';
+import Image, { type StaticImageData } from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 
+import heroImage from '../../../../public/images/home/hero.webp';
+import step1 from '../../../../public/images/home/step-1-book.png';
+import step2 from '../../../../public/images/home/step-2-assign.png';
+import step3 from '../../../../public/images/home/step-3-work.png';
+import step4 from '../../../../public/images/home/step-4-rate.png';
+import joinImage from '../../../../public/images/home/join-worker.webp';
 import { HeroSearch } from './hero-search';
 
 /** Heading block used by every home section, so they all line up. */
@@ -42,29 +47,12 @@ export function SectionHeading({
 const HERO_FACTS = ['বুকিং দিতে টাকা লাগে না', 'কাজ দেখে তারপর টাকা', 'আসল গ্রাহকের রেটিং'];
 
 /** How a worker gets on the list: the part a customer has to trust before letting one in. */
-const VETTING: readonly { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: IdCard, title: 'NID দিয়ে পরিচয় যাচাই', text: 'আবেদনের সাথে জাতীয় পরিচয়পত্র নেওয়া হয়।' },
-  {
-    icon: BadgeCheck,
-    title: 'কাজ আর এলাকার তথ্য',
-    text: 'কোন কাজ জানেন, কত বছরের অভিজ্ঞতা, কোন এলাকায় যান।',
-  },
-  {
-    icon: UserRoundCheck,
-    title: 'অফিসের অনুমোদন',
-    text: 'আমরা দেখে অনুমোদন দিলে তবেই তালিকায় আসেন, পান মিস্ত্রী আইডি।',
-  },
-  {
-    icon: Star,
-    title: 'প্রতি কাজের পরে রেটিং',
-    text: 'শুধু যিনি কাজ করিয়েছেন, তিনিই রেটিং দিতে পারেন।',
-  },
-];
+const VETTING = ['NID দিয়ে পরিচয় যাচাই', 'অফিসের অনুমোদন', 'প্রতি কাজের পরে রেটিং'];
 
 export function Hero() {
   return (
     <section className="border-b bg-surface">
-      <div className="container-page grid items-center gap-12 py-12 sm:py-16 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16 lg:py-20 2xl:py-28">
+      <div className="container-page grid items-center gap-12 py-12 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:py-20 2xl:py-28">
         <div className="flex flex-col gap-6">
           <p className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
             <MapPin className="size-4 text-primary" aria-hidden />
@@ -74,8 +62,7 @@ export function Hero() {
             ঘরের যেকোনো কাজে যাচাই করা মিস্ত্রী
           </h1>
           <p className="max-w-xl text-lg text-muted-foreground">
-            ইলেকট্রিক, প্লাম্বিং, রাজমিস্ত্রী, রং থেকে শুরু করে ঘরের নানা কাজ। কী কাজ আর কোথায় বেছে নিন,
-            আপনার এলাকার মিস্ত্রীদের রেটিং দেখে বুক করুন।
+            কী কাজ আর কোথায় বেছে নিন, এলাকার মিস্ত্রীদের রেটিং দেখে বুক করুন।
           </p>
           <HeroSearch />
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
@@ -88,59 +75,49 @@ export function Hero() {
           </ul>
         </div>
 
-        <aside
-          aria-labelledby="vetting-title"
-          className="rounded-lg border bg-background p-6 sm:p-8"
-        >
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-md bg-primary text-primary-foreground">
+        <div className="relative">
+          <Image
+            src={heroImage}
+            alt="একজন মিস্ত্রী গ্রাহকের বাসায় সুইচবোর্ড ঠিক করছেন"
+            priority
+            placeholder="blur"
+            sizes="(min-width: 1024px) 40vw, 100vw"
+            className="aspect-[4/3] w-full rounded-lg object-cover"
+          />
+          <div className="absolute -bottom-6 left-4 flex items-start gap-3 rounded-lg border bg-card p-4 shadow-raised sm:left-6 lg:-left-8">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
               <ShieldCheck className="size-5" aria-hidden />
             </span>
-            <h2 id="vetting-title" className="text-lg font-semibold">
-              প্রত্যেক মিস্ত্রী যেভাবে যাচাই হন
-            </h2>
+            <div className="flex flex-col gap-1.5">
+              <p className="font-semibold">প্রত্যেক মিস্ত্রী যাচাই করা</p>
+              <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
+                {VETTING.map((item) => (
+                  <li key={item} className="flex items-center gap-1.5">
+                    <Check className="size-3.5 text-primary" aria-hidden />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
-          <ol className="mt-6 flex flex-col">
-            {VETTING.map(({ icon: Icon, title, text }, i) => (
-              <li key={title} className="relative flex gap-4 pb-6 last:pb-0">
-                {i < VETTING.length - 1 ? (
-                  <span
-                    aria-hidden
-                    className="absolute top-10 bottom-1 left-[1.1875rem] w-px bg-border"
-                  />
-                ) : null}
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full border bg-card text-primary">
-                  <Icon className="size-5" aria-hidden />
-                </span>
-                <div className="flex flex-col gap-0.5 pt-1.5">
-                  <h3 className="font-semibold">{title}</h3>
-                  <p className="text-sm text-muted-foreground">{text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </aside>
+        </div>
       </div>
     </section>
   );
 }
 
-const STEPS: readonly { title: string; text: string }[] = [
-  {
-    title: 'কাজের কথা জানান',
-    text: 'কী কাজ, কোথায়, কবে আর কয়টায় দরকার লিখুন। চাইলে ছবি দিন, পছন্দের মিস্ত্রীও বাছুন।',
-  },
+const STEPS: readonly { title: string; text: string; image: StaticImageData }[] = [
+  { title: 'কাজের কথা জানান', text: 'কী কাজ, কোথায়, কবে দরকার লিখুন।', image: step1 },
   {
     title: 'আমরা মিস্ত্রী ঠিক করি',
-    text: 'ওই সময়ে ফাঁকা আছেন এমন যাচাই করা মিস্ত্রীকে কাজটা দিই। তিনি কাজটা নিলে তাঁর ফোন নম্বর পাবেন।',
+    text: 'ফাঁকা আছেন এমন যাচাই করা মিস্ত্রীকে কাজটা দিই।',
+    image: step2,
   },
-  {
-    title: 'মিস্ত্রী এসে কাজ করেন',
-    text: 'কাজের আগে আর পরে ছবি তোলা থাকে, শেষে মোট বিল জানানো হয়।',
-  },
+  { title: 'মিস্ত্রী এসে কাজ করেন', text: 'কাজের আগে আর পরে ছবি তোলা থাকে।', image: step3 },
   {
     title: 'দেখে টাকা দিন',
-    text: 'সব ঠিক থাকলে নিশ্চিত করুন আর মিস্ত্রীকে সরাসরি নগদে বা মোবাইল ব্যাংকিংয়ে টাকা দিন।',
+    text: 'সব ঠিক থাকলে মিস্ত্রীকে সরাসরি টাকা দিন, রেটিং দিন।',
+    image: step4,
   },
 ];
 
@@ -163,12 +140,17 @@ export function HowItWorks() {
           }
         />
         <ol className="grid gap-x-8 gap-y-10 sm:grid-cols-2 xl:grid-cols-4">
-          {STEPS.map(({ title, text }, i) => (
-            <li
-              key={title}
-              className="flex flex-col gap-3 border-t-2 border-border pt-5 first:border-primary"
-            >
-              <span className="text-sm font-semibold text-primary">ধাপ {STEP_NUMBERS[i]}</span>
+          {STEPS.map(({ title, text, image }, i) => (
+            <li key={title} className="flex flex-col gap-3">
+              <Image
+                src={image}
+                alt=""
+                sizes="(min-width: 1280px) 22vw, (min-width: 640px) 45vw, 90vw"
+                className="aspect-[4/3] w-full rounded-lg border bg-background object-contain p-4"
+              />
+              <span className="mt-2 inline-flex w-fit items-center rounded-full bg-secondary px-2.5 py-0.5 text-sm font-semibold text-primary">
+                ধাপ {STEP_NUMBERS[i]}
+              </span>
               <h3 className="text-lg font-semibold">{title}</h3>
               <p className="text-muted-foreground">{text}</p>
             </li>
@@ -204,42 +186,57 @@ const PROMISES: readonly { icon: LucideIcon; title: string; text: string }[] = [
 
 export function WhyUs() {
   return (
-    <section className="container-page grid items-start gap-10 py-16 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-      <SectionHeading
-        title="আপনার কাজ, আমাদের দায়িত্ব"
-        text="মিস্ত্রী বাছা থেকে কাজ শেষ হওয়া পর্যন্ত প্রতিটা ধাপ আমরা দেখি।"
-      />
-      <ul className="grid gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-2">
-        {PROMISES.map(({ icon: Icon, title, text }) => (
-          <li key={title} className="flex flex-col gap-3 bg-card p-6">
-            <Icon className="size-6 text-primary" aria-hidden />
-            <h3 className="text-lg font-semibold">{title}</h3>
-            <p className="text-muted-foreground">{text}</p>
-          </li>
-        ))}
-      </ul>
+    <section className="border-y bg-surface">
+      <div className="container-page grid items-start gap-10 py-16 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+        <SectionHeading
+          title="আপনার কাজ, আমাদের দায়িত্ব"
+          text="মিস্ত্রী বাছা থেকে কাজ শেষ হওয়া পর্যন্ত প্রতিটা ধাপ আমরা দেখি।"
+        />
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {PROMISES.map(({ icon: Icon, title, text }) => (
+            <li
+              key={title}
+              className="flex flex-col gap-3 rounded-lg border bg-background p-6 transition-shadow hover:shadow-raised"
+            >
+              <span className="flex size-11 items-center justify-center rounded-md bg-secondary text-primary">
+                <Icon className="size-5" aria-hidden />
+              </span>
+              <h3 className="text-lg font-semibold">{title}</h3>
+              <p className="text-muted-foreground">{text}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
 
 const WORKER_BENEFITS = [
   'ঘরে বসেই নতুন কাজের খবর পান',
-  'যেদিন ব্যস্ত, অফলাইন থাকুন',
-  'কাজের টাকা গ্রাহকের কাছ থেকে সরাসরি হাতে পান',
-  'ভালো কাজের রেটিং জমে, তাতে আরও কাজ আসে',
+  'কাজের টাকা সরাসরি হাতে পান',
+  'ভালো রেটিংয়ে আরও কাজ আসে',
 ];
 
 /** /become-worker sends a signed-out visitor to login first, which also links to register. */
 export function JoinAsWorker() {
   return (
-    <section className="bg-brand-deep text-brand-deep-foreground">
+    <section className="bg-secondary">
       <div className="container-page grid items-center gap-10 py-14 sm:py-16 lg:grid-cols-2 lg:gap-16">
         <div className="flex flex-col items-start gap-4">
-          <h2 className="text-3xl leading-snug font-bold">আপনি কি মিস্ত্রী?</h2>
-          <p className="max-w-xl text-lg opacity-85">
-            আবেদনে NID, কাজের বিভাগ আর কোন এলাকায় কাজ করেন জানাতে হবে। যাচাই শেষে মিস্ত্রী আইডি পাবেন।
-            কাজ শেষ হলে বিলের একটা অংশ কমিশন হিসেবে দিতে হয়।
+          <h2 className="text-3xl leading-snug font-bold text-foreground">আপনি কি মিস্ত্রী?</h2>
+          <p className="max-w-xl text-lg text-muted-foreground">
+            NID আর কাজের তথ্য দিয়ে আবেদন করুন, যাচাই শেষে মিস্ত্রী আইডি পাবেন।
           </p>
+          <ul className="flex flex-col gap-2.5">
+            {WORKER_BENEFITS.map((benefit) => (
+              <li key={benefit} className="flex gap-2.5">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <Check className="size-3.5" aria-hidden />
+                </span>
+                <span className="text-base font-medium">{benefit}</span>
+              </li>
+            ))}
+          </ul>
           <Button asChild variant="action" className="mt-2 h-12 px-6 text-base font-semibold">
             <Link href="/become-worker">
               মিস্ত্রী হিসেবে যোগ দিন
@@ -247,14 +244,13 @@ export function JoinAsWorker() {
             </Link>
           </Button>
         </div>
-        <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-          {WORKER_BENEFITS.map((benefit) => (
-            <li key={benefit} className="flex gap-3 border-t border-white/15 pt-4">
-              <Check className="mt-0.5 size-5 shrink-0 text-highlight" aria-hidden />
-              <span className="text-base">{benefit}</span>
-            </li>
-          ))}
-        </ul>
+        <Image
+          src={joinImage}
+          alt="ইলেকট্রিশিয়ান, প্লাম্বার আর রাজমিস্ত্রী একসাথে দাঁড়িয়ে"
+          placeholder="blur"
+          sizes="(min-width: 1024px) 45vw, 100vw"
+          className="aspect-[4/3] w-full rounded-lg object-cover"
+        />
       </div>
     </section>
   );

@@ -11,11 +11,13 @@ export function WorkerJobs() {
       empty={{
         active: {
           icon: BriefcaseBusiness,
+          illustration: 'jobs',
           title: 'এখন কোনো কাজ নেই',
           description: 'অ্যাডমিন আপনাকে কাজ দিলে এখানে দেখতে পাবেন। অনলাইন থাকলে বেশি কাজ পাবেন।',
         },
         past: {
           icon: History,
+          illustration: 'jobs',
           title: 'আগের কোনো কাজ নেই',
           description: 'শেষ হওয়া বা বাতিল হওয়া কাজ এখানে থাকবে।',
         },

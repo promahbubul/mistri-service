@@ -59,6 +59,7 @@ export function ProductList() {
       ) : hasFilters(filters) ? (
         <EmptyState
           icon={PackageSearch}
+          illustration="results"
           title="এই খোঁজে কোনো পণ্য পাওয়া যায়নি"
           description="অন্য নামে খুঁজুন বা অন্য বিভাগ বেছে দেখুন।"
           action={
@@ -68,7 +69,7 @@ export function ProductList() {
           }
         />
       ) : (
-        <EmptyState icon={PackageSearch} title="শপে এখনো কোনো পণ্য নেই" />
+        <EmptyState icon={PackageSearch} illustration="products" title="শপে এখনো কোনো পণ্য নেই" />
       )}
     </div>
   );

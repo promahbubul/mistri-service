@@ -1,5 +1,3 @@
-import { Package } from 'lucide-react';
-
 import { cn } from '@/lib/utils';
 
 /** A square product photo, whole and never cropped; a box icon when there is none. */
@@ -19,7 +17,8 @@ export function ProductImage({
       <span
         className={cn('flex aspect-square w-full items-center justify-center bg-muted', className)}
       >
-        <Package className="size-10 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small static placeholder */}
+        <img src="/images/placeholder/product.webp" alt="" className="size-full object-cover" />
       </span>
     );
   }

@@ -90,6 +90,7 @@ function ActiveJobs() {
       ) : jobs.length === 0 ? (
         <EmptyState
           icon={ClipboardList}
+          illustration="jobs"
           title="এখন কোনো চলমান কাজ নেই"
           description="অনলাইন থাকলে অ্যাডমিন আপনাকে নতুন কাজ দিতে পারবেন।"
         />

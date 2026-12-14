@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 
 const TONE: Record<Availability, string> = {
   ONLINE: 'bg-primary/10 text-primary',
-  BUSY: 'bg-action/15 text-action-foreground',
+  BUSY: 'bg-action/15 text-action',
   OFFLINE: 'bg-muted text-muted-foreground',
   ON_LEAVE: 'bg-muted text-muted-foreground',
 };

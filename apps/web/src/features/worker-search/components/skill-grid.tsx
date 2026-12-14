@@ -1,6 +1,7 @@
 'use client';
 
 import { ChevronRight } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 
 import { EmptyState } from '@/components/feedback/empty-state';
@@ -8,6 +9,7 @@ import { ErrorState } from '@/components/feedback/error-state';
 import { toApiError } from '@/lib/api-error';
 
 import { useSkills } from '../hooks';
+import { skillPhoto } from '../skill-photos';
 
 import { SkillIcon } from './skill-icon';
 
@@ -19,7 +21,7 @@ export function SkillGrid() {
     return (
       <ul aria-busy className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {Array.from({ length: 8 }, (_, i) => (
-          <li key={i} className="h-[4.5rem] animate-pulse rounded-lg bg-muted" />
+          <li key={i} className="aspect-[4/3.6] animate-pulse rounded-lg bg-muted" />
         ))}
       </ul>
     );
@@ -44,25 +46,41 @@ export function SkillGrid() {
   }
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      {skills.data.map((skill) => (
-        <li key={skill.id}>
-          <Link
-            href={`/workers?skill=${skill.id}`}
-            className="group flex h-full items-center gap-3 rounded-lg border bg-card p-3 transition-colors outline-none hover:border-primary hover:bg-secondary/40 focus-visible:ring-3 focus-visible:ring-ring/50 sm:p-4"
-          >
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
-              <SkillIcon name={skill.icon} className="size-6" />
-            </span>
-            <span className="min-w-0 flex-1 text-sm font-semibold sm:text-base">
-              {skill.nameBn}
-            </span>
-            <ChevronRight
-              className="hidden size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary sm:block"
-              aria-hidden
-            />
-          </Link>
-        </li>
-      ))}
+      {skills.data.map((skill) => {
+        const photo = skillPhoto(skill.slug);
+        return (
+          <li key={skill.id}>
+            <Link
+              href={`/workers?skill=${skill.id}`}
+              className="group flex h-full flex-col overflow-hidden rounded-lg border bg-card transition-colors outline-none hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {photo ? (
+                <Image
+                  src={photo}
+                  alt=""
+                  width={800}
+                  height={600}
+                  sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
+                  className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+              ) : (
+                <span className="flex aspect-[4/3] w-full items-center justify-center bg-secondary text-secondary-foreground">
+                  <SkillIcon name={skill.icon} className="size-10" />
+                </span>
+              )}
+              <span className="flex items-center gap-2 p-3 sm:p-4">
+                <span className="min-w-0 flex-1 text-sm font-semibold sm:text-base">
+                  {skill.nameBn}
+                </span>
+                <ChevronRight
+                  className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                  aria-hidden
+                />
+              </span>
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }

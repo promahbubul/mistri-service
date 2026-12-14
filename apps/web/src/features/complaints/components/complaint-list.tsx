@@ -58,6 +58,7 @@ export function ComplaintList() {
       ) : complaints.length === 0 ? (
         <EmptyState
           icon={MessageSquareWarning}
+          illustration="complaints"
           title={status ? 'এই অবস্থায় কোনো অভিযোগ নেই' : 'আপনি কোনো অভিযোগ করেননি'}
           description={status ? undefined : 'কাজ, টাকা বা অন্য কিছু নিয়ে সমস্যা হলে আমাদের জানান।'}
         />

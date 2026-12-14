@@ -28,6 +28,8 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-leaf: var(--leaf);
   --color-highlight: var(--highlight);
+  --color-primary-hover: var(--primary-hover);
+  --color-action-hover: var(--action-hover);
   --color-surface: var(--surface);
   --color-brand-deep: var(--brand-deep);
   --color-brand-deep-foreground: var(--brand-deep-foreground);
@@ -73,9 +75,11 @@
   /* সবুজ: brand, verified, online */
   --primary: #0b7d45;
   --primary-foreground: #ffffff;
-  /* কমলা: booking and call-to-action buttons. Dark text: white on this orange is hard to read. */
-  --action: #f28c1b;
-  --action-foreground: #1f2328;
+  --primary-hover: #096538;
+  /* কমলা: booking and call-to-action buttons. A deeper orange than the logo so white text reads. */
+  --action: #dd6b06;
+  --action-foreground: #ffffff;
+  --action-hover: #c25d04;
   /* লাল: urgent warnings and dues */
   --destructive: #d62828;
   --destructive-foreground: #ffffff;
@@ -129,52 +133,55 @@
 }
 
 .dark {
-  --primary: #22a862;
-  --primary-foreground: #04130b;
-  --action: #f59a32;
-  --action-foreground: #1a1206;
-  --destructive: #ef5350;
-  --destructive-foreground: #1a0606;
-  --background: #0a120e;
-  --foreground: #e6eee9;
+  /* Neutral graphite, like most pro dashboards; green and orange stay only as accents. */
+  --primary: #2ea043;
+  --primary-foreground: #ffffff;
+  --primary-hover: #3fb950;
+  --action: #e0700a;
+  --action-foreground: #ffffff;
+  --action-hover: #f08220;
+  --destructive: #f05252;
+  --destructive-foreground: #ffffff;
+  --background: #0e1014;
+  --foreground: #e8eaed;
 
-  --card: #111b16;
-  --card-foreground: #e6eee9;
-  --popover: #111b16;
-  --popover-foreground: #e6eee9;
-  --secondary: #14291e;
-  --secondary-foreground: #7fd9a5;
-  --muted: #1a2620;
-  --muted-foreground: #9db0a5;
-  --accent: #1a2620;
-  --accent-foreground: #e6eee9;
-  --border: #23332b;
-  --input: #2b3d34;
-  --ring: #22a862;
+  --card: #171a20;
+  --card-foreground: #e8eaed;
+  --popover: #1b1f26;
+  --popover-foreground: #e8eaed;
+  --secondary: #1f2329;
+  --secondary-foreground: #5cd08a;
+  --muted: #1f2329;
+  --muted-foreground: #9ba3ae;
+  --accent: #23282f;
+  --accent-foreground: #e8eaed;
+  --border: #2a2f37;
+  --input: #333943;
+  --ring: #3fb950;
 
-  --chart-1: #22a862;
-  --chart-2: #f59a32;
-  --chart-3: #ef5350;
-  --chart-4: #9db0a5;
-  --chart-5: #7fd9a5;
+  --chart-1: #3fb950;
+  --chart-2: #f08220;
+  --chart-3: #f05252;
+  --chart-4: #9ba3ae;
+  --chart-5: #5cd08a;
 
-  --sidebar: #0e1813;
-  --sidebar-foreground: #e6eee9;
-  --sidebar-primary: #22a862;
-  --sidebar-primary-foreground: #04130b;
-  --sidebar-accent: #14291e;
-  --sidebar-accent-foreground: #7fd9a5;
-  --sidebar-border: #23332b;
-  --sidebar-ring: #22a862;
+  --sidebar: #13161b;
+  --sidebar-foreground: #e8eaed;
+  --sidebar-primary: #2ea043;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #23282f;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #2a2f37;
+  --sidebar-ring: #3fb950;
 
-  --leaf: #3cc95b;
+  --leaf: #3fb950;
   --highlight: #ffd25c;
-  --surface: #0e1813;
+  --surface: #13161b;
 
-  --brand-deep: #0b2418;
-  --brand-deep-foreground: #e6eee9;
-  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 20px -10px rgb(0 0 0 / 0.6);
+  --brand-deep: #0a0c0f;
+  --brand-deep-foreground: #e8eaed;
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.7);
 }
 
 /* Page width: one place, so phones, laptops, desktops and TVs all line up. */
@@ -201,6 +208,14 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  /* Tailwind v4 leaves buttons with the default arrow. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  summary,
+  label[for],
+  select:not(:disabled) {
+    cursor: pointer;
   }
   html {
     @apply font-sans;

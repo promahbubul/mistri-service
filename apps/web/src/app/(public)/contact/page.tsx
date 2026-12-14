@@ -1,9 +1,12 @@
 import { Clock, Mail, MapPin, Phone, type LucideIcon } from 'lucide-react';
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 
 import { formatPhoneLocal, toBanglaDigits } from '@/lib/format';
 import { OFFICE_ADDRESS, SUPPORT_EMAIL, SUPPORT_HOURS, SUPPORT_PHONE } from '@/lib/site-info';
+
+import contactImage from '../../../../public/images/pages/contact.webp';
 
 export const metadata: Metadata = {
   title: 'যোগাযোগ',
@@ -34,11 +37,21 @@ const HELP = [
 export default function ContactPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold">যোগাযোগ</h1>
-        <p className="text-muted-foreground">
-          বুকিং, অ্যাকাউন্ট বা মিস্ত্রী হিসেবে যোগ দেওয়া নিয়ে কিছু জানার থাকলে আমাদের জানান।
-        </p>
+      <div className="grid items-center gap-6 sm:grid-cols-[1fr_1fr]">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-3xl font-bold">যোগাযোগ</h1>
+          <p className="text-muted-foreground">
+            বুকিং, অ্যাকাউন্ট বা মিস্ত্রী হিসেবে যোগ দেওয়া নিয়ে কিছু জানার থাকলে আমাদের জানান।
+          </p>
+        </div>
+        <Image
+          src={contactImage}
+          alt="সাপোর্টের একজন কর্মী ফোনে গ্রাহকের সাথে কথা বলছেন"
+          priority
+          placeholder="blur"
+          sizes="(min-width: 640px) 380px, 100vw"
+          className="aspect-[3/2] w-full rounded-lg object-cover"
+        />
       </div>
       <dl className="grid gap-3 sm:grid-cols-2">
         <Row

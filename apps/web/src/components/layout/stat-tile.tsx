@@ -29,7 +29,7 @@ export function StatTile({
         <span
           className={cn(
             'flex size-9 shrink-0 items-center justify-center rounded-md',
-            tone === 'waiting' && 'bg-action/15 text-action-foreground dark:text-action',
+            tone === 'waiting' && 'bg-action/15 text-action',
             tone === 'danger' && 'bg-destructive/10 text-destructive',
             tone === 'default' && 'bg-secondary text-secondary-foreground',
           )}
@@ -55,7 +55,7 @@ export function StatTile({
       aria-label={`${label}: ${value}`}
       className={cn(
         box,
-        'transition-colors outline-none hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50',
+        'transition-all outline-none hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50',
         tone === 'waiting' && 'hover:border-l-action',
         tone === 'danger' && 'hover:border-l-destructive',
       )}
