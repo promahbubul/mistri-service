@@ -16,7 +16,13 @@ export function ErrorState({
 }) {
   return (
     <div role="alert" className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-      <Image src={errorImage} alt="" sizes="160px" className="h-auto w-36 sm:w-40" />
+      <Image
+        src={errorImage}
+        alt=""
+        loading="eager"
+        sizes="160px"
+        className="h-auto w-36 sm:w-40"
+      />
       <p className="font-semibold">কিছু একটা সমস্যা হয়েছে</p>
       <p className="max-w-sm text-sm text-muted-foreground">{message}</p>
       {onRetry ? (

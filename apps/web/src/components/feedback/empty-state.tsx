@@ -45,6 +45,7 @@ export function EmptyState({
         <Image
           src={ILLUSTRATIONS[illustration]}
           alt=""
+          loading="eager"
           sizes="160px"
           className="mb-1 h-auto w-36 sm:w-40"
         />
