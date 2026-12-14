@@ -259,7 +259,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 
 ### Phase C — লগইন আর অনুমতি (Sprint 2) · শিহাব (API), সাকিব (UI)
 
-- **API:** `POST /auth/register` (ফোন, নাম, পাসওয়ার্ড → CUSTOMER) · `POST /auth/login` → access token (১৫ মিনিট, `jose`) + refresh token (৩০ দিন, ঘোরানো হয়, DB-তে হ্যাশ রাখা)। `POST /auth/refresh`, `POST /auth/logout`, `GET/PATCH /me`, `POST /me/password`, অ্যাডমিনের `POST /admin/users/:id/reset-password`। schema: `src/contracts` (`auth.ts`)।
+- **API:** `POST /auth/register` (ফোন, নাম, পাসওয়ার্ড → CUSTOMER) · `POST /auth/login` → access token (১৫ মিনিট, `jose`) + refresh token (৩০ দিন, ঘোরানো হয়, DB-তে হ্যাশ রাখা)। `POST /auth/refresh`, `POST /auth/logout`, `GET/PATCH /me`, `POST /me/password`, অ্যাডমিনের `GET /admin/users` (গ্রাহকের তালিকা, `q` = নাম বা ফোন) আর `POST /admin/users/:id/reset-password`। schema: `src/contracts` (`auth.ts`)।
 - **পাসওয়ার্ড:** bcrypt হ্যাশ, ৬–৭২ বাইট। পরপর ৫ বার ভুলে ১৫ মিনিট লক (`users.failed_login_count`, `locked_until`), সাথে IP প্রতি সাধারণ rate limit। ভুল নম্বর আর ভুল পাসওয়ার্ডে একই বার্তা (`INVALID_CREDENTIALS`)। পাসওয়ার্ড ভুলে গেলে সাপোর্টে ফোন → অ্যাডমিন রিসেট → অস্থায়ী পাসওয়ার্ড → পরের লগইনে নতুন পাসওয়ার্ড (`must_change_password`)। বদল বা রিসেটে সব refresh token বাতিল। বিস্তারিত: [0002](decisions/0002-password-login.md)।
 - **RBAC:** `authorize('ADMIN')`-এর মতো middleware। মালিকানা যাচাই service-এ হবে (মিস্ত্রী শুধু নিজের বুকিং দেখবেন)।
 - **অ্যাডমিন লগইন:** বাকিদের মতোই ফোন + পাসওয়ার্ড, তবে লম্বা পাসওয়ার্ড। পরের রিলিজে TOTP (SMS খরচ নেই)।

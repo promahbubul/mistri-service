@@ -213,7 +213,7 @@ Scope: apps/api only. Show the plan first, then run lint/typecheck/test and repo
 ```
 Read AGENTS.md, docs/decisions/0002-password-login.md, IMPLEMENTATION_PLAN.md Phase C and the security checklist (section 7).
 Task: modules/auth: POST /auth/register, POST /auth/login, POST /auth/refresh, POST /auth/logout;
-modules/users: GET/PATCH /me, POST /me/password; admin: POST /admin/users/:id/reset-password (writes audit_logs).
+modules/users: GET/PATCH /me, POST /me/password; admin: GET /admin/users (customers, q = name or phone), POST /admin/users/:id/reset-password (writes audit_logs).
 Passwords: bcryptjs (cost 10+). Same INVALID_CREDENTIALS message for unknown phone and wrong password (also compare against a
 dummy hash so timing does not leak). After LOGIN_MAX_FAILED_ATTEMPTS lock for LOGIN_LOCK_MINUTES (users.failed_login_count,
 locked_until; reset on success). Per-IP rate limit with express-rate-limit. No SMS.

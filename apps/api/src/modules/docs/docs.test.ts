@@ -46,6 +46,7 @@ describe('GET /api/v1/docs', () => {
       '/admin/skills',
       '/admin/skills/{id}',
       '/admin/stats',
+      '/admin/users',
       '/admin/users/{id}/reset-password',
       '/admin/workers',
       '/admin/workers/{id}',

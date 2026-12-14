@@ -221,6 +221,57 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
     });
   });
 
+  describe('GET /admin/users', () => {
+    const list = (tokens: Tokens, query: Record<string, string> = {}) =>
+      request(app).get('/api/v1/admin/users').query(query).set(bearer(tokens));
+
+    it('lists customers only, newest first, with their counts', async () => {
+      await prisma.user.create({
+        data: { phone: '+8801700000013', name: 'Second Customer', role: 'CUSTOMER' },
+      });
+      const res = await list(await login(ADMIN_PHONE));
+      expect(res.status).toBe(200);
+      expect(res.body.data.map((u: { phone: string }) => u.phone)).toEqual([
+        '+8801700000013',
+        USER_PHONE,
+      ]);
+      expect(res.body.data[1]).toMatchObject({
+        id: userId,
+        name: 'Test User',
+        status: 'ACTIVE',
+        bookingCount: 0,
+        orderCount: 0,
+      });
+      expect(res.body.data[1]).not.toHaveProperty('passwordHash');
+      expect(res.body.meta).toEqual({ nextCursor: null });
+    });
+
+    it('finds by name or phone and pages with a cursor', async () => {
+      await prisma.user.create({
+        data: { phone: '+8801700000013', name: 'Second Customer', role: 'CUSTOMER' },
+      });
+      const admin = await login(ADMIN_PHONE);
+      const byName = await list(admin, { q: 'Second' });
+      expect(byName.body.data).toHaveLength(1);
+      const byPhone = await list(admin, { q: '00000011' });
+      expect(byPhone.body.data.map((u: { id: string }) => u.id)).toEqual([userId]);
+
+      const first = await list(admin, { limit: '1' });
+      expect(first.body.data).toHaveLength(1);
+      const next = await list(admin, { limit: '1', cursor: first.body.meta.nextCursor as string });
+      expect(next.body.data.map((u: { id: string }) => u.id)).toEqual([userId]);
+      expect(next.body.meta.nextCursor).toBeNull();
+    });
+
+    it('returns 400 for a bad limit or cursor, 401 without a token, 403 for a non-admin', async () => {
+      const admin = await login(ADMIN_PHONE);
+      expect((await list(admin, { limit: '0' })).status).toBe(400);
+      expect((await list(admin, { cursor: 'nonsense' })).status).toBe(400);
+      expect((await request(app).get('/api/v1/admin/users')).status).toBe(401);
+      expect((await list(await login(USER_PHONE))).status).toBe(403);
+    });
+  });
+
   describe('POST /admin/users/:id/reset-password', () => {
     it('runs the whole forgotten-password flow', async () => {
       const userSession = await login(USER_PHONE);

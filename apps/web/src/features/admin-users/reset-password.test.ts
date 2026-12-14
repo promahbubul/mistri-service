@@ -1,4 +1,5 @@
 import {
+  adminCustomerSchema,
   adminResetPasswordResponseSchema,
   adminWorkerSchema,
   bookingSchema,
@@ -78,5 +79,30 @@ describe('password reset by an admin (fake api)', () => {
     await expect(reset(admin.id)).rejects.toMatchObject({ status: 400 });
     const customer = await signIn(CUSTOMER);
     await expect(reset(customer.id)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('lists the customers for the admin, and finds one by phone', async () => {
+    const all = await apiRequest(
+      { url: '/admin/users' },
+      paginatedResponse(adminCustomerSchema),
+      client,
+    );
+    expect(all.data.length).toBeGreaterThan(0);
+    expect(all.data.every((c) => c.phone !== undefined)).toBe(true);
+
+    const found = await apiRequest(
+      { url: '/admin/users', params: { q: CUSTOMER.slice(1) } },
+      paginatedResponse(adminCustomerSchema),
+      client,
+    );
+    expect(found.data).toHaveLength(1);
+    expect(found.data[0]!.bookingCount).toBeGreaterThan(0);
+  });
+
+  it('refuses the customer list to a customer', async () => {
+    await signIn(CUSTOMER);
+    await expect(
+      apiRequest({ url: '/admin/users' }, paginatedResponse(adminCustomerSchema), client),
+    ).rejects.toMatchObject({ status: 403 });
   });
 });

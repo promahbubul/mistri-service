@@ -1,4 +1,9 @@
-import { changePasswordBodySchema, idSchema, updateMeBodySchema } from '../../contracts/index.ts';
+import {
+  adminListCustomersQuerySchema,
+  changePasswordBodySchema,
+  idSchema,
+  updateMeBodySchema,
+} from '../../contracts/index.ts';
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -27,10 +32,15 @@ export function meRoutes(controller: UsersController, authenticate: Authenticate
   return router;
 }
 
-/** Mounted at /api/v1/admin/users. */
+/** Mounted at /api/v1/admin/users. GET lists customers (workers: /admin/workers). */
 export function adminUserRoutes(controller: UsersController, authenticate: Authenticate): Router {
   const router = Router();
   router.use(authenticate(), authorize('ADMIN'));
+  router.get(
+    '/',
+    validate({ query: adminListCustomersQuerySchema }),
+    controller.adminListCustomers,
+  );
   router.post(
     '/:id/reset-password',
     validate({ params: z.object({ id: idSchema }) }),

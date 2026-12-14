@@ -1,4 +1,6 @@
 import type {
+  AdminCustomer,
+  AdminListCustomersQuery,
   AdminResetPasswordResponse,
   ChangePasswordBody,
   MeResponse,
@@ -37,6 +39,14 @@ export function createUsersController(service: UsersService, env: Pick<Env, 'NOD
     sendSession(req, res, session, 200, env);
   };
 
+  const adminListCustomers: RequestHandler = async (req, res) => {
+    const { items, nextCursor } = await service.listCustomers(
+      req.query as unknown as AdminListCustomersQuery,
+    );
+    const data: AdminCustomer[] = items;
+    res.json({ data, meta: { nextCursor } });
+  };
+
   const adminResetPassword: RequestHandler = async (req, res) => {
     const data: AdminResetPasswordResponse = await service.adminResetPassword(
       requireAuth(req).userId,
@@ -48,5 +58,5 @@ export function createUsersController(service: UsersService, env: Pick<Env, 'NOD
     res.json({ data });
   };
 
-  return { getMe, updateMe, changePassword, adminResetPassword };
+  return { getMe, updateMe, changePassword, adminListCustomers, adminResetPassword };
 }

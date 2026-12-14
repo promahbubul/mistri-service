@@ -55,6 +55,8 @@ import {
   waiveCommissionBodySchema,
   adminListBookingsQuerySchema,
   adminListWorkersQuerySchema,
+  adminCustomerSchema,
+  adminListCustomersQuerySchema,
   adminResetPasswordResponseSchema,
   adminSkillSchema,
   adminWorkerSchema,
@@ -249,6 +251,21 @@ export function buildOpenApiDocument(): OpenApiDocument {
   });
 
   // Admin
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/users',
+    tags: ['admin'],
+    summary: 'Customers, newest first; `q` matches name or phone (ADMIN)',
+    security: bearer,
+    request: { query: adminListCustomersQuerySchema },
+    responses: {
+      200: {
+        description: 'One page of customers',
+        content: json(paginatedResponse(adminCustomerSchema)),
+      },
+      ...errors(400, 401, 403),
+    },
+  });
   registry.registerPath({
     method: 'post',
     path: '/admin/users/{id}/reset-password',
