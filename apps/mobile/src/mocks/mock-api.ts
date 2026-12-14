@@ -14,6 +14,8 @@
  * Customer 101 has a booking in every status, most with worker 102 (see mock-bookings.ts).
  * Worker 102 has dues, a payment waiting for the admin and a rejected one; 105's dues are overdue
  * (mock-commissions.ts). The dashboard's money and the earnings report come from the same list.
+ * 101 and 102 also have shop orders, complaints and notifications (mock-orders.ts,
+ * mock-complaints.ts, mock-notifications.ts). Nothing here plays the admin, and no push is sent.
  * Uploads are signed but never sent anywhere: lib/upload skips Cloudinary while mocking.
  */
 import {
@@ -44,10 +46,13 @@ import {
   myWorkerProfileSchema,
   registerBodySchema,
   updateAvailabilityBodySchema,
+  updateMeBodySchema,
   workerDashboardSchema,
   type AuthUser,
   type MyWorkerProfile,
+  type Review,
   type WorkerDashboard,
+  type WorkerProfile,
 } from '@/contracts';
 import {
   AxiosError,
@@ -68,6 +73,7 @@ import {
   seedMoney,
   type MoneyStore,
 } from './mock-commissions';
+import { complaintRoute, seedComplaints } from './mock-complaints';
 import {
   badUploadKey,
   fail,
@@ -76,8 +82,19 @@ import {
   ok,
   page,
   validationError,
+  type MockPerson,
   type MockResult,
 } from './mock-http';
+import {
+  bookingEvent,
+  notificationRoute,
+  notify,
+  orderEvent,
+  seedNotifications,
+  type NotifyInput,
+} from './mock-notifications';
+import { orderRoute, seedOrders, type StoredOrder } from './mock-orders';
+import { reviewRoute } from './mock-reviews';
 import { productRoute } from './mock-shop';
 
 export { rememberMockUpload } from './mock-http';
@@ -86,12 +103,10 @@ export const MOCK_PASSWORD = 'mock-password';
 const DELAY_MS = 400;
 const createdAt = '2026-12-01T04:00:00.000Z';
 
-interface MockAccount {
-  user: AuthUser;
+interface MockAccount extends MockPerson {
   password: string;
   /** Plain NID number; the real api stores only ciphertext + hash. */
   nid?: string;
-  worker?: MyWorkerProfile;
   dashboard?: WorkerDashboard;
 }
 
@@ -249,24 +264,41 @@ function moneySeed(accounts: MockAccount[], bookings: StoredBooking[]): MoneySto
   );
 }
 
-const accounts = seed();
-const bookings = bookingSeed(accounts);
-const db = {
-  accounts,
-  tokens: new Map<string, MockAccount>(),
-  issued: 0,
-  bookings,
-  money: moneySeed(accounts, bookings),
-};
+function orderSeed(accounts: MockAccount[]): StoredOrder[] {
+  const userOf = (n: number) => accounts.find((a) => a.user.phone === `+8801300000${n}`)?.user;
+  const customer = userOf(101);
+  const karim = userOf(102);
+  return customer && karim ? seedOrders(customer, karim) : [];
+}
+
+function seedAll() {
+  const accounts = seed();
+  const bookings = bookingSeed(accounts);
+  const orders = orderSeed(accounts);
+  const complaints = seedComplaints(accounts, bookings);
+  return {
+    accounts,
+    bookings,
+    money: moneySeed(accounts, bookings),
+    orders,
+    complaints,
+    notifications: seedNotifications(accounts, bookings, orders, complaints),
+    reviews: [] as Review[],
+  };
+}
+
+const db = { ...seedAll(), tokens: new Map<string, MockAccount>(), issued: 0 };
 
 export function resetMockApi(): void {
-  db.accounts = seed();
+  Object.assign(db, seedAll());
   db.tokens.clear();
-  db.bookings = bookingSeed(db.accounts);
-  db.money = moneySeed(db.accounts, db.bookings);
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────
+
+const tell = (event: NotifyInput | null) => {
+  if (event) notify(db.notifications, event);
+};
 
 const UNAUTHENTICATED = () => fail(401, 'UNAUTHENTICATED', 'আবার লগইন করুন');
 
@@ -300,6 +332,13 @@ function parseBody(config: InternalAxiosRequestConfig): unknown {
 }
 
 // ── Public catalog and worker search ────────────────────────────────────
+
+/** The public profiles of the fake logins (102, 105), who are not in the search. */
+const approvedWorkers = (): WorkerProfile[] =>
+  db.accounts.flatMap(({ worker }) => {
+    const profile = workerProfileSchema.safeParse(worker);
+    return worker?.status === 'APPROVED' && profile.success ? [profile.data] : [];
+  });
 
 const WORKER_PATH = /^\/workers\/([0-9a-f-]{36})(\/reviews)?$/;
 
@@ -337,7 +376,8 @@ function publicRoute(
 
   const match = WORKER_PATH.exec(path);
   if (!match) return null;
-  const worker = MOCK_WORKERS.find((w) => w.id === match[1]);
+  const worker =
+    MOCK_WORKERS.find((w) => w.id === match[1]) ?? approvedWorkers().find((w) => w.id === match[1]);
   if (!worker) return fail(404, 'NOT_FOUND', 'মিস্ত্রী পাওয়া যায়নি');
   if (!match[2]) return ok(dataResponse(workerProfileSchema), { data: worker });
 
@@ -559,6 +599,18 @@ function route(
   switch (key) {
     case 'GET /me':
       return ok(dataResponse(meResponseSchema), { data: account.user });
+    case 'PATCH /me': {
+      const parsed = updateMeBodySchema.safeParse(body);
+      if (!parsed.success) return validationError(parsed.error.issues);
+      const { name = account.user.name, avatarKey } = parsed.data;
+      if (avatarKey && !isUploadKeyOwnedBy(avatarKey, 'AVATAR', account.user.id)) {
+        return badUploadKey(['avatarKey'], avatarKey);
+      }
+      const avatarUrl = avatarKey ? mockUploadUrl(avatarKey) : account.user.avatarUrl;
+      account.user = { ...account.user, name, avatarUrl };
+      if (account.worker) account.worker = { ...account.worker, name: name ?? '', avatarUrl };
+      return ok(dataResponse(meResponseSchema), { data: account.user });
+    }
     case 'POST /me/password': {
       const parsed = changePasswordBodySchema.safeParse(body);
       if (!parsed.success) return validationError(parsed.error.issues);
@@ -573,6 +625,11 @@ function route(
 
   if (key === 'POST /uploads/sign') return signUpload(body, account);
 
+  const reviewed = /^\/bookings\/([0-9a-f-]{36})\/review$/.exec(path)?.[1];
+  if (method === 'POST' && reviewed) {
+    return reviewRoute(reviewed, body, account.user, db.bookings, db.accounts, db.reviews, tell);
+  }
+
   if (path === '/bookings' || path.startsWith('/bookings/')) {
     if (account.user.role === 'WORKER' && account.worker?.status !== 'APPROVED') {
       return fail(403, 'WORKER_NOT_APPROVED', 'আপনার মিস্ত্রী অ্যাকাউন্ট এখনো অনুমোদিত হয়নি');
@@ -584,8 +641,17 @@ function route(
       phone: account.user.phone,
       workerId: account.worker?.id,
     };
-    const answer = bookingRoute(method, path, body, query, viewer, db.bookings, (booking) =>
-      recordCommission(db.money, booking),
+    const answer = bookingRoute(
+      method,
+      path,
+      body,
+      query,
+      viewer,
+      db.bookings,
+      (booking, action, workerId) => {
+        if (action === 'CONFIRM') recordCommission(db.money, booking);
+        tell(bookingEvent(booking, action, workerId, db.accounts));
+      },
     );
     if (answer) return answer;
   }
@@ -601,6 +667,20 @@ function route(
     db.money,
   );
   if (money) return money;
+  if (path === '/orders' || path.startsWith('/orders/')) {
+    const answer = orderRoute(method, path, body, query, account.user, db.orders, db.money);
+    const placed = db.orders[0];
+    if (key === 'POST /orders' && answer.status === 201 && placed) tell(orderEvent(placed, ''));
+    return answer;
+  }
+  if (path === '/complaints' && (method === 'GET' || method === 'POST')) {
+    return complaintRoute(method, body, query, account, db.complaints, db.bookings, db.accounts);
+  }
+  if (path.startsWith('/notifications')) {
+    const rest = path.slice('/notifications'.length).replace(/^\//, '');
+    const answer = notificationRoute(method, rest, query, account.user.id, db.notifications);
+    if (answer) return answer;
+  }
   if (key === 'POST /workers/apply') return applyAsWorker(body, account);
 
   if (path.startsWith('/workers/me')) {

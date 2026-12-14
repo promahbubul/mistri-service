@@ -5,6 +5,8 @@ import {
   BriefcaseBusiness,
   CalendarCheck,
   ClipboardList,
+  MessageSquareWarning,
+  Package,
   ReceiptText,
   Settings,
   ShoppingBag,
@@ -15,7 +17,6 @@ import {
 } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { ListItem } from '@/components/ui/list-item';
 import { Text } from '@/components/ui/text';
@@ -24,21 +25,30 @@ import { colors } from '@/theme';
 interface MenuItem {
   title: string;
   icon: LucideIcon;
-  /** Missing until that screen is built: the row shows "শীঘ্রই" instead of an arrow. */
-  href?: Href;
+  href: Href;
 }
 
-/** "আমার মেনু": the nine items from the screenshot in the same order, and the shop. */
+/** "আমার মেনু": the nine items from the screenshot in the same order, the shop and complaints. */
 const MENU: readonly MenuItem[] = [
   { title: 'আমার প্রোফাইল', icon: UserRound, href: '/worker-profile' },
   { title: 'আমার দক্ষতা ও কাজের ছবি', icon: BriefcaseBusiness, href: '/my-work' },
-  { title: 'নতুন বুকিং', icon: CalendarCheck, href: '/jobs' },
-  { title: 'কাজের ইতিহাস', icon: ClipboardList },
+  {
+    title: 'নতুন বুকিং',
+    icon: CalendarCheck,
+    href: { pathname: '/jobs', params: { scope: 'active' } },
+  },
+  {
+    title: 'কাজের ইতিহাস',
+    icon: ClipboardList,
+    href: { pathname: '/jobs', params: { scope: 'past' } },
+  },
   { title: 'আয় ও পেমেন্ট হিসাব', icon: Wallet, href: '/earnings' },
   { title: 'কমিশন ও বকেয়া', icon: ReceiptText, href: '/commissions' },
-  { title: 'গ্রাহকের রেটিং', icon: Star },
-  { title: 'নোটিফিকেশন', icon: Bell },
+  { title: 'গ্রাহকের রেটিং', icon: Star, href: '/my-ratings' },
+  { title: 'নোটিফিকেশন', icon: Bell, href: '/notifications' },
   { title: 'শপ', icon: ShoppingBag, href: '/shop' },
+  { title: 'শপের অর্ডার', icon: Package, href: '/orders' },
+  { title: 'অভিযোগ', icon: MessageSquareWarning, href: '/complaints' },
   { title: 'সেটিংস ও সাহায্য', icon: Settings, href: '/worker-profile' },
 ];
 
@@ -68,15 +78,8 @@ export function WorkerMenu({ dashboard }: { dashboard?: WorkerDashboard }) {
             key={title}
             title={title}
             subtitle={subtitleFor(title, dashboard)}
-            icon={<Icon size={20} color={href ? colors.primary : colors.textMuted} />}
-            trailing={
-              href ? undefined : (
-                <View style={styles.soon}>
-                  <Badge label="শীঘ্রই" />
-                </View>
-              )
-            }
-            onPress={href ? () => router.push(href) : undefined}
+            icon={<Icon size={20} color={colors.primary} />}
+            onPress={() => router.navigate(href)}
           />
         ))}
       </Card>
@@ -86,5 +89,4 @@ export function WorkerMenu({ dashboard }: { dashboard?: WorkerDashboard }) {
 
 const styles = StyleSheet.create({
   section: { gap: 8 },
-  soon: { alignSelf: 'center' },
 });

@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.sm,
   },
-  icon: { width: 24, alignItems: 'center' },
+  icon: { minWidth: 24, alignItems: 'center' },
   text: { flex: 1 },
   pressed: { opacity: 0.6 },
 });

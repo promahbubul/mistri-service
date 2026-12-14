@@ -1,13 +1,24 @@
 /**
- * Small helpers shared by the fake API files (mock-api.ts, mock-bookings.ts).
+ * Small helpers shared by the fake API files (mock-*.ts).
  * Every answer is parsed with the src/contracts schema first, so it cannot drift from the contract.
  */
-import { errorResponseSchema, type ApiErrorCode } from '@/contracts';
+import {
+  errorResponseSchema,
+  type ApiErrorCode,
+  type AuthUser,
+  type MyWorkerProfile,
+} from '@/contracts';
 import { z } from 'zod';
 
 export interface MockResult {
   status: number;
   body?: unknown;
+}
+
+/** A fake user; `worker` is there once they applied. */
+export interface MockPerson {
+  user: AuthUser;
+  worker?: MyWorkerProfile;
 }
 
 export const ok = <S extends z.ZodType>(schema: S, body: z.input<S>, status = 200): MockResult => ({

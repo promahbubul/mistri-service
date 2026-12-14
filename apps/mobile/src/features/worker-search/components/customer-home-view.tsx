@@ -11,6 +11,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { ListItem } from '@/components/ui/list-item';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
+import { NotificationBell } from '@/features/notifications/components/notification-bell';
 import { toApiError } from '@/lib/api-error';
 import { useSession } from '@/lib/session';
 import { colors, MIN_TOUCH_SIZE, radius, spacing } from '@/theme';
@@ -50,7 +51,12 @@ export function CustomerHomeView() {
   return (
     <Screen onRefresh={refresh} refreshing={popular.isRefetching}>
       <View style={styles.greeting}>
-        <Text variant="title">আসসালামু আলাইকুম{user?.name ? `, ${user.name}` : ''}</Text>
+        <View style={styles.titleRow}>
+          <Text variant="title" style={styles.flex}>
+            আসসালামু আলাইকুম{user?.name ? `, ${user.name}` : ''}
+          </Text>
+          <NotificationBell />
+        </View>
         <Badge
           label="NID দিয়ে যাচাই করা মিস্ত্রী"
           tone="success"
@@ -147,6 +153,8 @@ export function CustomerHomeView() {
 
 const styles = StyleSheet.create({
   greeting: { gap: spacing.xs },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  flex: { flex: 1 },
   search: {
     minHeight: MIN_TOUCH_SIZE + 4,
     flexDirection: 'row',

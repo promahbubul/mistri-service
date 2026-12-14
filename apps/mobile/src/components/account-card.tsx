@@ -1,13 +1,12 @@
 import { formatPhoneLocal, toBanglaDigits } from '@/contracts';
-import { UserRound } from 'lucide-react-native';
+import { router } from 'expo-router';
 
 import { useSession } from '@/lib/session';
-import { colors } from '@/theme';
-
+import { Avatar } from './ui/avatar';
 import { Card } from './ui/card';
 import { ListItem } from './ui/list-item';
 
-/** Who is signed in, at the top of the profile tab. */
+/** Who is signed in, at the top of the profile tab; opens the photo and name. */
 export function AccountCard() {
   const { user } = useSession();
   if (!user) return null;
@@ -16,7 +15,8 @@ export function AccountCard() {
       <ListItem
         title={user.name ?? 'নাম দেওয়া হয়নি'}
         subtitle={toBanglaDigits(formatPhoneLocal(user.phone))}
-        icon={<UserRound size={20} color={colors.primary} />}
+        icon={<Avatar uri={user.avatarUrl} name={user.name ?? ''} size={40} />}
+        onPress={() => router.push('/account')}
       />
     </Card>
   );

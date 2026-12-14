@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 import { authApi } from '@/features/auth/api';
+import { unregisterPush } from '@/features/notifications/push';
 
 import { onSessionExpired } from './api-client';
 import { ApiError, toApiError, UNKNOWN_ERROR_MESSAGE } from './api-error';
@@ -37,6 +38,8 @@ interface Session {
   retry: () => void;
   /** Read the user again (GET /me), e.g. after applying as a worker changed the role. */
   refresh: () => Promise<void>;
+  /** Show the user as the api just returned it (PATCH /me). */
+  updateUser: (user: AuthUser) => void;
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -121,9 +124,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    const refreshToken = tokenStore.get()?.refreshToken;
+    const tokens = tokenStore.get();
     endSession();
-    await revoke(refreshToken);
+    await unregisterPush(tokens?.accessToken);
+    await revoke(tokens?.refreshToken);
   }, [endSession]);
 
   const retry = useCallback(() => {
@@ -145,6 +149,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       signOut,
       retry,
       refresh,
+      updateUser: setUser,
     }),
     [status, user, startSession, signOut, retry, refresh],
   );

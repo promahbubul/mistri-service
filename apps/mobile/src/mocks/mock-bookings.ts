@@ -48,6 +48,13 @@ import {
 
 export type StoredBooking = Omit<Booking, 'actions'>;
 
+/** `action` is null for a new booking; `workerId` had the job before the action. */
+export type BookingActed = (
+  booking: StoredBooking,
+  action: BookingAction | null,
+  workerId: string | null,
+) => void;
+
 /** Who is asking. `workerId` is the worker profile id (bookings point at it, not the user). */
 export interface BookingViewer {
   userId: string;
@@ -301,7 +308,12 @@ const BOOKING_PATH = /^\/bookings\/([0-9a-f-]{36})(?:\/([a-z]+))?$/;
 
 // ── Writing ─────────────────────────────────────────────────────────────
 
-function create(body: unknown, viewer: BookingViewer, store: StoredBooking[]): MockResult {
+function create(
+  body: unknown,
+  viewer: BookingViewer,
+  store: StoredBooking[],
+  onActed?: BookingActed,
+): MockResult {
   if (viewer.role !== 'CUSTOMER') return fail(403, 'FORBIDDEN', 'শুধু গ্রাহক বুক করতে পারেন');
   const parsed = createBookingBodySchema.safeParse(body);
   if (!parsed.success) return validationError(parsed.error.issues);
@@ -383,6 +395,7 @@ function create(body: unknown, viewer: BookingViewer, store: StoredBooking[]): M
     cancelledAt: null,
   };
   store.unshift(booking);
+  onActed?.(booking, null, null);
   return ok(dataResponse(bookingSchema), { data: view(booking, viewer) }, 201);
 }
 
@@ -470,12 +483,13 @@ function act(
   body: unknown,
   viewer: BookingViewer,
   booking: StoredBooking,
-  onConfirmed?: (booking: StoredBooking) => void,
+  onActed?: BookingActed,
 ): MockResult {
   const to = canTransition(booking.status, action, viewer.role);
   if (!to) {
     return fail(409, 'BOOKING_STATUS_CONFLICT', 'বুকিংয়ের অবস্থা বদলে গেছে। পাতাটা আবার দেখুন।');
   }
+  const workerId = booking.worker?.id ?? null;
   const now = new Date().toISOString();
   const result = applyAction(action, body, viewer, booking, now);
   if ('status' in result) return result;
@@ -492,7 +506,7 @@ function act(
       },
     ],
   });
-  if (to === 'CONFIRMED') onConfirmed?.(booking);
+  onActed?.(booking, action, workerId);
   // The worker cannot see it any more, so the api answers with nothing.
   if (action === 'REJECT') return { status: 204 };
   return ok(dataResponse(bookingSchema), { data: view(booking, viewer) });
@@ -500,7 +514,7 @@ function act(
 
 // ── Routes ──────────────────────────────────────────────────────────────
 
-/** null when the path is not a booking route. `onConfirmed` adds the commission (mock-commissions). */
+/** null when the path is not a booking route. `onActed` adds what follows from it. */
 export function bookingRoute(
   method: string,
   path: string,
@@ -508,10 +522,10 @@ export function bookingRoute(
   query: Record<string, unknown>,
   viewer: BookingViewer,
   store: StoredBooking[],
-  onConfirmed?: (booking: StoredBooking) => void,
+  onActed?: BookingActed,
 ): MockResult | null {
   if (path === '/bookings') {
-    if (method === 'POST') return create(body, viewer, store);
+    if (method === 'POST') return create(body, viewer, store, onActed);
     if (method !== 'GET') return null;
     const parsed = listBookingsQuerySchema.safeParse(query);
     if (!parsed.success) return validationError(parsed.error.issues);
@@ -541,5 +555,5 @@ export function bookingRoute(
   const action = BOOKING_ACTIONS.find((a) => a.toLowerCase() === match[2]);
   // ASSIGN, UNASSIGN and RESOLVE live under /admin/bookings, not here.
   if (method !== 'POST' || !action || bookingActionPath(action, booking.id) !== path) return null;
-  return act(action, body, viewer, booking, onConfirmed);
+  return act(action, body, viewer, booking, onActed);
 }

@@ -10,7 +10,8 @@ import { z } from 'zod';
 const NOTE_MAX_LENGTH = 255;
 
 const BANGLA_DIGITS = '০১২৩৪৫৬৭৮৯';
-const toAsciiDigits = (value: string) =>
+/** "০১৭" → "017", for numbers typed with a Bangla keyboard. */
+export const toAsciiDigits = (value: string) =>
   value.trim().replace(/[০-৯]/g, (digit) => String(BANGLA_DIGITS.indexOf(digit)));
 
 /** A DUE commission can be paid unless a payment for it is already waiting for the admin. */

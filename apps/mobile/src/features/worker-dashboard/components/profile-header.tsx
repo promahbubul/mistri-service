@@ -11,6 +11,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
+import { NotificationBell } from '@/features/notifications/components/notification-bell';
 import { colors, spacing } from '@/theme';
 
 const AVAILABILITY_TONE = {
@@ -42,12 +43,18 @@ export function ProfileHeader({
         <Text variant="heading" accessibilityRole="header">
           আমার ড্যাশবোর্ড
         </Text>
-        {approved ? (
-          <Badge
-            label={AVAILABILITY_LABELS[profile.availability]}
-            tone={AVAILABILITY_TONE[profile.availability]}
-          />
-        ) : null}
+        <View style={styles.titleEnd}>
+          {approved ? (
+            // A badge sits at the top of its parent; the wrapper centres it beside the bell.
+            <View>
+              <Badge
+                label={AVAILABILITY_LABELS[profile.availability]}
+                tone={AVAILABILITY_TONE[profile.availability]}
+              />
+            </View>
+          ) : null}
+          <NotificationBell />
+        </View>
       </View>
 
       <View style={styles.person}>
@@ -100,6 +107,7 @@ export function ProfileHeader({
 const styles = StyleSheet.create({
   card: { gap: spacing.md },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  titleEnd: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   person: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   personText: { flex: 1, gap: spacing.xs },
   switchRow: {

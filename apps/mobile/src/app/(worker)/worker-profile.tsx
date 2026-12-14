@@ -1,16 +1,15 @@
-import { Images, KeyRound, MapPin, Phone, Wrench } from 'lucide-react-native';
+import { Images, MapPin, Wrench } from 'lucide-react-native';
 
 import { router } from 'expo-router';
 
 import { AccountCard } from '@/components/account-card';
+import { HelpCard } from '@/components/help-card';
 import { SignOutButton } from '@/components/sign-out-button';
 import { Card } from '@/components/ui/card';
 import { ListItem } from '@/components/ui/list-item';
 import { Screen } from '@/components/ui/screen';
-import { callSupport } from '@/lib/support';
 import { colors } from '@/theme';
 
-/** Profile menu; items without onPress get their screen in later tasks. */
 export default function WorkerProfileScreen() {
   return (
     <Screen title="প্রোফাইল">
@@ -31,18 +30,8 @@ export default function WorkerProfileScreen() {
           icon={<Images size={20} color={colors.primary} />}
           onPress={() => router.push('/my-work')}
         />
-        <ListItem
-          title="পাসওয়ার্ড বদলান"
-          icon={<KeyRound size={20} color={colors.primary} />}
-          onPress={() => router.push('/change-password')}
-        />
-        <ListItem
-          title="সাপোর্টে ফোন করুন"
-          subtitle="পাসওয়ার্ড ভুলে গেলে"
-          icon={<Phone size={20} color={colors.primary} />}
-          onPress={callSupport}
-        />
       </Card>
+      <HelpCard />
       <SignOutButton />
     </Screen>
   );

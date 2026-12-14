@@ -8,6 +8,8 @@ import { bookingsApi, type AnsweredAction } from './api';
 export const bookingQueryKeys = {
   all: ['bookings'] as const,
   list: (scope: BookingScope) => ['bookings', 'list', scope] as const,
+  // Under 'list', so it is refreshed together with the lists.
+  recent: ['bookings', 'list', 'recent'] as const,
   detail: (id: string) => ['bookings', 'detail', id] as const,
 };
 
@@ -18,6 +20,14 @@ export function useBookingList(scope: BookingScope) {
     queryFn: ({ pageParam }) => bookingsApi.list(scope, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
+  });
+}
+
+/** The newest bookings, whatever their status: to say which one a complaint is about. */
+export function useRecentBookings() {
+  return useQuery({
+    queryKey: bookingQueryKeys.recent,
+    queryFn: async () => (await bookingsApi.list(undefined, undefined)).data,
   });
 }
 

@@ -19,6 +19,7 @@ import { colors, spacing } from '@/theme';
 import { hasFilters, NO_FILTERS, SEARCH_MAX_LENGTH, type ProductFilters } from '../filters';
 import { useProductList } from '../hooks';
 
+import { CartButton } from './cart-button';
 import { MySkillShelves } from './my-skill-shelves';
 import { ProductCard } from './product-card';
 
@@ -42,7 +43,10 @@ export function ProductListView() {
 
   const header = (
     <View style={styles.header}>
-      <BackButton fallback="/" />
+      <View style={styles.top}>
+        <BackButton fallback="/" />
+        <CartButton />
+      </View>
       <Text variant="title">শপ</Text>
       {/* A new key empties the box when the filters are cleared. */}
       <SearchBox key={filters.q ?? ''} value={filters.q} onSearch={(q) => update({ q })} />
@@ -175,6 +179,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.sm },
   header: { gap: spacing.sm, marginBottom: spacing.sm },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   search: { flexDirection: 'row', gap: spacing.sm },
   searchButton: { justifyContent: 'flex-end' },
   chips: { flexDirection: 'row', gap: spacing.sm },

@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 
+import { PushListener } from '@/features/notifications/components/push-listener';
 import { makeQueryClient, syncQueryFocusWithAppState } from '@/lib/query-client';
 import { SessionProvider, useSession } from '@/lib/session';
 import { colors, fontAssets } from '@/theme';
@@ -47,43 +48,53 @@ function RootNavigator() {
   }, [status]);
 
   return (
-    <Stack
-      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
-    >
-      <Stack.Screen name="index" />
-      <Stack.Protected guard={status === 'signedOut'}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
-      <Stack.Protected guard={role !== null}>
-        <Stack.Screen name="change-password" />
-      </Stack.Protected>
-      <Stack.Protected guard={role === 'CUSTOMER' && !mustChangePassword}>
-        <Stack.Screen name="(customer)" />
-        {/* Worker list and profile, and the booking form, full screen on top of the tabs. */}
-        <Stack.Screen name="workers" />
-        <Stack.Screen name="book" />
-      </Stack.Protected>
-      <Stack.Protected guard={role === 'WORKER' && !mustChangePassword}>
-        <Stack.Screen name="(worker)" />
-        {/* Skills, areas, price and portfolio, full screen on top of the tabs. */}
-        <Stack.Screen name="my-work" />
-        {/* Commission dues and paying them. */}
-        <Stack.Screen name="commissions" />
-        {/* Earnings by month and the commission payments sent. */}
-        <Stack.Screen name="earnings" />
-      </Stack.Protected>
-      {/* One booking: the customer's own, or a job given to the worker. */}
-      <Stack.Protected guard={(role === 'CUSTOMER' || role === 'WORKER') && !mustChangePassword}>
-        <Stack.Screen name="booking" />
-      </Stack.Protected>
-      {/* Products of the platform, for both roles (decision 0006). */}
-      <Stack.Protected guard={role !== null && !mustChangePassword}>
-        <Stack.Screen name="shop" />
-      </Stack.Protected>
-      {/* A customer applies; a rejected worker applies again. Both roles keep it while the role changes. */}
-      <Stack.Protected guard={role !== null && !mustChangePassword}>
-        <Stack.Screen name="worker-apply" />
-      </Stack.Protected>
-    </Stack>
+    <>
+      {user && role !== null && !mustChangePassword ? <PushListener userId={user.id} /> : null}
+      <Stack
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
+      >
+        <Stack.Screen name="index" />
+        <Stack.Protected guard={status === 'signedOut'}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+        <Stack.Protected guard={role !== null}>
+          <Stack.Screen name="change-password" />
+        </Stack.Protected>
+        <Stack.Protected guard={role === 'CUSTOMER' && !mustChangePassword}>
+          <Stack.Screen name="(customer)" />
+          {/* Worker list and profile, and the booking form, full screen on top of the tabs. */}
+          <Stack.Screen name="workers" />
+          <Stack.Screen name="book" />
+        </Stack.Protected>
+        <Stack.Protected guard={role === 'WORKER' && !mustChangePassword}>
+          <Stack.Screen name="(worker)" />
+          {/* Skills, areas, price and portfolio, full screen on top of the tabs. */}
+          <Stack.Screen name="my-work" />
+          {/* Commission dues and paying them. */}
+          <Stack.Screen name="commissions" />
+          {/* Earnings by month and the commission payments sent. */}
+          <Stack.Screen name="earnings" />
+          {/* The worker's own reviews. */}
+          <Stack.Screen name="my-ratings" />
+        </Stack.Protected>
+        {/* One booking: the customer's own, or a job given to the worker. */}
+        <Stack.Protected guard={(role === 'CUSTOMER' || role === 'WORKER') && !mustChangePassword}>
+          <Stack.Screen name="booking" />
+        </Stack.Protected>
+        {/* The shop (decision 0006), complaints and notifications, for both roles. */}
+        <Stack.Protected guard={role !== null && !mustChangePassword}>
+          <Stack.Screen name="shop" />
+          <Stack.Screen name="orders" />
+          <Stack.Screen name="complaints" />
+          <Stack.Screen name="notifications" />
+          {/* Photo and name. */}
+          <Stack.Screen name="account" />
+        </Stack.Protected>
+        {/* A customer applies; a rejected worker applies again. Both roles keep it while the role changes. */}
+        <Stack.Protected guard={role !== null && !mustChangePassword}>
+          <Stack.Screen name="worker-apply" />
+        </Stack.Protected>
+      </Stack>
+    </>
   );
 }

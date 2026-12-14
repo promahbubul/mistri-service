@@ -1,6 +1,6 @@
 import type { BookingScope, BookingSummary } from '@/contracts';
+import { router, useLocalSearchParams } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
-import { useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -39,7 +39,9 @@ export function BookingListView({
   /** The name shown on each card, e.g. the assigned worker. */
   personOf?: (booking: BookingSummary) => string | null;
 }) {
-  const [scope, setScope] = useState<BookingScope>('active');
+  // In the route, so the worker's menu can open "কাজের ইতিহাস" straight away.
+  const params = useLocalSearchParams<{ scope?: string }>();
+  const scope: BookingScope = params.scope === 'past' ? 'past' : 'active';
   const list = useBookingList(scope);
   const bookings = list.data?.pages.flatMap((page) => page.data) ?? [];
   const emptyState = empty[scope];
@@ -59,7 +61,7 @@ export function BookingListView({
                   key={value}
                   label={SCOPE_LABELS[value]}
                   selected={scope === value}
-                  onPress={() => setScope(value)}
+                  onPress={() => router.setParams({ scope: value })}
                 />
               ))}
             </View>

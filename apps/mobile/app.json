@@ -36,6 +36,14 @@
       "expo-status-bar",
       "expo-secure-store",
       [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#0B7D45",
+          "defaultChannel": "default"
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "NID আর কাজের ছবি দিতে Mistri 24/7 আপনার ছবির গ্যালারি দেখবে।",

@@ -18,6 +18,8 @@ import { colors, radius, spacing } from '@/theme';
 import { priceText } from '../format';
 import { useProduct } from '../hooks';
 
+import { AddToCart } from './add-to-cart';
+import { CartButton } from './cart-button';
 import { ProductImage } from './product-image';
 import { StockBadge } from './stock-badge';
 
@@ -62,7 +64,10 @@ export function ProductDetailView({ id }: { id: string }) {
       onRefresh={() => void product.refetch()}
       refreshing={product.isRefetching}
     >
-      <BackButton fallback="/shop" />
+      <View style={styles.top}>
+        <BackButton fallback="/shop" />
+        <CartButton />
+      </View>
       <Gallery product={data} />
       <Card>
         <Text variant="title">{data.nameBn}</Text>
@@ -70,6 +75,8 @@ export function ProductDetailView({ id }: { id: string }) {
           {priceText(data)}
         </Text>
         <StockBadge product={data} />
+        {/* The key starts each product at a quantity of one. */}
+        <AddToCart key={data.id} product={data} />
       </Card>
       {data.description ? (
         <Card>
@@ -129,6 +136,7 @@ function Gallery({ product }: { product: Product }) {
 
 const styles = StyleSheet.create({
   loading: { flex: 1 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   gallery: { gap: spacing.sm },
   main: {
     overflow: 'hidden',

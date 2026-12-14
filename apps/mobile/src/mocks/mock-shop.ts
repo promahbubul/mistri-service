@@ -5,9 +5,11 @@
 import {
   buildUploadKey,
   dataResponse,
+  DEFAULT_SHOP_DELIVERY_FEE,
   listProductsQuerySchema,
   paginatedResponse,
   productSchema,
+  shopSettingsSchema,
   type Product,
   type ProductUnit,
 } from '@/contracts';
@@ -56,7 +58,7 @@ const picture = (name: string, index: number) =>
 const ADMIN_ID = '0193b3c4-0000-7000-8000-000000000100';
 
 /** In the admin's order. */
-const PRODUCTS: readonly Product[] = SEEDS.map(
+export const MOCK_PRODUCTS: readonly Product[] = SEEDS.map(
   ([nameBn, taka, unit, stock, skillIds, pictures, description], index) => ({
     id: `0193b3c4-0000-7000-8000-000000009${String(index + 1).padStart(3, '0')}`,
     nameBn,
@@ -78,13 +80,18 @@ const PRODUCTS: readonly Product[] = SEEDS.map(
 
 const PRODUCT_PATH = /^\/products\/([0-9a-f-]{36})$/;
 
-/** GET /products and /products/:id (no login needed); null when the path is neither. */
+export const MOCK_DELIVERY_FEE = DEFAULT_SHOP_DELIVERY_FEE;
+
+/** GET /products, /products/:id and /shop/settings (no login needed); null for other paths. */
 export function productRoute(path: string, query: Record<string, unknown>): MockResult | null {
+  if (path === '/shop/settings') {
+    return ok(dataResponse(shopSettingsSchema), { data: { homeDeliveryFee: MOCK_DELIVERY_FEE } });
+  }
   if (path === '/products') {
     const parsed = listProductsQuerySchema.safeParse(query);
     if (!parsed.success) return validationError(parsed.error.issues);
     const { skill, q, inStock } = parsed.data;
-    const list = PRODUCTS.filter(
+    const list = MOCK_PRODUCTS.filter(
       (product) =>
         (skill === undefined || product.skills.some((s) => s.id === skill)) &&
         (q === undefined || product.nameBn.toLowerCase().includes(q.toLowerCase())) &&
@@ -94,7 +101,7 @@ export function productRoute(path: string, query: Record<string, unknown>): Mock
   }
   const match = PRODUCT_PATH.exec(path);
   if (!match) return null;
-  const product = PRODUCTS.find((item) => item.id === match[1]);
+  const product = MOCK_PRODUCTS.find((item) => item.id === match[1]);
   return product
     ? ok(dataResponse(productSchema), { data: product })
     : fail(404, 'NOT_FOUND', 'পণ্যটি পাওয়া যায়নি');

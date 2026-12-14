@@ -13,6 +13,7 @@ import {
   type Role,
 } from '@/contracts';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { Phone } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
@@ -26,6 +27,9 @@ import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
+import { canReportProblem } from '@/features/complaints/complaints';
+import { ReviewCard } from '@/features/reviews/components/review-card';
+import { ProductShelf } from '@/features/shop/components/product-shelf';
 import { toApiError } from '@/lib/api-error';
 import { formatDateTime } from '@/lib/format';
 import { useSession } from '@/lib/session';
@@ -65,6 +69,9 @@ const STATUS_HINTS: Partial<Record<Role, Record<BookingStatus, string>>> = {
 
 /** The main step of each action goes first and in orange; the way out is a plain button. */
 const PRIMARY_ACTIONS: readonly BookingAction[] = ['ACCEPT', 'START', 'COMPLETE', 'CONFIRM'];
+
+/** While the job is still ahead, things for it may be needed. */
+const SHELF_STATUSES: readonly BookingStatus[] = ['PENDING', 'ASSIGNED', 'ACCEPTED', 'IN_PROGRESS'];
 
 /** One booking: where it stands, who is coming, the details, photos and history. */
 export function BookingDetailView({ id }: { id: string }) {
@@ -119,6 +126,7 @@ export function BookingDetailView({ id }: { id: string }) {
         </Text>
 
         <StatusCard booking={data} role={role} />
+        {role === 'CUSTOMER' ? <ReviewCard key={data.id} booking={data} /> : null}
         {role === 'WORKER' ? (
           <PersonCard
             title="গ্রাহক"
@@ -144,6 +152,26 @@ export function BookingDetailView({ id }: { id: string }) {
         </Card>
         <Photos booking={data} />
         <Timeline booking={data} />
+        {canReportProblem(data, role) ? (
+          <Button
+            title="সমস্যা জানান"
+            variant="outline"
+            fullWidth
+            onPress={() =>
+              router.push({ pathname: '/complaints/new', params: { booking: data.id } })
+            }
+          />
+        ) : null}
+        {role === 'CUSTOMER' && SHELF_STATUSES.includes(data.status) ? (
+          <ProductShelf
+            title="এই কাজে লাগতে পারে"
+            skillId={data.skill.id}
+            inStockOnly
+            onSeeAll={() =>
+              router.push({ pathname: '/shop', params: { skill: String(data.skill.id) } })
+            }
+          />
+        ) : null}
       </Screen>
 
       {actions.length > 0 ? (
