@@ -15,15 +15,15 @@ import {
   type OrderStatus,
   type PaymentStatus,
 } from '@/contracts';
-import { PackageSearch, Search } from 'lucide-react';
+import { PackageSearch } from 'lucide-react';
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
+import { SearchBox } from '@/components/form/search-box';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Choices, type Choice } from '@/features/bookings/components/choices';
 import { OrderStatusBadge } from '@/features/shop/components/order-status-badge';
 import { itemsText, paymentText } from '@/features/shop/orders';
@@ -68,9 +68,7 @@ export function AdminOrdersView() {
   const change = (next: Partial<AdminOrderFilter>) =>
     setFilter((current) => ({ ...current, ...next }));
 
-  const search = (event: FormEvent) => {
-    event.preventDefault();
-    const q = searchText(typed);
+  const search = (q: string | undefined) => {
     // Someone with a number in hand does not know the order's status.
     if (q) setFilter({ ...ALL, q });
     else change({ q });
@@ -78,25 +76,15 @@ export function AdminOrdersView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <form role="search" className="flex gap-2 sm:max-w-xl" onSubmit={search}>
-        <Input
-          type="search"
-          aria-label="অর্ডার নম্বর বা TrxID দিয়ে খুঁজুন"
-          placeholder="পুরো অর্ডার নম্বর বা TrxID"
-          autoComplete="off"
-          className="h-11 flex-1"
-          maxLength={SEARCH_MAX_LENGTH}
-          value={typed}
-          onChange={(event) => {
-            setTyped(event.target.value);
-            if (event.target.value === '') change({ q: undefined });
-          }}
-        />
-        <Button type="submit" size="lg" className="h-11 px-4">
-          <Search aria-hidden />
-          খুঁজুন
-        </Button>
-      </form>
+      <SearchBox
+        label="অর্ডার নম্বর বা TrxID দিয়ে খুঁজুন"
+        placeholder="পুরো অর্ডার নম্বর বা TrxID"
+        maxLength={SEARCH_MAX_LENGTH}
+        normalize={searchText}
+        value={typed}
+        onValueChange={setTyped}
+        onSearch={search}
+      />
       <div className="flex flex-col gap-2">
         <Choices
           label="অবস্থা"

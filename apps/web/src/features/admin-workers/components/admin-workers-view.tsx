@@ -7,16 +7,16 @@ import {
   type AdminWorker,
   type WorkerStatus,
 } from '@/contracts';
-import { Search, UserSearch, X } from 'lucide-react';
+import { UserSearch, X } from 'lucide-react';
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
+import { SearchBox } from '@/components/form/search-box';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Chip } from '@/features/bookings/components/chip';
 import { toApiError } from '@/lib/api-error';
 import { formatDate } from '@/lib/format';
@@ -35,9 +35,7 @@ export function AdminWorkersView() {
   const list = useAdminWorkers({ status, q });
   const workers = list.data?.pages.flatMap((page) => page.data) ?? [];
 
-  const search = (event: FormEvent) => {
-    event.preventDefault();
-    const next = searchText(typed);
+  const search = (next: string | undefined) => {
     setQ(next);
     // Someone looking for a person does not know their status.
     if (next) setStatus(undefined);
@@ -49,24 +47,15 @@ export function AdminWorkersView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <form role="search" className="flex gap-2 sm:max-w-xl" onSubmit={search}>
-        <Input
-          type="search"
-          aria-label="নাম, ফোন বা মিস্ত্রী আইডি দিয়ে খুঁজুন"
-          placeholder="নাম, ফোন বা মিস্ত্রী আইডি"
-          className="h-11 flex-1"
-          maxLength={100}
-          value={typed}
-          onChange={(event) => {
-            setTyped(event.target.value);
-            if (event.target.value === '') setQ(undefined);
-          }}
-        />
-        <Button type="submit" size="lg" className="h-11 px-4">
-          <Search aria-hidden />
-          খুঁজুন
-        </Button>
-      </form>
+      <SearchBox
+        label="নাম, ফোন বা মিস্ত্রী আইডি দিয়ে খুঁজুন"
+        placeholder="নাম, ফোন বা মিস্ত্রী আইডি"
+        maxLength={100}
+        normalize={searchText}
+        value={typed}
+        onValueChange={setTyped}
+        onSearch={search}
+      />
       <div role="group" aria-label="কোন মিস্ত্রীদের দেখবেন" className="flex flex-wrap gap-2">
         {WORKER_STATUSES.map((value) => (
           <Chip key={value} selected={status === value} onClick={() => setStatus(value)}>

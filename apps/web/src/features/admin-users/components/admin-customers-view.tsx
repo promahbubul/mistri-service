@@ -1,16 +1,16 @@
 'use client';
 
 import { formatPhoneLocal, toBanglaDigits, type AdminCustomer } from '@/contracts';
-import { Search, UserSearch, X } from 'lucide-react';
-import { useMemo, useState, type FormEvent } from 'react';
+import { UserSearch, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
+import { SearchBox } from '@/components/form/search-box';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { FormDialog } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { searchText } from '@/features/admin-workers/actions';
 import { toApiError } from '@/lib/api-error';
 import { formatDate } from '@/lib/format';
@@ -29,10 +29,7 @@ export function AdminCustomersView() {
   const customers = list.data?.pages.flatMap((page) => page.data) ?? [];
   const columns = useMemo(() => customerColumns(setSelected), []);
 
-  const search = (event: FormEvent) => {
-    event.preventDefault();
-    setQ(searchText(typed));
-  };
+  const search = setQ;
   const clear = () => {
     setTyped('');
     setQ(undefined);
@@ -40,24 +37,15 @@ export function AdminCustomersView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <form role="search" className="flex gap-2 sm:max-w-xl" onSubmit={search}>
-        <Input
-          type="search"
-          aria-label="নাম বা ফোন দিয়ে খুঁজুন"
-          placeholder="নাম বা ফোন নম্বর"
-          className="h-11 flex-1"
-          maxLength={100}
-          value={typed}
-          onChange={(event) => {
-            setTyped(event.target.value);
-            if (event.target.value === '') setQ(undefined);
-          }}
-        />
-        <Button type="submit" size="lg" className="h-11 px-4">
-          <Search aria-hidden />
-          খুঁজুন
-        </Button>
-      </form>
+      <SearchBox
+        label="নাম বা ফোন দিয়ে খুঁজুন"
+        placeholder="নাম বা ফোন নম্বর"
+        maxLength={100}
+        normalize={searchText}
+        value={typed}
+        onValueChange={setTyped}
+        onSearch={search}
+      />
       {q ? (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <p className="break-all">&quot;{q}&quot; দিয়ে খোঁজা হচ্ছে</p>

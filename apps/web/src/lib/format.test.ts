@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { formatDate, formatDateTime, formatMonth, formatTaka, formatTime } from './format';
+import {
+  formatDate,
+  formatDateTime,
+  formatMonth,
+  formatTaka,
+  formatTime,
+  todayInDhaka,
+} from './format';
 
 describe('formatDate', () => {
   it('shows the Dhaka date in Bangla', () => {
@@ -55,5 +62,19 @@ describe('formatDateTime', () => {
 describe('re-exports from src/contracts', () => {
   it('formats poisha as taka', () => {
     expect(formatTaka(240000)).toBe('৳২,৪০০');
+  });
+});
+
+describe('todayInDhaka', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('gives the date field value for today in Dhaka', () => {
+    vi.useFakeTimers({ now: new Date('2026-03-05T10:00:00Z') });
+    expect(todayInDhaka()).toBe('2026-03-05');
+  });
+
+  it('is already tomorrow after 18:00 UTC', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-31T18:30:00Z') });
+    expect(todayInDhaka()).toBe('2027-01-01');
   });
 });

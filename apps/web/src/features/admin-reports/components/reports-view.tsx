@@ -15,7 +15,7 @@ import { toast } from 'sonner';
 import { FormError } from '@/components/form/form-error';
 import { describedBy, FormField } from '@/components/form/form-field';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Chip } from '@/features/bookings/components/chip';
 import { toApiError } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
@@ -53,15 +53,14 @@ export function ReportsView() {
     const id = `report-${name}`;
     return (
       <FormField id={id} label={label} error={errors[name]}>
-        <Input
+        <DatePicker
           id={id}
-          type="date"
-          className="h-11"
+          clearable={false}
           disabled={download.isPending}
           aria-invalid={Boolean(errors[name])}
           aria-describedby={describedBy(id, errors[name])}
           value={range[name]}
-          onChange={(event) => changeRange({ ...range, [name]: event.target.value })}
+          onChange={(next) => changeRange({ ...range, [name]: next })}
         />
       </FormField>
     );

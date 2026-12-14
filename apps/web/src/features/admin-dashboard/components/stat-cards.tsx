@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 
 import { StatTile } from '@/components/layout/stat-tile';
+import { cn } from '@/lib/utils';
 
 interface Stat {
   label: string;
@@ -103,7 +104,15 @@ function StatGroup({ title, stats }: { title: string; stats: readonly Stat[] }) 
   return (
     <section className="flex flex-col gap-2">
       <h2 className="text-base font-semibold">{title}</h2>
-      <ul className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <ul
+        className={cn(
+          // An odd last tile fills its row on phones; five tiles share one row on wide screens.
+          'grid grid-cols-2 gap-3 [&>li:last-child:nth-child(odd)]:col-span-2',
+          stats.length === 5
+            ? 'sm:grid-cols-3 sm:[&>li:last-child:nth-child(odd)]:col-span-1 xl:grid-cols-5'
+            : 'xl:grid-cols-4',
+        )}
+      >
         {stats.map((stat) => (
           <li key={stat.label}>
             <StatTile

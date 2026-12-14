@@ -2,13 +2,14 @@
 
 import { AUDIT_ACTION_LABELS, AUDIT_ENTITIES, AUDIT_ENTITY_LABELS } from '@/contracts';
 import { History, X } from 'lucide-react';
-import { useState, type ComponentProps } from 'react';
+import { useState } from 'react';
 
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { describedBy, FormField } from '@/components/form/form-field';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/date-picker';
+import { Select } from '@/components/ui/select';
 import { toApiError } from '@/lib/api-error';
 
 import type { AuditFilter } from '../api';
@@ -80,23 +81,19 @@ export function AuditView() {
           </Select>
         </FormField>
         <FormField id="audit-from" label="শুরুর তারিখ">
-          <Input
+          <DatePicker
             id="audit-from"
-            type="date"
-            className="h-11"
             value={filter.from}
-            onChange={(event) => setFilter({ ...filter, from: event.target.value })}
+            onChange={(from) => setFilter({ ...filter, from })}
           />
         </FormField>
         <FormField id="audit-to" label="শেষের তারিখ" error={rangeError}>
-          <Input
+          <DatePicker
             id="audit-to"
-            type="date"
-            className="h-11"
             aria-invalid={Boolean(rangeError)}
             aria-describedby={describedBy('audit-to', rangeError)}
             value={filter.to}
-            onChange={(event) => setFilter({ ...filter, to: event.target.value })}
+            onChange={(to) => setFilter({ ...filter, to })}
           />
         </FormField>
       </div>
@@ -173,14 +170,5 @@ export function AuditView() {
         </>
       )}
     </div>
-  );
-}
-
-function Select(props: ComponentProps<'select'>) {
-  return (
-    <select
-      className="h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-      {...props}
-    />
   );
 }
