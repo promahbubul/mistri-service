@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { FormError } from '@/components/form/form-error';
 import { FormField, describedBy } from '@/components/form/form-field';
 import { Button } from '@/components/ui/button';
+import { FormDialog } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Chip } from '@/features/bookings/components/chip';
 import { toApiError } from '@/lib/api-error';
@@ -36,11 +37,7 @@ export function BookingActions({ booking }: { booking: Booking }) {
 
   if (actions.length === 0) return null;
   // An action picked before a refetch may no longer be allowed.
-  if (action && actions.includes(action)) {
-    return (
-      <ActionForm key={action} booking={booking} action={action} onClose={() => setAction(null)} />
-    );
-  }
+  const open = action !== null && actions.includes(action);
   return (
     <div className="flex flex-wrap gap-2">
       {actions.map((name) => (
@@ -54,6 +51,21 @@ export function BookingActions({ booking }: { booking: Booking }) {
           {actionText(name, booking.status).button}
         </Button>
       ))}
+      <FormDialog
+        open={open}
+        onOpenChange={(next) => !next && setAction(null)}
+        title={action ? actionText(action, booking.status).button : ''}
+        description={`বুকিং ${booking.bookingNo}`}
+      >
+        {open && action ? (
+          <ActionForm
+            key={action}
+            booking={booking}
+            action={action}
+            onClose={() => setAction(null)}
+          />
+        ) : null}
+      </FormDialog>
     </div>
   );
 }
@@ -104,7 +116,7 @@ function ActionForm({
   };
 
   return (
-    <form noValidate className="flex flex-col gap-4 border-t pt-4" onSubmit={submit}>
+    <form noValidate className="flex flex-col gap-4" onSubmit={submit}>
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold">{copy.button}</h2>
         <p>{copy.explain}</p>

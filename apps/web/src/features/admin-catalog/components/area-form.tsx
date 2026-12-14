@@ -97,7 +97,6 @@ export function AreaForm({
 
   return (
     <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
-      <h2 className="text-lg font-semibold">{saved ? 'এলাকার নাম বদলান' : 'নতুন এলাকা'}</h2>
       {saved ? null : (
         <div className="flex flex-col gap-1.5">
           <p id={`${prefix}-type`} className="text-sm font-medium">

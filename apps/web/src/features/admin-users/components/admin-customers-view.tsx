@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { FormDialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { searchText } from '@/features/admin-workers/actions';
 import { toApiError } from '@/lib/api-error';
@@ -70,20 +71,22 @@ export function AdminCustomersView() {
         </div>
       ) : null}
 
-      {selected ? (
-        <div className="flex flex-col gap-2">
+      <FormDialog
+        open={selected !== null}
+        onOpenChange={(next) => !next && setSelected(null)}
+        title="পাসওয়ার্ড রিসেট"
+        description={selected ? (selected.name ?? selected.phone) : undefined}
+      >
+        {selected ? (
           <ResetPasswordCard
             key={selected.id}
+            bare
             userId={selected.id}
             name={selected.name}
             phone={selected.phone}
           />
-          <Button variant="ghost" className="self-start" onClick={() => setSelected(null)}>
-            <X aria-hidden />
-            বন্ধ করুন
-          </Button>
-        </div>
-      ) : null}
+        ) : null}
+      </FormDialog>
 
       {list.isPending ? (
         <div aria-busy className="flex flex-col gap-2">

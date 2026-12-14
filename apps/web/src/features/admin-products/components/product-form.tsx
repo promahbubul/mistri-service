@@ -113,7 +113,6 @@ export function ProductForm({ product, onClose }: { product?: AdminProduct; onCl
 
   return (
     <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
-      <h2 className="text-lg font-semibold">{saved ? 'পণ্য বদলান' : 'নতুন পণ্য'}</h2>
       {textField('nameBn', 'পণ্যের নাম', { placeholder: 'যেমন: ইলেকট্রিক তার ১.৫ মিমি' })}
       <FormField id={descriptionId} label="বিবরণ (ইচ্ছা হলে)" error={errors.description?.message}>
         <Textarea

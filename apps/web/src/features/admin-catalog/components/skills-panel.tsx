@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Button } from '@/components/ui/button';
+import { FormDialog } from '@/components/ui/dialog';
 import { formatRate } from '@/features/commissions/format';
 import { SkillIcon } from '@/features/worker-search/components/skill-icon';
 import { toApiError } from '@/lib/api-error';
@@ -43,16 +44,13 @@ export function SkillsPanel() {
   }
   return (
     <div className="flex flex-col gap-4">
-      {adding ? (
-        <div className="rounded-xl border border-primary bg-card p-4">
-          <SkillForm skills={skills.data} onClose={() => setAdding(false)} />
-        </div>
-      ) : (
-        <Button className="h-11 w-fit px-5" onClick={() => setAdding(true)}>
-          <Plus aria-hidden />
-          নতুন বিভাগ
-        </Button>
-      )}
+      <Button className="h-11 w-fit px-5" onClick={() => setAdding(true)}>
+        <Plus aria-hidden />
+        নতুন বিভাগ
+      </Button>
+      <FormDialog open={adding} onOpenChange={setAdding} title="নতুন বিভাগ">
+        <SkillForm skills={skills.data} onClose={() => setAdding(false)} />
+      </FormDialog>
       {skills.data.length === 0 ? (
         <EmptyState icon={Shapes} title="এখনো কোনো বিভাগ নেই" />
       ) : (
@@ -66,17 +64,10 @@ export function SkillsPanel() {
   );
 }
 
-/** One category. The form opens in its place, so the admin does not lose their spot. */
+/** One category. "বদলান" opens the form in a window over the list. */
 function SkillRow({ skill, skills }: { skill: AdminSkill; skills: readonly AdminSkill[] }) {
   const [editing, setEditing] = useState(false);
   const update = useUpdateSkill();
-  if (editing) {
-    return (
-      <li className="rounded-xl border border-primary bg-card p-4 xl:col-span-2">
-        <SkillForm skill={skill} skills={skills} onClose={() => setEditing(false)} />
-      </li>
-    );
-  }
   return (
     <li className="flex flex-col gap-2 rounded-xl border bg-card p-4">
       <div className={cn('flex items-center gap-3', !skill.isActive && 'opacity-60')}>
@@ -113,6 +104,14 @@ function SkillRow({ skill, skills }: { skill: AdminSkill; skills: readonly Admin
           </Button>
         </ActiveSwitch>
       </div>
+      <FormDialog
+        open={editing}
+        onOpenChange={setEditing}
+        title="বিভাগ বদলান"
+        description={skill.nameBn}
+      >
+        <SkillForm skill={skill} skills={skills} onClose={() => setEditing(false)} />
+      </FormDialog>
     </li>
   );
 }
