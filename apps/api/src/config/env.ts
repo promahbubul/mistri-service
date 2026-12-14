@@ -8,7 +8,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65_535).default(5000),
   /** mysql://… — TLS rules are enforced by createPrismaClient (src/db). */
   DATABASE_URL: z.string().min(1),
-  /** Keep small: TiDB Serverless and shared hosting limit connections. */
+  /** Keep small: Hostinger shared hosting limits connections. */
   DB_CONNECTION_LIMIT: z.coerce.number().int().min(1).max(50).default(5),
   /** Comma-separated browser origins allowed by CORS, e.g. "https://mistri247.com". Empty = none. */
   CORS_ORIGINS: z

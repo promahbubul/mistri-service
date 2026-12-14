@@ -14,7 +14,7 @@
    - **নিজের ফোল্ডারে থাকুন:** অন্যের অংশে কিছু বদলাতে হলে আগে তাঁকে জানাতে হবে।
    - **ছোট PR, রোজ rebase:** একটা Issue মানে একটা branch, মানে একটা PR, ১–২ দিনের কাজ।
 4. **AI-এর নিয়ম:** রিপোর রুটের [AGENTS.md](../AGENTS.md) (Claude Code পড়ে `CLAUDE.md` হয়ে) সব AI নিজে থেকেই পড়বে। এর বাইরে কিছু করতে বলবেন না।
-5. **সবাই সেটআপ করে নেবেন:** Node 24, `corepack enable`, TiDB Cloud-এ নিজের ডাটাবেস (`mistri_dev_<নাম>`), VS Code + ESLint + Prettier extension, GitHub-এ 2FA।
+5. **সবাই সেটআপ করে নেবেন:** Node 24, `corepack enable`, মাহবুবের দেওয়া `apps/api/.env` (Hostinger ডাটাবেস), VS Code + ESLint + Prettier extension, GitHub-এ 2FA।
 6. **GitHub username দিন:** `CODEOWNERS` ফাইলে বসানোর জন্য।
 
 ## ২. প্রতিদিনের কাজের ধারা (সবার জন্য)
@@ -87,7 +87,7 @@ Show the plan first. Run everything locally and report.
 
 ```
 Read AGENTS.md, PROJECT_STORY.md section 7 and IMPLEMENTATION_PLAN.md Phase B4 (including the index list).
-Task: apps/api/prisma with Prisma 7 (MySQL provider) against TiDB Cloud, .env.example (no Docker, no Redis).
+Task: apps/api/prisma with Prisma 7 (MySQL provider) against Hostinger MariaDB, .env.example (no Docker, no Redis).
 Create apps/api/prisma with the Prisma schema for all tables (22 in the end): snake_case @map, FKs with explicit onDelete,
 unique constraints and indexes from the plan, money as Int (poisha), enums from the story.
 Add seed.ts: skills, Fulbaria areas, 1 admin, 5 fake workers (fake data only).

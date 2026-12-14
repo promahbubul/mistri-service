@@ -14,7 +14,7 @@ import { AreaType, Availability, Role, WorkerStatus, createPrismaClient } from '
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error('DATABASE_URL is not set (apps/api/.env)');
-// Guard on the database NAME only (the TiDB host itself contains ".prod.").
+// Guard on the database NAME only (a host name may contain ".prod.").
 const dbName = new URL(databaseUrl).pathname.slice(1);
 if (!/^mistri_(dev|test)_?/.test(dbName))
   throw new Error(`Refusing to seed "${dbName}": only mistri_dev_* / mistri_test databases`);

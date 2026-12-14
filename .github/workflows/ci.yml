@@ -58,8 +58,8 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
-  # Production runs on Hostinger MySQL (MariaDB) while developers use TiDB Cloud.
-  # Apply every migration and run the seed on MariaDB so differences show up in the PR.
+  # Dev and production both run on Hostinger MariaDB.
+  # Apply every migration and run the seed on a clean MariaDB in every PR.
   mariadb:
     name: Migrations on MariaDB
     runs-on: ubuntu-latest

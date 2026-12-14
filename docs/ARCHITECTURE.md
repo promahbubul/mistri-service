@@ -12,7 +12,7 @@
 | `apps/api/prisma`      | Prisma schema, migration, seed, `createPrismaClient`             | মাহবুব | শুধু API আর CLI ব্যবহার করে                            |
 | `apps/*/src/contracts` | zod schema, enum, বাংলা লেবেল, নিয়মের function, OpenAPI          | মাহবুব | api, web আর mobile তিনটাই import করে (`dist/` থেকে) |
 
-বাইরের সেবা: ডাটাবেস (dev-এ TiDB Cloud, CI আর production-এ MariaDB/MySQL), Cloudinary (ছবি), Expo Push (নোটিফিকেশন)। কোনো Docker, Redis, Socket.IO বা SMS নেই ([0002](decisions/0002-password-login.md), [0003](decisions/0003-hostinger-hosting.md))।
+বাইরের সেবা: ডাটাবেস (Hostinger-এর MariaDB, dev আর production দুটোতেই; CI-তে MariaDB), Cloudinary (ছবি), Expo Push (নোটিফিকেশন)। কোনো Docker, Redis, Socket.IO বা SMS নেই ([0002](decisions/0002-password-login.md), [0003](decisions/0003-hostinger-hosting.md))।
 
 ## ২. মূল নিয়ম: contract আগে, তারপর কোড
 

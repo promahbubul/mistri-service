@@ -7,11 +7,11 @@ export * from './generated/prisma/client.ts';
 export interface CreatePrismaClientOptions {
   /**
    * mysql://user:pass@host:port/db
-   * - `?sslaccept=strict`: TLS with certificate check (TiDB Cloud, any remote host)
+   * - `?sslaccept=strict`: TLS with certificate check (any remote host, e.g. Hostinger Remote MySQL)
    * - no `sslaccept`: plain connection, allowed only to localhost (Hostinger MySQL, CI MariaDB)
    */
   databaseUrl: string;
-  /** Max pooled connections. Keep small: TiDB Serverless and shared hosting limit connections. */
+  /** Max pooled connections. Keep small: Hostinger shared hosting limits connections. */
   connectionLimit?: number;
 }
 
@@ -58,7 +58,7 @@ export function connectionOptionsFromUrl(databaseUrl: string): ConnectionOptions
   };
 }
 
-/** Build a PrismaClient over the MariaDB driver adapter (works with MySQL, MariaDB and TiDB). */
+/** Build a PrismaClient over the MariaDB driver adapter (MySQL and MariaDB). */
 export function createPrismaClient({
   databaseUrl,
   connectionLimit = 5,

@@ -123,7 +123,7 @@
 
 **অবকাঠামো (করবেন মাহবুব):**
 
-- প্রত্যেক ডেভেলপারের জন্য আলাদা TiDB user বানানো। এখন সবাই একই user ব্যবহার করছেন।
+- ~~প্রত্যেক ডেভেলপারের জন্য আলাদা TiDB user~~ (২০২৬-১২-১৫: TiDB আর ব্যবহার হয় না। সবাই মাহবুবের দেওয়া `.env`-এর Hostinger MariaDB ব্যবহার করেন)
 - Cloudinary: অ্যাকাউন্ট, dev আর prod-এর API key, Free প্ল্যানের Terms of Use দেখা (STORAGE.md অনুযায়ী)।
 - Hostinger: Premium প্ল্যান, দুটো Node.js অ্যাপ, MySQL ডাটাবেস, cron ([0003](decisions/0003-hostinger-hosting.md))।
 - অ্যাপের সাপোর্ট নম্বর ঠিক করা (পাসওয়ার্ড রিসেটের জন্য)।

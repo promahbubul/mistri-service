@@ -1,19 +1,17 @@
 # Database (Prisma, inside apps/api)
 
-Prisma 7 schema, migrations, seed and client for Mistri 24/7. Developers use **TiDB Cloud** (TLS required); production uses **Hostinger MySQL (MariaDB)** on localhost (`docs/decisions/0003-hostinger-hosting.md`). CI applies every migration and the seed on MariaDB 11.4.
+Prisma 7 schema, migrations, seed and client for Mistri 24/7. The database is **Hostinger MariaDB**: production connects on localhost, developers connect remotely (Remote MySQL, TLS) with the `.env` Mahbub gives them (`docs/decisions/0003-hostinger-hosting.md`). CI applies every migration and the seed on MariaDB 11.4.
 
 `createPrismaClient` reads TLS from `DATABASE_URL`: `?sslaccept=strict` gives verified TLS; without it only `localhost` / `127.0.0.1` is allowed, and a remote host throws instead of connecting in clear text. No Docker, no Redis.
 
 ## One-time setup (each developer)
 
-1. `cp .env.example .env` and fill in the TiDB credentials. Use **your own** databases: `mistri_dev_<name>` and `mistri_shadow_<name>`.
-2. Create both databases once (connects through TiDB's default `test` database; never `sys`):
-   ```bash
-   set -a && . ./.env && set +a
-   echo "CREATE DATABASE IF NOT EXISTS mistri_dev_<name> CHARACTER SET utf8mb4 COLLATE utf8mb4_bin; CREATE DATABASE IF NOT EXISTS mistri_shadow_<name> CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;" \
-     | DATABASE_URL="$BOOTSTRAP_DATABASE_URL" pnpm exec prisma db execute --stdin
-   ```
-3. Set `SEED_PASSWORD` in `.env` (any dev-only password; every fake user logs in with it). Apply migrations and seed fake data:
+1. Put the `.env` Mahbub gives you at `apps/api/.env`. Everyone shares that database, so migrations and the seed are run only by the schema owner (Mahbub).
+2. Ask Mahbub to add your IP under hPanel → Databases → Remote MySQL, then run `pnpm --filter @mistri/api db:generate`.
+
+For your own throwaway database (any MariaDB 11+, never the shared one):
+
+1. Set `SEED_PASSWORD` in `.env` (any dev-only password; every fake user logs in with it). Apply migrations and seed fake data:
    ```bash
    pnpm --filter @mistri/api exec prisma migrate dev
    pnpm --filter @mistri/api db:seed

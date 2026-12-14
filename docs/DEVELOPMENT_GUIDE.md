@@ -35,7 +35,7 @@ Commit scope শুধু এগুলো: `api`, `web`, `mobile`, `db`, `shared
 | `apps/api/.env` | API সার্ভার (`DATABASE_URL`, পরে JWT, Cloudinary) | `apps/api/.env.example` (B1-এ আসবে) |
 
 - `.env` কখনো commit হয় না (`.gitignore`-এ আছে)। নতুন ভেরিয়েবল যোগ করলে `.env.example`-এ নাম আর মন্তব্য যোগ করুন, আসল মান না।
-- TiDB-র URL-এ `?sslaccept=strict` রাখতে হবে (TLS বাধ্যতামূলক)। `sslaccept` ছাড়া URL শুধু `localhost`-এ চলে (Hostinger MySQL বা নিজের MariaDB), দূরের সার্ভারে `createPrismaClient` error দেবে।
+- দূরের ডাটাবেসের (Hostinger Remote MySQL) URL-এ `?sslaccept=strict` রাখতে হবে (TLS বাধ্যতামূলক)। `sslaccept` ছাড়া URL শুধু `localhost`-এ চলে (Hostinger MySQL বা নিজের MariaDB), দূরের সার্ভারে `createPrismaClient` error দেবে।
 - `SHADOW_DATABASE_URL` কখনো `DATABASE_URL`-এর সমান হবে না। `migrate dev` shadow ডাটাবেস মুছে ফেলে।
 - `SEED_PASSWORD`: নকল ইউজারদের পাসওয়ার্ড (শুধু dev)। seed-এর অ্যাডমিন `+8801000000000`, মিস্ত্রী `+8801000000001` থেকে `…05`। এই নম্বর কোনো অপারেটর দেয় না, তাই কোনো আসল মানুষের হতে পারে না।
 
@@ -47,18 +47,18 @@ Commit scope শুধু এগুলো: `api`, `web`, `mobile`, `db`, `shared
 
 ## ৫. সাধারণ সমস্যা
 
-| সমস্যা                                           | সমাধান                                                                                                   |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Prisma: `Unknown field …` বা নতুন কলাম টাইপে নেই | `pnpm --filter @mistri/api db:generate`                                                                  |
-| `P3004` (system database)                       | `sys` বা `mysql` ডাটাবেসে migrate চলে না। নিজের `mistri_dev_<নাম>` ব্যবহার করুন                            |
-| TiDB-তে কানেক্ট হয় না / TLS error                | URL-এ `?sslaccept=strict` আছে কিনা, user/password ঠিক কিনা, আর TiDB-র IP access list-এ আপনার IP আছে কিনা |
-| seed বলে "Refusing to seed"                     | ডাটাবেসের নাম `mistri_dev_*` বা `mistri_test` হতে হবে (নিরাপত্তার জন্য)                                    |
-| seed বলে `SEED_PASSWORD is not set`             | `apps/api/.env`-এ ৬ অক্ষরের বেশি একটা dev পাসওয়ার্ড দিন                                                    |
-| commit আটকে গেল (commitlint)                    | মেসেজ `type(scope): বিবরণ` ফরম্যাটে, scope উপরের তালিকা থেকে, body-র লাইন ১০০ অক্ষরের কম                   |
-| `ERR_PNPM_IGNORED_BUILDS`                       | নতুন প্যাকেজের install script অনুমোদন লাগে। মাহবুবকে বলুন (`pnpm-workspace.yaml`-এর `allowBuilds`)            |
-| `pnpm-lock.yaml`-এ কনফ্লিক্ট                      | `git checkout origin/main -- pnpm-lock.yaml && pnpm install`, তারপর commit                               |
-| Expo প্যাকেজের ভার্সন মেলে না                     | `apps/mobile`-এ `pnpm expo install --fix`                                                                |
-| web/mobile-এ shared-এর পুরনো টাইপ দেখায়          | `pnpm --filter src/contracts build`, তারপর editor-এ TS server restart                                    |
+| সমস্যা                                           | সমাধান                                                                                                              |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Prisma: `Unknown field …` বা নতুন কলাম টাইপে নেই | `pnpm --filter @mistri/api db:generate`                                                                             |
+| `P3004` (system database)                       | `sys` বা `mysql` ডাটাবেসে migrate চলে না। নিজের `mistri_dev_<নাম>` ব্যবহার করুন                                       |
+| ডাটাবেসে কানেক্ট হয় না / TLS error               | URL-এ `?sslaccept=strict` আছে কিনা, `.env` মাহবুবের দেওয়াটাই কিনা, আর hPanel-এর Remote MySQL-এ আপনার IP যোগ আছে কিনা |
+| seed বলে "Refusing to seed"                     | ডাটাবেসের নাম `mistri_dev_*` বা `mistri_test` হতে হবে (নিরাপত্তার জন্য)                                               |
+| seed বলে `SEED_PASSWORD is not set`             | `apps/api/.env`-এ ৬ অক্ষরের বেশি একটা dev পাসওয়ার্ড দিন                                                               |
+| commit আটকে গেল (commitlint)                    | মেসেজ `type(scope): বিবরণ` ফরম্যাটে, scope উপরের তালিকা থেকে, body-র লাইন ১০০ অক্ষরের কম                              |
+| `ERR_PNPM_IGNORED_BUILDS`                       | নতুন প্যাকেজের install script অনুমোদন লাগে। মাহবুবকে বলুন (`pnpm-workspace.yaml`-এর `allowBuilds`)                       |
+| `pnpm-lock.yaml`-এ কনফ্লিক্ট                      | `git checkout origin/main -- pnpm-lock.yaml && pnpm install`, তারপর commit                                          |
+| Expo প্যাকেজের ভার্সন মেলে না                     | `apps/mobile`-এ `pnpm expo install --fix`                                                                           |
+| web/mobile-এ shared-এর পুরনো টাইপ দেখায়          | `pnpm --filter src/contracts build`, তারপর editor-এ TS server restart                                               |
 
 ## ৬. PR খোলার আগে
 
