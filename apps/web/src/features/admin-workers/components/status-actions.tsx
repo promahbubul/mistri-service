@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { FormError } from '@/components/form/form-error';
 import { FormField, describedBy } from '@/components/form/form-field';
 import { Button } from '@/components/ui/button';
+import { FormDialog } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { toApiError } from '@/lib/api-error';
 
@@ -26,16 +27,7 @@ export function StatusActions({ worker }: { worker: AdminWorker }) {
     return <p className="text-sm text-muted-foreground">এই অবস্থা আর বদলানো যায় না।</p>;
   }
   // An action picked before a refetch may no longer be allowed.
-  if (action && actions.includes(action)) {
-    return (
-      <ActionForm
-        key={action}
-        workerId={worker.id}
-        action={action}
-        onClose={() => setAction(null)}
-      />
-    );
-  }
+  const open = action !== null && actions.includes(action);
   return (
     <div className="flex flex-wrap gap-2">
       {actions.map((name) => (
@@ -49,6 +41,21 @@ export function StatusActions({ worker }: { worker: AdminWorker }) {
           {ACTION_TEXT[name].button}
         </Button>
       ))}
+      <FormDialog
+        open={open}
+        onOpenChange={(next) => !next && setAction(null)}
+        title={action ? ACTION_TEXT[action].button : ''}
+        description={worker.name ?? undefined}
+      >
+        {open && action ? (
+          <ActionForm
+            key={action}
+            workerId={worker.id}
+            action={action}
+            onClose={() => setAction(null)}
+          />
+        ) : null}
+      </FormDialog>
     </div>
   );
 }
@@ -103,7 +110,7 @@ function ActionForm({
   };
 
   return (
-    <form noValidate className="flex flex-col gap-3 border-t pt-3" onSubmit={submit}>
+    <form noValidate className="flex flex-col gap-3" onSubmit={submit}>
       {withReason ? (
         <FormField
           id={reasonId}

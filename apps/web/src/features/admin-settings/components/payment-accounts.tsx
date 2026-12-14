@@ -15,6 +15,7 @@ import { ErrorState } from '@/components/feedback/error-state';
 import { FormError } from '@/components/form/form-error';
 import { FormField, describedBy } from '@/components/form/form-field';
 import { Button } from '@/components/ui/button';
+import { FormDialog } from '@/components/ui/dialog';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Chip } from '@/features/bookings/components/chip';
@@ -94,47 +95,54 @@ function AccountRow({ method, saved }: { method: SettlementMethod; saved: Paymen
           {active ? 'চালু' : 'বন্ধ'}
         </span>
       </div>
-      {mode === 'edit' ? (
-        <AccountForm method={method} saved={saved} onClose={close} />
+      <FormDialog
+        open={mode === 'edit'}
+        onOpenChange={(next) => !next && close()}
+        title={`${label} অ্যাকাউন্ট ${active ? 'বদলান' : 'যোগ করুন'}`}
+        description="মিস্ত্রীরা বকেয়া পরিশোধের সময় এই তথ্য দেখে টাকা পাঠাবেন।"
+      >
+        {mode === 'edit' ? <AccountForm method={method} saved={saved} onClose={close} /> : null}
+      </FormDialog>
+      <FormDialog
+        open={mode === 'turn-off'}
+        onOpenChange={(next) => !next && close()}
+        title={`${label} অ্যাকাউন্ট বন্ধ করবেন?`}
+      >
+        {mode === 'turn-off' ? (
+          <TurnOff
+            method={method}
+            last={Object.values(saved).filter(Boolean).length === 1}
+            onClose={close}
+          />
+        ) : null}
+      </FormDialog>
+      {active ? (
+        <AccountDetails method={method} values={toAccountValues(method, saved)} />
       ) : (
-        <>
-          {active ? (
-            <AccountDetails method={method} values={toAccountValues(method, saved)} />
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              অ্যাকাউন্ট দেওয়া নেই, তাই মিস্ত্রীরা এই মাধ্যমটা দেখতে পান না।
-            </p>
-          )}
-          {mode === 'turn-off' ? (
-            <TurnOff
-              method={method}
-              last={Object.values(saved).filter(Boolean).length === 1}
-              onClose={close}
-            />
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                className="h-10 px-4"
-                aria-label={`${label} অ্যাকাউন্ট ${active ? 'বদলান' : 'যোগ করুন'}`}
-                onClick={() => setMode('edit')}
-              >
-                {active ? 'বদলান' : 'যোগ করুন'}
-              </Button>
-              {active ? (
-                <Button
-                  variant="destructive"
-                  className="h-10 px-4"
-                  aria-label={`${label} বন্ধ করুন`}
-                  onClick={() => setMode('turn-off')}
-                >
-                  বন্ধ করুন
-                </Button>
-              ) : null}
-            </div>
-          )}
-        </>
+        <p className="text-sm text-muted-foreground">
+          অ্যাকাউন্ট দেওয়া নেই, তাই মিস্ত্রীরা এই মাধ্যমটা দেখতে পান না।
+        </p>
       )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          className="h-10 px-4"
+          aria-label={`${label} অ্যাকাউন্ট ${active ? 'বদলান' : 'যোগ করুন'}`}
+          onClick={() => setMode('edit')}
+        >
+          {active ? 'বদলান' : 'যোগ করুন'}
+        </Button>
+        {active ? (
+          <Button
+            variant="destructive"
+            className="h-10 px-4"
+            aria-label={`${label} বন্ধ করুন`}
+            onClick={() => setMode('turn-off')}
+          >
+            বন্ধ করুন
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -315,7 +323,7 @@ function TurnOff({
   const save = useSavePaymentAccount();
   const label = PAYMENT_METHOD_LABELS[method];
   return (
-    <div className="flex flex-col gap-3 rounded-lg bg-destructive/10 p-3">
+    <div className="flex flex-col gap-3">
       <p>
         {last
           ? 'এটাই শেষ চালু অ্যাকাউন্ট। বন্ধ করলে মিস্ত্রীরা বকেয়া পরিশোধই করতে পারবেন না। '

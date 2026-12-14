@@ -102,7 +102,6 @@ export function SkillForm({
 
   return (
     <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
-      <h2 className="text-lg font-semibold">{saved ? 'বিভাগ বদলান' : 'নতুন বিভাগ'}</h2>
       <div className="grid items-start gap-4 sm:grid-cols-2">
         {textField('nameBn', 'বাংলা নাম', { placeholder: 'যেমন: প্লাম্বার' })}
         {textField('nameEn', 'ইংরেজি নাম', { placeholder: 'যেমন: Plumber' })}

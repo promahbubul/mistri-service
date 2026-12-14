@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { FormDialog } from '@/components/ui/dialog';
 import { toApiError } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 
@@ -45,16 +46,13 @@ export function AreasPanel() {
   }
   return (
     <div className="flex max-w-3xl flex-col gap-4">
-      {adding ? (
-        <div className="rounded-xl border border-primary bg-card p-4">
-          <AreaForm areas={areas.data} onClose={() => setAdding(false)} />
-        </div>
-      ) : (
-        <Button className="h-11 w-fit px-5" onClick={() => setAdding(true)}>
-          <Plus aria-hidden />
-          নতুন এলাকা
-        </Button>
-      )}
+      <Button className="h-11 w-fit px-5" onClick={() => setAdding(true)}>
+        <Plus aria-hidden />
+        নতুন এলাকা
+      </Button>
+      <FormDialog open={adding} onOpenChange={setAdding} title="নতুন এলাকা">
+        <AreaForm areas={areas.data} onClose={() => setAdding(false)} />
+      </FormDialog>
       {areas.data.length === 0 ? (
         <EmptyState icon={MapPinned} title="এখনো কোনো এলাকা নেই" />
       ) : (
@@ -74,14 +72,6 @@ function AreaRow({ area, areas }: { area: AdminArea; areas: readonly AdminArea[]
   const [editing, setEditing] = useState(false);
   const update = useUpdateArea();
   const hasAreasInside = areas.some((other) => other.parentId === area.id && other.isActive);
-
-  if (editing) {
-    return (
-      <div className="rounded-xl border border-primary bg-card p-4">
-        <AreaForm area={area} areas={areas} onClose={() => setEditing(false)} />
-      </div>
-    );
-  }
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border bg-card px-4 py-2">
       <div className={cn('flex min-w-40 flex-1 flex-col', !area.isActive && 'opacity-60')}>
@@ -109,6 +99,14 @@ function AreaRow({ area, areas }: { area: AdminArea; areas: readonly AdminArea[]
           <span className="max-sm:sr-only">বদলান</span>
         </Button>
       </ActiveSwitch>
+      <FormDialog
+        open={editing}
+        onOpenChange={setEditing}
+        title="এলাকার নাম বদলান"
+        description={area.nameBn}
+      >
+        <AreaForm area={area} areas={areas} onClose={() => setEditing(false)} />
+      </FormDialog>
     </div>
   );
 }

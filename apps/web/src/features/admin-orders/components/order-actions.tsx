@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { FormError } from '@/components/form/form-error';
 import { describedBy, FormField } from '@/components/form/form-field';
 import { Button } from '@/components/ui/button';
+import { FormDialog } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { toApiError } from '@/lib/api-error';
 
@@ -20,11 +21,6 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
   // Gone when the order changed meanwhile.
   const action = chosen && order.actions.includes(chosen) ? chosen : null;
 
-  if (action) {
-    return (
-      <ActionForm key={action} order={order} action={action} onClose={() => setChosen(null)} />
-    );
-  }
   if (order.actions.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-2">
@@ -38,6 +34,16 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
           {actionText(name, order).button}
         </Button>
       ))}
+      <FormDialog
+        open={action !== null}
+        onOpenChange={(next) => !next && setChosen(null)}
+        title={action ? actionText(action, order).button : ''}
+        description={`অর্ডার ${order.orderNo}`}
+      >
+        {action ? (
+          <ActionForm key={action} order={order} action={action} onClose={() => setChosen(null)} />
+        ) : null}
+      </FormDialog>
     </div>
   );
 }
@@ -76,7 +82,7 @@ function ActionForm({
   };
 
   return (
-    <form noValidate className="flex flex-col gap-3 border-t pt-4" onSubmit={submit}>
+    <form noValidate className="flex flex-col gap-3" onSubmit={submit}>
       <p className="font-medium">{question}</p>
       <FormField
         id={id}

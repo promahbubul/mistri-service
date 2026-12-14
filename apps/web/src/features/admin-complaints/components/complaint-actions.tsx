@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { FormError } from '@/components/form/form-error';
 import { FormField, describedBy } from '@/components/form/form-field';
 import { Button } from '@/components/ui/button';
+import { FormDialog } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { useBooking } from '@/features/bookings/hooks';
 import { toApiError } from '@/lib/api-error';
@@ -62,8 +63,9 @@ export function ComplaintActions({ complaint }: { complaint: AdminComplaint }) {
   };
 
   // A move picked before a refetch may no longer be allowed.
-  if (closing && moves.includes(closing)) {
-    const form = (
+  const open = closing !== null && moves.includes(closing);
+  const form =
+    open && closing ? (
       <ClosingForm
         key={closing}
         id={complaint.id}
@@ -73,18 +75,23 @@ export function ComplaintActions({ complaint }: { complaint: AdminComplaint }) {
         onSubmit={send}
         onClose={close}
       />
-    );
-    return complaint.booking ? (
-      <UnlessDisputed bookingId={complaint.booking.id} onClose={close}>
-        {form}
-      </UnlessDisputed>
-    ) : (
-      form
-    );
-  }
+    ) : null;
   return (
     <div className="flex flex-col gap-3 border-t pt-3">
-      <FormError message={formError} />
+      <FormDialog
+        open={open}
+        onOpenChange={(next) => !next && close()}
+        title={closing ? MOVE_TEXT[closing].button : ''}
+      >
+        {form && complaint.booking ? (
+          <UnlessDisputed bookingId={complaint.booking.id} onClose={close}>
+            {form}
+          </UnlessDisputed>
+        ) : (
+          form
+        )}
+      </FormDialog>
+      {open ? null : <FormError message={formError} />}
       <div className="flex flex-wrap gap-2">
         {moves.map((move) => (
           <Button
@@ -128,7 +135,7 @@ function UnlessDisputed({
   // When the booking cannot be read, the api still refuses a wrong close.
   if (canCloseComplaint(booking.data?.status ?? null)) return children;
   return (
-    <div className="flex flex-col gap-3 border-t pt-3">
+    <div className="flex flex-col gap-3">
       <p>এই বুকিং এখন বিরোধে আছে। বুকিংয়ের পাতায় গিয়ে নিষ্পত্তি করুন, অভিযোগটা তখন নিজেই বন্ধ হবে।</p>
       <div className="flex flex-wrap gap-2">
         <Button asChild size="lg" className="h-11 px-5">
@@ -170,7 +177,7 @@ function ClosingForm({
   };
 
   return (
-    <form noValidate className="flex flex-col gap-3 border-t pt-3" onSubmit={submit}>
+    <form noValidate className="flex flex-col gap-3" onSubmit={submit}>
       <FormField
         id={fieldId}
         label={text.label}

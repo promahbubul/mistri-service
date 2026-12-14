@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { FormDialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Choices, type Choice } from '@/features/bookings/components/choices';
@@ -63,18 +63,19 @@ export function AdminProductsView() {
 
   return (
     <div className="flex flex-col gap-4">
-      {adding ? (
-        <Card className="border-primary">
-          <CardContent>
-            <ProductForm onClose={() => setAdding(false)} />
-          </CardContent>
-        </Card>
-      ) : (
-        <Button className="h-11 w-fit px-5" onClick={() => setAdding(true)}>
-          <Plus aria-hidden />
-          নতুন পণ্য
-        </Button>
-      )}
+      <Button className="h-11 w-fit px-5" onClick={() => setAdding(true)}>
+        <Plus aria-hidden />
+        নতুন পণ্য
+      </Button>
+      <FormDialog
+        open={adding}
+        onOpenChange={setAdding}
+        side="right"
+        title="নতুন পণ্য"
+        description="নাম, দাম, স্টক আর ছবি দিন। চালু রাখলে সাথে সাথে শপে দেখা যাবে।"
+      >
+        <ProductForm onClose={() => setAdding(false)} />
+      </FormDialog>
 
       <form role="search" className="flex gap-2 sm:max-w-xl" onSubmit={search}>
         <Input
@@ -181,18 +182,10 @@ export function AdminProductsView() {
   );
 }
 
-/** One product. The form opens in its place, so the admin does not lose their spot in the list. */
+/** One product. "বদলান" opens the form in a side panel, so the admin keeps their place in the list. */
 function ProductRow({ product }: { product: AdminProduct }) {
   const [editing, setEditing] = useState(false);
   const update = useUpdateProduct();
-
-  if (editing) {
-    return (
-      <li className="rounded-xl border border-primary bg-card p-4 xl:col-span-2">
-        <ProductForm product={product} onClose={() => setEditing(false)} />
-      </li>
-    );
-  }
 
   const isActive =
     (update.isPending ? update.variables.body.isActive : undefined) ?? product.isActive;
@@ -246,6 +239,15 @@ function ProductRow({ product }: { product: AdminProduct }) {
           </Button>
         </div>
       </div>
+      <FormDialog
+        open={editing}
+        onOpenChange={setEditing}
+        side="right"
+        title="পণ্য বদলান"
+        description={product.nameBn}
+      >
+        <ProductForm product={product} onClose={() => setEditing(false)} />
+      </FormDialog>
     </li>
   );
 }

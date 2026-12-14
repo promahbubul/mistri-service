@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { FormError } from '@/components/form/form-error';
 import { describedBy, FormField } from '@/components/form/form-field';
 import { Button } from '@/components/ui/button';
+import { FormDialog } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { TrxIdBox } from '@/features/admin-settlements/components/trx-id-box';
 import { DetailRow } from '@/features/bookings/components/detail-row';
@@ -79,18 +80,16 @@ function ReviewForm({ order }: { order: AdminOrderDetail }) {
     review.reset();
   };
 
-  if (decision === null) {
-    return (
-      <div className="flex flex-wrap gap-2 border-t pt-4">
-        <Button className="h-11 px-5" onClick={() => choose('VERIFIED')}>
-          টাকা এসেছে
-        </Button>
-        <Button variant="destructive" className="h-11 px-5" onClick={() => choose('REJECTED')}>
-          টাকা মেলেনি
-        </Button>
-      </div>
-    );
-  }
+  const buttons = (
+    <div className="flex flex-wrap gap-2 border-t pt-4">
+      <Button className="h-11 px-5" onClick={() => choose('VERIFIED')}>
+        টাকা এসেছে
+      </Button>
+      <Button variant="destructive" className="h-11 px-5" onClick={() => choose('REJECTED')}>
+        টাকা মেলেনি
+      </Button>
+    </div>
+  );
 
   const approving = decision === 'VERIFIED';
   const hint = 'ক্রেতাকে এই কারণ জানানো হবে, যেন ঠিক TrxID দিতে পারেন।';
@@ -104,56 +103,72 @@ function ReviewForm({ order }: { order: AdminOrderDetail }) {
       return;
     }
     review.mutate(parsed.data, {
-      onSuccess: () => toast.success(approving ? 'টাকা যাচাই হয়েছে' : 'ক্রেতাকে জানানো হয়েছে'),
+      onSuccess: () => {
+        choose(null);
+        toast.success(approving ? 'টাকা যাচাই হয়েছে' : 'ক্রেতাকে জানানো হয়েছে');
+      },
     });
   };
 
   return (
-    <form noValidate className="flex flex-col gap-3 border-t pt-4" onSubmit={submit}>
-      {approving ? (
-        <p>
-          আমাদের {PAYMENT_METHOD_LABELS[order.paymentMethod]} অ্যাকাউন্টে TrxID{' '}
-          <span className="font-mono font-semibold break-all">{order.trxId}</span> দিয়ে ঠিক{' '}
-          <strong>{formatTaka(order.total)}</strong> এসেছে কি? একবার যাচাই করলে আর বদলানো যাবে না।
-        </p>
-      ) : (
-        <FormField id={id} label="কেন মেলেনি" error={noteError} hint={hint}>
-          <Textarea
-            id={id}
-            autoFocus
-            rows={2}
-            maxLength={ORDER_REASON_MAX_LENGTH}
-            placeholder="যেমন: এই TrxID-এর টাকা আমাদের অ্যাকাউন্টে আসেনি"
-            value={note}
-            aria-invalid={Boolean(noteError)}
-            aria-describedby={describedBy(id, noteError, hint)}
-            onChange={(event) => {
-              setNote(event.target.value);
-              setNoteError(undefined);
-            }}
-          />
-        </FormField>
-      )}
-      {failure && !isOrderConflict(failure.code) ? <FormError message={failure.message} /> : null}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="submit"
-          variant={approving ? 'default' : 'destructive'}
-          className="h-11 px-5"
-          disabled={review.isPending}
-        >
-          {review.isPending ? 'জমা হচ্ছে…' : approving ? 'হ্যাঁ, টাকা এসেছে' : 'হ্যাঁ, মেলেনি'}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-11 px-5"
-          disabled={review.isPending}
-          onClick={() => choose(null)}
-        >
-          ফিরে যান
-        </Button>
-      </div>
-    </form>
+    <>
+      {buttons}
+      <FormDialog
+        open={decision !== null}
+        onOpenChange={(next) => !next && choose(null)}
+        title={approving ? 'টাকা যাচাই' : 'টাকা মেলেনি'}
+        description={`অর্ডার ${order.orderNo} · ${formatTaka(order.total)}`}
+      >
+        <form noValidate className="flex flex-col gap-3" onSubmit={submit}>
+          {approving ? (
+            <p>
+              আমাদের {PAYMENT_METHOD_LABELS[order.paymentMethod]} অ্যাকাউন্টে TrxID{' '}
+              <span className="font-mono font-semibold break-all">{order.trxId}</span> দিয়ে ঠিক{' '}
+              <strong>{formatTaka(order.total)}</strong> এসেছে কি? একবার যাচাই করলে আর বদলানো যাবে
+              না।
+            </p>
+          ) : (
+            <FormField id={id} label="কেন মেলেনি" error={noteError} hint={hint}>
+              <Textarea
+                id={id}
+                autoFocus
+                rows={2}
+                maxLength={ORDER_REASON_MAX_LENGTH}
+                placeholder="যেমন: এই TrxID-এর টাকা আমাদের অ্যাকাউন্টে আসেনি"
+                value={note}
+                aria-invalid={Boolean(noteError)}
+                aria-describedby={describedBy(id, noteError, hint)}
+                onChange={(event) => {
+                  setNote(event.target.value);
+                  setNoteError(undefined);
+                }}
+              />
+            </FormField>
+          )}
+          {failure && !isOrderConflict(failure.code) ? (
+            <FormError message={failure.message} />
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="submit"
+              variant={approving ? 'default' : 'destructive'}
+              className="h-11 px-5"
+              disabled={review.isPending}
+            >
+              {review.isPending ? 'জমা হচ্ছে…' : approving ? 'হ্যাঁ, টাকা এসেছে' : 'হ্যাঁ, মেলেনি'}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 px-5"
+              disabled={review.isPending}
+              onClick={() => choose(null)}
+            >
+              ফিরে যান
+            </Button>
+          </div>
+        </form>
+      </FormDialog>
+    </>
   );
 }
