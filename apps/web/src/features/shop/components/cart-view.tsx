@@ -22,6 +22,7 @@ export function EmptyCart() {
   return (
     <EmptyState
       icon={ShoppingCart}
+      illustration="orders"
       title="কার্টে কিছু নেই"
       description="শপ থেকে পণ্য বেছে কার্টে রাখুন।"
       action={

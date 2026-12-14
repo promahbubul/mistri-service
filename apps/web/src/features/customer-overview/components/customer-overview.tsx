@@ -114,6 +114,7 @@ function ActiveBookings() {
       ) : bookings.length === 0 ? (
         <EmptyState
           icon={CalendarCheck}
+          illustration="bookings"
           title="এখন কোনো চলমান বুকিং নেই"
           description="কোনো কাজ করাতে চাইলে বুকিং দিন, মিস্ত্রী ঠিক হলে এখানে দেখবেন।"
           action={
@@ -157,6 +158,7 @@ function RecentOrders() {
       ) : orders.length === 0 ? (
         <EmptyState
           icon={ShoppingBag}
+          illustration="orders"
           title="এখনো কোনো অর্ডার নেই"
           description="শপ থেকে কিনলে অর্ডার এখানে দেখবেন।"
         />

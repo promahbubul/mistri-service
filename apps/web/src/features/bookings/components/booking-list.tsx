@@ -5,7 +5,7 @@ import { CalendarClock, MapPin, UserRound, type LucideIcon } from 'lucide-react'
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 
-import { EmptyState } from '@/components/feedback/empty-state';
+import { EmptyState, type EmptyIllustration } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Button } from '@/components/ui/button';
 import { SkillIcon } from '@/features/worker-search/components/skill-icon';
@@ -21,6 +21,7 @@ const SCOPE_LABELS: Record<BookingScope, string> = { active: 'চলমান', 
 
 export interface BookingListEmpty {
   icon: LucideIcon;
+  illustration?: EmptyIllustration;
   title: string;
   description: string;
   action?: ReactNode;
@@ -69,6 +70,7 @@ export function BookingList({
       ) : bookings.length === 0 ? (
         <EmptyState
           icon={emptyState.icon}
+          illustration={emptyState.illustration}
           title={emptyState.title}
           description={emptyState.description}
           action={emptyState.action}

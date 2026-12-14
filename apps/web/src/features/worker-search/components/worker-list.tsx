@@ -52,6 +52,7 @@ export function WorkerList() {
       ) : workers.length === 0 ? (
         <EmptyState
           icon={SearchX}
+          illustration="results"
           title="এই খোঁজে কোনো মিস্ত্রী পাওয়া যায়নি"
           description="অন্য এলাকা বা বিভাগ বেছে দেখুন, অথবা 'শুধু অনলাইন' বন্ধ করুন।"
           action={

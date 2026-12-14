@@ -43,6 +43,7 @@ export function NotificationList({ admin = false }: { admin?: boolean }) {
     return (
       <EmptyState
         icon={Bell}
+        illustration="notifications"
         title="কোনো নোটিফিকেশন নেই"
         description={
           admin

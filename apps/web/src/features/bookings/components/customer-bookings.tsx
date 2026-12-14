@@ -14,6 +14,7 @@ export function CustomerBookings() {
       empty={{
         active: {
           icon: CalendarX2,
+          illustration: 'bookings',
           title: 'এখন কোনো চলমান বুকিং নেই',
           description: 'মিস্ত্রী বুক করলে এখানে তার অবস্থা দেখতে পাবেন।',
           action: (
@@ -24,6 +25,7 @@ export function CustomerBookings() {
         },
         past: {
           icon: History,
+          illustration: 'bookings',
           title: 'আগের কোনো বুকিং নেই',
           description: 'শেষ হওয়া বা বাতিল হওয়া বুকিং এখানে থাকবে।',
         },
