@@ -29,7 +29,7 @@ export function StatTile({
         <span
           className={cn(
             'flex size-9 shrink-0 items-center justify-center rounded-md',
-            tone === 'waiting' && 'bg-action/15 text-action-foreground dark:text-action',
+            tone === 'waiting' && 'bg-action/15 text-action',
             tone === 'danger' && 'bg-destructive/10 text-destructive',
             tone === 'default' && 'bg-secondary text-secondary-foreground',
           )}
