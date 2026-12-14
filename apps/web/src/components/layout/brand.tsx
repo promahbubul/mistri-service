@@ -7,9 +7,9 @@ import mark from '../../../public/images/brand/logo-mark.png';
 import markWhite from '../../../public/images/brand/logo-mark-white.png';
 
 const SIZES = {
-  sm: { mark: 'size-8', name: 'text-lg', place: 'hidden' },
-  md: { mark: 'size-9 sm:size-10', name: 'text-xl sm:text-2xl', place: 'text-[0.7rem]' },
-  lg: { mark: 'size-12 sm:size-14', name: 'text-2xl sm:text-3xl', place: 'text-xs sm:text-sm' },
+  sm: { mark: 'size-8', name: 'text-xl' },
+  md: { mark: 'size-9 sm:size-10', name: 'text-xl sm:text-2xl' },
+  lg: { mark: 'size-12', name: 'text-2xl sm:text-3xl' },
 } as const;
 
 /**
@@ -57,25 +57,14 @@ export function Brand({
           />
         </>
       )}
-      <span className="flex flex-col leading-none">
-        <span
-          className={cn(
-            'font-heading font-bold',
-            s.name,
-            onDark ? 'text-white' : 'text-primary dark:text-foreground',
-          )}
-        >
-          মিস্ত্রী <span className="text-action">২৪/৭</span>
-        </span>
-        <span
-          className={cn(
-            'mt-1 font-medium tracking-wide',
-            s.place,
-            onDark ? 'text-white/75' : 'text-muted-foreground',
-          )}
-        >
-          ফুলবাড়ীয়া
-        </span>
+      <span
+        className={cn(
+          'font-heading leading-none font-bold',
+          s.name,
+          onDark ? 'text-white' : 'text-primary dark:text-foreground',
+        )}
+      >
+        মিস্ত্রী <span className={onDark ? 'text-highlight' : 'text-action'}>২৪/৭</span>
       </span>
     </Link>
   );

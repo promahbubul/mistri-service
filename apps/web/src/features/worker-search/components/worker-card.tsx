@@ -1,5 +1,5 @@
 import type { WorkerCard as WorkerCardData } from '@/contracts';
-import { BadgeCheck, Star } from 'lucide-react';
+import { BadgeCheck, BriefcaseBusiness, Star } from 'lucide-react';
 import Link from 'next/link';
 
 import { Avatar } from '@/components/ui/avatar';
@@ -14,28 +14,45 @@ export function WorkerCard({ worker }: { worker: WorkerCardData }) {
   return (
     <Link
       href={`/workers/${worker.id}`}
-      className="flex gap-3 rounded-xl border bg-card p-4 outline-none hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="group flex h-full flex-col rounded-lg border bg-card transition-all outline-none hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <Avatar src={worker.avatarUrl} name={worker.name} />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex items-center gap-1">
-          <span className="truncate font-semibold">{worker.name}</span>
-          <BadgeCheck className="size-4 shrink-0 text-primary" aria-label="যাচাইকৃত" />
-        </span>
-        <span className="truncate text-sm text-muted-foreground">
-          {worker.skills.map((s) => s.nameBn).join(' · ')}
-        </span>
-        <span className="flex flex-wrap items-center gap-1 text-sm">
-          <Star className="size-3.5 fill-action text-action" aria-hidden />
-          <span className="font-semibold">{ratingText(worker.avgRating, worker.ratingCount)}</span>
-          <span className="text-muted-foreground">
-            · {jobsText(worker.totalJobs)} · {experienceText(worker.experienceYears)}
+      <div className="flex gap-4 p-4">
+        <Avatar src={worker.avatarUrl} name={worker.name} className="size-16" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="flex items-center gap-1.5">
+            <span className="truncate text-base font-semibold group-hover:text-primary">
+              {worker.name}
+            </span>
+            <BadgeCheck className="size-4 shrink-0 text-primary" aria-label="যাচাইকৃত" />
           </span>
-        </span>
-        <span className="mt-1 flex items-center gap-2">
-          <AvailabilityBadge availability={worker.availability} />
-          {rate ? <span className="ml-auto text-sm font-semibold text-primary">{rate}</span> : null}
-        </span>
+          <ul className="flex flex-wrap gap-1">
+            {worker.skills.map((s) => (
+              <li
+                key={s.id}
+                className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground"
+              >
+                {s.nameBn}
+              </li>
+            ))}
+          </ul>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <Star className="size-4 fill-action text-action" aria-hidden />
+              <span className="font-semibold text-foreground">
+                {ratingText(worker.avgRating, worker.ratingCount)}
+              </span>
+            </span>
+            <span className="flex items-center gap-1">
+              <BriefcaseBusiness className="size-3.5" aria-hidden />
+              {jobsText(worker.totalJobs)}
+            </span>
+            <span>{experienceText(worker.experienceYears)}</span>
+          </span>
+        </div>
+      </div>
+      <div className="mt-auto flex items-center justify-between gap-2 border-t px-4 py-3">
+        <AvailabilityBadge availability={worker.availability} />
+        {rate ? <span className="text-base font-bold text-foreground">{rate}</span> : null}
       </div>
     </Link>
   );

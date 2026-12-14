@@ -146,9 +146,11 @@ export function HowItWorks() {
                 src={image}
                 alt=""
                 sizes="(min-width: 1280px) 22vw, (min-width: 640px) 45vw, 90vw"
-                className="aspect-[4/3] w-full rounded-lg border bg-card object-contain p-4"
+                className="aspect-[4/3] w-full rounded-lg border bg-background object-contain p-4"
               />
-              <span className="mt-2 text-sm font-semibold text-primary">ধাপ {STEP_NUMBERS[i]}</span>
+              <span className="mt-2 inline-flex w-fit items-center rounded-full bg-secondary px-2.5 py-0.5 text-sm font-semibold text-primary">
+                ধাপ {STEP_NUMBERS[i]}
+              </span>
               <h3 className="text-lg font-semibold">{title}</h3>
               <p className="text-muted-foreground">{text}</p>
             </li>
@@ -184,20 +186,27 @@ const PROMISES: readonly { icon: LucideIcon; title: string; text: string }[] = [
 
 export function WhyUs() {
   return (
-    <section className="container-page grid items-start gap-10 py-16 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-      <SectionHeading
-        title="আপনার কাজ, আমাদের দায়িত্ব"
-        text="মিস্ত্রী বাছা থেকে কাজ শেষ হওয়া পর্যন্ত প্রতিটা ধাপ আমরা দেখি।"
-      />
-      <ul className="grid gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-2">
-        {PROMISES.map(({ icon: Icon, title, text }) => (
-          <li key={title} className="flex flex-col gap-3 bg-card p-6">
-            <Icon className="size-6 text-primary" aria-hidden />
-            <h3 className="text-lg font-semibold">{title}</h3>
-            <p className="text-muted-foreground">{text}</p>
-          </li>
-        ))}
-      </ul>
+    <section className="border-y bg-surface">
+      <div className="container-page grid items-start gap-10 py-16 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+        <SectionHeading
+          title="আপনার কাজ, আমাদের দায়িত্ব"
+          text="মিস্ত্রী বাছা থেকে কাজ শেষ হওয়া পর্যন্ত প্রতিটা ধাপ আমরা দেখি।"
+        />
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {PROMISES.map(({ icon: Icon, title, text }) => (
+            <li
+              key={title}
+              className="flex flex-col gap-3 rounded-lg border bg-background p-6 transition-shadow hover:shadow-raised"
+            >
+              <span className="flex size-11 items-center justify-center rounded-md bg-secondary text-primary">
+                <Icon className="size-5" aria-hidden />
+              </span>
+              <h3 className="text-lg font-semibold">{title}</h3>
+              <p className="text-muted-foreground">{text}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
@@ -211,18 +220,20 @@ const WORKER_BENEFITS = [
 /** /become-worker sends a signed-out visitor to login first, which also links to register. */
 export function JoinAsWorker() {
   return (
-    <section className="bg-brand-deep text-brand-deep-foreground">
+    <section className="bg-secondary">
       <div className="container-page grid items-center gap-10 py-14 sm:py-16 lg:grid-cols-2 lg:gap-16">
         <div className="flex flex-col items-start gap-4">
-          <h2 className="text-3xl leading-snug font-bold">আপনি কি মিস্ত্রী?</h2>
-          <p className="max-w-xl text-lg opacity-85">
+          <h2 className="text-3xl leading-snug font-bold text-foreground">আপনি কি মিস্ত্রী?</h2>
+          <p className="max-w-xl text-lg text-muted-foreground">
             NID আর কাজের তথ্য দিয়ে আবেদন করুন, যাচাই শেষে মিস্ত্রী আইডি পাবেন।
           </p>
           <ul className="flex flex-col gap-2.5">
             {WORKER_BENEFITS.map((benefit) => (
               <li key={benefit} className="flex gap-2.5">
-                <Check className="mt-0.5 size-5 shrink-0 text-highlight" aria-hidden />
-                <span className="text-base">{benefit}</span>
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <Check className="size-3.5" aria-hidden />
+                </span>
+                <span className="text-base font-medium">{benefit}</span>
               </li>
             ))}
           </ul>

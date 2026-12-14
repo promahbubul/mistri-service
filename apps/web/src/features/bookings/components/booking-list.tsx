@@ -116,12 +116,14 @@ export function BookingCard({
     <Link
       href={href}
       aria-label={`${booking.skill.nameBn}, বুকিং ${booking.bookingNo}`}
-      className="flex h-full flex-col gap-1.5 rounded-xl border bg-card p-4 transition-colors outline-none hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="group flex h-full flex-col gap-1.5 rounded-lg border bg-card p-4 transition-all outline-none hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 font-semibold">
-          <SkillIcon name={booking.skill.icon} className="size-5 text-primary" />
-          {booking.skill.nameBn}
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2.5 font-semibold">
+          <span className="flex size-9 items-center justify-center rounded-md bg-secondary text-primary">
+            <SkillIcon name={booking.skill.icon} className="size-5" />
+          </span>
+          <span className="text-base group-hover:text-primary">{booking.skill.nameBn}</span>
         </span>
         <BookingStatusBadge status={booking.status} />
       </div>
@@ -134,10 +136,10 @@ export function BookingCard({
           {person ?? 'মিস্ত্রী এখনো ঠিক হয়নি'}
         </Line>
       ) : null}
-      <div className="mt-auto flex items-center justify-between pt-1 text-sm">
-        <span className="text-muted-foreground">{booking.bookingNo}</span>
+      <div className="mt-auto -mx-4 -mb-4 flex items-center justify-between border-t px-4 py-3 text-sm">
+        <span className="font-medium text-muted-foreground">{booking.bookingNo}</span>
         {booking.finalAmount !== null ? (
-          <span className="font-semibold text-primary">বিল {formatTaka(booking.finalAmount)}</span>
+          <span className="font-bold text-foreground">বিল {formatTaka(booking.finalAmount)}</span>
         ) : null}
       </div>
     </Link>

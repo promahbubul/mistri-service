@@ -55,7 +55,7 @@ export function StatTile({
       aria-label={`${label}: ${value}`}
       className={cn(
         box,
-        'transition-colors outline-none hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50',
+        'transition-all outline-none hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50',
         tone === 'waiting' && 'hover:border-l-action',
         tone === 'danger' && 'hover:border-l-destructive',
       )}

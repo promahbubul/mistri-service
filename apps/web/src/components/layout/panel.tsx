@@ -12,7 +12,7 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col rounded-lg border bg-card">
+    <section className="flex flex-col rounded-lg border bg-card shadow-soft">
       <div className="flex min-h-12 items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
         <h2 className="font-semibold">{title}</h2>
         {href ? (
