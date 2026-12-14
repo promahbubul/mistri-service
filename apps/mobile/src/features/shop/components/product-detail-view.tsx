@@ -14,6 +14,7 @@ import { Text } from '@/components/ui/text';
 import { SkillIcon } from '@/features/worker-search/components/skill-icon';
 import { toApiError } from '@/lib/api-error';
 import { colors, radius, spacing } from '@/theme';
+import { images } from '@/theme/images';
 
 import { priceText } from '../format';
 import { useProduct } from '../hooks';
@@ -40,6 +41,7 @@ export function ProductDetailView({ id }: { id: string }) {
         <BackButton fallback="/shop" />
         {error.status === 404 ? (
           <EmptyState
+            illustration={images.empty.results}
             icon={PackageX}
             title="এই পণ্যটি পাওয়া যায়নি"
             description="হয়তো এখন আর বিক্রি হচ্ছে না। শপে অন্য পণ্য দেখুন।"

@@ -25,6 +25,8 @@ export const colors = {
   muted: '#E8EAED',
   /** Dims the screen behind a bottom sheet (text colour at 45%). */
   overlay: 'rgba(31, 35, 40, 0.45)',
+  /** Behind white text on a photo (banners). */
+  scrim: 'rgba(14, 16, 20, 0.55)',
 } as const;
 
 export type ColorName = keyof typeof colors;

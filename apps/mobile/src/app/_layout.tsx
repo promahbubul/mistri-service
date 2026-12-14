@@ -53,6 +53,7 @@ function RootNavigator() {
       <Stack.Screen name="index" />
       <Stack.Protected guard={status === 'signedOut'}>
         <Stack.Screen name="(auth)" />
+        <Stack.Screen name="onboarding" />
       </Stack.Protected>
       <Stack.Protected guard={role !== null}>
         <Stack.Screen name="change-password" />

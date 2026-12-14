@@ -19,6 +19,8 @@ const SCOPE_LABELS: Record<BookingScope, string> = { active: 'চলমান', 
 
 export interface BookingListEmpty {
   icon: LucideIcon;
+  /** A picture from `images.empty`; shown instead of the icon. */
+  illustration?: number;
   title: string;
   description: string;
   actionLabel?: string;
@@ -88,6 +90,7 @@ export function BookingListView({
           ) : (
             <EmptyState
               icon={emptyState.icon}
+              illustration={emptyState.illustration}
               title={emptyState.title}
               description={emptyState.description}
               actionLabel={emptyState.actionLabel}

@@ -12,6 +12,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Text } from '@/components/ui/text';
 import { toApiError } from '@/lib/api-error';
 import { colors, spacing } from '@/theme';
+import { images } from '@/theme/images';
 
 import type { WorkerFilters } from '../api';
 import { useAreas, useSkills, useWorkerList } from '../hooks';
@@ -123,6 +124,7 @@ export function WorkerListView() {
             />
           ) : (
             <EmptyState
+              illustration={images.empty.results}
               icon={SearchX}
               title="এই খোঁজে কোনো মিস্ত্রী পাওয়া যায়নি"
               description="অন্য এলাকা বা বিভাগ বেছে দেখুন, অথবা 'শুধু অনলাইন' বন্ধ করুন।"

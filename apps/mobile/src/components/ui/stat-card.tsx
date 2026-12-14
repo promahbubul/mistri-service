@@ -59,8 +59,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
   card: { flex: 1, gap: spacing.xs },
   icon: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',

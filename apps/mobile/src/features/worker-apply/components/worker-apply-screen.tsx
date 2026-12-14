@@ -9,6 +9,7 @@ import { useMyWorkerProfile } from '@/features/worker-dashboard/hooks';
 import { toApiError } from '@/lib/api-error';
 import { useSession } from '@/lib/session';
 import { colors, spacing } from '@/theme';
+import { images } from '@/theme/images';
 
 import { applyFormFromProfile, emptyApplyForm } from '../schemas';
 
@@ -46,6 +47,7 @@ function ReapplyScreen() {
     return (
       <Screen>
         <EmptyState
+          illustration={images.status.applicationPending}
           icon={ClipboardCheck}
           title="আপনার আবেদন আগেই জমা হয়েছে"
           description="আবেদনের অবস্থা ড্যাশবোর্ডে দেখা যাবে।"

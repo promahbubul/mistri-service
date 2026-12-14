@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { ShieldCheck } from 'lucide-react-native';
 import { Controller } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
@@ -6,6 +7,7 @@ import { FormTextField } from '@/components/form/text-field';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { colors, spacing } from '@/theme';
+import { images } from '@/theme/images';
 
 import type { ApplyControl } from '../schemas';
 
@@ -22,6 +24,16 @@ export function IdentityStep({ control }: { control: ApplyControl }) {
         </Text>
       </View>
       <Card>
+        <Image
+          source={images.guides.nidPhoto}
+          style={styles.guide}
+          contentFit="contain"
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        />
+        <Text variant="caption" color="textMuted" style={styles.center}>
+          NID কার্ড সমান জায়গায় রেখে, আলোতে, পুরো কার্ড ফ্রেমে রেখে ছবি তুলুন।
+        </Text>
         <FormTextField
           control={control}
           name="nidNumber"
@@ -91,4 +103,6 @@ export function IdentityStep({ control }: { control: ApplyControl }) {
 const styles = StyleSheet.create({
   privacy: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
   flex: { flex: 1 },
+  guide: { width: 150, height: 150, alignSelf: 'center' },
+  center: { textAlign: 'center' },
 });
