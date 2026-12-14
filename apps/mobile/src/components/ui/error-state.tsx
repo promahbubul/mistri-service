@@ -30,7 +30,10 @@ export function ErrorState({
         {message}
       </Text>
       {onRetry ? (
-        <Button title="আবার চেষ্টা করুন" variant="outline" loading={retrying} onPress={onRetry} />
+        // See EmptyState: the wrapper is what gets centred.
+        <View>
+          <Button title="আবার চেষ্টা করুন" variant="outline" loading={retrying} onPress={onRetry} />
+        </View>
       ) : null}
     </View>
   );

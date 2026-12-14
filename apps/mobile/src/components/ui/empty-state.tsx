@@ -35,7 +35,10 @@ export function EmptyState({
         </Text>
       ) : null}
       {actionLabel && onAction ? (
-        <Button title={actionLabel} variant="action" onPress={onAction} />
+        // A button sits at the start of its parent; the wrapper is what gets centred.
+        <View>
+          <Button title={actionLabel} variant="action" onPress={onAction} />
+        </View>
       ) : null}
     </View>
   );

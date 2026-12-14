@@ -1,5 +1,5 @@
 import { formatTaka, toBanglaDigits, type WorkerDashboard } from '@/contracts';
-import { CalendarPlus, CircleCheckBig, HandCoins, Wallet, type LucideIcon } from 'lucide-react';
+import { CalendarPlus, CircleCheckBig, HandCoins, Wallet } from 'lucide-react';
 
 import { StatTile } from '@/components/layout/stat-tile';
 

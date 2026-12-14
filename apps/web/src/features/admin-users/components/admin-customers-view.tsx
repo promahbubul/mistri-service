@@ -106,7 +106,8 @@ export function AdminCustomersView() {
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border bg-card">
+          {/* `relative` keeps the sr-only header inside the scroll box, or the whole page scrolls. */}
+          <div className="relative overflow-x-auto rounded-lg border bg-card">
             <table className="w-full min-w-[44rem] text-sm">
               <caption className="sr-only">গ্রাহকদের তালিকা</caption>
               <thead>
