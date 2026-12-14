@@ -12,7 +12,7 @@ export { formatPhoneLocal, formatTaka, toBanglaDigits } from '@/contracts';
 
 const DHAKA_OFFSET_MS = 6 * 60 * 60 * 1000;
 
-const BN_MONTHS = [
+export const BN_MONTHS = [
   'জানুয়ারি',
   'ফেব্রুয়ারি',
   'মার্চ',
@@ -75,4 +75,10 @@ export function formatTime(value: Date | string): string {
 /** "2026-12-12T09:30:00Z" → "১২ ডিসেম্বর ২০২৬, বিকাল ৩:৩০" */
 export function formatDateTime(value: Date | string): string {
   return `${formatDate(value)}, ${formatTime(value)}`;
+}
+
+/** Today's date in Asia/Dhaka as "YYYY-MM-DD", the value a date field holds. */
+export function todayInDhaka(): string {
+  const { year, month, day } = dhakaParts(new Date());
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }

@@ -1,16 +1,17 @@
 'use client';
 
 import type { AdminProduct } from '@/contracts';
-import { PackageSearch, Plus, Search } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { PackageSearch, Plus } from 'lucide-react';
+import { useState } from 'react';
 
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
+import { SearchBox } from '@/components/form/search-box';
 import { Button } from '@/components/ui/button';
 import { FormDialog } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Choices, type Choice } from '@/features/bookings/components/choices';
+import { Select } from '@/components/ui/select';
 import { ProductImage } from '@/features/shop/components/product-image';
 import { SEARCH_MAX_LENGTH } from '@/features/shop/filters';
 import { priceText } from '@/features/shop/format';
@@ -55,10 +56,7 @@ export function AdminProductsView() {
   const change = (next: Partial<AdminProductFilter>) =>
     setFilter((current) => ({ ...current, ...next }));
 
-  const search = (event: FormEvent) => {
-    event.preventDefault();
-    change({ q: typed.trim() || undefined });
-  };
+  const search = (q: string | undefined) => change({ q });
 
   return (
     <div className="flex flex-col gap-4">
@@ -76,24 +74,14 @@ export function AdminProductsView() {
         <ProductForm onClose={() => setAdding(false)} />
       </FormDialog>
 
-      <form role="search" className="flex gap-2 sm:max-w-xl" onSubmit={search}>
-        <Input
-          type="search"
-          aria-label="পণ্যের নাম দিয়ে খুঁজুন"
-          placeholder="পণ্যের নাম, যেমন তার"
-          className="h-11 flex-1"
-          maxLength={SEARCH_MAX_LENGTH}
-          value={typed}
-          onChange={(event) => {
-            setTyped(event.target.value);
-            if (event.target.value === '') change({ q: undefined });
-          }}
-        />
-        <Button type="submit" size="lg" className="h-11 px-4">
-          <Search aria-hidden />
-          খুঁজুন
-        </Button>
-      </form>
+      <SearchBox
+        label="পণ্যের নাম দিয়ে খুঁজুন"
+        placeholder="পণ্যের নাম, যেমন তার"
+        maxLength={SEARCH_MAX_LENGTH}
+        value={typed}
+        onValueChange={setTyped}
+        onSearch={search}
+      />
       <div className="flex flex-col gap-2">
         <Choices
           label="শপে"
@@ -108,15 +96,23 @@ export function AdminProductsView() {
           onChange={(inStock) => change({ inStock })}
         />
         {skills.data ? (
-          <Choices
-            label="বিভাগ"
-            choices={[
-              [undefined, 'সব'],
-              ...skills.data.map((skill): Choice<number> => [skill.id, skill.nameBn]),
-            ]}
-            value={filter.skill}
-            onChange={(skill) => change({ skill })}
-          />
+          <label className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">বিভাগ</span>
+            <Select
+              className="w-56"
+              value={filter.skill ?? ''}
+              onChange={(event) =>
+                change({ skill: event.target.value ? Number(event.target.value) : undefined })
+              }
+            >
+              <option value="">সব বিভাগ</option>
+              {skills.data.map((skill) => (
+                <option key={skill.id} value={skill.id}>
+                  {skill.nameBn}
+                </option>
+              ))}
+            </Select>
+          </label>
         ) : null}
       </div>
 

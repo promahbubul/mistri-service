@@ -1,14 +1,15 @@
 'use client';
 
 import { BOOKING_STATUSES, BOOKING_STATUS_LABELS, type BookingStatus } from '@/contracts';
-import { CalendarSearch, Search, X } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { CalendarSearch, X } from 'lucide-react';
+import { useState } from 'react';
 
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
+import { SearchBox } from '@/components/form/search-box';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
 import { searchText } from '@/features/admin-workers/actions';
 import { BookingCard } from '@/features/bookings/components/booking-list';
@@ -28,9 +29,7 @@ export function AdminBookingsView() {
   const list = useAdminBookings({ status, day, q });
   const bookings = list.data?.pages.flatMap((page) => page.data) ?? [];
 
-  const search = (event: FormEvent) => {
-    event.preventDefault();
-    const next = searchText(typed);
+  const search = (next: string | undefined) => {
     setQ(next);
     // Someone looking for one booking does not know its status or day.
     if (next) {
@@ -41,24 +40,15 @@ export function AdminBookingsView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <form role="search" className="flex gap-2 sm:max-w-xl" onSubmit={search}>
-        <Input
-          type="search"
-          aria-label="বুকিং নম্বর বা গ্রাহকের ফোন দিয়ে খুঁজুন"
-          placeholder="বুকিং নম্বর বা গ্রাহকের ফোন"
-          className="h-11 flex-1"
-          maxLength={50}
-          value={typed}
-          onChange={(event) => {
-            setTyped(event.target.value);
-            if (event.target.value === '') setQ(undefined);
-          }}
-        />
-        <Button type="submit" size="lg" className="h-11 px-4">
-          <Search aria-hidden />
-          খুঁজুন
-        </Button>
-      </form>
+      <SearchBox
+        label="বুকিং নম্বর বা গ্রাহকের ফোন দিয়ে খুঁজুন"
+        placeholder="বুকিং নম্বর বা গ্রাহকের ফোন"
+        maxLength={50}
+        normalize={searchText}
+        value={typed}
+        onValueChange={setTyped}
+        onSearch={search}
+      />
       <div role="group" aria-label="কোন বুকিং দেখবেন" className="flex flex-wrap gap-2">
         {BOOKING_STATUSES.map((value) => (
           <Chip key={value} selected={status === value} onClick={() => setStatus(value)}>
@@ -71,19 +61,13 @@ export function AdminBookingsView() {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Label htmlFor="booking-day">কাজের দিন</Label>
-        <Input
+        <DatePicker
           id="booking-day"
-          type="date"
-          className="h-11 w-44"
+          className="w-56"
+          placeholder="যেকোনো দিন"
           value={day}
-          onChange={(event) => setDay(event.target.value)}
+          onChange={setDay}
         />
-        {day ? (
-          <Button variant="outline" size="lg" className="h-11" onClick={() => setDay('')}>
-            <X aria-hidden />
-            যেকোনো দিন
-          </Button>
-        ) : null}
       </div>
       {q ? (
         <div className="flex flex-wrap items-center gap-2 text-sm">
