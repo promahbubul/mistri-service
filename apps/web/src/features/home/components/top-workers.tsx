@@ -21,10 +21,10 @@ export function TopWorkers() {
   return (
     <section className="container-page flex flex-col gap-8 py-16 sm:py-20">
       <SectionHeading
-        eyebrow="গ্রাহকদের পছন্দ"
         title="সেরা রেটিংয়ের মিস্ত্রী"
+        text="গ্রাহকদের দেওয়া রেটিং আর কাজের সংখ্যা দেখে।"
         action={
-          <Button asChild variant="link" className="h-11 px-0 text-base">
+          <Button asChild variant="outline" className="h-11 px-5 text-base">
             <Link href="/workers">সবাইকে দেখুন</Link>
           </Button>
         }
@@ -32,7 +32,7 @@ export function TopWorkers() {
       {list.isPending ? (
         <ul aria-busy className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: COUNT }, (_, i) => (
-            <li key={i} className="h-36 animate-pulse rounded-2xl bg-muted" />
+            <li key={i} className="h-36 animate-pulse rounded-lg bg-muted" />
           ))}
           <li className="sr-only">মিস্ত্রীদের আনা হচ্ছে…</li>
         </ul>

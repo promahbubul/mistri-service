@@ -24,7 +24,7 @@ export default function PublicLayout({ children }: LayoutProps<'/'>) {
             <Button
               asChild
               variant="action"
-              className="hidden h-10 rounded-full px-5 text-sm font-semibold shadow-soft sm:inline-flex"
+              className="hidden h-10 px-4 text-sm font-semibold sm:inline-flex"
             >
               <Link href="/book">বুকিং দিন</Link>
             </Button>

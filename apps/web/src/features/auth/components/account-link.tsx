@@ -24,7 +24,7 @@ async function AccountLinkForVisitor() {
 
 function LinkButton({ href, label }: { href: string; label: string }) {
   return (
-    <Button asChild variant="outline" className="h-10 rounded-full px-4 text-sm font-semibold">
+    <Button asChild variant="outline" className="h-10 px-4 text-sm font-semibold">
       <Link href={href}>{label}</Link>
     </Button>
   );

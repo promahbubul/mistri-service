@@ -31,8 +31,8 @@ export function NavLinks({ items, className }: { items: readonly NavItem[]; clas
                 href={href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'rounded-full px-3.5 py-2 text-[0.95rem] font-medium text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
-                  active && 'bg-secondary text-secondary-foreground hover:bg-secondary',
+                  'rounded-md px-3 py-2 text-[0.95rem] font-medium text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
+                  active && 'font-semibold text-primary hover:text-primary',
                 )}
               >
                 {label}
@@ -71,7 +71,7 @@ export function MobileNav({ items, className }: { items: readonly NavItem[]; cla
       <Button
         type="button"
         variant="ghost"
-        className="size-10 rounded-full"
+        className="size-10"
         aria-expanded={open}
         aria-controls="mobile-menu"
         aria-label={open ? 'মেনু বন্ধ করুন' : 'মেনু খুলুন'}
@@ -83,7 +83,7 @@ export function MobileNav({ items, className }: { items: readonly NavItem[]; cla
         <nav
           id="mobile-menu"
           aria-label="প্রধান মেনু"
-          className="absolute inset-x-0 top-full border-b bg-background/95 shadow-soft backdrop-blur-xl"
+          className="absolute inset-x-0 top-full border-b bg-background shadow-raised"
         >
           <ul className="container-page flex flex-col gap-1 py-3">
             {items.map(({ href, label }) => {
@@ -94,7 +94,7 @@ export function MobileNav({ items, className }: { items: readonly NavItem[]; cla
                     href={href}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex h-12 items-center rounded-xl px-4 text-base font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50',
+                      'flex h-12 items-center rounded-md px-4 text-base font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50',
                       active && 'bg-secondary text-secondary-foreground',
                     )}
                   >

@@ -25,7 +25,7 @@ export function parseRole(value: string | undefined): Role | null {
 
 /** Where each role lands after login, and its own area of the site. */
 export const ROLE_HOME: Record<Role, string> = {
-  CUSTOMER: '/bookings',
+  CUSTOMER: '/overview',
   WORKER: '/dashboard',
   ADMIN: '/admin',
 };

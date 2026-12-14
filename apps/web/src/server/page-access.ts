@@ -6,6 +6,7 @@ import type { Role } from '@/contracts';
 
 /** Pages and the roles allowed on them. `null` = any signed-in user. */
 export const PROTECTED: { prefix: string; roles: Role[] | null }[] = [
+  { prefix: '/overview', roles: ['CUSTOMER'] },
   { prefix: '/bookings', roles: ['CUSTOMER'] },
   { prefix: '/book', roles: ['CUSTOMER'] },
   // One booking: the customer's own, or a job given to the worker (the api checks which).

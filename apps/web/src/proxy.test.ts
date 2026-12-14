@@ -26,8 +26,8 @@ describe('proxy', () => {
   });
 
   it('sends a signed-in visitor on from login, but never to another site', () => {
-    expect(redirectOf('/login', 'CUSTOMER')).toBe('/bookings');
+    expect(redirectOf('/login', 'CUSTOMER')).toBe('/overview');
     expect(redirectOf('/login?next=%2Fcheckout', 'CUSTOMER')).toBe('/checkout');
-    expect(redirectOf('/login?next=%2F%2Fevil.test', 'CUSTOMER')).toBe('/bookings');
+    expect(redirectOf('/login?next=%2F%2Fevil.test', 'CUSTOMER')).toBe('/overview');
   });
 });
