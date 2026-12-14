@@ -5,7 +5,7 @@
 
 > **সিদ্ধান্ত (২০২৬-১২-০৯): Docker আর Redis ব্যবহার হবে না।** তার বদলে:
 >
-> - **ডাটাবেস:** dev-এ TiDB Cloud (TLS বাধ্যতামূলক), production-এ Hostinger MySQL (MariaDB, `localhost`), Prisma 7 + `@prisma/adapter-mariadb`। CI-তে MariaDB-তে migration যাচাই। প্রত্যেক ডেভেলপারের আলাদা ডাটাবেস `mistri_dev_<নাম>`, টেস্টের জন্য `mistri_test`। কোড আছে `apps/api/prisma`-এ।
+> - **ডাটাবেস:** Hostinger-এর MariaDB (production `localhost`-এ, dev দূর থেকে TLS দিয়ে মাহবুবের দেওয়া `.env`-এ), Prisma 7 + `@prisma/adapter-mariadb`। CI-তে MariaDB-তে migration যাচাই। কোড আছে `apps/api/prisma`-এ।
 > - **Rate limit:** ভুল পাসওয়ার্ডের লক `users` টেবিলে (`failed_login_count`, `locked_until`)। সাধারণ API rate limit-এর জন্য `express-rate-limit`-এর memory store।
 > - **পুশ নোটিফিকেশন:** queue ছাড়া সরাসরি পাঠানো হবে, ব্যর্থ হলে কয়েকবার আবার চেষ্টা। SMS নেই (সিদ্ধান্ত [0002](decisions/0002-password-login.md))।
 > - **নির্দিষ্ট সময়ের কাজ** (বকেয়ার রিমাইন্ডার): Hostinger-এর cron থেকে সুরক্ষিত endpoint `POST /api/v1/internal/cron/<job>` ডাকা হবে ([0003](decisions/0003-hostinger-hosting.md))।
@@ -19,7 +19,7 @@
 
 কাজের নিয়ম:
 
-1. **স্ট্যাক বদলাবে না:** MySQL/TiDB + Express + Next.js + Expo (TypeScript)। নতুন প্যাকেজ যোগ করতে হলে মাহবুবের অনুমোদন লাগবে।
+1. **স্ট্যাক বদলাবে না:** MySQL/MariaDB + Express + Next.js + Expo (TypeScript)। নতুন প্যাকেজ যোগ করতে হলে মাহবুবের অনুমোদন লাগবে।
 2. **বাড়াবাড়ি নয়।** প্রতিটা ফোল্ডার আর abstraction-এর একটা স্পষ্ট কাজ থাকতে হবে। "পরে লাগবে" ভেবে কিছু বানানো হবে না।
 3. **ব্যবসায়িক লজিক HTTP থেকে আলাদা থাকবে।** controller শুধু রিকোয়েস্ট পড়বে আর রেসপন্স দেবে, আসল কাজ service-এ।
 4. **API contract আগে।** zod schema আর OpenAPI ঠিক না হলে endpoint বা স্ক্রিন বানানো শুরু হবে না।
@@ -55,17 +55,17 @@
 
 ## ২. যে সিদ্ধান্তগুলো বাকি
 
-| #   | প্রশ্ন          | প্রস্তাব                                                                                                                                                    |
-| --- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | লাইসেন্স       | প্রাইভেট রিপো, proprietary ("All rights reserved")। Expo-র পুরনো `apps/mobile/LICENSE` আর নেই                                                               |
-| D2  | অডিট রিপোর্ট   | একটাই ফাইল, `docs/AUDIT.md`                                                                                                                               |
-| D3  | খোলা branch   | ✅ মিটে গেছে (A1-এর আগে সব কাজ `main`-এ merge হয়েছে)                                                                                                      |
-| D4  | কমিশনের হার   | সব কাজে ডিফল্ট ১০%, অ্যাডমিন বিভাগভেদে বদলাতে পারবেন                                                                                                        |
-| D5  | অনলাইন পেমেন্ট | ✅ গেটওয়ে নেই। গ্রাহক মিস্ত্রীকে নগদ/বিকাশ/নগদ/রকেটে দেন, মিস্ত্রী কমিশন দেন বিকাশ/নগদ/রকেট/ব্যাংকে TrxID দিয়ে ([0004](decisions/0004-manual-payments.md))      |
-| D6  | SMS গেটওয়ে    | ⏸️ দরকার নেই: খরচের কারণে OTP বাদ, লগইন ফোন + পাসওয়ার্ড ([0002](decisions/0002-password-login.md))। আগের তুলনা: [0001](decisions/0001-sms-gateway.md)       |
-| D7  | হোস্টিং        | ✅ Hostinger web hosting (Premium, Node.js)। production DB Hostinger MySQL, dev TiDB Cloud, ফাইল Cloudinary ([0003](decisions/0003-hostinger-hosting.md)) |
-| D8  | pnpm ভার্সন    | ✅ সবাই `corepack` দিয়ে `packageManager`-এ লেখা ভার্সন ব্যবহার করবেন                                                                                        |
-| D9  | পণ্য বিক্রি     | ✅ "মিস্ত্রী শপ": বিক্রেতা শুধু প্ল্যাটফর্ম, বিভাগ = skills, পিকআপ বা হোম ডেলিভারি, ক্যাশ বা TrxID ([0006](decisions/0006-product-shop.md))                        |
+| #   | প্রশ্ন          | প্রস্তাব                                                                                                                                               |
+| --- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | লাইসেন্স       | প্রাইভেট রিপো, proprietary ("All rights reserved")। Expo-র পুরনো `apps/mobile/LICENSE` আর নেই                                                          |
+| D2  | অডিট রিপোর্ট   | একটাই ফাইল, `docs/AUDIT.md`                                                                                                                          |
+| D3  | খোলা branch   | ✅ মিটে গেছে (A1-এর আগে সব কাজ `main`-এ merge হয়েছে)                                                                                                 |
+| D4  | কমিশনের হার   | সব কাজে ডিফল্ট ১০%, অ্যাডমিন বিভাগভেদে বদলাতে পারবেন                                                                                                   |
+| D5  | অনলাইন পেমেন্ট | ✅ গেটওয়ে নেই। গ্রাহক মিস্ত্রীকে নগদ/বিকাশ/নগদ/রকেটে দেন, মিস্ত্রী কমিশন দেন বিকাশ/নগদ/রকেট/ব্যাংকে TrxID দিয়ে ([0004](decisions/0004-manual-payments.md)) |
+| D6  | SMS গেটওয়ে    | ⏸️ দরকার নেই: খরচের কারণে OTP বাদ, লগইন ফোন + পাসওয়ার্ড ([0002](decisions/0002-password-login.md))। আগের তুলনা: [0001](decisions/0001-sms-gateway.md)  |
+| D7  | হোস্টিং        | ✅ Hostinger web hosting (Premium, Node.js)। DB Hostinger MariaDB (dev আর production), ফাইল Cloudinary ([0003](decisions/0003-hostinger-hosting.md)) |
+| D8  | pnpm ভার্সন    | ✅ সবাই `corepack` দিয়ে `packageManager`-এ লেখা ভার্সন ব্যবহার করবেন                                                                                   |
+| D9  | পণ্য বিক্রি     | ✅ "মিস্ত্রী শপ": বিক্রেতা শুধু প্ল্যাটফর্ম, বিভাগ = skills, পিকআপ বা হোম ডেলিভারি, ক্যাশ বা TrxID ([0006](decisions/0006-product-shop.md))                   |
 
 ---
 
@@ -238,7 +238,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 | A1  | রুটে `pnpm-workspace.yaml`, `turbo.json`, `package.json`। `git mv backend apps/api`, `frontend apps/web`, `mobile-app apps/mobile`। তিনটা lockfile বাদ দিয়ে একটা। `frontend/pnpm-workspace.yaml`-এর সেটিং রুটে নেওয়া। Expo-র Metro config মনোরেপো অনুযায়ী ঠিক করা | রুট থেকে `pnpm install` চলে। `pnpm dev`-এ তিনটা app চালু হয় |
 | A2  | রুটে শেয়ার্ড tsconfig (`strict`, `noUncheckedIndexedAccess`), ESLint flat config, Prettier                                                                                                                                                                       | `pnpm lint` আর `pnpm typecheck` সব জায়গায় পাস করে         |
 | A3  | Husky + lint-staged + commitlint, `.editorconfig`, `.nvmrc` (Node 24), `packageManager` ঠিক করা                                                                                                                                                                | ভুল commit মেসেজ দিলে আটকে যায়                             |
-| A4  | ~~`docker-compose.yml`~~ বাতিল। প্রত্যেকে TiDB Cloud-এ নিজের ডাটাবেস (`mistri_dev_<নাম>`) বানাবেন, `apps/api/.env.example` দেখে                                                                                                                                  | `pnpm --filter @mistri/api db:migrate` চলে                |
+| A4  | ~~`docker-compose.yml`~~ বাতিল। ডাটাবেস Hostinger-এর MariaDB, তথ্য মাহবুবের দেওয়া `.env`-এ (আগে TiDB Cloud ছিল)                                                                                                                                                  | `pnpm --filter @mistri/api db:migrate` চলে                |
 | A5  | রুটে `AGENTS.md` (আর `CLAUDE.md` যা এটাকে দেখায়)। `CODEOWNERS`, PR আর Issue template                                                                                                                                                                            | GitHub-এ PR খুললে template আসে                             |
 | A6  | GitHub Actions `ci.yml`: install (pnpm cache) → lint → typecheck → test → build। turbo দিয়ে শুধু বদলানো অংশ চলবে                                                                                                                                                 | একটা ডেমো PR-এ CI সবুজ                                     |
 | A7  | Branch protection চালু, Renovate (সপ্তাহে একবার, minor আপডেটগুলো একসাথে)                                                                                                                                                                                          | `main`-এ সরাসরি push করা যায় না                           |
@@ -253,7 +253,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 | B3  | `GET /health` (process চালু আছে কিনা) আর `GET /ready` (DB-তে `SELECT 1`)                                                                                             | শিহাব         | Hostinger আর Uptime মনিটর এগুলো দেখে                  |
 | B4  | ✅ `apps/api/prisma`: Prisma schema, ২২টা টেবিল। FK, unique আর index ঠিকঠাক। প্রথম migration আর `seed.ts` (বিভাগ, ফুলবাড়িয়ার এলাকা, একজন অ্যাডমিন, নকল মিস্ত্রী) (PR #3) | মাহবুব         | `pnpm --filter @mistri/api db:migrate` আর `seed` চলে |
 | B5  | `apps/*/src/contracts`: enum, বাংলা লেবেল, pagination আর error schema, OpenAPI জেনারেটর ✅ (মাহবুব, PR #5)। `/api/v1/docs`-এ Swagger UI বসানো বাকি (শিহাব)           | মাহবুব + শিহাব | Swagger পেজ খোলে                                     |
-| B6  | Vitest + Supertest সেটআপ, আলাদা টেস্ট ডাটাবেস (TiDB-তে `mistri_test`। CI-তে GitHub Actions secret `TEST_DATABASE_URL` থেকে)                                          | শিহাব         | CI-তে integration টেস্ট চলে                           |
+| B6  | Vitest + Supertest সেটআপ, আলাদা টেস্ট ডাটাবেস (`mistri_test`। CI-তে GitHub Actions secret `TEST_DATABASE_URL` থেকে)                                                  | শিহাব         | CI-তে integration টেস্ট চলে                           |
 
 **গুরুত্বপূর্ণ index:** `users(phone)` unique · `workers(worker_code)` unique · `workers(verification_status, availability)` · `worker_skills(skill_id, worker_id)` · `worker_areas(area_id, worker_id)` · `bookings(customer_id, created_at)` · `bookings(worker_id, status)` · `bookings(status, created_at)` · `commissions(worker_id, status)` · `notifications(user_id, read_at)` · `reviews(booking_id)` unique
 

@@ -1,7 +1,7 @@
 # ডাটাবেস
 
 > মূল সূত্র: [`apps/api/prisma/schema.prisma`](../apps/api/prisma/schema.prisma)। এই ডক schema-র সারাংশ। দুটোর মধ্যে অমিল হলে schema ঠিক ধরবেন, আর এই ডক আপডেট করবেন।
-> ডাটাবেস: dev-এ **TiDB Cloud** (TLS বাধ্যতামূলক), production-এ **Hostinger MySQL (MariaDB)** `localhost`-এ ([0003](decisions/0003-hostinger-hosting.md))। CI প্রতিটা PR-এ MariaDB-তে migration আর seed চালায় · Prisma 7 · migration: `apps/api/prisma/migrations/` · অবস্থা: ২৭টা টেবিল, ৪টা migration (২০২৬-১২-১২, শপ যোগ হয়েছে M14-এ)
+> ডাটাবেস: **Hostinger-এর MariaDB**। production একই সার্ভার থেকে `localhost`-এ কানেক্ট করে, ডেভেলপাররা মাহবুবের দেওয়া `.env` দিয়ে দূর থেকে (Remote MySQL, TLS) ([0003](decisions/0003-hostinger-hosting.md))। CI প্রতিটা PR-এ MariaDB-তে migration আর seed চালায় · Prisma 7 · migration: `apps/api/prisma/migrations/` · অবস্থা: ২৭টা টেবিল, ৪টা migration (২০২৬-১২-১২, শপ যোগ হয়েছে M14-এ)
 
 ## ১. সম্পর্কের ডায়াগ্রাম (ER)
 

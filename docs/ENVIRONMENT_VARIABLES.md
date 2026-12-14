@@ -6,12 +6,12 @@
 
 ## `apps/api/prisma` (Prisma CLI: migrate, seed, studio)
 
-| নাম                      | কী                                                                                             | উদাহরণ / নিয়ম                                                        |
-| ------------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `DATABASE_URL`           | নিজের dev ডাটাবেস। TiDB-তে `?sslaccept=strict` লাগে; production-এ Hostinger MySQL, `localhost` | `mysql://USER:PASSWORD@HOST:4000/mistri_dev_<name>?sslaccept=strict` |
-| `SHADOW_DATABASE_URL`    | `prisma migrate dev`-এর আলাদা খালি ডাটাবেস, যেটা মুছে যেতে পারে                                 | কখনো `DATABASE_URL`-এর সমান না                                       |
-| `BOOTSTRAP_DATABASE_URL` | ঐচ্ছিক, একবার `CREATE DATABASE` চালানোর জন্য                                                     | TiDB-র `test` ডাটাবেস                                                |
-| `SEED_PASSWORD`          | seed-এর নকল ব্যবহারকারীদের পাসওয়ার্ড, শুধু dev                                                     | কমপক্ষে ৬ অক্ষর                                                        |
+| নাম                      | কী                                                                                                     | উদাহরণ / নিয়ম                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| `DATABASE_URL`           | Hostinger-এর MariaDB। dev-এ মাহবুবের দেওয়া মান (দূর থেকে, `?sslaccept=strict`); production-এ `localhost` | `mysql://USER:PASSWORD@HOST:3306/DATABASE?sslaccept=strict` |
+| `SHADOW_DATABASE_URL`    | `prisma migrate dev`-এর আলাদা খালি ডাটাবেস, যেটা মুছে যেতে পারে                                         | কখনো `DATABASE_URL`-এর সমান না                              |
+| `BOOTSTRAP_DATABASE_URL` | ঐচ্ছিক, একবার `CREATE DATABASE` চালানোর জন্য                                                             | আগে থেকে থাকা যেকোনো non-system ডাটাবেস                     |
+| `SEED_PASSWORD`          | seed-এর নকল ব্যবহারকারীদের পাসওয়ার্ড, শুধু dev                                                             | কমপক্ষে ৬ অক্ষর                                               |
 
 ## `apps/api` (শিহাব)
 

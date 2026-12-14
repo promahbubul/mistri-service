@@ -19,7 +19,7 @@
 | ভেতরে WebSocket আসা               | ❌ চলে না (বাইরে যাওয়া চলে)                                                                                                |
 | সবসময় চলা background কাজ বা timer | ❌ চলে না (deploy বা restart হলে থেমে যায়)                                                                                 |
 | Cron                              | ✅ hPanel-এ, UTC সময়ে, প্রতিটা কাজ সর্বোচ্চ ৩০ মিনিট                                                                          |
-| বাইরে সংযোগ                       | ০ আর ২৫ ছাড়া সব port খোলা (Cloudinary, Expo Push, TiDB চলবে)। ইমেইল পাঠানো সীমিত                                           |
+| বাইরে সংযোগ                       | ০ আর ২৫ ছাড়া সব port খোলা (Cloudinary, Expo Push চলবে)। ইমেইল পাঠানো সীমিত                                                 |
 | Deploy                            | GitHub থেকে (নির্দিষ্ট branch push হলে নিজে থেকে), Node 18/20/22/24, npm/yarn/**pnpm**, "Root directory" সেটিং, env variable |
 
 ## সিদ্ধান্ত
@@ -30,19 +30,19 @@
    - অ্যাপ বন্ধ থাকলে Expo Push (বাইরে HTTP, চলে)। ওয়েবে শুধু polling আর অ্যাপের ভেতরের নোটিফিকেশনের তালিকা।
 3. **নির্দিষ্ট সময়ের কাজ (`node-cron` বাদ):** hPanel-এর Cron Jobs থেকে `curl`-এ একটা সুরক্ষিত endpoint ডাকা হবে: `POST /api/v1/internal/cron/<job>`, হেডার `X-Cron-Secret` (env থেকে)। প্রতিটা কাজ এমনভাবে লিখতে হবে যেন দুবার চললেও ক্ষতি না হয় (idempotent), আর ১২০ সেকেন্ডের মধ্যে শেষ হয়। প্রথম কাজ: প্রতিদিন বকেয়া কমিশনের রিমাইন্ডার।
 4. **PM2, Nginx, ufw, Let's Encrypt সব Hostinger নিজে সামলায়।** আমাদের কিছু করতে হবে না।
-5. **ডাটাবেস (production):** Hostinger-এর MySQL (MariaDB), একই সার্ভারে, তাই `localhost` সংযোগ আর TLS লাগবে না। ডেভেলপাররা আপাতত TiDB Cloud-এই থাকবেন। CI-তে MariaDB-তে migration চালিয়ে দেখা হবে, যাতে দুটোর পার্থক্যে কিছু না ভাঙে। ১০টা ডাটাবেসের মধ্যে একটা production-এর, একটা staging বা পরীক্ষার জন্য।
+5. **ডাটাবেস (production):** Hostinger-এর MySQL (MariaDB), একই সার্ভারে, তাই `localhost` সংযোগ আর TLS লাগবে না। ডেভেলপাররাও এই Hostinger ডাটাবেস দূর থেকে ব্যবহার করেন (Remote MySQL, TLS, মাহবুবের দেওয়া `.env`; হালনাগাদ ২০২৬-১২-১৫, আগে TiDB Cloud ছিল)। CI-তে MariaDB-তে migration চালিয়ে দেখা হয়। ১০টা ডাটাবেসের মধ্যে একটা production-এর, একটা staging বা পরীক্ষার জন্য।
 6. **ফাইল:** Cloudinary-তে, সার্ভারে না ([0005](0005-cloudinary-uploads.md))। সরাসরি আপলোড হয়, তাই ১২০ সেকেন্ডের সীমা বা ডিস্কের ঝামেলা নেই।
 7. **Release:** `main` থেকে সরাসরি production-এ যাবে না। Hostinger দেখবে একটা `release` branch। `main` থেকে `release`-এ merge করলে deploy হবে, আর production DB-তে `prisma migrate deploy` চলবে deploy-এর আগে। মনোরেপো build-এর ঠিক কমান্ড (root directory, build command, entry file) Phase J-তে Hostinger-এর monorepo গাইড দেখে যাচাই করা হবে।
 
 ## ঝুঁকি
 
-| ঝুঁকি                                                 | কী করা হবে                                                                                                    |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| ৮০টা process বা ২ GB RAM-এ কুলোবে না, ভিড়ে 503 error | `www` redirect, Next.js-এ যেখানে সম্ভব static পেজ। Uptime মনিটর। দরকার হলে Business প্ল্যানে (১২০ process, ৩ GB) |
-| polling-এ সার্ভারের ওপর চাপ                          | ছোট উত্তর (শুধু বদলানো অংশ), পেছনে গেলে বন্ধ, ইন্টারভ্যাল অ্যাডমিন সেটিং থেকে বাড়ানো যায়                             |
-| dev-এ TiDB আর production-এ MariaDB, আচরণে পার্থক্য    | CI-তে MariaDB-তে migration আর টেস্ট। দরকার হলে পরে dev-ও MariaDB-তে                                            |
-| Hostinger-এ deploy ব্যর্থ বা ভুল build                 | `release` branch আলাদা, আগের commit-এ ফিরে গিয়ে আবার deploy                                                   |
-| ভবিষ্যতে রিয়েল-টাইম চ্যাট বা লাইভ লোকেশন লাগলে        | তখন বাইরের সার্ভিস (যেমন Pusher বা Ably) বা VPS-এর কথা ভাবা হবে                                                |
+| ঝুঁকি                                                  | কী করা হবে                                                                                                    |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| ৮০টা process বা ২ GB RAM-এ কুলোবে না, ভিড়ে 503 error  | `www` redirect, Next.js-এ যেখানে সম্ভব static পেজ। Uptime মনিটর। দরকার হলে Business প্ল্যানে (১২০ process, ৩ GB) |
+| polling-এ সার্ভারের ওপর চাপ                           | ছোট উত্তর (শুধু বদলানো অংশ), পেছনে গেলে বন্ধ, ইন্টারভ্যাল অ্যাডমিন সেটিং থেকে বাড়ানো যায়                             |
+| ~~dev-এ TiDB আর production-এ MariaDB, আচরণে পার্থক্য~~ | মিটে গেছে (২০২৬-১২-১৫): dev-ও এখন Hostinger-এর MariaDB                                                        |
+| Hostinger-এ deploy ব্যর্থ বা ভুল build                  | `release` branch আলাদা, আগের commit-এ ফিরে গিয়ে আবার deploy                                                   |
+| ভবিষ্যতে রিয়েল-টাইম চ্যাট বা লাইভ লোকেশন লাগলে         | তখন বাইরের সার্ভিস (যেমন Pusher বা Ably) বা VPS-এর কথা ভাবা হবে                                                |
 
 ## সূত্র
 

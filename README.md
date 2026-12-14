@@ -3,29 +3,27 @@
 যাচাই করা স্থানীয় মিস্ত্রী (ইলেকট্রিশিয়ান, প্লাম্বার, রাজমিস্ত্রী…) বুক করার প্ল্যাটফর্ম। প্রথমে চালু হবে ফুলবাড়িয়া উপজেলা, ময়মনসিংহে।
 গ্রাহক বুকিং দেন → অ্যাডমিন মিস্ত্রী বরাদ্দ দেন → মিস্ত্রী কাজ করে আগে-পরের ছবি দেন → গ্রাহক নিশ্চিত করে রেটিং দেন → প্ল্যাটফর্মের কমিশন হিসাব হয়।
 
-| ফোল্ডার                 | কী                                                  | মালিক |
-| ---------------------- | --------------------------------------------------- | ----- |
-| `apps/api`             | Express 5 REST API (`/api/v1`)                      | শিহাব |
-| `apps/web`             | Next.js: পাবলিক সাইট, অ্যাডমিন, গ্রাহক/মিস্ত্রীর ওয়েব   | সাকিব |
-| `apps/mobile`          | Expo অ্যাপ (গ্রাহক + মিস্ত্রী)                          | সাকিব |
-| `apps/api/prisma`      | Prisma 7 schema, migration, seed (TiDB Cloud)       | মাহবুব |
-| `apps/*/src/contracts` | zod schema, enum, বাংলা লেবেল, বুকিং আর আপলোডের নিয়ম | মাহবুব |
+| ফোল্ডার                 | কী                                                   | মালিক |
+| ---------------------- | ---------------------------------------------------- | ----- |
+| `apps/api`             | Express 5 REST API (`/api/v1`)                       | শিহাব |
+| `apps/web`             | Next.js: পাবলিক সাইট, অ্যাডমিন, গ্রাহক/মিস্ত্রীর ওয়েব    | সাকিব |
+| `apps/mobile`          | Expo অ্যাপ (গ্রাহক + মিস্ত্রী)                           | সাকিব |
+| `apps/api/prisma`      | Prisma 7 schema, migration, seed (Hostinger MariaDB) | মাহবুব |
+| `apps/*/src/contracts` | zod schema, enum, বাংলা লেবেল, বুকিং আর আপলোডের নিয়ম  | মাহবুব |
 
 ## ৫ মিনিটে চালু করুন
 
-দরকার: **Node 24** (`.nvmrc`), Git, আর TiDB Cloud-এ নিজের ডাটাবেস (মাহবুবের কাছ থেকে user নিন)। Docker বা Redis লাগবে না।
+দরকার: **Node 24** (`.nvmrc`), Git, আর মাহবুবের দেওয়া `apps/api/.env` (Hostinger-এর MariaDB ডাটাবেসের তথ্য এতে থাকে)। Docker বা Redis লাগবে না।
 
 ```bash
 corepack enable                      # package.json-এ লেখা pnpm ভার্সন নিজে থেকে আসবে
 git clone https://github.com/Shihab177/mistri-service.git && cd mistri-service
 pnpm install                         # Husky-র git hook-ও বসে যায়
 
-cp apps/api/.env.example apps/api/.env
-# apps/api/.env খুলে TiDB-র তথ্য, নিজের mistri_dev_<নাম> ডাটাবেস আর SEED_PASSWORD বসান
+# মাহবুবের দেওয়া .env ফাইলটা apps/api/.env হিসেবে রাখুন (Hostinger ডাটাবেসের তথ্য সহ)
+# ডাটাবেস সবার এক। migration আর seed চালান শুধু মাহবুব (schema owner)
 
-pnpm --filter @mistri/api exec prisma migrate dev   # টেবিল তৈরি
-pnpm --filter @mistri/api db:generate                  # Prisma client (migrate-এর পর আলাদা করে লাগে)
-pnpm --filter @mistri/api db:seed                      # নকল অ্যাডমিন, মিস্ত্রী, এলাকা, বিভাগ
+pnpm --filter @mistri/api db:generate                  # Prisma client
 
 pnpm dev          # api (http://localhost:5000) + web (http://localhost:3000)
 pnpm dev:mobile   # Expo: ফোনে Expo Go দিয়ে QR স্ক্যান, বা w চাপলে ব্রাউজারে

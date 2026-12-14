@@ -1,6 +1,6 @@
 # মিস্ত্রী ২৪/৭ — টেক স্ট্যাক ও প্যাকেজ
 
-> **সিদ্ধান্ত (২০২৬-১২-০৯):** Docker আর Redis ব্যবহার হবে না। ডাটাবেস TiDB Cloud (MySQL-compatible)। নিচের তালিকা সেই অনুযায়ী লেখা।
+> **সিদ্ধান্ত (২০২৬-১২-০৯):** Docker আর Redis ব্যবহার হবে না। ডাটাবেস Hostinger-এর MariaDB (MySQL-compatible; ২০২৬-১২-১৫-এর আগে dev-এ TiDB Cloud ছিল)। নিচের তালিকা সেই অনুযায়ী লেখা।
 >
 > **সিদ্ধান্ত (২০২৬-১২-১০):** হোস্টিং Hostinger-এর web hosting ([0003](decisions/0003-hostinger-hosting.md)), তাই Socket.IO আর `node-cron` বাদ। ফাইল Cloudinary-তে ([0005](decisions/0005-cloudinary-uploads.md)), তাই `@aws-sdk/*` বাদ। পেমেন্ট ম্যানুয়াল ([0004](decisions/0004-manual-payments.md))।
 
@@ -9,7 +9,7 @@
 - `apps/api` আর `apps/web`: `pnpm --filter @mistri/api add <pkg>` (বা `@mistri/web`)
 - `apps/mobile`: ফোল্ডারের ভেতরে `pnpm expo install <pkg>`। এতে Expo SDK-র সাথে মেলে এমন ভার্সন আসে।
 
-## Backend — Express + TiDB/MySQL (`apps/api/`)
+## Backend — Express + MariaDB/MySQL (`apps/api/`)
 
 ```bash
 pnpm add \
@@ -27,7 +27,7 @@ pnpm add -D tsx typescript @types/node @types/express @types/cors \
 | প্যাকেজ                             | কাজ                                                                                                                                     |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | express                            | সার্ভার আর API                                                                                                                           |
-| `apps/api/src/db`                  | Prisma 7 client (`createPrismaClient`): TiDB-তে TLS, Hostinger-এর `localhost` MySQL-এ TLS ছাড়া। schema আর migration `apps/api/prisma`-এ |
+| `apps/api/src/db`                  | Prisma 7 client (`createPrismaClient`): দূরের ডাটাবেসে TLS, Hostinger-এর `localhost`-এ TLS ছাড়া। schema আর migration `apps/api/prisma`-এ |
 | `apps/<app>/src/contracts`         | zod schema, enum, বাংলা লেবেল। OpenAPI জেনারেটর (zod-to-openapi) শুধু api-র কপিতে                                                         |
 | zod                                | রিকোয়েস্ট ভ্যালিডেশন (একই schema frontend আর mobile-এও ব্যবহার হয়)                                                                         |
 | jose                               | access token (JWT) সই আর যাচাই                                                                                                          |
@@ -98,7 +98,7 @@ pnpm add @tanstack/react-query axios zustand react-hook-form @hookform/resolvers
 
 ## অবকাঠামো
 
-- **ডাটাবেস:** dev-এ TiDB Cloud (TLS বাধ্যতামূলক), production-এ Hostinger MySQL (MariaDB)। CI-তে MariaDB 11.4-এ migration যাচাই। প্রত্যেক ডেভেলপারের আলাদা ডাটাবেস `mistri_dev_<নাম>`, টেস্টের জন্য `mistri_test`
+- **ডাটাবেস:** Hostinger-এর MariaDB (dev দূর থেকে TLS দিয়ে, production `localhost`-এ)। CI-তে MariaDB 11.4-এ migration যাচাই। সবাই মাহবুবের দেওয়া `.env`-এর ডাটাবেস ব্যবহার করেন, টেস্টের জন্য `mistri_test`
 - **Rate limit:** ভুল পাসওয়ার্ডের লক DB-তে (`users.failed_login_count`, `locked_until`), বাকিগুলোর জন্য `express-rate-limit`-এর memory store। Redis নেই
 - **ব্যাকগ্রাউন্ডের কাজ:** পুশ queue ছাড়া সরাসরি পাঠানো হবে, ব্যর্থ হলে কয়েকবার আবার চেষ্টা। রিমাইন্ডার Hostinger cron দিয়ে (সুরক্ষিত endpoint ডেকে)
 - **রিয়েল-টাইম:** TanStack Query polling + Expo Push (Hostinger-এ WebSocket চলে না)
