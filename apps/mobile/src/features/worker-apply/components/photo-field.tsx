@@ -7,6 +7,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { toApiError } from '@/lib/api-error';
+import { usePermissions } from '@/features/permissions/permission-provider';
 import { pickPhoto, type PhotoSource, type UploadedPhoto } from '@/lib/upload';
 import { colors, radius, spacing } from '@/theme';
 
@@ -36,7 +37,10 @@ export function PhotoField({
   const message =
     pickError ?? (upload.error ? toApiError(upload.error).message : undefined) ?? error;
 
+  const { ensureCamera } = usePermissions();
   const choose = async (source: PhotoSource) => {
+    // Explains the camera first, or points to Settings; the gallery needs no permission.
+    if (source === 'camera' && !(await ensureCamera())) return;
     setPickError(null);
     upload.reset();
     try {

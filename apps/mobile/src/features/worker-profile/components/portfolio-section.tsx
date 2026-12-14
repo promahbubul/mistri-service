@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { toApiError } from '@/lib/api-error';
+import { usePermissions } from '@/features/permissions/permission-provider';
 import { pickPhoto, type PhotoSource } from '@/lib/upload';
 import { colors, radius, spacing } from '@/theme';
 
@@ -90,7 +91,10 @@ export function PortfolioSection({ items }: { items: PortfolioItem[] }) {
   const full = items.length >= PORTFOLIO_MAX_ITEMS;
   const captionTooLong = caption.length > PORTFOLIO_CAPTION_MAX_LENGTH;
 
+  const { ensureCamera } = usePermissions();
   const choose = async (source: PhotoSource) => {
+    // Explains the camera first, or points to Settings; the gallery needs no permission.
+    if (source === 'camera' && !(await ensureCamera())) return;
     setPickError(null);
     add.reset();
     try {

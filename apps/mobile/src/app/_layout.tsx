@@ -5,6 +5,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 
+import { NotificationPrompt } from '@/features/permissions/notification-prompt';
+import { PermissionProvider } from '@/features/permissions/permission-provider';
 import { makeQueryClient, syncQueryFocusWithAppState } from '@/lib/query-client';
 import { SessionProvider, useSession } from '@/lib/session';
 import { colors, fontAssets } from '@/theme';
@@ -24,8 +26,11 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <SessionProvider>
-        <StatusBar style="dark" />
-        <RootNavigator />
+        <PermissionProvider>
+          <StatusBar style="dark" />
+          <RootNavigator />
+          <NotificationPrompt />
+        </PermissionProvider>
       </SessionProvider>
     </QueryClientProvider>
   );
