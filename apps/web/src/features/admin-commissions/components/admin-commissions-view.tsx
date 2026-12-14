@@ -8,8 +8,9 @@ import {
   type AdminCommissionsResponse,
 } from '@/contracts';
 import { ReceiptText, X } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
+import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,7 @@ import { COMMISSION_FILTERS, type CommissionFilter } from '../filters';
 import { useAdminCommissions } from '../hooks';
 
 import { AdminCommissionCard } from './admin-commission-card';
+import { commissionColumns } from './commission-columns';
 
 const EMPTY: Record<CommissionFilter, string> = {
   DUE: 'কোনো বকেয়া কমিশন নেই',
@@ -37,6 +39,19 @@ export function AdminCommissionsView() {
   const commissions = list.data?.pages.flatMap((page) => page.data) ?? [];
   // The api totals only what the filter matches, so all three numbers need the unfiltered list.
   const totals = useAdminCommissions('ALL', worker?.id).data?.pages[0]?.meta;
+  const narrowed = worker !== null;
+  const onWorker = useMemo(
+    () =>
+      narrowed
+        ? undefined
+        : (next: AdminCommission['worker']) => {
+            setWorker(next);
+            setFilter('ALL');
+            window.scrollTo({ top: 0 });
+          },
+    [narrowed],
+  );
+  const columns = useMemo(() => commissionColumns(onWorker), [onWorker]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -66,12 +81,7 @@ export function AdminCommissionsView() {
       ) : null}
 
       {list.isPending ? (
-        <ul aria-busy className="grid items-start gap-3 xl:grid-cols-2">
-          {Array.from({ length: 4 }, (_, i) => (
-            <li key={i} className="h-44 animate-pulse rounded-xl bg-muted" />
-          ))}
-          <li className="sr-only">কমিশনের তালিকা আনা হচ্ছে…</li>
-        </ul>
+        <DataTableSkeleton />
       ) : list.isError && commissions.length === 0 ? (
         <ErrorState
           message={toApiError(list.error).message}
@@ -82,24 +92,15 @@ export function AdminCommissionsView() {
         <EmptyState icon={ReceiptText} title={EMPTY[filter]} />
       ) : (
         <>
-          <ul className="grid items-start gap-3 xl:grid-cols-2">
-            {commissions.map((commission) => (
-              <li key={commission.id}>
-                <AdminCommissionCard
-                  commission={commission}
-                  onWorker={
-                    worker
-                      ? undefined
-                      : (next) => {
-                          setWorker(next);
-                          setFilter('ALL');
-                          window.scrollTo({ top: 0 });
-                        }
-                  }
-                />
-              </li>
-            ))}
-          </ul>
+          <DataTable
+            label="কমিশন"
+            columns={columns}
+            data={commissions}
+            getRowId={(commission) => String(commission.id)}
+            renderCard={(commission) => (
+              <AdminCommissionCard commission={commission} onWorker={onWorker} />
+            )}
+          />
           {list.isFetchNextPageError ? (
             <ErrorState onRetry={() => void list.fetchNextPage()} />
           ) : list.hasNextPage ? (

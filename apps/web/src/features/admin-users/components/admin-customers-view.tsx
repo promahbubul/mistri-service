@@ -1,14 +1,10 @@
 'use client';
 
-import {
-  USER_STATUS_LABELS,
-  formatPhoneLocal,
-  toBanglaDigits,
-  type AdminCustomer,
-} from '@/contracts';
-import { KeyRound, Search, UserSearch, X } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { formatPhoneLocal, toBanglaDigits, type AdminCustomer } from '@/contracts';
+import { Search, UserSearch, X } from 'lucide-react';
+import { useMemo, useState, type FormEvent } from 'react';
 
+import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Avatar } from '@/components/ui/avatar';
@@ -18,10 +14,10 @@ import { Input } from '@/components/ui/input';
 import { searchText } from '@/features/admin-workers/actions';
 import { toApiError } from '@/lib/api-error';
 import { formatDate } from '@/lib/format';
-import { cn } from '@/lib/utils';
 
 import { useAdminCustomers } from '../hooks';
 
+import { CustomerStatus, ResetButton, customerColumns } from './customer-columns';
 import { ResetPasswordCard } from './reset-password-card';
 
 /** The admin's "গ্রাহক": every customer account, searchable, with a password reset. */
@@ -31,6 +27,7 @@ export function AdminCustomersView() {
   const [selected, setSelected] = useState<AdminCustomer | null>(null);
   const list = useAdminCustomers(q);
   const customers = list.data?.pages.flatMap((page) => page.data) ?? [];
+  const columns = useMemo(() => customerColumns(setSelected), []);
 
   const search = (event: FormEvent) => {
     event.preventDefault();
@@ -89,12 +86,7 @@ export function AdminCustomersView() {
       </FormDialog>
 
       {list.isPending ? (
-        <div aria-busy className="flex flex-col gap-2">
-          {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="h-14 animate-pulse rounded-md bg-muted" />
-          ))}
-          <span className="sr-only">গ্রাহকদের তালিকা আনা হচ্ছে…</span>
-        </div>
+        <DataTableSkeleton />
       ) : list.isError && customers.length === 0 ? (
         <ErrorState
           message={toApiError(list.error).message}
@@ -109,46 +101,15 @@ export function AdminCustomersView() {
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border bg-card">
-            <table className="w-full min-w-[44rem] text-sm">
-              <caption className="sr-only">গ্রাহকদের তালিকা</caption>
-              <thead>
-                <tr className="border-b bg-muted/50 text-left text-muted-foreground">
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    গ্রাহক
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
-                    বুকিং
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
-                    অর্ডার
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    যোগ দিয়েছেন
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    শেষ লগইন
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    অবস্থা
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    <span className="sr-only">কাজ</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {customers.map((customer) => (
-                  <CustomerRow
-                    key={customer.id}
-                    customer={customer}
-                    selected={selected?.id === customer.id}
-                    onReset={() => setSelected(customer)}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            label="গ্রাহক"
+            columns={columns}
+            data={customers}
+            getRowId={(customer) => String(customer.id)}
+            renderCard={(customer) => (
+              <CustomerCard customer={customer} onReset={() => setSelected(customer)} />
+            )}
+          />
           {list.isFetchNextPageError ? (
             <ErrorState onRetry={() => void list.fetchNextPage()} />
           ) : list.hasNextPage ? (
@@ -168,49 +129,29 @@ export function AdminCustomersView() {
   );
 }
 
-function CustomerRow({
-  customer,
-  selected,
-  onReset,
-}: {
-  customer: AdminCustomer;
-  selected: boolean;
-  onReset: () => void;
-}) {
-  const active = customer.status === 'ACTIVE';
+/** One customer as a card, for phones. */
+function CustomerCard({ customer, onReset }: { customer: AdminCustomer; onReset: () => void }) {
   return (
-    <tr className={cn(selected && 'bg-secondary/40')}>
-      <td className="px-4 py-3">
-        <div className="flex items-center gap-3">
-          <Avatar src={customer.avatarUrl} name={customer.name ?? ''} className="size-9" />
-          <div className="min-w-0">
-            <p className="truncate font-medium">{customer.name || 'নাম দেওয়া নেই'}</p>
-            <p className="text-muted-foreground">{formatPhoneLocal(customer.phone)}</p>
+    <article className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+      <div className="flex items-start gap-3">
+        <Avatar src={customer.avatarUrl} name={customer.name ?? ''} className="size-11" />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold break-words">{customer.name || 'নাম দেওয়া নেই'}</h2>
+            <CustomerStatus customer={customer} />
           </div>
+          <p className="text-sm text-muted-foreground">{formatPhoneLocal(customer.phone)}</p>
+          <p className="text-sm">
+            বুকিং {toBanglaDigits(customer.bookingCount)} · অর্ডার{' '}
+            {toBanglaDigits(customer.orderCount)}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            যোগ দিয়েছেন {formatDate(customer.createdAt)} · শেষ লগইন{' '}
+            {customer.lastLoginAt ? formatDate(customer.lastLoginAt) : 'কখনো না'}
+          </p>
         </div>
-      </td>
-      <td className="px-4 py-3 text-right tabular-nums">{toBanglaDigits(customer.bookingCount)}</td>
-      <td className="px-4 py-3 text-right tabular-nums">{toBanglaDigits(customer.orderCount)}</td>
-      <td className="px-4 py-3 whitespace-nowrap">{formatDate(customer.createdAt)}</td>
-      <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
-        {customer.lastLoginAt ? formatDate(customer.lastLoginAt) : 'কখনো না'}
-      </td>
-      <td className="px-4 py-3">
-        <span
-          className={cn(
-            'inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold whitespace-nowrap',
-            active ? 'bg-primary/10 text-primary' : 'bg-destructive/10 text-destructive',
-          )}
-        >
-          {USER_STATUS_LABELS[customer.status]}
-        </span>
-      </td>
-      <td className="px-4 py-3 text-right">
-        <Button variant="outline" className="h-9 px-3" onClick={onReset}>
-          <KeyRound aria-hidden />
-          পাসওয়ার্ড রিসেট
-        </Button>
-      </td>
-    </tr>
+      </div>
+      <ResetButton onClick={onReset} />
+    </article>
   );
 }
