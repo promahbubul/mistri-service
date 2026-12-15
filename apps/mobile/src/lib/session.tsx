@@ -16,9 +16,6 @@ import { onSessionExpired } from './api-client';
 import { ApiError, toApiError, UNKNOWN_ERROR_MESSAGE } from './api-error';
 import { tokenStore } from './token-store';
 
-/** Roles that use the mobile app. Admins work on the web app. */
-export type MobileRole = Extract<Role, 'CUSTOMER' | 'WORKER'>;
-
 /**
  * - loading: reading saved tokens and asking GET /me (splash screen stays up)
  * - offline: tokens are saved but /me could not be reached; the user can retry
@@ -29,7 +26,7 @@ interface Session {
   status: SessionStatus;
   user: AuthUser | null;
   /** The signed-in user's role, null when signed out. */
-  role: MobileRole | null;
+  role: Role | null;
   /** Store the tokens from login / register / a password change and sign in. */
   startSession: (response: AuthTokensResponse) => Promise<void>;
   signOut: () => Promise<void>;
@@ -40,10 +37,6 @@ interface Session {
 }
 
 const SessionContext = createContext<Session | null>(null);
-
-export const ADMIN_ON_WEB_MESSAGE = 'অ্যাডমিন প্যানেল মোবাইল অ্যাপে নেই। ওয়েবসাইটে লগইন করুন।';
-
-const isMobileRole = (role: Role): role is MobileRole => role === 'CUSTOMER' || role === 'WORKER';
 
 /** Best effort: the tokens are forgotten on the phone even if the server cannot be told. */
 async function revoke(refreshToken: string | undefined) {
@@ -86,11 +79,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       try {
         const me = await authApi.me();
         if (cancelled) return;
-        if (!isMobileRole(me.role)) {
-          await revoke(tokenStore.get()?.refreshToken);
-          endSession();
-          return;
-        }
         setUser(me);
         setStatus('signedIn');
       } catch (error) {
@@ -111,10 +99,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // The API sends it only with `x-client: mobile`; without it the session could not last.
       throw new ApiError({ status: 200, code: 'INVALID_RESPONSE', message: UNKNOWN_ERROR_MESSAGE });
     }
-    if (!isMobileRole(signedIn.role)) {
-      await revoke(refreshToken);
-      throw new ApiError({ status: 403, code: 'FORBIDDEN', message: ADMIN_ON_WEB_MESSAGE });
-    }
     tokenStore.set({ accessToken, refreshToken });
     setUser(signedIn);
     setStatus('signedIn');
@@ -133,14 +117,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     const me = await authApi.me();
-    if (isMobileRole(me.role)) setUser(me);
+    setUser(me);
   }, []);
 
   const value = useMemo<Session>(
     () => ({
       status,
       user,
-      role: status === 'signedIn' && user && isMobileRole(user.role) ? user.role : null,
+      role: status === 'signedIn' && user ? user.role : null,
       startSession,
       signOut,
       retry,

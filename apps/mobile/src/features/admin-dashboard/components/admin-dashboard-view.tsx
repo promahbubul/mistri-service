@@ -1,0 +1,240 @@
+import { STATS_CHART_DAYS, formatTaka, toBanglaDigits, type AdminStats } from '@/contracts';
+import { router, type Href } from 'expo-router';
+import {
+  AlertTriangle,
+  BadgeCheck,
+  CalendarPlus,
+  ClipboardList,
+  HandCoins,
+  Hourglass,
+  Package,
+  ReceiptText,
+  Truck,
+  Wallet,
+  Wrench,
+} from 'lucide-react-native';
+import type { LucideIcon } from 'lucide-react-native';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+
+import { Card } from '@/components/ui/card';
+import { ErrorState } from '@/components/ui/error-state';
+import { Screen } from '@/components/ui/screen';
+import { StatCard, type StatCardProps } from '@/components/ui/stat-card';
+import { Text } from '@/components/ui/text';
+import { toApiError } from '@/lib/api-error';
+import { formatDate, formatTime } from '@/lib/format';
+import { colors, radius, spacing } from '@/theme';
+
+import { useAdminStats } from '../hooks';
+
+const ICON = 22;
+const count = (value: number) => toBanglaDigits(value);
+
+/** The admin's first screen: what is waiting, how things stand, and the last weeks. */
+export function AdminDashboardView() {
+  const query = useAdminStats();
+  const stats = query.data;
+
+  if (!stats) {
+    return (
+      <Screen title="ড্যাশবোর্ড" scroll={false}>
+        {query.isError ? (
+          <ErrorState
+            message={toApiError(query.error).message}
+            onRetry={() => void query.refetch()}
+            retrying={query.isRefetching}
+          />
+        ) : (
+          <ActivityIndicator
+            style={styles.loading}
+            size="large"
+            color={colors.primary}
+            accessibilityLabel="হিসাব আনা হচ্ছে"
+          />
+        )}
+      </Screen>
+    );
+  }
+
+  const { cards, shop } = stats;
+  return (
+    <Screen title="ড্যাশবোর্ড" onRefresh={() => void query.refetch()} refreshing={query.isRefetching}>
+      <Text variant="caption" color={query.isError ? 'danger' : 'textMuted'}>
+        {query.isError
+          ? `নতুন হিসাব আনা যায়নি। সংখ্যাগুলো ${formatTime(stats.generatedAt)}-এর।`
+          : `${formatTime(stats.generatedAt)}-এর হিসাব, প্রতি মিনিটে হালনাগাদ হয়।`}
+      </Text>
+
+      <Section title="এখন যা করতে হবে">
+        <Pair>
+          <Stat
+            label="মিস্ত্রীর অপেক্ষায়"
+            value={count(cards.pendingBookings)}
+            tone={cards.pendingBookings > 0 ? 'action' : 'primary'}
+            icon={Hourglass}
+            onPress={() => go({ pathname: '/admin-bookings', params: { status: 'PENDING' } })}
+          />
+          <Stat
+            label="খোলা অভিযোগ"
+            value={count(cards.openComplaints)}
+            tone={cards.openComplaints > 0 ? 'danger' : 'primary'}
+            icon={AlertTriangle}
+          />
+        </Pair>
+        <Pair>
+          <Stat
+            label="নতুন মিস্ত্রীর আবেদন"
+            value={count(cards.pendingWorkerApplications)}
+            icon={BadgeCheck}
+          />
+          <Stat
+            label="যাচাইয়ের অপেক্ষায় পেমেন্ট"
+            value={count(cards.pendingSettlements)}
+            icon={ReceiptText}
+          />
+        </Pair>
+      </Section>
+
+      <Section title="আজকের অবস্থা">
+        <Pair>
+          <Stat
+            label="আজ নতুন বুকিং"
+            value={count(cards.todayBookings)}
+            icon={CalendarPlus}
+            onPress={() => go('/admin-bookings')}
+          />
+          <Stat
+            label="চলমান কাজ"
+            value={count(cards.activeBookings)}
+            icon={Wrench}
+            onPress={() => go({ pathname: '/admin-bookings', params: { status: 'IN_PROGRESS' } })}
+          />
+        </Pair>
+        <Pair>
+          <Stat
+            label="মোট বকেয়া কমিশন"
+            value={formatTaka(cards.commissionDueTotal)}
+            tone={cards.commissionDueTotal > 0 ? 'danger' : 'primary'}
+            icon={HandCoins}
+          />
+          <Stat
+            label="এই মাসে আদায়"
+            value={formatTaka(cards.commissionCollectedThisMonth)}
+            icon={Wallet}
+          />
+        </Pair>
+      </Section>
+
+      {shop ? (
+        <Section title="শপ">
+          <Pair>
+            <Stat
+              label="নতুন অর্ডার"
+              value={count(shop.pendingOrders)}
+              tone={shop.pendingOrders > 0 ? 'action' : 'primary'}
+              icon={ClipboardList}
+            />
+            <Stat label="চলমান অর্ডার" value={count(shop.activeOrders)} icon={Truck} />
+          </Pair>
+          <Pair>
+            <Stat label="এই মাসের বিক্রি" value={formatTaka(shop.salesThisMonth)} icon={Wallet} />
+            <Stat
+              label="স্টক কম"
+              value={count(shop.lowStockProducts)}
+              tone={shop.lowStockProducts > 0 ? 'danger' : 'primary'}
+              icon={Package}
+            />
+          </Pair>
+        </Section>
+      ) : null}
+
+      <BookingsChart days={stats.charts.bookingsPerDay} />
+    </Screen>
+  );
+}
+
+const go = (href: Href) => router.push(href);
+
+type Tone = NonNullable<StatCardProps['tone']>;
+
+/** A dashboard number whose icon takes the colour of its tone. */
+function Stat({
+  icon: Icon,
+  tone = 'primary',
+  ...props
+}: Omit<StatCardProps, 'icon' | 'tone'> & { icon: LucideIcon; tone?: Tone }) {
+  return <StatCard {...props} tone={tone} icon={<Icon size={ICON} color={colors[tone]} />} />;
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text variant="heading" accessibilityRole="header">
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+function Pair({ children }: { children: ReactNode }) {
+  return <View style={styles.row}>{children}</View>;
+}
+
+/** Bookings per day as plain bars; the busiest day fills the height. */
+function BookingsChart({ days }: { days: AdminStats['charts']['bookingsPerDay'] }) {
+  if (days.length === 0) return null;
+  const highest = Math.max(1, ...days.map((day) => day.count));
+  const total = days.reduce((sum, day) => sum + day.count, 0);
+  const first = days[0];
+  const last = days[days.length - 1];
+  return (
+    <Card>
+      <View style={styles.chartHead}>
+        <Text variant="heading">{`গত ${toBanglaDigits(STATS_CHART_DAYS)} দিনের বুকিং`}</Text>
+        <Text variant="heading" color="primary">
+          {count(total)}
+        </Text>
+      </View>
+      <View
+        style={styles.bars}
+        accessible
+        accessibilityLabel={`গত ${toBanglaDigits(days.length)} দিনে মোট ${count(total)}টি বুকিং`}
+      >
+        {days.map((day) => (
+          <View key={day.date} style={styles.barSlot}>
+            <View
+              style={[
+                styles.bar,
+                { height: `${Math.max(2, (day.count / highest) * 100)}%` },
+                day.count === 0 && styles.barEmpty,
+              ]}
+            />
+          </View>
+        ))}
+      </View>
+      {first && last ? (
+        <View style={styles.chartHead}>
+          <Text variant="caption" color="textMuted">
+            {formatDate(`${first.date}T00:00:00Z`)}
+          </Text>
+          <Text variant="caption" color="textMuted">
+            আজ
+          </Text>
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: { flex: 1 },
+  section: { gap: spacing.md },
+  row: { flexDirection: 'row', gap: spacing.md },
+  chartHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  bars: { height: 96, flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
+  barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end' },
+  bar: { borderRadius: radius.sm, backgroundColor: colors.primary },
+  barEmpty: { backgroundColor: colors.muted },
+});

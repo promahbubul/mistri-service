@@ -78,8 +78,11 @@ function RootNavigator() {
         {/* Earnings by month and the commission payments sent. */}
         <Stack.Screen name="earnings" />
       </Stack.Protected>
-      {/* One booking: the customer's own, or a job given to the worker. */}
-      <Stack.Protected guard={(role === 'CUSTOMER' || role === 'WORKER') && !mustChangePassword}>
+      <Stack.Protected guard={role === 'ADMIN' && !mustChangePassword}>
+        <Stack.Screen name="(admin)" />
+      </Stack.Protected>
+      {/* One booking: the customer's own, a job given to the worker, or any for the admin. */}
+      <Stack.Protected guard={role !== null && !mustChangePassword}>
         <Stack.Screen name="booking" />
       </Stack.Protected>
       {/* Products of the platform, for both roles (decision 0006). */}

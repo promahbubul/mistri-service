@@ -1,0 +1,26 @@
+import { router } from 'expo-router';
+import { KeyRound } from 'lucide-react-native';
+
+import { AccountCard } from '@/components/account-card';
+import { SignOutButton } from '@/components/sign-out-button';
+import { Card } from '@/components/ui/card';
+import { ListItem } from '@/components/ui/list-item';
+import { Screen } from '@/components/ui/screen';
+import { colors } from '@/theme';
+
+/** The rest of the admin's work, and the account. */
+export default function AdminMoreScreen() {
+  return (
+    <Screen title="আরও">
+      <AccountCard />
+      <Card>
+        <ListItem
+          title="পাসওয়ার্ড বদলান"
+          icon={<KeyRound size={20} color={colors.primary} />}
+          onPress={() => router.push('/change-password')}
+        />
+      </Card>
+      <SignOutButton />
+    </Screen>
+  );
+}
