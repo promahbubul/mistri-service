@@ -41,22 +41,36 @@ export function StatusActions({ worker }: { worker: AdminWorker }) {
           {ACTION_TEXT[name].button}
         </Button>
       ))}
-      <FormDialog
-        open={open}
-        onOpenChange={(next) => !next && setAction(null)}
-        title={action ? ACTION_TEXT[action].button : ''}
-        description={worker.name ?? undefined}
-      >
-        {open && action ? (
-          <ActionForm
-            key={action}
-            workerId={worker.id}
-            action={action}
-            onClose={() => setAction(null)}
-          />
-        ) : null}
-      </FormDialog>
+      <WorkerActionDialog
+        worker={worker}
+        action={open ? action : null}
+        onClose={() => setAction(null)}
+      />
     </div>
+  );
+}
+
+/** The second step of one action, also opened from the row menu of the worker list. */
+export function WorkerActionDialog({
+  worker,
+  action,
+  onClose,
+}: {
+  worker: AdminWorker;
+  action: AdminWorkerAction | null;
+  onClose: () => void;
+}) {
+  return (
+    <FormDialog
+      open={action !== null}
+      onOpenChange={(next) => !next && onClose()}
+      title={action ? ACTION_TEXT[action].button : ''}
+      description={worker.name ?? undefined}
+    >
+      {action ? (
+        <ActionForm key={action} workerId={worker.id} action={action} onClose={onClose} />
+      ) : null}
+    </FormDialog>
   );
 }
 

@@ -34,17 +34,30 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
           {actionText(name, order).button}
         </Button>
       ))}
-      <FormDialog
-        open={action !== null}
-        onOpenChange={(next) => !next && setChosen(null)}
-        title={action ? actionText(action, order).button : ''}
-        description={`অর্ডার ${order.orderNo}`}
-      >
-        {action ? (
-          <ActionForm key={action} order={order} action={action} onClose={() => setChosen(null)} />
-        ) : null}
-      </FormDialog>
+      <OrderActionDialog order={order} action={action} onClose={() => setChosen(null)} />
     </div>
+  );
+}
+
+/** The second step of one action, also opened from the row menu of the order list. */
+export function OrderActionDialog({
+  order,
+  action,
+  onClose,
+}: {
+  order: AdminOrderDetail;
+  action: OrderAction | null;
+  onClose: () => void;
+}) {
+  return (
+    <FormDialog
+      open={action !== null}
+      onOpenChange={(next) => !next && onClose()}
+      title={action ? actionText(action, order).button : ''}
+      description={`অর্ডার ${order.orderNo}`}
+    >
+      {action ? <ActionForm key={action} order={order} action={action} onClose={onClose} /> : null}
+    </FormDialog>
   );
 }
 

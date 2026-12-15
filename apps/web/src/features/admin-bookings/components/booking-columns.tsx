@@ -6,6 +6,8 @@ import { BookingStatusBadge } from '@/features/bookings/components/status-badge'
 import { SkillIcon } from '@/features/worker-search/components/skill-icon';
 import { formatDateTime } from '@/lib/format';
 
+import { BookingRowActions } from './booking-row-actions';
+
 const column = createColumnHelper<BookingSummary>();
 
 /** The admin's booking table: number, work, when, where, worker, bill, status. */
@@ -57,5 +59,11 @@ export const bookingColumns = [
   column.accessor('status', {
     header: 'অবস্থা',
     cell: ({ getValue }) => <BookingStatusBadge status={getValue()} />,
+  }),
+  column.display({
+    id: 'actions',
+    header: () => <span className="sr-only">কাজ</span>,
+    meta: { align: 'end' },
+    cell: ({ row }) => <BookingRowActions booking={row.original} />,
   }),
 ];

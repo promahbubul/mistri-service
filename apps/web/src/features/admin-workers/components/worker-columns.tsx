@@ -8,6 +8,8 @@ import { formatDate } from '@/lib/format';
 
 import { WorkerStatusBadge } from './worker-status-badge';
 
+import { WorkerRowActions } from './worker-row-actions';
+
 const column = createColumnHelper<AdminWorker>();
 
 /** The admin's worker table: who, code, phone, skills, rating, jobs, applied, status. */
@@ -71,5 +73,11 @@ export const workerColumns = [
   column.accessor('status', {
     header: 'অবস্থা',
     cell: ({ getValue }) => <WorkerStatusBadge status={getValue()} />,
+  }),
+  column.display({
+    id: 'actions',
+    header: () => <span className="sr-only">কাজ</span>,
+    meta: { align: 'end' },
+    cell: ({ row }) => <WorkerRowActions worker={row.original} />,
   }),
 ];
