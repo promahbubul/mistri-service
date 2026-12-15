@@ -28,8 +28,13 @@ export function useAdminOrders(filter: AdminOrderFilter, pageSize = DEFAULT_PAGE
   });
 }
 
-export function useAdminOrder(id: string) {
-  return useQuery({ queryKey: queryKeys.detail(id), queryFn: () => adminOrdersApi.get(id) });
+/** `enabled: false` waits, e.g. until a row menu opens. */
+export function useAdminOrder(id: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.detail(id),
+    queryFn: () => adminOrdersApi.get(id),
+    enabled,
+  });
 }
 
 /** Shows the changed order at once. When the buyer or another admin was faster, reads it again. */

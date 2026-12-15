@@ -5,8 +5,9 @@ import {
   type AdminCustomer,
 } from '@/contracts';
 import { createColumnHelper } from '@tanstack/react-table';
-import { KeyRound } from 'lucide-react';
+import { KeyRound, Phone } from 'lucide-react';
 
+import { RowActionItem, RowActionLink, RowActions } from '@/components/data-table/row-actions';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/format';
@@ -87,7 +88,16 @@ export function customerColumns(onReset: (customer: AdminCustomer) => void) {
       id: 'reset',
       header: () => <span className="sr-only">কাজ</span>,
       meta: { align: 'end' },
-      cell: ({ row }) => <ResetButton onClick={() => onReset(row.original)} />,
+      cell: ({ row }) => (
+        <RowActions label={row.original.name ?? row.original.phone}>
+          <RowActionItem icon={KeyRound} onSelect={() => onReset(row.original)}>
+            পাসওয়ার্ড রিসেট
+          </RowActionItem>
+          <RowActionLink icon={Phone} href={`tel:${row.original.phone}`}>
+            কল করুন
+          </RowActionLink>
+        </RowActions>
+      ),
     }),
   ];
 }

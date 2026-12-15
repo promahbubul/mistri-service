@@ -33,8 +33,13 @@ export function useRecentBookings() {
   });
 }
 
-export function useBooking(id: string) {
-  return useQuery({ queryKey: bookingQueryKeys.detail(id), queryFn: () => bookingsApi.get(id) });
+/** `enabled: false` waits, e.g. until a row menu opens. */
+export function useBooking(id: string, enabled = true) {
+  return useQuery({
+    queryKey: bookingQueryKeys.detail(id),
+    queryFn: () => bookingsApi.get(id),
+    enabled,
+  });
 }
 
 /** A booking moved on: the lists and the worker's counts are out of date. */

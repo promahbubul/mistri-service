@@ -6,6 +6,8 @@ import { OrderStatusBadge } from '@/features/shop/components/order-status-badge'
 import { itemsText, paymentText } from '@/features/shop/orders';
 import { formatDateTime } from '@/lib/format';
 
+import { OrderRowActions } from './order-row-actions';
+
 const column = createColumnHelper<AdminOrder>();
 
 /** The admin's order table: number, what, who, how it travels, when, money, status. */
@@ -75,5 +77,11 @@ export const orderColumns = [
         ) : null}
       </span>
     ),
+  }),
+  column.display({
+    id: 'actions',
+    header: () => <span className="sr-only">কাজ</span>,
+    meta: { align: 'end' },
+    cell: ({ row }) => <OrderRowActions order={row.original} />,
   }),
 ];

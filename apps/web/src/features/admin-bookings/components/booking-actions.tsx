@@ -51,22 +51,36 @@ export function BookingActions({ booking }: { booking: Booking }) {
           {actionText(name, booking.status).button}
         </Button>
       ))}
-      <FormDialog
-        open={open}
-        onOpenChange={(next) => !next && setAction(null)}
-        title={action ? actionText(action, booking.status).button : ''}
-        description={`বুকিং ${booking.bookingNo}`}
-      >
-        {open && action ? (
-          <ActionForm
-            key={action}
-            booking={booking}
-            action={action}
-            onClose={() => setAction(null)}
-          />
-        ) : null}
-      </FormDialog>
+      <BookingActionDialog
+        booking={booking}
+        action={open ? action : null}
+        onClose={() => setAction(null)}
+      />
     </div>
+  );
+}
+
+/** The second step of one action, also opened from the row menu of the booking list. */
+export function BookingActionDialog({
+  booking,
+  action,
+  onClose,
+}: {
+  booking: Booking;
+  action: AdminFormAction | null;
+  onClose: () => void;
+}) {
+  return (
+    <FormDialog
+      open={action !== null}
+      onOpenChange={(next) => !next && onClose()}
+      title={action ? actionText(action, booking.status).button : ''}
+      description={`বুকিং ${booking.bookingNo}`}
+    >
+      {action ? (
+        <ActionForm key={action} booking={booking} action={action} onClose={onClose} />
+      ) : null}
+    </FormDialog>
   );
 }
 
@@ -117,10 +131,7 @@ function ActionForm({
 
   return (
     <form noValidate className="flex flex-col gap-4" onSubmit={submit}>
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold">{copy.button}</h2>
-        <p>{copy.explain}</p>
-      </div>
+      <p>{copy.explain}</p>
       {needsPayment(action) ? (
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium">
