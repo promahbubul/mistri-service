@@ -26,6 +26,8 @@ import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
+import { STATUS_HINTS as ADMIN_STATUS_HINTS } from '@/features/admin-bookings/actions';
+import { AdminBookingActionBar } from '@/features/admin-bookings/components/admin-booking-actions';
 import { toApiError } from '@/lib/api-error';
 import { formatDateTime } from '@/lib/format';
 import { useSession } from '@/lib/session';
@@ -62,6 +64,7 @@ const STATUS_HINTS: Partial<Record<Role, Record<BookingStatus, string>>> = {
     DISPUTED: 'গ্রাহক অভিযোগ করেছেন। অ্যাডমিন আপনার সাথে যোগাযোগ করবেন।',
     CANCELLED: 'বুকিংটা বাতিল হয়েছে।',
   },
+  ADMIN: ADMIN_STATUS_HINTS,
 };
 
 /** A picture above the hint where it helps: the booking went in, the photo steps, the work is done. */
@@ -88,7 +91,7 @@ export function BookingDetailView({ id }: { id: string }) {
   const [sheet, setSheet] = useState<SheetAction | null>(null);
   const accept = useBookingAction(id, 'ACCEPT');
   const [acceptError, setAcceptError] = useState<string | null>(null);
-  const fallback = role === 'WORKER' ? '/jobs' : '/bookings';
+  const fallback = role === 'WORKER' ? '/jobs' : role === 'ADMIN' ? '/admin-bookings' : '/bookings';
 
   if (booking.isPending) {
     return (
@@ -115,7 +118,8 @@ export function BookingDetailView({ id }: { id: string }) {
 
   const data = booking.data;
   // Admin-only actions never reach a customer or worker; keep only what this screen can do.
-  const actions = data.actions
+  // The admin has a bar of their own.
+  const actions = (role === 'ADMIN' ? [] : data.actions)
     .filter((action) => action === 'ACCEPT' || isSheetAction(action))
     .sort((a, b) => Number(PRIMARY_ACTIONS.includes(b)) - Number(PRIMARY_ACTIONS.includes(a)));
 
@@ -134,7 +138,17 @@ export function BookingDetailView({ id }: { id: string }) {
         </Text>
 
         <StatusCard booking={data} role={role} />
-        {role === 'WORKER' ? (
+        {role === 'ADMIN' ? (
+          <>
+            <PersonCard
+              title="গ্রাহক"
+              name={data.customer.name}
+              phone={data.customer.phone}
+              hiddenPhone=""
+            />
+            <WorkerCard booking={data} />
+          </>
+        ) : role === 'WORKER' ? (
           <PersonCard
             title="গ্রাহক"
             name={data.customer.name}
@@ -161,6 +175,7 @@ export function BookingDetailView({ id }: { id: string }) {
         <Timeline booking={data} />
       </Screen>
 
+      {role === 'ADMIN' ? <AdminBookingActionBar booking={data} /> : null}
       {actions.length > 0 ? (
         <SafeAreaView edges={['bottom']} style={styles.actionBar}>
           <FormError message={acceptError} />
