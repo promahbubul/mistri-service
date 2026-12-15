@@ -80,6 +80,9 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={role === 'ADMIN' && !mustChangePassword}>
         <Stack.Screen name="(admin)" />
+        {/* Screens opened from the tabs, full screen on top of them. */}
+        <Stack.Screen name="admin-worker" />
+        <Stack.Screen name="admin-customers" />
       </Stack.Protected>
       {/* One booking: the customer's own, a job given to the worker, or any for the admin. */}
       <Stack.Protected guard={role !== null && !mustChangePassword}>

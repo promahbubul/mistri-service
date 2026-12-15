@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { ClipboardList, LayoutDashboard, Menu } from 'lucide-react-native';
+import { ClipboardList, HardHat, LayoutDashboard, Menu } from 'lucide-react-native';
 
 import { useTabBarScreenOptions } from '@/components/tab-bar-options';
 
@@ -20,6 +20,13 @@ export default function AdminTabs() {
         options={{
           title: 'বুকিং',
           tabBarIcon: ({ color, size }) => <ClipboardList color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="admin-workers"
+        options={{
+          title: 'মিস্ত্রী',
+          tabBarIcon: ({ color, size }) => <HardHat color={color} size={size} />,
         }}
       />
       <Tabs.Screen

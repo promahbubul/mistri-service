@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { KeyRound } from 'lucide-react-native';
+import { KeyRound, Users } from 'lucide-react-native';
 
 import { AccountCard } from '@/components/account-card';
 import { SignOutButton } from '@/components/sign-out-button';
@@ -13,6 +13,14 @@ export default function AdminMoreScreen() {
   return (
     <Screen title="আরও">
       <AccountCard />
+      <Card>
+        <ListItem
+          title="গ্রাহক"
+          subtitle="খোঁজা, ফোন করা, পাসওয়ার্ড রিসেট"
+          icon={<Users size={20} color={colors.primary} />}
+          onPress={() => router.push('/admin-customers')}
+        />
+      </Card>
       <Card>
         <ListItem
           title="পাসওয়ার্ড বদলান"
