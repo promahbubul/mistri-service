@@ -42,7 +42,8 @@
           "cameraPermission": "NID আর কাজের ছবি তুলতে Mistri 24/7 ক্যামেরা ব্যবহার করবে।",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,
