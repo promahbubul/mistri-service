@@ -7,6 +7,7 @@ import {
   MessageSquareWarning,
   Package,
   ReceiptText,
+  Settings,
   ShoppingBag,
   Users,
 } from 'lucide-react-native';
@@ -70,6 +71,12 @@ export default function AdminMoreScreen() {
           subtitle="কাজের বিভাগ, কমিশনের হার, এলাকা"
           icon={<MapPinned size={20} color={colors.primary} />}
           onPress={() => router.push('/admin-catalog')}
+        />
+        <ListItem
+          title="সেটিংস"
+          subtitle="কমিশনের হার, বকেয়ার সীমা, অ্যাকাউন্ট, ডেলিভারি"
+          icon={<Settings size={20} color={colors.primary} />}
+          onPress={() => router.push('/admin-settings')}
         />
         <ListItem
           title="অডিট লগ"
