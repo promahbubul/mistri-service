@@ -33,7 +33,14 @@ export const API_MOCKING = process.env.EXPO_PUBLIC_API_MOCKING === 'enabled';
 const mockAdapter: AxiosAdapter | undefined = API_MOCKING ? fakeApiAdapter : undefined;
 
 /** Calls that must never trigger a refresh (they ARE the session calls). */
-const NO_REFRESH_PATHS = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout'];
+const NO_REFRESH_PATHS = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/otp',
+  '/auth/password/reset',
+  '/auth/refresh',
+  '/auth/logout',
+];
 
 const refreshResponseSchema = dataResponse(authTokensResponseSchema);
 

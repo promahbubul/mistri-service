@@ -1,0 +1,115 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { resetPasswordBodySchema } from '@/contracts';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import type { z } from 'zod';
+
+import { FormError } from '@/components/form/form-error';
+import { FormTextField } from '@/components/form/text-field';
+import { Button } from '@/components/ui/button';
+
+import { applyApiError } from '../errors';
+import { useResetPassword, useSendOtp } from '../hooks';
+
+import { OtpField } from './otp-field';
+
+type ResetValues = z.input<typeof resetPasswordBodySchema>;
+
+/**
+ * Forgotten password: the phone, then its OTP and a new password. Ends signed in; the route
+ * guards take the user home.
+ */
+export function ResetPasswordForm() {
+  const sendOtp = useSendOtp();
+  const reset = useResetPassword();
+  const [step, setStep] = useState<'phone' | 'otp'>('phone');
+  const [formError, setFormError] = useState<string | null>(null);
+  const { control, handleSubmit, setError, trigger, getValues } = useForm<
+    ResetValues,
+    unknown,
+    z.output<typeof resetPasswordBodySchema>
+  >({
+    resolver: zodResolver(resetPasswordBodySchema),
+    defaultValues: { phone: '', otp: '', newPassword: '' },
+  });
+
+  const askForOtp = async () => {
+    setFormError(null);
+    if (!(await trigger('phone'))) return;
+    const phone = resetPasswordBodySchema.shape.phone.parse(getValues('phone'));
+    sendOtp.mutate(
+      { phone, purpose: 'RESET_PASSWORD' },
+      {
+        onSuccess: () => setStep('otp'),
+        onError: (error) => setFormError(applyApiError(error, ['phone'], setError)),
+      },
+    );
+  };
+
+  const onSubmit = handleSubmit((body) => {
+    setFormError(null);
+    reset.mutate(body, {
+      onError: (error) =>
+        setFormError(applyApiError(error, ['phone', 'otp', 'newPassword'], setError)),
+    });
+  });
+
+  if (step === 'otp') {
+    return (
+      <>
+        <FormError message={formError} />
+        <OtpField control={control} name="otp" phone={getValues('phone')} />
+        <FormTextField
+          control={control}
+          name="newPassword"
+          label="নতুন পাসওয়ার্ড"
+          hint="কমপক্ষে ৬ অক্ষর"
+          secure
+          autoComplete="new-password"
+          textContentType="newPassword"
+          returnKeyType="go"
+          onSubmitEditing={() => void onSubmit()}
+        />
+        <Button
+          title="নতুন পাসওয়ার্ড দিয়ে ঢুকুন"
+          fullWidth
+          loading={reset.isPending}
+          onPress={() => void onSubmit()}
+        />
+        <Button
+          title="নম্বর বদলান"
+          variant="ghost"
+          fullWidth
+          disabled={reset.isPending}
+          onPress={() => {
+            setFormError(null);
+            setStep('phone');
+          }}
+        />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <FormError message={formError} />
+      <FormTextField
+        control={control}
+        name="phone"
+        label="যে নম্বরে অ্যাকাউন্ট খুলেছেন"
+        placeholder="01XXXXXXXXX"
+        keyboardType="phone-pad"
+        autoComplete="tel"
+        textContentType="telephoneNumber"
+        returnKeyType="go"
+        onSubmitEditing={() => void askForOtp()}
+      />
+      <Button
+        title="পরের ধাপ: OTP"
+        fullWidth
+        loading={sendOtp.isPending}
+        onPress={() => void askForOtp()}
+      />
+    </>
+  );
+}

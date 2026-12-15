@@ -42,7 +42,10 @@ import {
   loginBodySchema,
   meResponseSchema,
   myWorkerProfileSchema,
+  errorResponseSchema,
   registerBodySchema,
+  resetPasswordBodySchema,
+  sendOtpBodySchema,
   updateAvailabilityBodySchema,
   workerDashboardSchema,
   type AuthUser,
@@ -269,6 +272,20 @@ export function resetMockApi(): void {
 // ── Helpers ─────────────────────────────────────────────────────────────
 
 const UNAUTHENTICATED = () => fail(401, 'UNAUTHENTICATED', 'আবার লগইন করুন');
+/** The default OTP of decision 0007, as the api's DEFAULT_OTP in .env.example. */
+const MOCK_OTP = '123456';
+const invalidOtp = () =>
+  ok(
+    errorResponseSchema,
+    {
+      error: {
+        code: 'INVALID_OTP',
+        message: 'OTP ভুল',
+        details: [{ path: 'body.otp', message: 'OTP ভুল' }],
+      },
+    },
+    400,
+  );
 
 function issueTokens(account: MockAccount, status = 200): MockResult {
   db.issued += 1;
@@ -524,9 +541,32 @@ function route(
         ? issueTokens(match)
         : fail(401, 'INVALID_CREDENTIALS', 'ফোন নম্বর বা পাসওয়ার্ড ভুল');
     }
+    case 'POST /auth/otp': {
+      const parsed = sendOtpBodySchema.safeParse(body);
+      if (!parsed.success) return validationError(parsed.error.issues);
+      const known = db.accounts.some((a) => a.user.phone === parsed.data.phone);
+      if (parsed.data.purpose === 'REGISTER' && known) {
+        return fail(409, 'PHONE_ALREADY_REGISTERED', 'এই নম্বরে আগেই অ্যাকাউন্ট আছে');
+      }
+      if (parsed.data.purpose === 'RESET_PASSWORD' && !known) {
+        return fail(404, 'NOT_FOUND', 'এই নম্বরে কোনো অ্যাকাউন্ট নেই');
+      }
+      return { status: 200, body: { data: { sent: false } } };
+    }
+    case 'POST /auth/password/reset': {
+      const parsed = resetPasswordBodySchema.safeParse(body);
+      if (!parsed.success) return validationError(parsed.error.issues);
+      if (parsed.data.otp !== MOCK_OTP) return invalidOtp();
+      const account = db.accounts.find((a) => a.user.phone === parsed.data.phone);
+      if (!account) return fail(404, 'NOT_FOUND', 'এই নম্বরে কোনো অ্যাকাউন্ট নেই');
+      account.password = parsed.data.newPassword;
+      account.user = { ...account.user, mustChangePassword: false };
+      return issueTokens(account);
+    }
     case 'POST /auth/register': {
       const parsed = registerBodySchema.safeParse(body);
       if (!parsed.success) return validationError(parsed.error.issues);
+      if (parsed.data.otp !== MOCK_OTP) return invalidOtp();
       if (db.accounts.some((a) => a.user.phone === parsed.data.phone)) {
         return fail(409, 'PHONE_ALREADY_REGISTERED', 'এই নম্বরে আগেই অ্যাকাউন্ট খোলা হয়েছে');
       }
