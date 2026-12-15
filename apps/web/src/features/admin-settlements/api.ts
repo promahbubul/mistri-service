@@ -15,9 +15,13 @@ const MAX_PAGE_SIZE = 100;
 
 export const adminSettlementsApi = {
   /** Every worker's payments, newest first. */
-  list: async (status: SettlementStatus | undefined, cursor: string | undefined) =>
+  list: async (
+    status: SettlementStatus | undefined,
+    cursor: string | undefined,
+    limit = PAGE_SIZE,
+  ) =>
     apiRequest(
-      { url: '/admin/settlements', params: { status, cursor, limit: PAGE_SIZE } },
+      { url: '/admin/settlements', params: { status, cursor, limit } },
       paginatedResponse(settlementSchema),
     ),
   /** VERIFIED pays the commissions it covers; REJECTED (with a note) leaves them due. */

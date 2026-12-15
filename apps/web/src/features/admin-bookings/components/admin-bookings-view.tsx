@@ -4,6 +4,7 @@ import { BOOKING_STATUSES, BOOKING_STATUS_LABELS, type BookingStatus } from '@/c
 import { CalendarSearch, X } from 'lucide-react';
 import { useState } from 'react';
 
+import { Pagination } from '@/components/data-table/pagination';
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
@@ -15,6 +16,7 @@ import { searchText } from '@/features/admin-workers/actions';
 import { BookingCard } from '@/features/bookings/components/booking-list';
 import { Chip } from '@/features/bookings/components/chip';
 import { toApiError } from '@/lib/api-error';
+import { usePageSize, usePager } from '@/lib/pagination';
 
 import { useAdminBookings } from '../hooks';
 
@@ -26,8 +28,10 @@ export function AdminBookingsView() {
   const [day, setDay] = useState('');
   const [typed, setTyped] = useState('');
   const [q, setQ] = useState<string>();
-  const list = useAdminBookings({ status, day, q });
-  const bookings = list.data?.pages.flatMap((page) => page.data) ?? [];
+  const [pageSize, setPageSize] = usePageSize();
+  const list = useAdminBookings({ status, day, q }, pageSize);
+  const pager = usePager(list, [{ status, day, q }, pageSize]);
+  const bookings = pager.rows;
 
   const search = (next: string | undefined) => {
     setQ(next);
@@ -121,19 +125,7 @@ export function AdminBookingsView() {
               />
             )}
           />
-          {list.isFetchNextPageError ? (
-            <ErrorState onRetry={() => void list.fetchNextPage()} />
-          ) : list.hasNextPage ? (
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-11 self-center px-6"
-              disabled={list.isFetchingNextPage}
-              onClick={() => void list.fetchNextPage()}
-            >
-              {list.isFetchingNextPage ? 'আনা হচ্ছে…' : 'আরও দেখুন'}
-            </Button>
-          ) : null}
+          <Pagination pager={pager} pageSize={pageSize} onPageSizeChange={setPageSize} />
         </>
       )}
     </div>

@@ -19,6 +19,7 @@ import { PackageSearch } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { Pagination } from '@/components/data-table/pagination';
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
@@ -28,6 +29,7 @@ import { Choices, type Choice } from '@/features/bookings/components/choices';
 import { OrderStatusBadge } from '@/features/shop/components/order-status-badge';
 import { itemsText, paymentText } from '@/features/shop/orders';
 import { toApiError } from '@/lib/api-error';
+import { usePageSize, usePager } from '@/lib/pagination';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -61,8 +63,10 @@ const DELIVERY_CHOICES: readonly Choice<DeliveryMethod>[] = [
 export function AdminOrdersView() {
   const [filter, setFilter] = useState<AdminOrderFilter>({ ...ALL, status: 'PLACED' });
   const [typed, setTyped] = useState('');
-  const list = useAdminOrders(filter);
-  const orders = list.data?.pages.flatMap((page) => page.data) ?? [];
+  const [pageSize, setPageSize] = usePageSize();
+  const list = useAdminOrders(filter, pageSize);
+  const pager = usePager(list, [filter, pageSize]);
+  const orders = pager.rows;
   const onlyNew = filter.status === 'PLACED' && !filter.paymentStatus && !filter.deliveryMethod;
   const filtered = Object.values(filter).some((value) => value !== undefined);
   const change = (next: Partial<AdminOrderFilter>) =>
@@ -154,19 +158,7 @@ export function AdminOrdersView() {
             rowHref={(order) => `/admin/orders/${order.id}`}
             renderCard={(order) => <OrderRow order={order} />}
           />
-          {list.isFetchNextPageError ? (
-            <ErrorState onRetry={() => void list.fetchNextPage()} />
-          ) : list.hasNextPage ? (
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-11 self-center px-6"
-              disabled={list.isFetchingNextPage}
-              onClick={() => void list.fetchNextPage()}
-            >
-              {list.isFetchingNextPage ? 'আনা হচ্ছে…' : 'আরও দেখুন'}
-            </Button>
-          ) : null}
+          <Pagination pager={pager} pageSize={pageSize} onPageSizeChange={setPageSize} />
         </>
       )}
     </div>

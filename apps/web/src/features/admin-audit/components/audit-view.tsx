@@ -4,6 +4,7 @@ import { AUDIT_ACTION_LABELS, AUDIT_ENTITIES, AUDIT_ENTITY_LABELS } from '@/cont
 import { History, X } from 'lucide-react';
 import { useState } from 'react';
 
+import { Pagination } from '@/components/data-table/pagination';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { describedBy, FormField } from '@/components/form/form-field';
@@ -11,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Select } from '@/components/ui/select';
 import { toApiError } from '@/lib/api-error';
+import { usePageSize, usePager } from '@/lib/pagination';
 
 import type { AuditFilter } from '../api';
 import { actionsOf, entityIdLabel } from '../entries';
@@ -27,8 +29,10 @@ export function AuditView() {
   const [actorName, setActorName] = useState('');
   const rangeError =
     filter.from && filter.to && filter.from > filter.to ? 'শেষের তারিখ শুরুর পরে হতে হবে' : undefined;
-  const list = useAuditLogs(filter, !rangeError);
-  const logs = list.data?.pages.flatMap((page) => page.data) ?? [];
+  const [pageSize, setPageSize] = usePageSize();
+  const list = useAuditLogs(filter, !rangeError, pageSize);
+  const pager = usePager(list, [filter, !rangeError, pageSize]);
+  const logs = pager.rows;
   const filtered = Object.values(filter).some(Boolean);
 
   /** From a button far down the list: the answer starts at the top. */
@@ -154,19 +158,7 @@ export function AuditView() {
               </li>
             ))}
           </ul>
-          {list.isFetchNextPageError ? (
-            <ErrorState onRetry={() => void list.fetchNextPage()} />
-          ) : list.hasNextPage ? (
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-11 self-center px-6"
-              disabled={list.isFetchingNextPage}
-              onClick={() => void list.fetchNextPage()}
-            >
-              {list.isFetchingNextPage ? 'আনা হচ্ছে…' : 'আরও দেখুন'}
-            </Button>
-          ) : null}
+          <Pagination pager={pager} pageSize={pageSize} onPageSizeChange={setPageSize} />
         </>
       )}
     </div>

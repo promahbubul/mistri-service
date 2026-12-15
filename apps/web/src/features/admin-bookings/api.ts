@@ -24,11 +24,15 @@ export interface AdminBookingFilter {
 /** One booking and its actions go through `bookingsApi`: the api decides by role. */
 export const adminBookingsApi = {
   /** Newest first. */
-  list: async ({ status, day, q }: AdminBookingFilter, cursor: string | undefined) =>
+  list: async (
+    { status, day, q }: AdminBookingFilter,
+    cursor: string | undefined,
+    limit = PAGE_SIZE,
+  ) =>
     apiRequest(
       {
         url: '/admin/bookings',
-        params: { status, q, ...dayRange(day), cursor, limit: PAGE_SIZE },
+        params: { status, q, ...dayRange(day), cursor, limit },
       },
       paginatedResponse(bookingSummarySchema),
     ),

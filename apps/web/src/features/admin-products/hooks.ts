@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 import { shopQueryKeys } from '@/features/shop/hooks';
 import { toApiError } from '@/lib/api-error';
 
@@ -12,11 +13,11 @@ export const adminProductQueryKeys = {
   list: (filter: AdminProductFilter) => ['admin', 'products', filter] as const,
 };
 
-/** The admin's products; "আরও দেখুন" loads the next page. */
-export function useAdminProducts(filter: AdminProductFilter) {
+/** The admin's products; "পরের" loads the next page. */
+export function useAdminProducts(filter: AdminProductFilter, pageSize = DEFAULT_PAGE_SIZE) {
   return useInfiniteQuery({
-    queryKey: adminProductQueryKeys.list(filter),
-    queryFn: ({ pageParam }) => adminProductsApi.list(filter, pageParam),
+    queryKey: [...adminProductQueryKeys.list(filter), pageSize],
+    queryFn: ({ pageParam }) => adminProductsApi.list(filter, pageParam, pageSize),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
   });

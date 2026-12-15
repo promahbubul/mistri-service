@@ -1,5 +1,6 @@
 'use client';
 
+import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 import type { BookingActionBody } from '@/contracts';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -19,11 +20,11 @@ const queryKeys = {
   candidates: ['bookings', 'candidates'] as const,
 };
 
-/** One filter of the admin's "বুকিং"; "আরও দেখুন" loads the next page. */
-export function useAdminBookings(filter: AdminBookingFilter) {
+/** One filter of the admin's "বুকিং"; "পরের" loads the next page. */
+export function useAdminBookings(filter: AdminBookingFilter, pageSize = DEFAULT_PAGE_SIZE) {
   return useInfiniteQuery({
-    queryKey: queryKeys.list(filter),
-    queryFn: ({ pageParam }) => adminBookingsApi.list(filter, pageParam),
+    queryKey: [...queryKeys.list(filter), pageSize],
+    queryFn: ({ pageParam }) => adminBookingsApi.list(filter, pageParam, pageSize),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
   });

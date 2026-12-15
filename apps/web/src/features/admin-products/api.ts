@@ -21,9 +21,9 @@ export interface AdminProductFilter {
 /** There is no GET for one product, so the list is where products are read and changed. */
 export const adminProductsApi = {
   /** In the order of the shop, switched-off products included. */
-  list: (filter: AdminProductFilter, cursor: string | undefined) =>
+  list: (filter: AdminProductFilter, cursor: string | undefined, limit = PAGE_SIZE) =>
     apiRequest(
-      { url: '/admin/products', params: { ...filter, cursor, limit: PAGE_SIZE } },
+      { url: '/admin/products', params: { ...filter, cursor, limit } },
       paginatedResponse(adminProductSchema),
     ),
   create: async (body: CreateProductBody) =>

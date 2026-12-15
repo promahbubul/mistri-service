@@ -20,9 +20,9 @@ export interface WorkerListFilter {
 
 export const adminWorkersApi = {
   /** Newest applications first. */
-  list: async ({ status, q }: WorkerListFilter, cursor: string | undefined) =>
+  list: async ({ status, q }: WorkerListFilter, cursor: string | undefined, limit = PAGE_SIZE) =>
     apiRequest(
-      { url: '/admin/workers', params: { status, q, cursor, limit: PAGE_SIZE } },
+      { url: '/admin/workers', params: { status, q, cursor, limit } },
       paginatedResponse(adminWorkerSchema),
     ),
   get: async (id: string) =>

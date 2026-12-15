@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 import { toApiError } from '@/lib/api-error';
 
 import { adminCommissionsApi } from './api';
@@ -13,11 +14,15 @@ export const adminCommissionQueryKeys = {
     ['admin', 'commissions', 'list', filter, workerId ?? 'EVERYONE'] as const,
 };
 
-/** One filter of the admin's "কমিশন", of everyone or one worker; "আরও দেখুন" loads the next page. */
-export function useAdminCommissions(filter: CommissionFilter, workerId: string | undefined) {
+/** One filter of the admin's "কমিশন", of everyone or one worker; "পরের" loads the next page. */
+export function useAdminCommissions(
+  filter: CommissionFilter,
+  workerId: string | undefined,
+  pageSize = DEFAULT_PAGE_SIZE,
+) {
   return useInfiniteQuery({
-    queryKey: adminCommissionQueryKeys.list(filter, workerId),
-    queryFn: ({ pageParam }) => adminCommissionsApi.list(filter, workerId, pageParam),
+    queryKey: [...adminCommissionQueryKeys.list(filter, workerId), pageSize],
+    queryFn: ({ pageParam }) => adminCommissionsApi.list(filter, workerId, pageParam, pageSize),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
   });

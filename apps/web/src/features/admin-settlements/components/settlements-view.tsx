@@ -4,11 +4,12 @@ import { SETTLEMENT_STATUSES, SETTLEMENT_STATUS_LABELS, type SettlementStatus } 
 import { BadgeCheck } from 'lucide-react';
 import { useState } from 'react';
 
+import { Pagination } from '@/components/data-table/pagination';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
-import { Button } from '@/components/ui/button';
 import { Chip } from '@/features/bookings/components/chip';
 import { toApiError } from '@/lib/api-error';
+import { usePageSize, usePager } from '@/lib/pagination';
 
 import { useAdminSettlements } from '../hooks';
 
@@ -36,8 +37,10 @@ const EMPTY: Record<SettlementStatus | 'ALL', { title: string; description: stri
 /** "পরিশোধ যাচাই": the payments workers sent. Opens on the ones waiting for a decision. */
 export function SettlementsView() {
   const [status, setStatus] = useState<SettlementStatus | undefined>('PENDING');
-  const list = useAdminSettlements(status);
-  const settlements = list.data?.pages.flatMap((page) => page.data) ?? [];
+  const [pageSize, setPageSize] = usePageSize();
+  const list = useAdminSettlements(status, pageSize);
+  const pager = usePager(list, [status, pageSize]);
+  const settlements = pager.rows;
   const empty = EMPTY[status ?? 'ALL'];
 
   return (
@@ -77,19 +80,7 @@ export function SettlementsView() {
               </li>
             ))}
           </ul>
-          {list.isFetchNextPageError ? (
-            <ErrorState onRetry={() => void list.fetchNextPage()} />
-          ) : list.hasNextPage ? (
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-11 self-center px-6"
-              disabled={list.isFetchingNextPage}
-              onClick={() => void list.fetchNextPage()}
-            >
-              {list.isFetchingNextPage ? 'আনা হচ্ছে…' : 'আরও দেখুন'}
-            </Button>
-          ) : null}
+          <Pagination pager={pager} pageSize={pageSize} onPageSizeChange={setPageSize} />
         </>
       )}
     </div>

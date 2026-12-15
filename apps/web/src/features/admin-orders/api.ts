@@ -28,9 +28,9 @@ export interface AdminOrderFilter {
 
 export const adminOrdersApi = {
   /** Everyone's shop orders, newest first. */
-  list: (filter: AdminOrderFilter, cursor: string | undefined) =>
+  list: (filter: AdminOrderFilter, cursor: string | undefined, limit = PAGE_SIZE) =>
     apiRequest(
-      { url: '/admin/orders', params: { ...filter, cursor, limit: PAGE_SIZE } },
+      { url: '/admin/orders', params: { ...filter, cursor, limit } },
       paginatedResponse(adminOrderSchema),
     ),
   get: async (id: string) =>
