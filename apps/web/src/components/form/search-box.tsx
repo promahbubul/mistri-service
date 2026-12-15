@@ -1,6 +1,6 @@
 'use client';
 
-import { Search } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { useEffect, useRef, type FormEvent } from 'react';
 
 import { Input } from '@/components/ui/input';
@@ -59,7 +59,7 @@ export function SearchBox({
   };
 
   return (
-    <form role="search" className={cn('relative sm:max-w-xl', className)} onSubmit={submit}>
+    <form role="search" className={cn('relative w-full sm:w-72', className)} onSubmit={submit}>
       <Search
         className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
         aria-hidden
@@ -69,11 +69,21 @@ export function SearchBox({
         aria-label={label}
         placeholder={placeholder}
         autoComplete="off"
-        className="h-11 pl-9"
+        className="h-11 pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden"
         maxLength={maxLength}
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
       />
+      {value ? (
+        <button
+          type="button"
+          aria-label="খোঁজা মুছুন"
+          className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          onClick={() => onValueChange('')}
+        >
+          <X className="size-4" aria-hidden />
+        </button>
+      ) : null}
     </form>
   );
 }

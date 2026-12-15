@@ -37,6 +37,7 @@ export interface DatePickerProps {
   className?: string;
   'aria-invalid'?: boolean;
   'aria-describedby'?: string;
+  'aria-label'?: string;
 }
 
 /** A date field with a Bangla calendar, in place of the browser's "mm/dd/yyyy". */
@@ -78,6 +79,7 @@ export function DatePicker({
             type="button"
             disabled={disabled}
             aria-describedby={aria['aria-describedby']}
+            aria-label={aria['aria-label']}
             data-invalid={aria['aria-invalid'] || undefined}
             className={cn(
               'flex h-11 w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-transparent px-3 text-left text-base transition-colors outline-none hover:border-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-invalid:border-destructive md:text-sm dark:bg-input/30',

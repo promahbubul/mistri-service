@@ -5,9 +5,9 @@ import { BadgeCheck } from 'lucide-react';
 import { useState } from 'react';
 
 import { Pagination } from '@/components/data-table/pagination';
+import { StatusTabs } from '@/components/data-table/filter-bar';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
-import { Chip } from '@/features/bookings/components/chip';
 import { toApiError } from '@/lib/api-error';
 import { usePageSize, usePager } from '@/lib/pagination';
 
@@ -45,16 +45,14 @@ export function SettlementsView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="group" aria-label="কোন পরিশোধ দেখবেন" className="flex flex-wrap gap-2">
-        {SETTLEMENT_STATUSES.map((value) => (
-          <Chip key={value} selected={status === value} onClick={() => setStatus(value)}>
-            {SETTLEMENT_STATUS_LABELS[value]}
-          </Chip>
-        ))}
-        <Chip selected={status === undefined} onClick={() => setStatus(undefined)}>
-          সব
-        </Chip>
-      </div>
+      <StatusTabs
+        label="কোন পরিশোধ দেখবেন"
+        value={status}
+        options={SETTLEMENT_STATUSES.map(
+          (value) => [value, SETTLEMENT_STATUS_LABELS[value]] as const,
+        )}
+        onChange={setStatus}
+      />
 
       {list.isPending ? (
         <ul aria-busy className="grid items-start gap-3 xl:grid-cols-2">

@@ -7,18 +7,17 @@ import {
   type AdminWorker,
   type WorkerStatus,
 } from '@/contracts';
-import { UserSearch, X } from 'lucide-react';
+import { UserSearch } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
 import { Pagination } from '@/components/data-table/pagination';
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
+import { FilterBar, StatusTabs } from '@/components/data-table/filter-bar';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { SearchBox } from '@/components/form/search-box';
 import { Avatar } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import { Chip } from '@/features/bookings/components/chip';
 import { toApiError } from '@/lib/api-error';
 import { usePageSize, usePager } from '@/lib/pagination';
 import { formatDate } from '@/lib/format';
@@ -51,37 +50,23 @@ export function AdminWorkersView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <SearchBox
-        label="নাম, ফোন বা মিস্ত্রী আইডি দিয়ে খুঁজুন"
-        placeholder="নাম, ফোন বা মিস্ত্রী আইডি"
-        maxLength={100}
-        normalize={searchText}
-        value={typed}
-        onValueChange={setTyped}
-        onSearch={search}
+      <StatusTabs
+        label="কোন মিস্ত্রীদের দেখবেন"
+        value={status}
+        options={WORKER_STATUSES.map((value) => [value, WORKER_STATUS_LABELS[value]] as const)}
+        onChange={setStatus}
       />
-      <div role="group" aria-label="কোন মিস্ত্রীদের দেখবেন" className="flex flex-wrap gap-2">
-        {WORKER_STATUSES.map((value) => (
-          <Chip key={value} selected={status === value} onClick={() => setStatus(value)}>
-            {WORKER_STATUS_LABELS[value]}
-          </Chip>
-        ))}
-        <Chip selected={status === undefined} onClick={() => setStatus(undefined)}>
-          সব
-        </Chip>
-      </div>
-      {q ? (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <p className="break-all">
-            &quot;{q}&quot; দিয়ে খোঁজা হচ্ছে
-            {status ? `, শুধু "${WORKER_STATUS_LABELS[status]}"-দের মধ্যে` : ''}
-          </p>
-          <Button variant="outline" onClick={clear}>
-            <X aria-hidden />
-            খোঁজা মুছুন
-          </Button>
-        </div>
-      ) : null}
+      <FilterBar onClear={q ? clear : undefined}>
+        <SearchBox
+          label="নাম, ফোন বা মিস্ত্রী আইডি দিয়ে খুঁজুন"
+          placeholder="নাম, ফোন বা মিস্ত্রী আইডি"
+          maxLength={100}
+          normalize={searchText}
+          value={typed}
+          onValueChange={setTyped}
+          onSearch={search}
+        />
+      </FilterBar>
 
       {list.isPending ? (
         <DataTableSkeleton />

@@ -12,10 +12,10 @@ import { useMemo, useState } from 'react';
 
 import { Pagination } from '@/components/data-table/pagination';
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
+import { StatusTabs } from '@/components/data-table/filter-bar';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Button } from '@/components/ui/button';
-import { Chip } from '@/features/bookings/components/chip';
 import { toApiError } from '@/lib/api-error';
 import { usePageSize, usePager } from '@/lib/pagination';
 
@@ -71,13 +71,14 @@ export function AdminCommissionsView() {
         </div>
       ) : null}
       {totals ? <Totals meta={totals} /> : null}
-      <div role="group" aria-label="কোন কমিশন দেখবেন" className="flex flex-wrap gap-2">
-        {COMMISSION_FILTERS.map(({ value, label }) => (
-          <Chip key={value} selected={filter === value} onClick={() => setFilter(value)}>
-            {label}
-          </Chip>
-        ))}
-      </div>
+      <StatusTabs
+        label="কোন কমিশন দেখবেন"
+        value={filter === 'ALL' ? undefined : filter}
+        options={COMMISSION_FILTERS.filter(({ value }) => value !== 'ALL').map(
+          ({ value, label }) => [value, label] as const,
+        )}
+        onChange={(next) => setFilter(next ?? 'ALL')}
+      />
       {filter === 'OVERDUE' ? (
         <p className="text-sm text-muted-foreground">
           যেসব মিস্ত্রীর বকেয়া টাকা বা দিনের সীমা পার হয়েছে, তাদের সব বকেয়া।

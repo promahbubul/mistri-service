@@ -1,16 +1,16 @@
 'use client';
 
 import { formatPhoneLocal, toBanglaDigits, type AdminCustomer } from '@/contracts';
-import { UserSearch, X } from 'lucide-react';
+import { UserSearch } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { Pagination } from '@/components/data-table/pagination';
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
+import { FilterBar } from '@/components/data-table/filter-bar';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { SearchBox } from '@/components/form/search-box';
 import { Avatar } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
 import { FormDialog } from '@/components/ui/dialog';
 import { searchText } from '@/features/admin-workers/actions';
 import { toApiError } from '@/lib/api-error';
@@ -41,24 +41,17 @@ export function AdminCustomersView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <SearchBox
-        label="নাম বা ফোন দিয়ে খুঁজুন"
-        placeholder="নাম বা ফোন নম্বর"
-        maxLength={100}
-        normalize={searchText}
-        value={typed}
-        onValueChange={setTyped}
-        onSearch={search}
-      />
-      {q ? (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <p className="break-all">&quot;{q}&quot; দিয়ে খোঁজা হচ্ছে</p>
-          <Button variant="outline" onClick={clear}>
-            <X aria-hidden />
-            খোঁজা মুছুন
-          </Button>
-        </div>
-      ) : null}
+      <FilterBar onClear={q ? clear : undefined}>
+        <SearchBox
+          label="নাম বা ফোন দিয়ে খুঁজুন"
+          placeholder="নাম বা ফোন নম্বর"
+          maxLength={100}
+          normalize={searchText}
+          value={typed}
+          onValueChange={setTyped}
+          onSearch={search}
+        />
+      </FilterBar>
 
       <FormDialog
         open={selected !== null}

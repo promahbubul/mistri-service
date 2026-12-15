@@ -1,20 +1,18 @@
 'use client';
 
 import { BOOKING_STATUSES, BOOKING_STATUS_LABELS, type BookingStatus } from '@/contracts';
-import { CalendarSearch, X } from 'lucide-react';
+import { CalendarSearch } from 'lucide-react';
 import { useState } from 'react';
 
 import { Pagination } from '@/components/data-table/pagination';
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
+import { FilterBar, StatusTabs } from '@/components/data-table/filter-bar';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { SearchBox } from '@/components/form/search-box';
-import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
-import { Label } from '@/components/ui/label';
 import { searchText } from '@/features/admin-workers/actions';
 import { BookingCard } from '@/features/bookings/components/booking-list';
-import { Chip } from '@/features/bookings/components/chip';
 import { toApiError } from '@/lib/api-error';
 import { usePageSize, usePager } from '@/lib/pagination';
 
@@ -44,50 +42,41 @@ export function AdminBookingsView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <SearchBox
-        label="বুকিং নম্বর বা গ্রাহকের ফোন দিয়ে খুঁজুন"
-        placeholder="বুকিং নম্বর বা গ্রাহকের ফোন"
-        maxLength={50}
-        normalize={searchText}
-        value={typed}
-        onValueChange={setTyped}
-        onSearch={search}
+      <StatusTabs
+        label="কোন বুকিং দেখবেন"
+        value={status}
+        options={BOOKING_STATUSES.map((value) => [value, BOOKING_STATUS_LABELS[value]] as const)}
+        onChange={setStatus}
       />
-      <div role="group" aria-label="কোন বুকিং দেখবেন" className="flex flex-wrap gap-2">
-        {BOOKING_STATUSES.map((value) => (
-          <Chip key={value} selected={status === value} onClick={() => setStatus(value)}>
-            {BOOKING_STATUS_LABELS[value]}
-          </Chip>
-        ))}
-        <Chip selected={status === undefined} onClick={() => setStatus(undefined)}>
-          সব
-        </Chip>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Label htmlFor="booking-day">কাজের দিন</Label>
+      <FilterBar
+        onClear={
+          q || day
+            ? () => {
+                setTyped('');
+                setQ(undefined);
+                setDay('');
+              }
+            : undefined
+        }
+      >
+        <SearchBox
+          label="বুকিং নম্বর বা গ্রাহকের ফোন দিয়ে খুঁজুন"
+          placeholder="বুকিং নম্বর বা গ্রাহকের ফোন"
+          maxLength={50}
+          normalize={searchText}
+          value={typed}
+          onValueChange={setTyped}
+          onSearch={search}
+        />
         <DatePicker
           id="booking-day"
-          className="w-56"
-          placeholder="যেকোনো দিন"
+          aria-label="কাজের দিন"
+          className="w-full sm:w-56"
+          placeholder="কাজের দিন: যেকোনো"
           value={day}
           onChange={setDay}
         />
-      </div>
-      {q ? (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <p className="break-all">&quot;{q}&quot; দিয়ে খোঁজা হচ্ছে</p>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setTyped('');
-              setQ(undefined);
-            }}
-          >
-            <X aria-hidden />
-            খোঁজা মুছুন
-          </Button>
-        </div>
-      ) : null}
+      </FilterBar>
 
       {list.isPending ? (
         <DataTableSkeleton />
