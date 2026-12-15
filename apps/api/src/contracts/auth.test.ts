@@ -27,8 +27,13 @@ const user = {
 describe('registerBodySchema', () => {
   it('normalises the phone and trims the name', () => {
     expect(
-      registerBodySchema.parse({ phone: '01712345678', name: ' রহিমা ', password: 'abc123' }),
-    ).toEqual({ phone: '+8801712345678', name: 'রহিমা', password: 'abc123' });
+      registerBodySchema.parse({
+        phone: '01712345678',
+        name: ' রহিমা ',
+        password: 'abc123',
+        otp: ' 123456 ',
+      }),
+    ).toEqual({ phone: '+8801712345678', name: 'রহিমা', password: 'abc123', otp: '123456' });
   });
 
   it('rejects a short password with a Bangla message', () => {
@@ -44,7 +49,7 @@ describe('registerBodySchema', () => {
   });
 
   it('rejects a password over 72 bytes (bcrypt limit), counting Bangla as multi-byte', () => {
-    const base = { phone: '01712345678', name: 'রহিমা' };
+    const base = { phone: '01712345678', name: 'রহিমা', otp: '123456' };
     expect(registerBodySchema.safeParse({ ...base, password: 'a'.repeat(72) }).success).toBe(true);
     expect(registerBodySchema.safeParse({ ...base, password: 'a'.repeat(73) }).success).toBe(false);
     // 25 Bangla letters = 75 bytes in UTF-8
@@ -163,16 +168,16 @@ describe('admin reset and error codes', () => {
     expect(adminResetPasswordResponseSchema.parse({ temporaryPassword: 't' })).toBeTruthy();
   });
 
-  it('has the password-login error codes and no OTP codes', () => {
+  it('has the password-login and OTP error codes', () => {
     expect(API_ERROR_CODES).toEqual(
       expect.arrayContaining([
         'INVALID_CREDENTIALS',
         'ACCOUNT_LOCKED',
         'PHONE_ALREADY_REGISTERED',
         'USER_BLOCKED',
+        'INVALID_OTP',
       ]),
     );
-    expect(API_ERROR_CODES.some((code) => code.startsWith('OTP_'))).toBe(false);
   });
 });
 

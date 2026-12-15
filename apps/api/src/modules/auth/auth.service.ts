@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 
 import { Prisma, type PrismaClient, type User } from '../../db/index.ts';
 import {
@@ -7,6 +7,9 @@ import {
   type AuthUser,
   type LoginBody,
   type RegisterBody,
+  type ResetPasswordBody,
+  type SendOtpBody,
+  type SendOtpResponse,
 } from '../../contracts/index.ts';
 import bcrypt from 'bcryptjs';
 
@@ -34,7 +37,7 @@ export interface Session {
 
 export interface AuthServiceDeps {
   prisma: PrismaClient;
-  env: Pick<Env, 'JWT_ACCESS_SECRET' | 'BCRYPT_COST'>;
+  env: Pick<Env, 'JWT_ACCESS_SECRET' | 'BCRYPT_COST' | 'DEFAULT_OTP'>;
   storage: Pick<Storage, 'tryPublicUrl'>;
 }
 
@@ -44,6 +47,12 @@ const invalidSession = () =>
   new AppError(401, 'UNAUTHENTICATED', 'সেশন শেষ হয়ে গেছে, আবার লগইন করুন');
 const userBlocked = () =>
   new AppError(403, 'USER_BLOCKED', 'আপনার অ্যাকাউন্ট বন্ধ করা হয়েছে, সাপোর্টে যোগাযোগ করুন');
+
+const phoneTaken = () =>
+  new AppError(409, 'PHONE_ALREADY_REGISTERED', 'এই নম্বরে আগেই অ্যাকাউন্ট আছে');
+const noAccount = () => new AppError(404, 'NOT_FOUND', 'এই নম্বরে কোনো অ্যাকাউন্ট নেই');
+const invalidOtp = () =>
+  new AppError(400, 'INVALID_OTP', 'OTP ভুল', [{ path: 'body.otp', message: 'OTP ভুল' }]);
 
 /** Thrown inside the rotation transaction when another request already used the token. */
 class RefreshTokenReused extends Error {}
@@ -87,6 +96,16 @@ export function createAuthService({ prisma, env, storage }: AuthServiceDeps) {
     };
   }
 
+  /**
+   * Decision 0007: one default code, no SMS. Compared in constant time; the per-IP rate limit on
+   * the routes keeps guessing slow. Real SMS OTP replaces only this check.
+   */
+  function checkOtp(otp: string): void {
+    const expected = Buffer.from(env.DEFAULT_OTP);
+    const given = Buffer.from(otp);
+    if (given.length !== expected.length || !timingSafeEqual(given, expected)) throw invalidOtp();
+  }
+
   async function revokeFamily(familyId: string): Promise<void> {
     await prisma.refreshToken.updateMany({
       where: { familyId, revokedAt: null },
@@ -98,8 +117,64 @@ export function createAuthService({ prisma, env, storage }: AuthServiceDeps) {
     /** A new session (new token family) for a user, e.g. after a password change. */
     startSession: issueSession,
 
-    /** New CUSTOMER account. Workers apply later through POST /workers/apply. */
+    /**
+     * Before sign-up or a forgotten password. Says at once when the phone cannot be used for it.
+     * Decision 0007: nothing is sent yet, the default OTP works.
+     */
+    async sendOtp(body: SendOtpBody): Promise<SendOtpResponse> {
+      const user = await prisma.user.findUnique({
+        where: { phone: body.phone },
+        select: { id: true },
+      });
+      if (body.purpose === 'REGISTER' && user) throw phoneTaken();
+      if (body.purpose === 'RESET_PASSWORD' && !user) throw noAccount();
+      return { sent: false };
+    },
+
+    /**
+     * Forgotten password with the OTP, for every role. The new password ends every session and
+     * unlocks the account; the user is signed in with a new one.
+     */
+    async resetPassword(body: ResetPasswordBody, meta: RequestMeta): Promise<Session> {
+      checkOtp(body.otp);
+      const user = await prisma.user.findUnique({ where: { phone: body.phone } });
+      if (!user) throw noAccount();
+      if (user.status === 'BLOCKED') throw userBlocked();
+      const passwordHash = await bcrypt.hash(body.newPassword, env.BCRYPT_COST);
+      const updated = await prisma.$transaction(async (tx) => {
+        await tx.refreshToken.updateMany({
+          where: { userId: user.id, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+        await tx.auditLog.create({
+          data: {
+            actorId: user.id,
+            action: 'USER_PASSWORD_RESET_OTP',
+            entity: 'User',
+            entityId: user.id,
+            before: { mustChangePassword: user.mustChangePassword },
+            after: { mustChangePassword: false },
+            ip: meta.ip,
+            userAgent: meta.userAgent,
+          },
+        });
+        return tx.user.update({
+          where: { id: user.id },
+          data: {
+            passwordHash,
+            mustChangePassword: false,
+            failedLoginCount: 0,
+            lockedUntil: null,
+            lastLoginAt: new Date(),
+          },
+        });
+      });
+      return issueSession(updated, meta);
+    },
+
+    /** New CUSTOMER account, after the OTP. Workers apply later through POST /workers/apply. */
     async register(body: RegisterBody, meta: RequestMeta): Promise<Session> {
+      checkOtp(body.otp);
       const passwordHash = await bcrypt.hash(body.password, env.BCRYPT_COST);
       let user: User;
       try {
@@ -108,7 +183,7 @@ export function createAuthService({ prisma, env, storage }: AuthServiceDeps) {
         });
       } catch (err) {
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-          throw new AppError(409, 'PHONE_ALREADY_REGISTERED', 'এই নম্বরে আগেই অ্যাকাউন্ট আছে');
+          throw phoneTaken();
         }
         throw err;
       }

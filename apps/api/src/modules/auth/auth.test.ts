@@ -22,6 +22,7 @@ import {
 const PHONE = '+8801700000001';
 const PASSWORD = 'correct-horse-1';
 const MOBILE = { 'X-Client': 'mobile' };
+const OTP = testEnv.DEFAULT_OTP;
 
 describe.skipIf(!testDatabaseUrl)('auth (integration, TEST_DATABASE_URL)', () => {
   let prisma: PrismaClient;
@@ -67,7 +68,7 @@ describe.skipIf(!testDatabaseUrl)('auth (integration, TEST_DATABASE_URL)', () =>
     it('creates a CUSTOMER, returns tokens and sets the refresh cookie', async () => {
       const res = await request(app)
         .post('/api/v1/auth/register')
-        .send({ phone: '01700000001', name: 'রহিম', password: PASSWORD });
+        .send({ phone: '01700000001', name: 'রহিম', password: PASSWORD, otp: OTP });
 
       expect(res.status).toBe(201);
       expect(res.body.data.user).toMatchObject({
@@ -95,7 +96,7 @@ describe.skipIf(!testDatabaseUrl)('auth (integration, TEST_DATABASE_URL)', () =>
       const res = await request(app)
         .post('/api/v1/auth/register')
         .set(MOBILE)
-        .send({ phone: PHONE, name: 'রহিম', password: PASSWORD });
+        .send({ phone: PHONE, name: 'রহিম', password: PASSWORD, otp: OTP });
       expect(res.status).toBe(201);
       expect(res.body.data.refreshToken).toEqual(expect.any(String));
     });
@@ -104,7 +105,7 @@ describe.skipIf(!testDatabaseUrl)('auth (integration, TEST_DATABASE_URL)', () =>
       await createUser();
       const res = await request(app)
         .post('/api/v1/auth/register')
-        .send({ phone: '01700-000001', name: 'করিম', password: PASSWORD });
+        .send({ phone: '01700-000001', name: 'করিম', password: PASSWORD, otp: OTP });
       expect(res.status).toBe(409);
       expect(res.body.error.code).toBe('PHONE_ALREADY_REGISTERED');
     });
@@ -112,12 +113,134 @@ describe.skipIf(!testDatabaseUrl)('auth (integration, TEST_DATABASE_URL)', () =>
     it('returns 400 for a short password and a bad phone', async () => {
       const res = await request(app)
         .post('/api/v1/auth/register')
-        .send({ phone: '12345', name: 'রহিম', password: '123' });
+        .send({ phone: '12345', name: 'রহিম', password: '123', otp: OTP });
       expect(res.status).toBe(400);
       expect(res.body.error.details.map((d: { path: string }) => d.path)).toEqual([
         'body.phone',
         'body.password',
       ]);
+    });
+
+    it('refuses a missing or wrong OTP and creates nothing', async () => {
+      const missing = await request(app)
+        .post('/api/v1/auth/register')
+        .send({ phone: PHONE, name: 'রহিম', password: PASSWORD });
+      expect(missing.status).toBe(400);
+      expect(missing.body.error.details[0].path).toBe('body.otp');
+
+      const wrong = await request(app)
+        .post('/api/v1/auth/register')
+        .send({ phone: PHONE, name: 'রহিম', password: PASSWORD, otp: '000000' });
+      expect(wrong.status).toBe(400);
+      expect(wrong.body.error).toMatchObject({
+        code: 'INVALID_OTP',
+        details: [{ path: 'body.otp', message: 'OTP ভুল' }],
+      });
+      expect(await prisma.user.count()).toBe(0);
+    });
+  });
+
+  describe('POST /auth/otp', () => {
+    it('answers for a new phone when signing up and a known one when resetting', async () => {
+      const register = await request(app)
+        .post('/api/v1/auth/otp')
+        .send({ phone: PHONE, purpose: 'REGISTER' });
+      expect(register.status).toBe(200);
+      expect(register.body.data).toEqual({ sent: false });
+
+      await createUser();
+      const reset = await request(app)
+        .post('/api/v1/auth/otp')
+        .send({ phone: '01700000001', purpose: 'RESET_PASSWORD' });
+      expect(reset.status).toBe(200);
+    });
+
+    it('says at once when the phone cannot be used', async () => {
+      const unknown = await request(app)
+        .post('/api/v1/auth/otp')
+        .send({ phone: PHONE, purpose: 'RESET_PASSWORD' });
+      expect(unknown.status).toBe(404);
+
+      await createUser();
+      const taken = await request(app)
+        .post('/api/v1/auth/otp')
+        .send({ phone: PHONE, purpose: 'REGISTER' });
+      expect(taken.status).toBe(409);
+      expect(taken.body.error.code).toBe('PHONE_ALREADY_REGISTERED');
+    });
+
+    it('returns 400 for a bad phone or purpose', async () => {
+      const res = await request(app)
+        .post('/api/v1/auth/otp')
+        .send({ phone: '12345', purpose: 'LOGIN' });
+      expect(res.status).toBe(400);
+      expect(res.body.error.details.map((d: { path: string }) => d.path)).toEqual([
+        'body.phone',
+        'body.purpose',
+      ]);
+    });
+  });
+
+  describe('POST /auth/password/reset', () => {
+    const NEW_PASSWORD = 'new-horse-2';
+    const reset = (body: Record<string, string>) =>
+      request(app).post('/api/v1/auth/password/reset').set(MOBILE).send(body);
+
+    it('sets the new password, ends old sessions, unlocks and signs in, for any role', async () => {
+      const admin = await createUser({ role: 'ADMIN', mustChangePassword: true });
+      const old = await login();
+      await prisma.user.update({
+        where: { id: admin.id },
+        data: { failedLoginCount: 3, lockedUntil: new Date(Date.now() + 60_000) },
+      });
+
+      const res = await reset({ phone: PHONE, otp: OTP, newPassword: NEW_PASSWORD });
+      expect(res.status).toBe(200);
+      expect(res.body.data.user).toMatchObject({ role: 'ADMIN', mustChangePassword: false });
+      expect(res.body.data.refreshToken).toEqual(expect.any(String));
+
+      const stale = await request(app)
+        .post('/api/v1/auth/refresh')
+        .set(MOBILE)
+        .send({ refreshToken: old.body.data.refreshToken });
+      expect(stale.status).toBe(401);
+      expect((await login()).status).toBe(401);
+      expect(
+        (
+          await request(app)
+            .post('/api/v1/auth/login')
+            .send({ phone: PHONE, password: NEW_PASSWORD })
+        ).status,
+      ).toBe(200);
+      const audit = await prisma.auditLog.findFirstOrThrow({
+        where: { action: 'USER_PASSWORD_RESET_OTP' },
+      });
+      expect(audit).toMatchObject({ actorId: admin.id, entity: 'User', entityId: admin.id });
+      expect(JSON.stringify(audit)).not.toContain(NEW_PASSWORD);
+    });
+
+    it('refuses a wrong OTP and keeps the old password', async () => {
+      await createUser();
+      const res = await reset({ phone: PHONE, otp: '000000', newPassword: NEW_PASSWORD });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('INVALID_OTP');
+      expect((await login()).status).toBe(200);
+    });
+
+    it('returns 404 for an unknown phone and 403 for a blocked account', async () => {
+      const unknown = await reset({ phone: PHONE, otp: OTP, newPassword: NEW_PASSWORD });
+      expect(unknown.status).toBe(404);
+
+      await createUser({ status: 'BLOCKED' });
+      const blocked = await reset({ phone: PHONE, otp: OTP, newPassword: NEW_PASSWORD });
+      expect(blocked.status).toBe(403);
+      expect(blocked.body.error.code).toBe('USER_BLOCKED');
+    });
+
+    it('returns 400 for a short new password', async () => {
+      const res = await reset({ phone: PHONE, otp: OTP, newPassword: '123' });
+      expect(res.status).toBe(400);
+      expect(res.body.error.details[0].path).toBe('body.newPassword');
     });
   });
 

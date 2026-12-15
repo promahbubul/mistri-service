@@ -45,6 +45,7 @@ export function workerAuditAction(action: AdminWorkerAction): WorkerAuditAction 
 export type AuditAction =
   | 'USER_PASSWORD_CHANGED'
   | 'USER_PASSWORD_RESET'
+  | 'USER_PASSWORD_RESET_OTP'
   | 'SKILL_CREATED'
   | 'SKILL_UPDATED'
   | 'AREA_CREATED'
@@ -71,6 +72,7 @@ export type AuditAction =
 export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   USER_PASSWORD_CHANGED: 'পাসওয়ার্ড বদল',
   USER_PASSWORD_RESET: 'পাসওয়ার্ড রিসেট (অ্যাডমিন)',
+  USER_PASSWORD_RESET_OTP: 'পাসওয়ার্ড রিসেট (OTP)',
   SKILL_CREATED: 'বিভাগ যোগ',
   SKILL_UPDATED: 'বিভাগ বদল',
   AREA_CREATED: 'এলাকা যোগ',
