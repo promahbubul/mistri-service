@@ -95,6 +95,9 @@ import {
   portfolioItemSchema,
   refreshBodySchema,
   registerBodySchema,
+  resetPasswordBodySchema,
+  sendOtpBodySchema,
+  sendOtpResponseSchema,
   resolveBookingBodySchema,
   reviewSchema,
   signUploadBodySchema,
@@ -183,6 +186,29 @@ export function buildOpenApiDocument(): OpenApiDocument {
   });
 
   // Auth
+  registry.registerPath({
+    method: 'post',
+    path: '/auth/otp',
+    tags: ['auth'],
+    summary:
+      'Ask for an OTP before sign-up or a forgotten password (decision 0007: none is sent yet)',
+    request: { body: { content: json(sendOtpBodySchema) } },
+    responses: {
+      200: ok('The phone can be used for this; type the OTP next', sendOtpResponseSchema),
+      ...errors(400, 404, 409, 429),
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/auth/password/reset',
+    tags: ['auth'],
+    summary: 'Set a new password with the OTP and sign in (every other session ends)',
+    request: { headers: MOBILE_HEADER, body: { content: json(resetPasswordBodySchema) } },
+    responses: {
+      200: ok('Signed in with the new password', authTokensResponseSchema),
+      ...errors(400, 403, 404, 429),
+    },
+  });
   registry.registerPath({
     method: 'post',
     path: '/auth/register',

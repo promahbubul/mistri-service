@@ -2,6 +2,7 @@
 
 - **অবস্থা:** ✅ গৃহীত (মাহবুব, ২০২৬-১২-১০)
 - **বাতিল করে:** [0001-sms-gateway.md](0001-sms-gateway.md) (এখন স্থগিত)
+- **আংশিক বদল:** [0007-default-otp.md](0007-default-otp.md) (রেজিস্ট্রেশন আর পাসওয়ার্ড ভুলে গেলে টেস্টের OTP)
 - **কোড:** PR #10 (`packages/db` migration `replace_otp_with_password`, `packages/shared/src/auth.ts`)
 
 ## প্রেক্ষাপট

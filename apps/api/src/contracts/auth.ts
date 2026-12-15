@@ -1,6 +1,7 @@
 /**
- * Auth contract (Phase C): phone + password login (decision 0002, no SMS OTP),
- * token refresh, logout, the current user and admin password reset.
+ * Auth contract (Phase C): phone + password login (decision 0002), an OTP when signing up and
+ * when the password is forgotten (decision 0007: for now one default OTP, no SMS), token refresh,
+ * logout, the current user and admin password reset.
  * apps/api validates with these; web and mobile build their forms and types from them.
  */
 import { z } from 'zod';
@@ -34,11 +35,42 @@ const nameSchema = z
 /** ISO 8601 timestamp in UTC, as sent over JSON. */
 const timestampSchema = z.iso.datetime({ message: 'সঠিক সময় নয়' });
 
+// ── POST /auth/otp ──────────────────────────────────────────────────────
+
+export const OTP_LENGTH = 6;
+export const OTP_PURPOSES = ['REGISTER', 'RESET_PASSWORD'] as const;
+export type OtpPurpose = (typeof OTP_PURPOSES)[number];
+export const otpPurposeSchema = z.enum(OTP_PURPOSES).meta({ id: 'OtpPurpose' });
+
+/** The code the user types, in English digits (the apps turn Bangla digits into these). */
+export const otpSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, '৬ সংখ্যার OTP দিন')
+  .meta({ id: 'Otp', example: '123456' });
+
+/**
+ * Asks for a code before signing up or resetting the password. REGISTER answers 409 when the
+ * phone already has an account, RESET_PASSWORD 404 when it has none, so the user learns it before
+ * typing the code. Decision 0007: no SMS is sent for now; the default OTP works.
+ */
+export const sendOtpBodySchema = z
+  .object({ phone: bdPhoneSchema, purpose: otpPurposeSchema })
+  .meta({ id: 'SendOtpBody' });
+export type SendOtpBody = z.infer<typeof sendOtpBodySchema>;
+
+export const sendOtpResponseSchema = z
+  .object({
+    sent: z.boolean().meta({ description: 'False while no SMS is sent (decision 0007).' }),
+  })
+  .meta({ id: 'SendOtpResponse' });
+export type SendOtpResponse = z.infer<typeof sendOtpResponseSchema>;
+
 // ── POST /auth/register, POST /auth/login ───────────────────────────────
 
 /** Creates a CUSTOMER. Becoming a worker goes through POST /workers/apply (Phase D). */
 export const registerBodySchema = z
-  .object({ phone: bdPhoneSchema, name: nameSchema, password: passwordSchema })
+  .object({ phone: bdPhoneSchema, name: nameSchema, password: passwordSchema, otp: otpSchema })
   .meta({ id: 'RegisterBody' });
 export type RegisterBody = z.infer<typeof registerBodySchema>;
 
@@ -79,6 +111,17 @@ export const authTokensResponseSchema = z
   })
   .meta({ id: 'AuthTokensResponse' });
 export type AuthTokensResponse = z.infer<typeof authTokensResponseSchema>;
+
+// ── POST /auth/password/reset ───────────────────────────────────────────
+
+/**
+ * Forgotten password, done by the user with the OTP (any role). Sets the new password, ends every
+ * other session and signs in: answers like /auth/login.
+ */
+export const resetPasswordBodySchema = z
+  .object({ phone: bdPhoneSchema, otp: otpSchema, newPassword: passwordSchema })
+  .meta({ id: 'ResetPasswordBody' });
+export type ResetPasswordBody = z.infer<typeof resetPasswordBodySchema>;
 
 // ── POST /auth/refresh, POST /auth/logout ───────────────────────────────
 
@@ -132,7 +175,8 @@ export type ChangePasswordBody = z.infer<typeof changePasswordBodySchema>;
 // ── POST /admin/users/:id/reset-password ────────────────────────────────
 
 /**
- * Forgotten password: the user calls support, the admin verifies them and resets.
+ * Forgotten password, when the OTP does not help: the user calls support, the admin verifies them
+ * and resets.
  * The temporary password is shown once to the admin (never stored in plain text or logged);
  * the user must set a new one at the next login (mustChangePassword).
  */

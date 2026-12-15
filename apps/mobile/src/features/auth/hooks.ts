@@ -1,4 +1,4 @@
-import type { ChangePasswordBody, LoginBody, RegisterBody } from '@/contracts';
+import type { ChangePasswordBody, LoginBody, RegisterBody, ResetPasswordBody } from '@/contracts';
 import { useMutation } from '@tanstack/react-query';
 
 import { useSession } from '@/lib/session';
@@ -17,6 +17,18 @@ export function useRegister() {
   const { startSession } = useSession();
   return useMutation({
     mutationFn: async (body: RegisterBody) => startSession(await authApi.register(body)),
+  });
+}
+
+export function useSendOtp() {
+  return useMutation({ mutationFn: authApi.sendOtp });
+}
+
+/** Forgotten password with the OTP: a new password and a new session. */
+export function useResetPassword() {
+  const { startSession } = useSession();
+  return useMutation({
+    mutationFn: async (body: ResetPasswordBody) => startSession(await authApi.resetPassword(body)),
   });
 }
 

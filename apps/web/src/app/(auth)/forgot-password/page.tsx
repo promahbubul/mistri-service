@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { AuthCard } from '@/features/auth/components/auth-card';
+import { ResetPasswordForm } from '@/features/auth/components/reset-password-form';
 import { SupportContact } from '@/features/auth/components/support-contact';
 
 export const metadata: Metadata = { title: 'পাসওয়ার্ড ভুলে গেছেন' };
 
-/** No self-service reset: support checks who is calling and the admin sets a temporary password. */
+/** Reset with the OTP (decision 0007); support stays the way out when that does not work. */
 export default function ForgotPasswordPage() {
   return (
     <AuthCard
@@ -17,12 +18,13 @@ export default function ForgotPasswordPage() {
         </Link>
       }
     >
-      <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed">
-        <li>যে নম্বরে অ্যাকাউন্ট খুলেছেন, সেই নম্বর থেকে সাপোর্টে কল করুন।</li>
-        <li>যাচাইয়ের পর আপনাকে একটি অস্থায়ী পাসওয়ার্ড দেওয়া হবে।</li>
-        <li>সেটা দিয়ে লগইন করলে নতুন পাসওয়ার্ড বানাতে বলা হবে।</li>
-      </ol>
-      <SupportContact />
+      <ResetPasswordForm />
+      <div className="flex flex-col gap-2 border-t pt-4">
+        <p className="text-sm text-muted-foreground">
+          OTP দিয়ে না হলে, যে নম্বরে অ্যাকাউন্ট খুলেছেন সেই নম্বর থেকে সাপোর্টে কল করুন।
+        </p>
+        <SupportContact />
+      </div>
     </AuthCard>
   );
 }

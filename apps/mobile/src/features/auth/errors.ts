@@ -9,6 +9,7 @@ const AUTH_MESSAGES: Record<string, string> = {
     'অনেকবার ভুল পাসওয়ার্ড দেওয়ায় অ্যাকাউন্ট কিছুক্ষণের জন্য বন্ধ আছে। ১৫ মিনিট পরে আবার চেষ্টা করুন।',
   USER_BLOCKED: 'এই অ্যাকাউন্ট বন্ধ করা হয়েছে। সাহায্যের জন্য সাপোর্টে যোগাযোগ করুন।',
   PHONE_ALREADY_REGISTERED: 'এই নম্বরে আগেই অ্যাকাউন্ট খোলা হয়েছে। লগইন করুন।',
+  INVALID_OTP: 'OTP ভুল। আবার দেখে লিখুন।',
   RATE_LIMITED: 'অনেকবার চেষ্টা হয়েছে। একটু পরে আবার চেষ্টা করুন।',
 };
 
@@ -24,7 +25,9 @@ export function applyApiError<T extends FieldValues>(
   const apiError = toApiError(error);
   let unplaced = false;
   for (const [path, message] of Object.entries(apiError.fieldErrors())) {
-    const field = fields.find((f) => f === path);
+    // The api names the part too: "body.phone".
+    const name = path.replace(/^(body|query|params)\./, '');
+    const field = fields.find((f) => f === name);
     if (field) setError(field, { type: 'server', message });
     else unplaced = true;
   }

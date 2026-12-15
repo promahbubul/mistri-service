@@ -25,8 +25,14 @@ export interface BffConfig {
   secureCookies: boolean;
 }
 
-/** Responses that start a session: login, register, refresh, and a password change. */
-const SESSION_PATHS = new Set(['auth/login', 'auth/register', 'auth/refresh', 'me/password']);
+/** Responses that start a session: login, register, refresh, a password change or reset. */
+const SESSION_PATHS = new Set([
+  'auth/login',
+  'auth/register',
+  'auth/refresh',
+  'auth/password/reset',
+  'me/password',
+]);
 const SAFE_METHODS = new Set(['GET', 'HEAD']);
 /** Request headers worth forwarding; everything else (cookies, host…) is dropped. */
 const FORWARD_HEADERS = ['accept', 'accept-language', 'content-type', 'user-agent'];

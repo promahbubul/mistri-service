@@ -4,6 +4,8 @@ import type {
   LogoutBody,
   RefreshBody,
   RegisterBody,
+  ResetPasswordBody,
+  SendOtpBody,
 } from '../../contracts/index.ts';
 import type { CookieOptions, Request, RequestHandler, Response } from 'express';
 
@@ -65,6 +67,15 @@ export function createAuthController(service: AuthService, env: Pick<Env, 'NODE_
     sendSession(req, res, session, 201, env);
   };
 
+  const sendOtp: RequestHandler = async (req, res) => {
+    res.json({ data: await service.sendOtp(req.body as SendOtpBody) });
+  };
+
+  const resetPassword: RequestHandler = async (req, res) => {
+    const session = await service.resetPassword(req.body as ResetPasswordBody, requestMeta(req));
+    sendSession(req, res, session, 200, env);
+  };
+
   const login: RequestHandler = async (req, res) => {
     const session = await service.login(req.body as LoginBody, requestMeta(req));
     sendSession(req, res, session, 200, env);
@@ -83,5 +94,5 @@ export function createAuthController(service: AuthService, env: Pick<Env, 'NODE_
     res.status(204).end();
   };
 
-  return { register, login, refresh, logout };
+  return { sendOtp, register, resetPassword, login, refresh, logout };
 }

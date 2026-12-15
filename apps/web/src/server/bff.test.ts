@@ -90,6 +90,24 @@ describe('session responses', () => {
     expect(await received?.json()).toEqual({ phone: 'x', password: 'y' });
   });
 
+  it('signs in after a password reset with the OTP', async () => {
+    server.use(
+      http.post(`${API}/api/v1/auth/password/reset`, () => HttpResponse.json(tokensBody())),
+    );
+    const response = await handleBffRequest(
+      browserRequest('auth/password/reset', {
+        body: JSON.stringify({ phone: 'x', otp: '123456', newPassword: 'new-pass-1' }),
+      }),
+      'auth/password/reset',
+      config,
+    );
+    expect(response.status).toBe(200);
+    expect(await response.text()).not.toContain('secret-access');
+    expect(response.headers.getSetCookie()).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^mistri_at=secret-access;/)]),
+    );
+  });
+
   it('refuses an API answer that does not match the contract', async () => {
     server.use(http.post(`${API}/api/v1/auth/login`, () => HttpResponse.json({ data: {} })));
     const response = await handleBffRequest(

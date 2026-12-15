@@ -90,7 +90,7 @@ import { createUsersService } from './modules/users/users.service.ts';
 
 export type AppEnv = Pick<
   Env,
-  'NODE_ENV' | 'CORS_ORIGINS' | 'JWT_ACCESS_SECRET' | 'BCRYPT_COST' | 'CRON_SECRET'
+  'NODE_ENV' | 'CORS_ORIGINS' | 'JWT_ACCESS_SECRET' | 'BCRYPT_COST' | 'CRON_SECRET' | 'DEFAULT_OTP'
 >;
 
 export interface AppDeps {

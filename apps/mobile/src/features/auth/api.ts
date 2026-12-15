@@ -5,6 +5,9 @@ import {
   type ChangePasswordBody,
   type LoginBody,
   type RegisterBody,
+  type ResetPasswordBody,
+  type SendOtpBody,
+  sendOtpResponseSchema,
 } from '@/contracts';
 
 import { apiClient, apiRequest } from '@/lib/api-client';
@@ -18,6 +21,15 @@ const startSession = async (url: string, data: unknown) =>
 export const authApi = {
   login: (body: LoginBody) => startSession('/auth/login', body),
   register: (body: RegisterBody) => startSession('/auth/register', body),
+  /** Decision 0007: nothing is sent yet; says only whether the phone can be used for this. */
+  sendOtp: async (data: SendOtpBody) =>
+    (
+      await apiRequest(
+        { url: '/auth/otp', method: 'POST', data },
+        dataResponse(sendOtpResponseSchema),
+      )
+    ).data,
+  resetPassword: (body: ResetPasswordBody) => startSession('/auth/password/reset', body),
   changePassword: (body: ChangePasswordBody) => startSession('/me/password', body),
   me: async () => (await apiRequest({ url: '/me' }, dataResponse(meResponseSchema))).data,
   /** Revokes the refresh token on the server. */

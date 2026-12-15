@@ -13,6 +13,7 @@ export const testEnv: AppEnv = {
   CORS_ORIGINS: ['https://mistri.example'],
   JWT_ACCESS_SECRET: 'test-only-secret-that-is-long-enough-123456',
   BCRYPT_COST: 10,
+  DEFAULT_OTP: '123456',
 };
 
 /** TEST_DATABASE_URL from the environment (CI) or apps/api/.env (local). Nothing else is read from .env. */

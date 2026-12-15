@@ -59,6 +59,8 @@ describe('GET /api/v1/docs', () => {
       '/areas',
       '/auth/login',
       '/auth/logout',
+      '/auth/otp',
+      '/auth/password/reset',
       '/auth/refresh',
       '/auth/register',
       '/bookings',

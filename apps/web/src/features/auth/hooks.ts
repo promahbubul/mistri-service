@@ -36,6 +36,19 @@ export function useRegister() {
   });
 }
 
+export function useSendOtp() {
+  return useMutation({ mutationFn: authApi.sendOtp });
+}
+
+/** Forgotten password with the OTP; signs in with the new one. */
+export function useResetPassword() {
+  const storeUser = useStoreUser();
+  return useMutation({
+    mutationFn: authApi.resetPassword,
+    onSuccess: ({ user }) => storeUser(user),
+  });
+}
+
 export function useChangePassword() {
   const storeUser = useStoreUser();
   return useMutation({

@@ -26,6 +26,15 @@ const envSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
   /** bcrypt work factor. 10 ≈ 70 ms per hash; Hostinger has one CPU core. */
   BCRYPT_COST: z.coerce.number().int().min(10).max(14).default(10),
+  /**
+   * Decision 0007, for testing: no SMS is sent, and this one code verifies every sign-up and
+   * forgotten password. Anyone who knows it can reset any account, so keep it out of the apps and
+   * replace it with real SMS OTP before launch.
+   */
+  DEFAULT_OTP: z
+    .string()
+    .regex(/^\d{6}$/, '6 digits')
+    .default('123456'),
   /** Cloudinary (docs/STORAGE.md). Optional outside production: uploads answer 503 without them. */
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),

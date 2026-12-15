@@ -3,6 +3,8 @@ import {
   logoutBodySchema,
   refreshBodySchema,
   registerBodySchema,
+  resetPasswordBodySchema,
+  sendOtpBodySchema,
 } from '../../contracts/index.ts';
 import { Router } from 'express';
 
@@ -24,6 +26,13 @@ export function authRoutes(controller: ReturnType<typeof createAuthController>):
     credentials,
     validate({ body: registerBodySchema }),
     controller.register,
+  );
+  router.post('/otp', credentials, validate({ body: sendOtpBodySchema }), controller.sendOtp);
+  router.post(
+    '/password/reset',
+    credentials,
+    validate({ body: resetPasswordBodySchema }),
+    controller.resetPassword,
   );
   router.post('/login', credentials, validate({ body: loginBodySchema }), controller.login);
   router.post(
