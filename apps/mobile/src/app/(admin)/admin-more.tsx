@@ -1,5 +1,12 @@
 import { router } from 'expo-router';
-import { HandCoins, KeyRound, MessageSquareWarning, ReceiptText, Users } from 'lucide-react-native';
+import {
+  HandCoins,
+  KeyRound,
+  MessageSquareWarning,
+  ReceiptText,
+  ShoppingBag,
+  Users,
+} from 'lucide-react-native';
 
 import { AccountCard } from '@/components/account-card';
 import { SignOutButton } from '@/components/sign-out-button';
@@ -38,6 +45,14 @@ export default function AdminMoreScreen() {
           title="অভিযোগ"
           icon={<MessageSquareWarning size={20} color={colors.primary} />}
           onPress={() => router.push('/admin-complaints')}
+        />
+      </Card>
+      <Card>
+        <ListItem
+          title="অর্ডার"
+          subtitle="শপের অর্ডার আর টাকা যাচাই"
+          icon={<ShoppingBag size={20} color={colors.primary} />}
+          onPress={() => router.push('/admin-orders')}
         />
       </Card>
       <Card>
