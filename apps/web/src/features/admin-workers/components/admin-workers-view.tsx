@@ -11,6 +11,7 @@ import { UserSearch, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { Pagination } from '@/components/data-table/pagination';
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
@@ -19,6 +20,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/features/bookings/components/chip';
 import { toApiError } from '@/lib/api-error';
+import { usePageSize, usePager } from '@/lib/pagination';
 import { formatDate } from '@/lib/format';
 
 import { searchText } from '../actions';
@@ -32,8 +34,10 @@ export function AdminWorkersView() {
   const [status, setStatus] = useState<WorkerStatus | undefined>('PENDING_VERIFICATION');
   const [typed, setTyped] = useState('');
   const [q, setQ] = useState<string>();
-  const list = useAdminWorkers({ status, q });
-  const workers = list.data?.pages.flatMap((page) => page.data) ?? [];
+  const [pageSize, setPageSize] = usePageSize();
+  const list = useAdminWorkers({ status, q }, pageSize);
+  const pager = usePager(list, [{ status, q }, pageSize]);
+  const workers = pager.rows;
 
   const search = (next: string | undefined) => {
     setQ(next);
@@ -109,19 +113,7 @@ export function AdminWorkersView() {
             rowHref={(worker) => `/admin/workers/${worker.id}`}
             renderCard={(worker) => <WorkerRow worker={worker} />}
           />
-          {list.isFetchNextPageError ? (
-            <ErrorState onRetry={() => void list.fetchNextPage()} />
-          ) : list.hasNextPage ? (
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-11 self-center px-6"
-              disabled={list.isFetchingNextPage}
-              onClick={() => void list.fetchNextPage()}
-            >
-              {list.isFetchingNextPage ? 'আনা হচ্ছে…' : 'আরও দেখুন'}
-            </Button>
-          ) : null}
+          <Pagination pager={pager} pageSize={pageSize} onPageSizeChange={setPageSize} />
         </>
       )}
     </div>

@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 import { toApiError } from '@/lib/api-error';
 
 import { adminWorkersApi, type WorkerListFilter } from './api';
@@ -14,11 +15,11 @@ const queryKeys = {
   detail: (id: string) => ['admin', 'workers', 'detail', id] as const,
 };
 
-/** One filter of the admin's "মিস্ত্রী"; "আরও দেখুন" loads the next page. */
-export function useAdminWorkers(filter: WorkerListFilter) {
+/** One filter of the admin's "মিস্ত্রী"; "পরের" loads the next page. */
+export function useAdminWorkers(filter: WorkerListFilter, pageSize = DEFAULT_PAGE_SIZE) {
   return useInfiniteQuery({
-    queryKey: queryKeys.list(filter),
-    queryFn: ({ pageParam }) => adminWorkersApi.list(filter, pageParam),
+    queryKey: [...queryKeys.list(filter), pageSize],
+    queryFn: ({ pageParam }) => adminWorkersApi.list(filter, pageParam, pageSize),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
   });

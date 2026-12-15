@@ -1,5 +1,6 @@
 'use client';
 
+import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 import { UPLOAD_RULES, type SettlementStatus } from '@/contracts';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -18,11 +19,14 @@ export const adminSettlementQueryKeys = {
 /** Screenshot links stop working after this long, so the list is fetched again well before. */
 const PROOF_LINK_TTL_MS = (UPLOAD_RULES.PAYMENT_PROOF.readUrlTtlSeconds ?? 300) * 1000;
 
-/** One filter of "পরিশোধ যাচাই", "আরও দেখুন" loads the next page. */
-export function useAdminSettlements(status: SettlementStatus | undefined) {
+/** One filter of "পরিশোধ যাচাই", "পরের" loads the next page. */
+export function useAdminSettlements(
+  status: SettlementStatus | undefined,
+  pageSize = DEFAULT_PAGE_SIZE,
+) {
   return useInfiniteQuery({
-    queryKey: adminSettlementQueryKeys.list(status),
-    queryFn: ({ pageParam }) => adminSettlementsApi.list(status, pageParam),
+    queryKey: [...adminSettlementQueryKeys.list(status), pageSize],
+    queryFn: ({ pageParam }) => adminSettlementsApi.list(status, pageParam, pageSize),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
     refetchInterval: PROOF_LINK_TTL_MS / 2,

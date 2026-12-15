@@ -12,9 +12,9 @@ import { MessageSquareWarning, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { Pagination } from '@/components/data-table/pagination';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Chip } from '@/features/bookings/components/chip';
 import {
@@ -22,6 +22,7 @@ import {
   ComplaintStatusBadge,
 } from '@/features/complaints/components/complaint-parts';
 import { toApiError } from '@/lib/api-error';
+import { usePageSize, usePager } from '@/lib/pagination';
 import { formatDateTime } from '@/lib/format';
 
 import { useAdminComplaints } from '../hooks';
@@ -31,8 +32,10 @@ import { ComplaintActions } from './complaint-actions';
 /** The admin's "অভিযোগ": opens on the ones nobody has looked at yet. */
 export function AdminComplaintsView() {
   const [status, setStatus] = useState<ComplaintStatus | undefined>('OPEN');
-  const list = useAdminComplaints(status);
-  const complaints = list.data?.pages.flatMap((page) => page.data) ?? [];
+  const [pageSize, setPageSize] = usePageSize();
+  const list = useAdminComplaints(status, pageSize);
+  const pager = usePager(list, [status, pageSize]);
+  const complaints = pager.rows;
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
@@ -74,19 +77,7 @@ export function AdminComplaintsView() {
               </li>
             ))}
           </ul>
-          {list.isFetchNextPageError ? (
-            <ErrorState onRetry={() => void list.fetchNextPage()} />
-          ) : list.hasNextPage ? (
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-11 self-center px-6"
-              disabled={list.isFetchingNextPage}
-              onClick={() => void list.fetchNextPage()}
-            >
-              {list.isFetchingNextPage ? 'আনা হচ্ছে…' : 'আরও দেখুন'}
-            </Button>
-          ) : null}
+          <Pagination pager={pager} pageSize={pageSize} onPageSizeChange={setPageSize} />
         </>
       )}
     </div>

@@ -17,11 +17,12 @@ export const adminCommissionsApi = {
     filter: CommissionFilter,
     workerId: string | undefined,
     cursor: string | undefined,
+    limit = PAGE_SIZE,
   ) =>
     apiRequest(
       {
         url: '/admin/commissions',
-        params: { ...filterParams(filter), workerId, cursor, limit: PAGE_SIZE },
+        params: { ...filterParams(filter), workerId, cursor, limit },
       },
       adminCommissionsResponseSchema,
     ),

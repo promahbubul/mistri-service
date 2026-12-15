@@ -4,6 +4,7 @@ import type { AdminProduct } from '@/contracts';
 import { PackageSearch, Plus } from 'lucide-react';
 import { useState } from 'react';
 
+import { Pagination } from '@/components/data-table/pagination';
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
@@ -17,6 +18,7 @@ import { SEARCH_MAX_LENGTH } from '@/features/shop/filters';
 import { priceText } from '@/features/shop/format';
 import { useSkills } from '@/features/worker-search/hooks';
 import { toApiError } from '@/lib/api-error';
+import { usePageSize, usePager } from '@/lib/pagination';
 import { cn } from '@/lib/utils';
 
 import type { AdminProductFilter } from '../api';
@@ -50,8 +52,10 @@ export function AdminProductsView() {
   const [typed, setTyped] = useState('');
   const [adding, setAdding] = useState(false);
   const skills = useSkills();
-  const list = useAdminProducts(filter);
-  const products = list.data?.pages.flatMap((page) => page.data) ?? [];
+  const [pageSize, setPageSize] = usePageSize();
+  const list = useAdminProducts(filter, pageSize);
+  const pager = usePager(list, [filter, pageSize]);
+  const products = pager.rows;
   const filtered = Object.values(filter).some((value) => value !== undefined);
   const change = (next: Partial<AdminProductFilter>) =>
     setFilter((current) => ({ ...current, ...next }));
@@ -155,19 +159,7 @@ export function AdminProductsView() {
             getRowId={(product) => String(product.id)}
             renderCard={(product) => <ProductRow product={product} />}
           />
-          {list.isFetchNextPageError ? (
-            <ErrorState onRetry={() => void list.fetchNextPage()} />
-          ) : list.hasNextPage ? (
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-11 self-center px-6"
-              disabled={list.isFetchingNextPage}
-              onClick={() => void list.fetchNextPage()}
-            >
-              {list.isFetchingNextPage ? 'আনা হচ্ছে…' : 'আরও দেখুন'}
-            </Button>
-          ) : null}
+          <Pagination pager={pager} pageSize={pageSize} onPageSizeChange={setPageSize} />
         </>
       )}
     </div>

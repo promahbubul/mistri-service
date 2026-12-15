@@ -1,5 +1,6 @@
 'use client';
 
+import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 import type { AdminOrderDetail, ReviewOrderPaymentBody } from '@/contracts';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -17,11 +18,11 @@ const queryKeys = {
   detail: (id: string) => ['admin', 'orders', 'detail', id] as const,
 };
 
-/** One filter of the admin's "অর্ডার"; "আরও দেখুন" loads the next page. */
-export function useAdminOrders(filter: AdminOrderFilter) {
+/** One filter of the admin's "অর্ডার"; "পরের" loads the next page. */
+export function useAdminOrders(filter: AdminOrderFilter, pageSize = DEFAULT_PAGE_SIZE) {
   return useInfiniteQuery({
-    queryKey: queryKeys.list(filter),
-    queryFn: ({ pageParam }) => adminOrdersApi.list(filter, pageParam),
+    queryKey: [...queryKeys.list(filter), pageSize],
+    queryFn: ({ pageParam }) => adminOrdersApi.list(filter, pageParam, pageSize),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
   });

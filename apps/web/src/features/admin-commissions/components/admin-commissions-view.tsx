@@ -10,12 +10,14 @@ import {
 import { ReceiptText, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
+import { Pagination } from '@/components/data-table/pagination';
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/features/bookings/components/chip';
 import { toApiError } from '@/lib/api-error';
+import { usePageSize, usePager } from '@/lib/pagination';
 
 import { COMMISSION_FILTERS, type CommissionFilter } from '../filters';
 import { useAdminCommissions } from '../hooks';
@@ -35,8 +37,10 @@ const EMPTY: Record<CommissionFilter, string> = {
 export function AdminCommissionsView() {
   const [filter, setFilter] = useState<CommissionFilter>('DUE');
   const [worker, setWorker] = useState<AdminCommission['worker'] | null>(null);
-  const list = useAdminCommissions(filter, worker?.id);
-  const commissions = list.data?.pages.flatMap((page) => page.data) ?? [];
+  const [pageSize, setPageSize] = usePageSize();
+  const list = useAdminCommissions(filter, worker?.id, pageSize);
+  const pager = usePager(list, [filter, worker?.id, pageSize]);
+  const commissions = pager.rows;
   // The api totals only what the filter matches, so all three numbers need the unfiltered list.
   const totals = useAdminCommissions('ALL', worker?.id).data?.pages[0]?.meta;
   const narrowed = worker !== null;
@@ -101,19 +105,7 @@ export function AdminCommissionsView() {
               <AdminCommissionCard commission={commission} onWorker={onWorker} />
             )}
           />
-          {list.isFetchNextPageError ? (
-            <ErrorState onRetry={() => void list.fetchNextPage()} />
-          ) : list.hasNextPage ? (
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-11 self-center px-6"
-              disabled={list.isFetchingNextPage}
-              onClick={() => void list.fetchNextPage()}
-            >
-              {list.isFetchingNextPage ? 'আনা হচ্ছে…' : 'আরও দেখুন'}
-            </Button>
-          ) : null}
+          <Pagination pager={pager} pageSize={pageSize} onPageSizeChange={setPageSize} />
         </>
       )}
     </div>

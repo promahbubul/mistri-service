@@ -4,6 +4,7 @@ import { formatPhoneLocal, toBanglaDigits, type AdminCustomer } from '@/contract
 import { UserSearch, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
+import { Pagination } from '@/components/data-table/pagination';
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
@@ -13,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { FormDialog } from '@/components/ui/dialog';
 import { searchText } from '@/features/admin-workers/actions';
 import { toApiError } from '@/lib/api-error';
+import { usePageSize, usePager } from '@/lib/pagination';
 import { formatDate } from '@/lib/format';
 
 import { useAdminCustomers } from '../hooks';
@@ -25,8 +27,10 @@ export function AdminCustomersView() {
   const [typed, setTyped] = useState('');
   const [q, setQ] = useState<string>();
   const [selected, setSelected] = useState<AdminCustomer | null>(null);
-  const list = useAdminCustomers(q);
-  const customers = list.data?.pages.flatMap((page) => page.data) ?? [];
+  const [pageSize, setPageSize] = usePageSize();
+  const list = useAdminCustomers(q, pageSize);
+  const pager = usePager(list, [q, pageSize]);
+  const customers = pager.rows;
   const columns = useMemo(() => customerColumns(setSelected), []);
 
   const search = setQ;
@@ -98,19 +102,7 @@ export function AdminCustomersView() {
               <CustomerCard customer={customer} onReset={() => setSelected(customer)} />
             )}
           />
-          {list.isFetchNextPageError ? (
-            <ErrorState onRetry={() => void list.fetchNextPage()} />
-          ) : list.hasNextPage ? (
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-11 self-center px-6"
-              disabled={list.isFetchingNextPage}
-              onClick={() => void list.fetchNextPage()}
-            >
-              {list.isFetchingNextPage ? 'আনা হচ্ছে…' : 'আরও দেখুন'}
-            </Button>
-          ) : null}
+          <Pagination pager={pager} pageSize={pageSize} onPageSizeChange={setPageSize} />
         </>
       )}
     </div>

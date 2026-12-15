@@ -17,7 +17,11 @@ export interface AuditFilter {
 }
 
 /** Newest first. Read only: nobody can change or delete an entry. */
-export const listAuditLogs = ({ from, to, ...filter }: AuditFilter, cursor: string | undefined) =>
+export const listAuditLogs = (
+  { from, to, ...filter }: AuditFilter,
+  cursor: string | undefined,
+  limit = PAGE_SIZE,
+) =>
   apiRequest(
     {
       url: '/admin/audit-logs',
@@ -26,7 +30,7 @@ export const listAuditLogs = ({ from, to, ...filter }: AuditFilter, cursor: stri
         from: dayRange(from).from,
         to: dayRange(to).to,
         cursor,
-        limit: PAGE_SIZE,
+        limit,
       },
     },
     paginatedResponse(auditLogSchema),

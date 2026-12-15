@@ -1,5 +1,6 @@
 'use client';
 
+import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 import type { ComplaintStatus } from '@/contracts';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -14,11 +15,14 @@ export const adminComplaintQueryKeys = {
     ['admin', 'complaints', 'list', status ?? 'ALL'] as const,
 };
 
-/** One filter of the admin's "অভিযোগ"; "আরও দেখুন" loads the next page. */
-export function useAdminComplaints(status: ComplaintStatus | undefined) {
+/** One filter of the admin's "অভিযোগ"; "পরের" loads the next page. */
+export function useAdminComplaints(
+  status: ComplaintStatus | undefined,
+  pageSize = DEFAULT_PAGE_SIZE,
+) {
   return useInfiniteQuery({
-    queryKey: adminComplaintQueryKeys.list(status),
-    queryFn: ({ pageParam }) => adminComplaintsApi.list(status, pageParam),
+    queryKey: [...adminComplaintQueryKeys.list(status), pageSize],
+    queryFn: ({ pageParam }) => adminComplaintsApi.list(status, pageParam, pageSize),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
   });
