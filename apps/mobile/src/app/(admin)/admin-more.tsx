@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import {
+  FileSpreadsheet,
   HandCoins,
   History,
   KeyRound,
@@ -71,6 +72,12 @@ export default function AdminMoreScreen() {
           subtitle="কাজের বিভাগ, কমিশনের হার, এলাকা"
           icon={<MapPinned size={20} color={colors.primary} />}
           onPress={() => router.push('/admin-catalog')}
+        />
+        <ListItem
+          title="রিপোর্ট"
+          subtitle="বুকিং, কমিশন, মিস্ত্রী, আয়ের Excel ফাইল"
+          icon={<FileSpreadsheet size={20} color={colors.primary} />}
+          onPress={() => router.push('/admin-reports')}
         />
         <ListItem
           title="সেটিংস"
