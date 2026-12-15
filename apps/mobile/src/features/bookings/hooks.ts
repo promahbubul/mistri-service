@@ -21,8 +21,12 @@ export function useBookingList(scope: BookingScope) {
   });
 }
 
-export function useBooking(id: string) {
-  return useQuery({ queryKey: bookingQueryKeys.detail(id), queryFn: () => bookingsApi.get(id) });
+export function useBooking(id: string, enabled = true) {
+  return useQuery({
+    queryKey: bookingQueryKeys.detail(id),
+    queryFn: () => bookingsApi.get(id),
+    enabled,
+  });
 }
 
 /** The lists (and the worker's dashboard counts) are out of date once a booking changes. */
