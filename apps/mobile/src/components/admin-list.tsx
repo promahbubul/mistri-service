@@ -154,15 +154,13 @@ export function AdminRow({
   children,
 }: {
   onPress?: () => void;
-  accessibilityLabel: string;
+  /** Read out for a row that opens something. */
+  accessibilityLabel?: string;
   children: ReactNode;
 }) {
   if (!onPress) {
-    return (
-      <View style={styles.row} accessible accessibilityLabel={accessibilityLabel}>
-        {children}
-      </View>
-    );
+    // Not one accessible element: its buttons must stay reachable on their own.
+    return <View style={styles.row}>{children}</View>;
   }
   return (
     <Pressable

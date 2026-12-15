@@ -80,6 +80,7 @@ export function AdminDashboardView() {
             value={count(cards.openComplaints)}
             tone={cards.openComplaints > 0 ? 'danger' : 'primary'}
             icon={AlertTriangle}
+            onPress={() => go({ pathname: '/admin-complaints', params: { status: 'OPEN' } })}
           />
         </Pair>
         <Pair>
@@ -95,6 +96,7 @@ export function AdminDashboardView() {
             label="যাচাইয়ের অপেক্ষায় পেমেন্ট"
             value={count(cards.pendingSettlements)}
             icon={ReceiptText}
+            onPress={() => go('/admin-settlements')}
           />
         </Pair>
       </Section>
@@ -120,6 +122,7 @@ export function AdminDashboardView() {
             value={formatTaka(cards.commissionDueTotal)}
             tone={cards.commissionDueTotal > 0 ? 'danger' : 'primary'}
             icon={HandCoins}
+            onPress={() => go('/admin-commissions')}
           />
           <Stat
             label="এই মাসে আদায়"

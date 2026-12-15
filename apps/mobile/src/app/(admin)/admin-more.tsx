@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { KeyRound, Users } from 'lucide-react-native';
+import { HandCoins, KeyRound, MessageSquareWarning, ReceiptText, Users } from 'lucide-react-native';
 
 import { AccountCard } from '@/components/account-card';
 import { SignOutButton } from '@/components/sign-out-button';
@@ -19,6 +19,25 @@ export default function AdminMoreScreen() {
           subtitle="খোঁজা, ফোন করা, পাসওয়ার্ড রিসেট"
           icon={<Users size={20} color={colors.primary} />}
           onPress={() => router.push('/admin-customers')}
+        />
+      </Card>
+      <Card>
+        <ListItem
+          title="পরিশোধ যাচাই"
+          subtitle="মিস্ত্রীর পাঠানো কমিশনের টাকা"
+          icon={<ReceiptText size={20} color={colors.primary} />}
+          onPress={() => router.push('/admin-settlements')}
+        />
+        <ListItem
+          title="কমিশন"
+          subtitle="বকেয়া, পরিশোধিত, মওকুফ"
+          icon={<HandCoins size={20} color={colors.primary} />}
+          onPress={() => router.push('/admin-commissions')}
+        />
+        <ListItem
+          title="অভিযোগ"
+          icon={<MessageSquareWarning size={20} color={colors.primary} />}
+          onPress={() => router.push('/admin-complaints')}
         />
       </Card>
       <Card>
