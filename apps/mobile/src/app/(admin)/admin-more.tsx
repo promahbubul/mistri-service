@@ -3,6 +3,7 @@ import {
   HandCoins,
   KeyRound,
   MessageSquareWarning,
+  Package,
   ReceiptText,
   ShoppingBag,
   Users,
@@ -53,6 +54,12 @@ export default function AdminMoreScreen() {
           subtitle="শপের অর্ডার আর টাকা যাচাই"
           icon={<ShoppingBag size={20} color={colors.primary} />}
           onPress={() => router.push('/admin-orders')}
+        />
+        <ListItem
+          title="পণ্য"
+          subtitle="শপের পণ্য, দাম আর স্টক"
+          icon={<Package size={20} color={colors.primary} />}
+          onPress={() => router.push('/admin-products')}
         />
       </Card>
       <Card>
