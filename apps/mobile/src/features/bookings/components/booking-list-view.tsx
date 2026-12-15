@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Text } from '@/components/ui/text';
 import { toApiError } from '@/lib/api-error';
 import { colors, spacing } from '@/theme';
@@ -55,16 +55,13 @@ export function BookingListView({
         ListHeaderComponent={
           <View style={styles.header}>
             <Text variant="title">{title}</Text>
-            <View style={styles.tabs} accessibilityRole="tablist">
-              {(['active', 'past'] as const).map((value) => (
-                <Chip
-                  key={value}
-                  label={SCOPE_LABELS[value]}
-                  selected={scope === value}
-                  onPress={() => setScope(value)}
-                />
-              ))}
-            </View>
+            <SegmentedControl
+              options={(['active', 'past'] as const).map(
+                (value) => [value, SCOPE_LABELS[value]] as const,
+              )}
+              value={scope}
+              onChange={setScope}
+            />
           </View>
         }
         contentContainerStyle={styles.content}

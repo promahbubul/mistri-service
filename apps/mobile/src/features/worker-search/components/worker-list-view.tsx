@@ -6,9 +6,12 @@ import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/components/ui/back-button';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { FilterButton, OptionRow, SheetSection, SwitchRow } from '@/components/ui/filter-controls';
 import { Text } from '@/components/ui/text';
 import { toApiError } from '@/lib/api-error';
 import { colors, spacing } from '@/theme';
@@ -45,6 +48,8 @@ export function WorkerListView() {
   const list = useWorkerList(filters);
   const workers = list.data?.pages.flatMap((page) => page.data) ?? [];
   const update = (change: Partial<WorkerFilters>) => setFilters((f) => ({ ...f, ...change }));
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const extraFilters = (filters.onlineOnly ? 1 : 0) + (filters.sort === 'rating' ? 0 : 1);
 
   const header = (
     <View style={styles.filters}>
@@ -74,25 +79,52 @@ export function WorkerListView() {
           />
         ))}
       </ScrollView>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chips}
+      <View style={styles.toolbar}>
+        <FilterButton count={extraFilters} onPress={() => setSheetOpen(true)} />
+        <Text variant="caption" color="textMuted" style={styles.flex}>
+          সাজানো: {SORT_LABELS[filters.sort]}
+          {filters.onlineOnly ? ' · শুধু অনলাইন' : ''}
+        </Text>
+      </View>
+      <BottomSheet
+        visible={sheetOpen}
+        title="ফিল্টার"
+        onClose={() => setSheetOpen(false)}
+        footer={
+          <>
+            <View style={styles.flex}>
+              <Button
+                title="সব মুছুন"
+                variant="outline"
+                fullWidth
+                onPress={() => update({ onlineOnly: false, sort: 'rating' })}
+              />
+            </View>
+            <View style={styles.flex}>
+              <Button title="ফলাফল দেখুন" fullWidth onPress={() => setSheetOpen(false)} />
+            </View>
+          </>
+        }
       >
-        <Chip
-          label="শুধু অনলাইন"
-          selected={filters.onlineOnly}
-          onPress={() => update({ onlineOnly: !filters.onlineOnly })}
-        />
-        {WORKER_SORTS.map((sort) => (
-          <Chip
-            key={sort}
-            label={SORT_LABELS[sort]}
-            selected={filters.sort === sort}
-            onPress={() => update({ sort })}
+        <SheetSection title="সাজান">
+          {WORKER_SORTS.map((sort) => (
+            <OptionRow
+              key={sort}
+              label={SORT_LABELS[sort]}
+              selected={filters.sort === sort}
+              onPress={() => update({ sort })}
+            />
+          ))}
+        </SheetSection>
+        <SheetSection title="অবস্থা">
+          <SwitchRow
+            label="শুধু অনলাইন"
+            hint="এখন কাজ নিতে প্রস্তুত মিস্ত্রী"
+            value={filters.onlineOnly ?? false}
+            onChange={(onlineOnly) => update({ onlineOnly })}
           />
-        ))}
-      </ScrollView>
+        </SheetSection>
+      </BottomSheet>
     </View>
   );
 
@@ -150,5 +182,7 @@ const styles = StyleSheet.create({
   content: { padding: spacing.md, gap: spacing.sm },
   filters: { gap: spacing.sm, marginBottom: spacing.sm },
   chips: { gap: spacing.sm },
+  toolbar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  flex: { flex: 1 },
   loading: { paddingVertical: spacing.xl },
 });
