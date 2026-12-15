@@ -140,8 +140,14 @@ export function AdminDashboardView() {
               value={count(shop.pendingOrders)}
               tone={shop.pendingOrders > 0 ? 'action' : 'primary'}
               icon={ClipboardList}
+              onPress={() => go({ pathname: '/admin-orders', params: { status: 'PLACED' } })}
             />
-            <Stat label="চলমান অর্ডার" value={count(shop.activeOrders)} icon={Truck} />
+            <Stat
+              label="চলমান অর্ডার"
+              value={count(shop.activeOrders)}
+              icon={Truck}
+              onPress={() => go('/admin-orders')}
+            />
           </Pair>
           <Pair>
             <Stat label="এই মাসের বিক্রি" value={formatTaka(shop.salesThisMonth)} icon={Wallet} />
