@@ -1,30 +1,47 @@
 import {
   BrickWall,
+  Car,
+  Cctv,
   Droplets,
+  Fan,
   Flame,
   Grid3x3,
   Hammer,
+  KeyRound,
+  Leaf,
   PaintRoller,
+  Shovel,
   Snowflake,
+  Sparkles,
+  Tv,
   Wrench,
   Zap,
   type LucideIcon,
 } from 'lucide-react-native';
 
 /**
- * The API sends a lucide icon name per skill (admins pick it). Only these are bundled, so the
- * app does not ship every lucide icon; anything else shows a wrench.
+ * The API sends a lucide icon name per skill. Only these are bundled, so the app does not ship
+ * every lucide icon; anything else shows a wrench. The admin picks from them by `label`. Same
+ * set as the website.
  */
-const ICONS: Record<string, LucideIcon> = {
-  zap: Zap,
-  droplets: Droplets,
-  'brick-wall': BrickWall,
-  hammer: Hammer,
-  'paint-roller': PaintRoller,
-  snowflake: Snowflake,
-  flame: Flame,
-  'grid-3x3': Grid3x3,
-  wrench: Wrench,
+export const SKILL_ICONS: Record<string, { icon: LucideIcon; label: string }> = {
+  wrench: { icon: Wrench, label: 'রেঞ্চ' },
+  zap: { icon: Zap, label: 'বিদ্যুৎ' },
+  droplets: { icon: Droplets, label: 'পানি' },
+  'brick-wall': { icon: BrickWall, label: 'ইটের দেয়াল' },
+  hammer: { icon: Hammer, label: 'হাতুড়ি' },
+  'paint-roller': { icon: PaintRoller, label: 'রঙের রোলার' },
+  snowflake: { icon: Snowflake, label: 'বরফ' },
+  flame: { icon: Flame, label: 'আগুন' },
+  'grid-3x3': { icon: Grid3x3, label: 'টাইলস' },
+  fan: { icon: Fan, label: 'ফ্যান' },
+  tv: { icon: Tv, label: 'টিভি' },
+  car: { icon: Car, label: 'গাড়ি' },
+  cctv: { icon: Cctv, label: 'সিসি ক্যামেরা' },
+  'key-round': { icon: KeyRound, label: 'চাবি' },
+  shovel: { icon: Shovel, label: 'কোদাল' },
+  leaf: { icon: Leaf, label: 'বাগান' },
+  sparkles: { icon: Sparkles, label: 'পরিষ্কার' },
 };
 
 export function SkillIcon({
@@ -36,6 +53,6 @@ export function SkillIcon({
   size?: number;
   color: string;
 }) {
-  const Icon = (name && ICONS[name]) || Wrench;
+  const Icon = (name && SKILL_ICONS[name]?.icon) || Wrench;
   return <Icon size={size} color={color} />;
 }

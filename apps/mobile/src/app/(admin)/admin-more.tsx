@@ -3,6 +3,7 @@ import {
   HandCoins,
   History,
   KeyRound,
+  MapPinned,
   MessageSquareWarning,
   Package,
   ReceiptText,
@@ -64,6 +65,12 @@ export default function AdminMoreScreen() {
         />
       </Card>
       <Card>
+        <ListItem
+          title="বিভাগ ও এলাকা"
+          subtitle="কাজের বিভাগ, কমিশনের হার, এলাকা"
+          icon={<MapPinned size={20} color={colors.primary} />}
+          onPress={() => router.push('/admin-catalog')}
+        />
         <ListItem
           title="অডিট লগ"
           subtitle="কে কখন কী বদলেছে"

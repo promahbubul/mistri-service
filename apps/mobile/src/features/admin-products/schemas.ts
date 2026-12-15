@@ -11,24 +11,10 @@ import {
 import { z } from 'zod';
 
 import type { FormPhoto } from '@/features/bookings/schemas';
-import { toAsciiDigits } from '@/lib/search';
+import { hundredths, typed, UP_TO_2_DECIMALS } from '@/features/admin-settings/schemas';
 
 const api = createProductBodySchema.shape;
 
-const UP_TO_2_DECIMALS = /^\d{1,12}(\.\d{1,2})?$/;
-
-/** "35.5" → 3550: taka typed with up to two decimals, as poisha. */
-function hundredths(value: string): number {
-  const [whole = '0', fraction = ''] = value.split('.');
-  return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
-}
-
-/** A number typed in Bangla or English digits; commas are ignored. */
-const typed = (pattern: RegExp, message: string) =>
-  z
-    .string()
-    .transform((value) => toAsciiDigits(value).replaceAll(',', ''))
-    .pipe(z.string().min(1, 'এই ঘরটা খালি রাখা যাবে না').regex(pattern, message));
 const SORT_ORDER_MAX = 10_000;
 
 /** A whole number typed in Bangla or English digits. */
