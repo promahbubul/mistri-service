@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import {
   HandCoins,
+  History,
   KeyRound,
   MessageSquareWarning,
   Package,
@@ -60,6 +61,14 @@ export default function AdminMoreScreen() {
           subtitle="শপের পণ্য, দাম আর স্টক"
           icon={<Package size={20} color={colors.primary} />}
           onPress={() => router.push('/admin-products')}
+        />
+      </Card>
+      <Card>
+        <ListItem
+          title="অডিট লগ"
+          subtitle="কে কখন কী বদলেছে"
+          icon={<History size={20} color={colors.primary} />}
+          onPress={() => router.push('/admin-audit')}
         />
       </Card>
       <Card>
