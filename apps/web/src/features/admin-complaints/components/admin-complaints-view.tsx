@@ -13,10 +13,10 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import { Pagination } from '@/components/data-table/pagination';
+import { StatusTabs } from '@/components/data-table/filter-bar';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Card, CardContent } from '@/components/ui/card';
-import { Chip } from '@/features/bookings/components/chip';
 import {
   ComplaintResolution,
   ComplaintStatusBadge,
@@ -39,16 +39,14 @@ export function AdminComplaintsView() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
-      <div role="group" aria-label="কোন অভিযোগ দেখবেন" className="flex flex-wrap gap-2">
-        {COMPLAINT_STATUSES.map((value) => (
-          <Chip key={value} selected={status === value} onClick={() => setStatus(value)}>
-            {COMPLAINT_STATUS_LABELS[value]}
-          </Chip>
-        ))}
-        <Chip selected={status === undefined} onClick={() => setStatus(undefined)}>
-          সব
-        </Chip>
-      </div>
+      <StatusTabs
+        label="কোন অভিযোগ দেখবেন"
+        value={status}
+        options={COMPLAINT_STATUSES.map(
+          (value) => [value, COMPLAINT_STATUS_LABELS[value]] as const,
+        )}
+        onChange={setStatus}
+      />
 
       {list.isPending ? (
         <ul aria-busy className="flex flex-col gap-3">

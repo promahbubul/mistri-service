@@ -11,9 +11,6 @@ import {
   PAYMENT_STATUS_LABELS,
   PAYMENT_STATUSES,
   type AdminOrder,
-  type DeliveryMethod,
-  type OrderStatus,
-  type PaymentStatus,
 } from '@/contracts';
 import { PackageSearch } from 'lucide-react';
 import Link from 'next/link';
@@ -21,11 +18,11 @@ import { useState } from 'react';
 
 import { Pagination } from '@/components/data-table/pagination';
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
+import { FilterBar, FilterSelect, StatusTabs } from '@/components/data-table/filter-bar';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { SearchBox } from '@/components/form/search-box';
 import { Button } from '@/components/ui/button';
-import { Choices, type Choice } from '@/features/bookings/components/choices';
 import { OrderStatusBadge } from '@/features/shop/components/order-status-badge';
 import { itemsText, paymentText } from '@/features/shop/orders';
 import { toApiError } from '@/lib/api-error';
@@ -46,18 +43,6 @@ const ALL: AdminOrderFilter = {
   deliveryMethod: undefined,
   q: undefined,
 };
-const STATUS_CHOICES: readonly Choice<OrderStatus>[] = [
-  ...ORDER_STATUSES.map((value) => [value, ORDER_STATUS_LABELS[value]] as const),
-  [undefined, 'সব'],
-];
-const PAYMENT_CHOICES: readonly Choice<PaymentStatus>[] = [
-  [undefined, 'সব'],
-  ...PAYMENT_STATUSES.map((value) => [value, PAYMENT_STATUS_LABELS[value]] as const),
-];
-const DELIVERY_CHOICES: readonly Choice<DeliveryMethod>[] = [
-  [undefined, 'সব'],
-  ...DELIVERY_METHODS.map((value) => [value, DELIVERY_METHOD_LABELS[value]] as const),
-];
 
 /** The admin's "অর্ডার": opens on the new ones, which wait for a decision. */
 export function AdminOrdersView() {
@@ -80,35 +65,44 @@ export function AdminOrdersView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <SearchBox
-        label="অর্ডার নম্বর বা TrxID দিয়ে খুঁজুন"
-        placeholder="পুরো অর্ডার নম্বর বা TrxID"
-        maxLength={SEARCH_MAX_LENGTH}
-        normalize={searchText}
-        value={typed}
-        onValueChange={setTyped}
-        onSearch={search}
+      <StatusTabs
+        label="অর্ডারের অবস্থা"
+        value={filter.status}
+        options={ORDER_STATUSES.map((value) => [value, ORDER_STATUS_LABELS[value]] as const)}
+        onChange={(status) => change({ status })}
       />
-      <div className="flex flex-col gap-2">
-        <Choices
-          label="অবস্থা"
-          choices={STATUS_CHOICES}
-          value={filter.status}
-          onChange={(status) => change({ status })}
+      <FilterBar
+        onClear={
+          filter.q || filter.paymentStatus || filter.deliveryMethod
+            ? () => {
+                setTyped('');
+                change({ q: undefined, paymentStatus: undefined, deliveryMethod: undefined });
+              }
+            : undefined
+        }
+      >
+        <SearchBox
+          label="অর্ডার নম্বর বা TrxID দিয়ে খুঁজুন"
+          placeholder="পুরো অর্ডার নম্বর বা TrxID"
+          maxLength={SEARCH_MAX_LENGTH}
+          normalize={searchText}
+          value={typed}
+          onValueChange={setTyped}
+          onSearch={search}
         />
-        <Choices
+        <FilterSelect
           label="টাকা"
-          choices={PAYMENT_CHOICES}
           value={filter.paymentStatus}
+          options={PAYMENT_STATUSES.map((value) => [value, PAYMENT_STATUS_LABELS[value]] as const)}
           onChange={(paymentStatus) => change({ paymentStatus })}
         />
-        <Choices
+        <FilterSelect
           label="নেওয়া"
-          choices={DELIVERY_CHOICES}
           value={filter.deliveryMethod}
+          options={DELIVERY_METHODS.map((value) => [value, DELIVERY_METHOD_LABELS[value]] as const)}
           onChange={(deliveryMethod) => change({ deliveryMethod })}
         />
-      </div>
+      </FilterBar>
 
       {list.isPending ? (
         <DataTableSkeleton />

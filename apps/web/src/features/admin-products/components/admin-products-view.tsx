@@ -6,13 +6,12 @@ import { useState } from 'react';
 
 import { Pagination } from '@/components/data-table/pagination';
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
+import { FilterBar, FilterSelect } from '@/components/data-table/filter-bar';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { SearchBox } from '@/components/form/search-box';
 import { Button } from '@/components/ui/button';
 import { FormDialog } from '@/components/ui/dialog';
-import { Choices, type Choice } from '@/features/bookings/components/choices';
-import { Select } from '@/components/ui/select';
 import { ProductImage } from '@/features/shop/components/product-image';
 import { SEARCH_MAX_LENGTH } from '@/features/shop/filters';
 import { priceText } from '@/features/shop/format';
@@ -35,16 +34,14 @@ const NO_FILTER: AdminProductFilter = {
   inStock: undefined,
 };
 
-const ACTIVE_CHOICES: readonly Choice<boolean>[] = [
-  [undefined, 'সব'],
+const ACTIVE_CHOICES = [
   [true, 'চালু'],
   [false, 'বন্ধ'],
-];
-const STOCK_CHOICES: readonly Choice<boolean>[] = [
-  [undefined, 'সব'],
+] as const;
+const STOCK_CHOICES = [
   [true, 'স্টকে আছে'],
   [false, 'স্টক শেষ'],
-];
+] as const;
 
 /** The admin's "পণ্য": find, add, change and switch off what the shop sells. */
 export function AdminProductsView() {
@@ -64,10 +61,6 @@ export function AdminProductsView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Button className="h-11 w-fit px-5" onClick={() => setAdding(true)}>
-        <Plus aria-hidden />
-        নতুন পণ্য
-      </Button>
       <FormDialog
         open={adding}
         onOpenChange={setAdding}
@@ -78,46 +71,50 @@ export function AdminProductsView() {
         <ProductForm onClose={() => setAdding(false)} />
       </FormDialog>
 
-      <SearchBox
-        label="পণ্যের নাম দিয়ে খুঁজুন"
-        placeholder="পণ্যের নাম, যেমন তার"
-        maxLength={SEARCH_MAX_LENGTH}
-        value={typed}
-        onValueChange={setTyped}
-        onSearch={search}
-      />
-      <div className="flex flex-col gap-2">
-        <Choices
-          label="শপে"
-          choices={ACTIVE_CHOICES}
-          value={filter.isActive}
-          onChange={(isActive) => change({ isActive })}
-        />
-        <Choices
-          label="স্টক"
-          choices={STOCK_CHOICES}
-          value={filter.inStock}
-          onChange={(inStock) => change({ inStock })}
-        />
-        {skills.data ? (
-          <label className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-muted-foreground">বিভাগ</span>
-            <Select
-              className="w-56"
-              value={filter.skill ?? ''}
-              onChange={(event) =>
-                change({ skill: event.target.value ? Number(event.target.value) : undefined })
-              }
-            >
-              <option value="">সব বিভাগ</option>
-              {skills.data.map((skill) => (
-                <option key={skill.id} value={skill.id}>
-                  {skill.nameBn}
-                </option>
-              ))}
-            </Select>
-          </label>
-        ) : null}
+      <div className="flex flex-col-reverse gap-2 lg:flex-row lg:items-start lg:justify-between">
+        <FilterBar
+          onClear={
+            filtered
+              ? () => {
+                  setTyped('');
+                  setFilter(NO_FILTER);
+                }
+              : undefined
+          }
+        >
+          <SearchBox
+            label="পণ্যের নাম দিয়ে খুঁজুন"
+            placeholder="পণ্যের নাম, যেমন তার"
+            maxLength={SEARCH_MAX_LENGTH}
+            value={typed}
+            onValueChange={setTyped}
+            onSearch={search}
+          />
+          <FilterSelect
+            label="শপে"
+            value={filter.isActive}
+            options={ACTIVE_CHOICES}
+            onChange={(isActive) => change({ isActive })}
+          />
+          <FilterSelect
+            label="স্টক"
+            value={filter.inStock}
+            options={STOCK_CHOICES}
+            onChange={(inStock) => change({ inStock })}
+          />
+          {skills.data ? (
+            <FilterSelect
+              label="বিভাগ"
+              value={filter.skill}
+              options={skills.data.map((skill) => [skill.id, skill.nameBn] as const)}
+              onChange={(skill) => change({ skill })}
+            />
+          ) : null}
+        </FilterBar>
+        <Button className="h-11 w-fit shrink-0 px-5" onClick={() => setAdding(true)}>
+          <Plus aria-hidden />
+          নতুন পণ্য
+        </Button>
       </div>
 
       {list.isPending ? (
