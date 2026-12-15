@@ -87,6 +87,9 @@ export function AdminDashboardView() {
             label="নতুন মিস্ত্রীর আবেদন"
             value={count(cards.pendingWorkerApplications)}
             icon={BadgeCheck}
+            onPress={() =>
+              go({ pathname: '/admin-workers', params: { status: 'PENDING_VERIFICATION' } })
+            }
           />
           <Stat
             label="যাচাইয়ের অপেক্ষায় পেমেন্ট"
