@@ -200,7 +200,11 @@ describe('mock API', () => {
 
   it('registers a new customer and refuses the same phone twice', async () => {
     const client = createApiClient({ baseURL: BASE });
-    const body = { phone: '01300000199', name: 'নতুন গ্রাহক', password: 'secret-1' };
+    const body = { phone: '01300000199', name: 'নতুন গ্রাহক', password: 'secret-1', otp: '123456' };
+    await expect(client.post('/auth/register', { ...body, otp: '000000' })).rejects.toMatchObject({
+      status: 400,
+      code: 'INVALID_OTP',
+    });
     const created = await apiRequest(
       { url: '/auth/register', method: 'POST', data: body },
       z.object({ data: z.object({ user: z.object({ role: z.string() }) }) }),
@@ -211,6 +215,34 @@ describe('mock API', () => {
       status: 409,
       code: 'PHONE_ALREADY_REGISTERED',
     });
+    await expect(
+      client.post('/auth/otp', { phone: body.phone, purpose: 'REGISTER' }),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('resets a forgotten password with the OTP and signs in with it', async () => {
+    const client = createApiClient({ baseURL: BASE });
+    const phone = '01300000198';
+    await client.post('/auth/register', {
+      phone,
+      name: 'ভুলো',
+      password: 'old-pass-1',
+      otp: '123456',
+    });
+    expect((await client.post('/auth/otp', { phone, purpose: 'RESET_PASSWORD' })).status).toBe(200);
+    await expect(
+      client.post('/auth/otp', { phone: '01300000197', purpose: 'RESET_PASSWORD' }),
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(
+      client.post('/auth/password/reset', { phone, otp: '000000', newPassword: 'new-pass-1' }),
+    ).rejects.toMatchObject({ code: 'INVALID_OTP' });
+    const reset = await client.post('/auth/password/reset', {
+      phone,
+      otp: '123456',
+      newPassword: 'new-pass-1',
+    });
+    expect(reset.status).toBe(200);
+    expect((await client.post('/auth/login', { phone, password: 'new-pass-1' })).status).toBe(200);
   });
 });
 

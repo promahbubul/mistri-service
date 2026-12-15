@@ -45,6 +45,8 @@ import {
   meResponseSchema,
   paginatedResponse,
   registerBodySchema,
+  resetPasswordBodySchema,
+  sendOtpBodySchema,
   SHOP_ERROR_MESSAGES,
   shopSettingsSchema,
   updateShopSettingsBodySchema,
@@ -798,6 +800,20 @@ async function adminWorkersRequest(request: Request, path = '') {
 
 // ── Handlers ────────────────────────────────────────────────────────────
 
+/** The default OTP of decision 0007, as the api's DEFAULT_OTP in .env.example. */
+const MOCK_OTP = '123456';
+const invalidOtp = () =>
+  HttpResponse.json(
+    {
+      error: {
+        code: 'INVALID_OTP',
+        message: 'OTP ভুল',
+        details: [{ path: 'body.otp', message: 'OTP ভুল' }],
+      },
+    },
+    { status: 400 },
+  );
+
 /** `baseUrl` is the absolute API base, e.g. http://localhost:3000/api/v1. */
 export function createHandlers(baseUrl: string) {
   const url = (path: string) => `${baseUrl.replace(/\/$/, '')}${path}`;
@@ -818,9 +834,35 @@ export function createHandlers(baseUrl: string) {
       return session(match.user);
     }),
 
+    http.post(url('/auth/otp'), async ({ request }) => {
+      const body = sendOtpBodySchema.safeParse(await request.json());
+      if (!body.success) return validationError(body.error.issues);
+      const known = db.users.some((u) => u.user.phone === body.data.phone);
+      if (body.data.purpose === 'REGISTER' && known) {
+        return error(409, 'PHONE_ALREADY_REGISTERED', 'এই নম্বরে আগেই অ্যাকাউন্ট আছে');
+      }
+      if (body.data.purpose === 'RESET_PASSWORD' && !known) {
+        return error(404, 'NOT_FOUND', 'এই নম্বরে কোনো অ্যাকাউন্ট নেই');
+      }
+      return HttpResponse.json({ data: { sent: false } });
+    }),
+
+    http.post(url('/auth/password/reset'), async ({ request }) => {
+      const body = resetPasswordBodySchema.safeParse(await request.json());
+      if (!body.success) return validationError(body.error.issues);
+      if (body.data.otp !== MOCK_OTP) return invalidOtp();
+      const match = db.users.find((u) => u.user.phone === body.data.phone);
+      if (!match) return error(404, 'NOT_FOUND', 'এই নম্বরে কোনো অ্যাকাউন্ট নেই');
+      match.password = body.data.newPassword;
+      match.user = { ...match.user, mustChangePassword: false };
+      db.signedInUserId = match.user.id;
+      return session(match.user);
+    }),
+
     http.post(url('/auth/register'), async ({ request }) => {
       const body = registerBodySchema.safeParse(await request.json());
       if (!body.success) return validationError(body.error.issues);
+      if (body.data.otp !== MOCK_OTP) return invalidOtp();
       if (db.users.some((u) => u.user.phone === body.data.phone)) {
         return error(409, 'PHONE_ALREADY_REGISTERED', 'এই নম্বরে আগেই অ্যাকাউন্ট খোলা হয়েছে');
       }
