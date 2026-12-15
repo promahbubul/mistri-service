@@ -1,15 +1,21 @@
 import { useLocalSearchParams } from 'expo-router';
-import { PackageSearch, Search } from 'lucide-react-native';
+import { PackageSearch } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { TextField } from '@/components/form/text-field';
 import { BackButton } from '@/components/ui/back-button';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import {
+  FilterButton,
+  SearchInput,
+  SheetSection,
+  SwitchRow,
+} from '@/components/ui/filter-controls';
 import { Text } from '@/components/ui/text';
 import { useSkills } from '@/features/worker-search/hooks';
 import { toApiError } from '@/lib/api-error';
@@ -40,13 +46,23 @@ export function ProductListView() {
   const list = useProductList(filters);
   const products = list.data?.pages.flatMap((page) => page.data) ?? [];
   const update = (change: Partial<ProductFilters>) => setFilters((f) => ({ ...f, ...change }));
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const header = (
     <View style={styles.header}>
       <BackButton fallback="/" />
       <Text variant="title">শপ</Text>
-      {/* A new key empties the box when the filters are cleared. */}
-      <SearchBox key={filters.q ?? ''} value={filters.q} onSearch={(q) => update({ q })} />
+      <View style={styles.toolbar}>
+        <View style={styles.flex}>
+          <SearchInput
+            value={filters.q}
+            placeholder="পণ্যের নাম, যেমন তার"
+            maxLength={SEARCH_MAX_LENGTH}
+            onSearch={(q) => update({ q })}
+          />
+        </View>
+        <FilterButton count={filters.inStockOnly ? 1 : 0} onPress={() => setSheetOpen(true)} />
+      </View>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -66,13 +82,35 @@ export function ProductListView() {
           />
         ))}
       </ScrollView>
-      <View style={styles.chips}>
-        <Chip
-          label="শুধু স্টকে আছে"
-          selected={filters.inStockOnly}
-          onPress={() => update({ inStockOnly: !filters.inStockOnly })}
-        />
-      </View>
+      <BottomSheet
+        visible={sheetOpen}
+        title="ফিল্টার"
+        onClose={() => setSheetOpen(false)}
+        footer={
+          <>
+            <View style={styles.flex}>
+              <Button
+                title="সব মুছুন"
+                variant="outline"
+                fullWidth
+                onPress={() => update({ inStockOnly: false })}
+              />
+            </View>
+            <View style={styles.flex}>
+              <Button title="ফলাফল দেখুন" fullWidth onPress={() => setSheetOpen(false)} />
+            </View>
+          </>
+        }
+      >
+        <SheetSection title="স্টক">
+          <SwitchRow
+            label="শুধু স্টকে আছে"
+            hint="শেষ হয়ে যাওয়া পণ্য লুকান"
+            value={filters.inStockOnly}
+            onChange={(inStockOnly) => update({ inStockOnly })}
+          />
+        </SheetSection>
+      </BottomSheet>
       {role === 'WORKER' && !hasFilters(filters) ? (
         <MySkillShelves onSeeAll={(skill) => update({ skill })} />
       ) : null}
@@ -142,47 +180,12 @@ export function ProductListView() {
   );
 }
 
-/** Searches on the button or the keyboard's search key, not on every letter. */
-function SearchBox({
-  value,
-  onSearch,
-}: {
-  value: string | undefined;
-  onSearch: (q: string | undefined) => void;
-}) {
-  const [text, setText] = useState(value ?? '');
-  const search = () => onSearch(text.trim() || undefined);
-  return (
-    <View style={styles.search}>
-      <View style={styles.flex}>
-        <TextField
-          label="পণ্যের নাম"
-          placeholder="যেমন: তার"
-          value={text}
-          onChangeText={setText}
-          maxLength={SEARCH_MAX_LENGTH}
-          returnKeyType="search"
-          onSubmitEditing={search}
-        />
-      </View>
-      <View style={styles.searchButton}>
-        <Button
-          title="খুঁজুন"
-          icon={<Search size={18} color={colors.primaryForeground} />}
-          onPress={search}
-        />
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.sm },
   header: { gap: spacing.sm, marginBottom: spacing.sm },
-  search: { flexDirection: 'row', gap: spacing.sm },
-  searchButton: { justifyContent: 'flex-end' },
+  toolbar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   chips: { flexDirection: 'row', gap: spacing.sm },
   row: { justifyContent: 'space-between' },
   // Not flex: 1, so a last product without a neighbour keeps its size.
