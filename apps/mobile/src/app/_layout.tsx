@@ -88,6 +88,8 @@ function RootNavigator() {
         <Stack.Screen name="admin-complaints" />
         <Stack.Screen name="admin-orders" />
         <Stack.Screen name="admin-order" />
+        <Stack.Screen name="admin-products" />
+        <Stack.Screen name="admin-product" />
       </Stack.Protected>
       {/* One booking: the customer's own, a job given to the worker, or any for the admin. */}
       <Stack.Protected guard={role !== null && !mustChangePassword}>

@@ -156,6 +156,7 @@ export function AdminDashboardView() {
               value={count(shop.lowStockProducts)}
               tone={shop.lowStockProducts > 0 ? 'danger' : 'primary'}
               icon={Package}
+              onPress={() => go('/admin-products')}
             />
           </Pair>
         </Section>
