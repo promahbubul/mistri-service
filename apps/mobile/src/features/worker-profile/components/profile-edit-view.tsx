@@ -14,7 +14,7 @@ import { Text } from '@/components/ui/text';
 import { DetailsStep } from '@/features/worker-apply/components/details-step';
 import { WorkStep } from '@/features/worker-apply/components/work-step';
 import {
-  API_FIELD_TO_FORM,
+  formFieldOfApiPath,
   profileFormFromProfile,
   profileFormSchema,
   toUpdateBody,
@@ -32,11 +32,16 @@ const PROFILE_FIELDS = new Set<string>(Object.keys(profileFormSchema.shape));
 function EditForm({ worker }: { worker: MyWorkerProfile }) {
   const update = useUpdateWorkerProfile();
   const [formError, setFormError] = useState<string | null>(null);
-  const { control, handleSubmit, setError, subscribe, getFieldState, trigger } = useForm<
-    ProfileFormValues,
-    unknown,
-    ProfileFormData
-  >({
+  const {
+    control,
+    handleSubmit,
+    setError,
+    subscribe,
+    getFieldState,
+    trigger,
+    getValues,
+    setValue,
+  } = useForm<ProfileFormValues, unknown, ProfileFormData>({
     resolver: zodResolver(profileFormSchema),
     defaultValues: profileFormFromProfile(worker),
     mode: 'onTouched',
@@ -63,7 +68,7 @@ function EditForm({ worker }: { worker: MyWorkerProfile }) {
         const apiError = toApiError(error);
         let placed = false;
         for (const [path, message] of Object.entries(apiError.fieldErrors())) {
-          const field = API_FIELD_TO_FORM[path];
+          const field = formFieldOfApiPath(path);
           if (field && PROFILE_FIELDS.has(field)) {
             setError(field as keyof ProfileFormValues, { type: 'server', message });
             placed = true;
@@ -74,11 +79,23 @@ function EditForm({ worker }: { worker: MyWorkerProfile }) {
     });
   };
   const save = () => void handleSubmit(onValid)();
+  /** Engineer details can be edited, but only an application (with the certificate) adds them. */
+  const syncEngineer = (chosen: boolean) => {
+    const current = getValues('engineer');
+    if (chosen && !current && worker.engineer) {
+      setValue('engineer', profileFormFromProfile(worker).engineer);
+    }
+    if (!chosen && current) setValue('engineer', null);
+  };
 
   return (
     <>
       <FormError message={formError} />
-      <WorkStep control={control} />
+      <WorkStep
+        control={control}
+        onEngineerChosen={syncEngineer}
+        canAddEngineer={Boolean(worker.engineer)}
+      />
       <DetailsStep control={control} />
       <Button title="সংরক্ষণ করুন" fullWidth loading={update.isPending} onPress={save} />
     </>

@@ -23,8 +23,20 @@ import { ChoiceChips, ChoiceCount, type Choice } from './choice-chips';
 const descendants = (node: AreaNode): Area[] =>
   node.children.flatMap((child) => [child, ...descendants(child)]);
 
-/** Step 1: what work, and where. */
-export function WorkStep({ control }: { control: ProfileControl }) {
+/**
+ * Step 1: what work, and where. `onEngineerChosen` says whether an ENGINEER skill is chosen
+ * (the form then holds the engineer details); `canAddEngineer` is false when editing a profile
+ * that has none (that needs the certificate, which only an application carries).
+ */
+export function WorkStep({
+  control,
+  onEngineerChosen,
+  canAddEngineer = true,
+}: {
+  control: ProfileControl;
+  onEngineerChosen?: (chosen: boolean) => void;
+  canAddEngineer?: boolean;
+}) {
   const skills = useSkills();
   const areas = useAreas();
 
@@ -43,7 +55,7 @@ export function WorkStep({ control }: { control: ProfileControl }) {
     );
   }
 
-  const skillChoices: Choice[] = skills.data.map((skill) => ({
+  const toSkillChoice = (skill: (typeof skills.data)[number]): Choice => ({
     id: skill.id,
     label: skill.nameBn,
     icon: (selected) => (
@@ -53,7 +65,22 @@ export function WorkStep({ control }: { control: ProfileControl }) {
         color={selected ? colors.primaryForeground : colors.primary}
       />
     ),
-  }));
+  });
+  const skillGroups = [
+    {
+      key: 'mistri',
+      title: 'মিস্ত্রীর কাজ',
+      choices: skills.data.filter((skill) => skill.group !== 'ENGINEER').map(toSkillChoice),
+    },
+    {
+      key: 'engineer',
+      title: 'ইঞ্জিনিয়ারিং',
+      choices: skills.data.filter((skill) => skill.group === 'ENGINEER').map(toSkillChoice),
+    },
+  ].filter((group) => group.choices.length > 0);
+  const engineerIds = new Set(
+    skills.data.filter((skill) => skill.group === 'ENGINEER').map((skill) => skill.id),
+  );
   // A place with smaller places inside gets its own group; the rest share one group.
   const tree = buildAreaTree(areas.data);
   const toChoice = (area: Area): Choice => ({ id: area.id, label: area.nameBn });
@@ -81,16 +108,33 @@ export function WorkStep({ control }: { control: ProfileControl }) {
           name="skillIds"
           render={({ field, fieldState }) => (
             <>
-              <ChoiceChips
-                choices={skillChoices}
-                value={field.value}
-                onChange={(ids) => {
-                  field.onChange(ids);
-                  // Marks it touched, so the message updates on every change from now on.
-                  field.onBlur();
-                }}
-                max={WORKER_MAX_SKILLS}
-              />
+              {skillGroups.map(({ key, title, choices }) => (
+                <View key={key} style={styles.group}>
+                  {skillGroups.length > 1 ? (
+                    <Text variant="caption" color="textMuted">
+                      {title}
+                    </Text>
+                  ) : null}
+                  <ChoiceChips
+                    choices={choices}
+                    value={field.value}
+                    onChange={(ids) => {
+                      field.onChange(ids);
+                      onEngineerChosen?.(ids.some((id) => engineerIds.has(id)));
+                      // Marks it touched, so the message updates on every change from now on.
+                      field.onBlur();
+                    }}
+                    max={WORKER_MAX_SKILLS}
+                  />
+                </View>
+              ))}
+              {engineerIds.size > 0 ? (
+                <Text variant="caption" color="textMuted">
+                  {canAddEngineer
+                    ? 'ইঞ্জিনিয়ারিং বিভাগ বাছলে পরের ধাপে ডিগ্রির তথ্য আর সার্টিফিকেট লাগবে।'
+                    : 'ইঞ্জিনিয়ারিং বিভাগ যোগ করতে ডিগ্রির সার্টিফিকেট লাগে। সাপোর্টে যোগাযোগ করুন।'}
+                </Text>
+              ) : null}
               <ChoiceCount
                 count={field.value.length}
                 max={WORKER_MAX_SKILLS}

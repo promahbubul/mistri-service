@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { useForm, type FieldErrors } from 'react-hook-form';
+import { Controller, useForm, type FieldErrors } from 'react-hook-form';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,12 +14,14 @@ import { colors, spacing } from '@/theme';
 
 import { useApplyAsWorker } from '../hooks';
 import {
-  API_FIELD_TO_FORM,
   APPLY_STEPS,
   applyFormSchema,
   asProfileControl,
+  emptyEngineerForm,
+  formFieldOfApiPath,
   stepOfField,
   toApplyBody,
+  type ApplyControl,
   type ApplyField,
   type ApplyFormData,
   type ApplyFormValues,
@@ -27,6 +29,7 @@ import {
 
 import { DetailsStep } from './details-step';
 import { IdentityStep } from './identity-step';
+import { PhotoField } from './photo-field';
 import { ReviewStep } from './review-step';
 import { StepProgress } from './step-progress';
 import { WorkStep } from './work-step';
@@ -60,11 +63,16 @@ export function WorkerApplyView({
   const [formError, setFormError] = useState<string | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const reviewOpenedAt = useRef(0);
-  const { control, trigger, handleSubmit, setError, subscribe, getFieldState } = useForm<
-    ApplyFormValues,
-    unknown,
-    ApplyFormData
-  >({
+  const {
+    control,
+    trigger,
+    handleSubmit,
+    setError,
+    subscribe,
+    getFieldState,
+    getValues,
+    setValue,
+  } = useForm<ApplyFormValues, unknown, ApplyFormData>({
     resolver: zodResolver(applyFormSchema),
     defaultValues: initial,
     mode: 'onTouched',
@@ -83,6 +91,13 @@ export function WorkerApplyView({
       }),
     [subscribe, getFieldState, trigger],
   );
+
+  /** The engineer details are in the form only while an ENGINEER skill is chosen. */
+  const syncEngineer = (chosen: boolean) => {
+    const current = getValues('engineer');
+    if (chosen && !current) setValue('engineer', emptyEngineerForm);
+    if (!chosen && current) setValue('engineer', null);
+  };
 
   const goTo = (next: number) => {
     if (next === LAST_STEP) reviewOpenedAt.current = Date.now();
@@ -117,7 +132,7 @@ export function WorkerApplyView({
         }
         const placed: ApplyField[] = [];
         for (const [path, message] of Object.entries(apiError.fieldErrors())) {
-          const field = API_FIELD_TO_FORM[path];
+          const field = formFieldOfApiPath(path);
           if (field) {
             setError(field, { type: 'server', message });
             placed.push(field);
@@ -150,8 +165,15 @@ export function WorkerApplyView({
       >
         <StepProgress step={step} total={APPLY_STEPS.length} title={current.title} />
         {step === LAST_STEP ? <FormError message={formError} /> : null}
-        {step === 0 ? <WorkStep control={asProfileControl(control)} /> : null}
-        {step === 1 ? <DetailsStep control={asProfileControl(control)} /> : null}
+        {step === 0 ? (
+          <WorkStep control={asProfileControl(control)} onEngineerChosen={syncEngineer} />
+        ) : null}
+        {step === 1 ? (
+          <DetailsStep
+            control={asProfileControl(control)}
+            certificate={<CertificateField control={control} />}
+          />
+        ) : null}
         {step === 2 ? <IdentityStep control={control} /> : null}
         {step === LAST_STEP ? <ReviewStep control={control} onEdit={goTo} /> : null}
       </ScrollView>
@@ -183,6 +205,29 @@ export function WorkerApplyView({
         </View>
       </View>
     </SafeAreaView>
+  );
+}
+
+/** The degree certificate: private like the NID, only the admin looks at it. */
+function CertificateField({ control }: { control: ApplyControl }) {
+  return (
+    <Controller
+      control={control}
+      name="engineer.certificate"
+      render={({ field, fieldState }) => (
+        <PhotoField
+          label="ডিগ্রির সার্টিফিকেটের ছবি"
+          hint="গোপন রাখা হয়, শুধু অ্যাডমিন যাচাইয়ের জন্য দেখবেন"
+          purpose="CERTIFICATE"
+          value={field.value}
+          onChange={(photo) => {
+            field.onChange(photo);
+            field.onBlur();
+          }}
+          error={fieldState.error?.message}
+        />
+      )}
+    />
   );
 }
 

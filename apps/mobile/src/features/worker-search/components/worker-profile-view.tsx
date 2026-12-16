@@ -20,6 +20,7 @@ import { dailyRateText, experienceText, ratingText } from '../format';
 import { useWorkerProfile } from '../hooks';
 
 import { AvailabilityBadge } from './availability-badge';
+import { EngineerInfo } from './engineer-info';
 import { SkillIcon } from './skill-icon';
 import { WorkerReviews } from './worker-reviews';
 
@@ -154,6 +155,7 @@ function Details({ worker }: { worker: WorkerProfile }) {
           </View>
         ))}
       </View>
+      {worker.engineer ? <EngineerInfo engineer={worker.engineer} /> : null}
       {worker.bio ? (
         <>
           <Text variant="heading">পরিচিতি</Text>

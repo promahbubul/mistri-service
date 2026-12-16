@@ -9,7 +9,7 @@ import { Text } from '@/components/ui/text';
 import { useAreas, useSkills } from '@/features/worker-search/hooks';
 import { colors, radius, spacing } from '@/theme';
 
-import { applyFormSchema, type ApplyControl } from '../schemas';
+import { applyFormSchema, engineerFormSchema, type ApplyControl } from '../schemas';
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -72,6 +72,8 @@ export function ReviewStep({
   const rate = applyFormSchema.shape.dailyRate.safeParse(values.dailyRate ?? '');
   const years = applyFormSchema.shape.experienceYears.safeParse(values.experienceYears ?? '');
   const nid = applyFormSchema.shape.nidNumber.safeParse(values.nidNumber ?? '');
+  const engineer = values.engineer;
+  const fee = engineerFormSchema.shape.consultationFee.safeParse(engineer?.consultationFee ?? '');
 
   return (
     <>
@@ -91,6 +93,27 @@ export function ReviewStep({
         {values.training ? <Row label="প্রশিক্ষণ" value={values.training} /> : null}
         {values.bio ? <Row label="নিজের সম্পর্কে" value={values.bio} /> : null}
       </Section>
+      {engineer ? (
+        <Section title="ইঞ্জিনিয়ারিং যোগ্যতা" onEdit={() => onEdit(1)}>
+          <Row
+            label="ডিগ্রি"
+            value={`${engineer.degree ?? ''}, ${engineer.institution ?? ''} (${toBanglaDigits(engineer.passingYear ?? '')})`}
+          />
+          {engineer.membershipNo ? <Row label="সদস্য নম্বর" value={engineer.membershipNo} /> : null}
+          <Row
+            label="পরামর্শ ফি"
+            value={fee.success && fee.data !== null ? formatTaka(fee.data) : 'আলোচনা সাপেক্ষে'}
+          />
+          {engineer.certificate?.uri ? (
+            <Image
+              source={{ uri: engineer.certificate.uri }}
+              style={styles.photo}
+              contentFit="cover"
+              accessibilityLabel="ডিগ্রির সার্টিফিকেট"
+            />
+          ) : null}
+        </Section>
+      ) : null}
       <Section title="পরিচয় যাচাই" onEdit={() => onEdit(2)}>
         <Row
           label="NID নম্বর"

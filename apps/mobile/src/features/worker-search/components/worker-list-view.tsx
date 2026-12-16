@@ -36,9 +36,10 @@ const toId = (value: string | undefined) => {
 
 /** "মিস্ত্রী খুঁজুন": filters on top, the list below, the next page as it scrolls. */
 export function WorkerListView() {
-  const params = useLocalSearchParams<{ skill?: string; area?: string }>();
+  const params = useLocalSearchParams<{ skill?: string; area?: string; group?: string }>();
   const [filters, setFilters] = useState<WorkerFilters>({
     skill: toId(params.skill),
+    group: params.group === 'ENGINEER' ? 'ENGINEER' : undefined,
     area: toId(params.area),
     onlineOnly: false,
     sort: 'rating',
@@ -67,15 +68,22 @@ export function WorkerListView() {
       >
         <Chip
           label="সব কাজ"
-          selected={filters.skill === undefined}
-          onPress={() => update({ skill: undefined })}
+          selected={filters.skill === undefined && filters.group === undefined}
+          onPress={() => update({ skill: undefined, group: undefined })}
         />
+        {(skills.data ?? []).some((skill) => skill.group === 'ENGINEER') ? (
+          <Chip
+            label="সব ইঞ্জিনিয়ার"
+            selected={filters.skill === undefined && filters.group === 'ENGINEER'}
+            onPress={() => update({ skill: undefined, group: 'ENGINEER' })}
+          />
+        ) : null}
         {(skills.data ?? []).map((skill) => (
           <Chip
             key={skill.id}
             label={skill.nameBn}
             selected={filters.skill === skill.id}
-            onPress={() => update({ skill: skill.id })}
+            onPress={() => update({ skill: skill.id, group: undefined })}
           />
         ))}
       </ScrollView>

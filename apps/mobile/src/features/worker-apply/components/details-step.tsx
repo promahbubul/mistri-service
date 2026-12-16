@@ -1,10 +1,23 @@
+import type { ReactNode } from 'react';
+
 import { FormTextField } from '@/components/form/text-field';
 import { Card } from '@/components/ui/card';
 
 import type { ProfileControl } from '../schemas';
 
-/** Step 2: experience and price. Only experience is required. */
-export function DetailsStep({ control }: { control: ProfileControl }) {
+import { EngineerFields } from './engineer-fields';
+
+/**
+ * Step 2: experience and price. Only experience is required; engineers add their degree, and in
+ * the application the certificate (`certificate`).
+ */
+export function DetailsStep({
+  control,
+  certificate,
+}: {
+  control: ProfileControl;
+  certificate?: ReactNode;
+}) {
   return (
     <>
       <Card>
@@ -49,6 +62,7 @@ export function DetailsStep({ control }: { control: ProfileControl }) {
           multiline
         />
       </Card>
+      <EngineerFields control={control} certificate={certificate} />
     </>
   );
 }

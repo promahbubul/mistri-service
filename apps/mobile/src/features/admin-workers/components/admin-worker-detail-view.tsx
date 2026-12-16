@@ -3,10 +3,11 @@ import {
   toBanglaDigits,
   workerReasonBodySchema,
   type AdminWorker,
+  type WorkerCertificateResponse,
   type WorkerNidResponse,
 } from '@/contracts';
 import { Image } from 'expo-image';
-import { EyeOff, IdCard, Phone } from 'lucide-react-native';
+import { EyeOff, GraduationCap, IdCard, Phone } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 
@@ -23,13 +24,14 @@ import { Text } from '@/components/ui/text';
 import { ResetPasswordCard } from '@/features/admin-users/components/reset-password-card';
 import { DetailRow } from '@/features/bookings/components/booking-review';
 import { AvailabilityBadge } from '@/features/worker-search/components/availability-badge';
+import { EngineerInfo } from '@/features/worker-search/components/engineer-info';
 import { dailyRateText, experienceText, ratingText } from '@/features/worker-search/format';
 import { toApiError } from '@/lib/api-error';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { colors, radius, spacing } from '@/theme';
 
 import { ACTION_TEXT, adminActions, needsReason, type AdminWorkerAction } from '../actions';
-import { useAdminWorker, useChangeWorkerStatus, useViewNid } from '../hooks';
+import { useAdminWorker, useChangeWorkerStatus, useViewCertificate, useViewNid } from '../hooks';
 
 import { WorkerStatusBadge } from './worker-status-badge';
 
@@ -69,6 +71,7 @@ export function AdminWorkerDetailView({ id }: { id: string }) {
       <BackButton fallback={BACK} />
       <Header worker={worker} />
       <NidCard workerId={worker.id} workerName={worker.name} />
+      {worker.engineer ? <CertificateCard workerId={worker.id} /> : null}
       <Details worker={worker} />
       <ResetPasswordCard userId={worker.userId} name={worker.name} phone={worker.phone} />
     </Screen>
@@ -273,6 +276,65 @@ function NidCard({ workerId, workerName }: { workerId: string; workerName: strin
   );
 }
 
+/** An engineer's degree certificate: hidden until asked for, like the NID (audited). */
+function CertificateCard({ workerId }: { workerId: string }) {
+  const view = useViewCertificate();
+  const [certificate, setCertificate] = useState<WorkerCertificateResponse | null>(null);
+
+  useEffect(() => {
+    if (!certificate) return;
+    const left = Math.max(Date.parse(certificate.expiresAt) - Date.now(), MIN_VISIBLE_MS);
+    const timer = setTimeout(() => setCertificate(null), left);
+    return () => clearTimeout(timer);
+  }, [certificate]);
+
+  return (
+    <Card>
+      <View style={styles.title}>
+        <GraduationCap size={20} color={colors.primary} />
+        <Text variant="heading">ডিগ্রির সার্টিফিকেট</Text>
+      </View>
+      {certificate ? (
+        <>
+          <Image
+            source={{ uri: certificate.url }}
+            style={styles.nidPhoto}
+            contentFit="contain"
+            accessibilityLabel="ডিগ্রির সার্টিফিকেট"
+          />
+          <Text variant="caption" color="textMuted">
+            কিছুক্ষণ পর নিজে থেকে লুকিয়ে যাবে।
+          </Text>
+          <Button
+            title="লুকান"
+            variant="outline"
+            icon={<EyeOff size={16} color={colors.text} />}
+            onPress={() => setCertificate(null)}
+          />
+        </>
+      ) : (
+        <>
+          <Text color="textMuted">সার্টিফিকেট ব্যক্তিগত তথ্য। প্রতিবার দেখাটা আপনার নামে রেকর্ড হয়।</Text>
+          <FormError message={view.isError ? toApiError(view.error).message : null} />
+          <Button
+            title="সার্টিফিকেট দেখুন"
+            variant="outline"
+            loading={view.isPending}
+            onPress={() =>
+              view.mutate(workerId, {
+                onSuccess: (data) => {
+                  setCertificate(data);
+                  view.reset();
+                },
+              })
+            }
+          />
+        </>
+      )}
+    </Card>
+  );
+}
+
 function NidImage({ url, label }: { url: string; label: string }) {
   return (
     <View style={styles.nidImage}>
@@ -315,6 +377,7 @@ function Details({ worker }: { worker: AdminWorker }) {
       {worker.contractNote ? (
         <DetailRow label="চুক্তিভিত্তিক কাজ" value={worker.contractNote} />
       ) : null}
+      {worker.engineer ? <EngineerInfo engineer={worker.engineer} /> : null}
     </Card>
   );
 }
