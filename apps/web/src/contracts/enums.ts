@@ -45,6 +45,8 @@ export const ORDER_STATUSES = [
 ] as const;
 export const DELIVERY_METHODS = ['PICKUP', 'HOME_DELIVERY'] as const;
 export const PRODUCT_UNITS = ['PIECE', 'METER', 'KG', 'FOOT', 'LITER', 'BAG', 'SET'] as const;
+// engineers (decision 0008)
+export const SKILL_GROUPS = ['MISTRI', 'ENGINEER'] as const;
 
 export const roleSchema = z.enum(ROLES).meta({ id: 'Role' });
 export const userStatusSchema = z.enum(USER_STATUSES).meta({ id: 'UserStatus' });
@@ -63,6 +65,7 @@ export const devicePlatformSchema = z.enum(DEVICE_PLATFORMS).meta({ id: 'DeviceP
 export const orderStatusSchema = z.enum(ORDER_STATUSES).meta({ id: 'OrderStatus' });
 export const deliveryMethodSchema = z.enum(DELIVERY_METHODS).meta({ id: 'DeliveryMethod' });
 export const productUnitSchema = z.enum(PRODUCT_UNITS).meta({ id: 'ProductUnit' });
+export const skillGroupSchema = z.enum(SKILL_GROUPS).meta({ id: 'SkillGroup' });
 
 export type Role = (typeof ROLES)[number];
 export type UserStatus = (typeof USER_STATUSES)[number];
@@ -81,3 +84,4 @@ export type DevicePlatform = (typeof DEVICE_PLATFORMS)[number];
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export type DeliveryMethod = (typeof DELIVERY_METHODS)[number];
 export type ProductUnit = (typeof PRODUCT_UNITS)[number];
+export type SkillGroup = (typeof SKILL_GROUPS)[number];

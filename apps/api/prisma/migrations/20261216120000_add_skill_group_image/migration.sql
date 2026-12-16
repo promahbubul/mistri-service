@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE `skills` ADD COLUMN `group` ENUM('MISTRI', 'ENGINEER') NOT NULL DEFAULT 'MISTRI',
+    ADD COLUMN `image_key` VARCHAR(255) NULL,
+    ADD COLUMN `is_remote` BOOLEAN NOT NULL DEFAULT false;

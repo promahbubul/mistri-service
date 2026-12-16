@@ -19,6 +19,7 @@ import { z } from 'zod';
 
 import { fail, ok, validationError, type MockResult } from './bookings';
 import { bySortOrder, MOCK_AREAS, MOCK_SKILLS } from './catalog-data';
+import { mockUploadUrl } from './uploads';
 
 const nextId = (rows: readonly { id: number }[]) => Math.max(0, ...rows.map((row) => row.id)) + 1;
 
@@ -35,17 +36,33 @@ const skillAnswer = (data: AdminSkill, status?: number) =>
 const areaAnswer = (data: AdminArea, status?: number) =>
   ok(dataResponse(adminAreaSchema), { data }, status);
 
+/** The picture the admin uploaded in this session (no Cloudinary while mocking). */
+const pictureUrl = (key: string | null) =>
+  key ? (mockUploadUrl(key) ?? `https://res.cloudinary.com/mock/${key}`) : null;
+
 function createSkill(body: unknown): MockResult {
   const parsed = createSkillBodySchema.safeParse(body);
   if (!parsed.success) return validationError(parsed.error.issues);
   if (MOCK_SKILLS.some((skill) => skill.slug === parsed.data.slug)) {
     return fieldError(409, 'CONFLICT', 'body.slug', 'এই slug আগেই আছে');
   }
-  const { icon = null, commissionRateBps = null, isActive = true, sortOrder = 0 } = parsed.data;
+  const {
+    icon = null,
+    imageKey = null,
+    group = 'MISTRI',
+    isRemote = false,
+    commissionRateBps = null,
+    isActive = true,
+    sortOrder = 0,
+  } = parsed.data;
   const skill: AdminSkill = {
     ...parsed.data,
     id: nextId(MOCK_SKILLS),
     icon,
+    imageKey,
+    imageUrl: pictureUrl(imageKey),
+    group,
+    isRemote,
     commissionRateBps,
     isActive,
     sortOrder,
@@ -59,7 +76,9 @@ function updateSkill(id: number, body: unknown): MockResult {
   if (!parsed.success) return validationError(parsed.error.issues);
   const skill = MOCK_SKILLS.find((row) => row.id === id);
   if (!skill) return fail(404, 'NOT_FOUND', 'বিভাগ পাওয়া যায়নি');
-  return skillAnswer(Object.assign(skill, parsed.data));
+  Object.assign(skill, parsed.data);
+  if (parsed.data.imageKey !== undefined) skill.imageUrl = pictureUrl(parsed.data.imageKey);
+  return skillAnswer(skill);
 }
 
 const nameTaken = (nameBn: string, parentId: number | null, exceptId?: number) =>

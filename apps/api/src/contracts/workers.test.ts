@@ -187,7 +187,16 @@ describe('response schemas', () => {
     name: 'করিম',
     avatarUrl: null,
     skills: [
-      { id: 1, slug: 'electrician', nameBn: 'ইলেকট্রিশিয়ান', nameEn: 'Electrician', icon: 'zap' },
+      {
+        id: 1,
+        slug: 'electrician',
+        nameBn: 'ইলেকট্রিশিয়ান',
+        nameEn: 'Electrician',
+        icon: 'zap',
+        imageUrl: null,
+        group: 'MISTRI',
+        isRemote: false,
+      },
     ],
     areas: [
       { id: 4, nameBn: 'ফুলবাড়িয়া পৌরসভা', nameEn: null, type: 'MUNICIPALITY', parentId: null },

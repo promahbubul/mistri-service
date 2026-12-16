@@ -37,6 +37,45 @@ const skills = [
   { slug: 'tiles', nameBn: 'টাইলস মিস্ত্রী', nameEn: 'Tiles Fitter', icon: 'grid-3x3' },
 ] as const;
 
+// Engineers (decision 0008). isRemote: the work can be done online, without an area.
+const engineerSkills = [
+  {
+    slug: 'civil-engineer',
+    nameBn: 'সিভিল / বিল্ডিং ইঞ্জিনিয়ার',
+    nameEn: 'Civil Engineer',
+    icon: 'building-2',
+    isRemote: false,
+  },
+  {
+    slug: 'electrical-engineer',
+    nameBn: 'ইলেকট্রিক্যাল ইঞ্জিনিয়ার',
+    nameEn: 'Electrical Engineer',
+    icon: 'plug-zap',
+    isRemote: false,
+  },
+  {
+    slug: 'mechanical-engineer',
+    nameBn: 'মেকানিক্যাল ইঞ্জিনিয়ার',
+    nameEn: 'Mechanical Engineer',
+    icon: 'cog',
+    isRemote: false,
+  },
+  {
+    slug: 'architect',
+    nameBn: 'আর্কিটেক্ট',
+    nameEn: 'Architect',
+    icon: 'drafting-compass',
+    isRemote: true,
+  },
+  {
+    slug: 'software-engineer',
+    nameBn: 'সফটওয়্যার ইঞ্জিনিয়ার',
+    nameEn: 'Software Engineer',
+    icon: 'code',
+    isRemote: true,
+  },
+] as const;
+
 const fakeWorkers = [
   { name: 'মোঃ আব্দুল করিম', skills: ['electrician', 'mason'], years: 10, rate: 800 },
   { name: 'রফিকুল ইসলাম', skills: ['plumber'], years: 6, rate: 700 },
@@ -54,6 +93,20 @@ async function main() {
       where: { slug: s.slug },
       update: { nameBn: s.nameBn, nameEn: s.nameEn, icon: s.icon, sortOrder: i },
       create: { ...s, sortOrder: i },
+    });
+  }
+  for (const [i, s] of engineerSkills.entries()) {
+    const fields = {
+      nameBn: s.nameBn,
+      nameEn: s.nameEn,
+      icon: s.icon,
+      group: 'ENGINEER' as const,
+      isRemote: s.isRemote,
+    };
+    await prisma.skill.upsert({
+      where: { slug: s.slug },
+      update: { ...fields, sortOrder: 100 + i },
+      create: { slug: s.slug, ...fields, sortOrder: 100 + i },
     });
   }
 

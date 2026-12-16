@@ -7,6 +7,7 @@ import {
   adminSkillSchema,
   areaWithDescendants,
   buildAreaTree,
+  buildUploadKey,
   catalogIdSchema,
   createAreaBodySchema,
   createSkillBodySchema,
@@ -45,7 +46,15 @@ describe('catalogIdSchema', () => {
 });
 
 describe('skills', () => {
-  const skill = { id: 1, slug: 'electrician', nameBn: 'ইলেকট্রিশিয়ান', nameEn: 'Electrician' };
+  const skill = {
+    id: 1,
+    slug: 'electrician',
+    nameBn: 'ইলেকট্রিশিয়ান',
+    nameEn: 'Electrician',
+    imageUrl: null,
+    group: 'MISTRI',
+    isRemote: false,
+  };
 
   it('keeps the commission rate out of the public schema', () => {
     const parsed = skillSchema.parse({
@@ -60,11 +69,42 @@ describe('skills', () => {
       adminSkillSchema.parse({
         ...skill,
         icon: null,
+        imageKey: null,
         commissionRateBps: null,
         isActive: false,
         sortOrder: 2,
       }),
     ).toHaveProperty('commissionRateBps', null);
+  });
+
+  it('takes a group, the online flag and a SKILL picture key', () => {
+    const key = buildUploadKey(
+      'SKILL',
+      '0193b3c4-0000-7000-8000-000000000001',
+      '0193b3c4-0000-7000-8000-000000000002',
+    );
+    const body = createSkillBodySchema.parse({
+      slug: 'software-engineer',
+      nameBn: 'সফটওয়্যার ইঞ্জিনিয়ার',
+      nameEn: 'Software Engineer',
+      group: 'ENGINEER',
+      isRemote: true,
+      imageKey: key,
+    });
+    expect(body).toMatchObject({ group: 'ENGINEER', isRemote: true, imageKey: key });
+    expect(
+      createSkillBodySchema.safeParse({ slug: 'x', nameBn: 'x', nameEn: 'x', group: 'DOCTOR' })
+        .success,
+    ).toBe(false);
+    expect(
+      createSkillBodySchema.safeParse({
+        slug: 'x',
+        nameBn: 'x',
+        nameEn: 'x',
+        imageKey: 'not-a-key',
+      }).success,
+    ).toBe(false);
+    expect(updateSkillBodySchema.parse({ imageKey: null })).toEqual({ imageKey: null });
   });
 
   it('creates a skill with a kebab-case slug', () => {

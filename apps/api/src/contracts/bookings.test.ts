@@ -177,6 +177,9 @@ describe('bookingSchema', () => {
         nameBn: 'ইলেকট্রিশিয়ান',
         nameEn: 'Electrician',
         icon: 'zap',
+        imageUrl: null,
+        group: 'MISTRI',
+        isRemote: false,
       },
       area: {
         id: 4,

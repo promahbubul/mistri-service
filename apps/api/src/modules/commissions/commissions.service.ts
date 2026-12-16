@@ -22,11 +22,13 @@ import { loadCommissionSettings } from '../../lib/commission-settings.ts';
 import { decodeCursor, paginate } from '../../lib/cursor.ts';
 import { AppError } from '../../shared/app-error.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';
+import { toSkill, type SkillUrls } from '../catalog/skill.mapper.ts';
 import type { Notifier } from '../notifications/notifier.ts';
 
 export interface CommissionsServiceDeps {
   prisma: PrismaClient;
   notifier: Notifier;
+  storage: SkillUrls;
   /** The server clock; tests pass a fixed one. */
   now?: () => Date;
 }
@@ -38,19 +40,13 @@ const commissionInclude = {
 } satisfies Prisma.CommissionInclude;
 type CommissionRow = Prisma.CommissionGetPayload<{ include: typeof commissionInclude }>;
 
-function toCommission(row: CommissionRow): Commission {
+function toCommission(row: CommissionRow, urls: SkillUrls): Commission {
   const { skill } = row.booking;
   return {
     id: row.id,
     bookingId: row.bookingId,
     bookingNo: row.booking.bookingNo,
-    skill: {
-      id: skill.id,
-      slug: skill.slug,
-      nameBn: skill.nameBn,
-      nameEn: skill.nameEn,
-      icon: skill.icon,
-    },
+    skill: toSkill(skill, urls),
     // A commission is created at CONFIRM, so confirmedAt is set; createdAt is the same moment.
     confirmedAt: (row.booking.confirmedAt ?? row.createdAt).toISOString(),
     baseAmount: row.baseAmount,
@@ -62,9 +58,9 @@ function toCommission(row: CommissionRow): Commission {
   };
 }
 
-function toAdminCommission(row: CommissionRow): AdminCommission {
+function toAdminCommission(row: CommissionRow, urls: SkillUrls): AdminCommission {
   return {
-    ...toCommission(row),
+    ...toCommission(row, urls),
     worker: {
       id: row.worker.id,
       workerCode: row.worker.workerCode,
@@ -96,6 +92,7 @@ const notFound = () => new AppError(404, 'NOT_FOUND', 'কমিশন পাও
 export function createCommissionsService({
   prisma,
   notifier,
+  storage,
   now = () => new Date(),
 }: CommissionsServiceDeps) {
   /** Workers whose DUE commissions are past the limits right now. */
@@ -149,7 +146,7 @@ export function createCommissionsService({
       const dueTotal = due._sum.amount ?? 0;
       const oldestDueAt = due._min.createdAt;
       return {
-        data: page.items.map(toCommission),
+        data: page.items.map((row) => toCommission(row, storage)),
         meta: {
           nextCursor: page.nextCursor,
           dueTotal,
@@ -190,7 +187,7 @@ export function createCommissionsService({
         totals.find((group) => group.status === status)?._sum.amount ?? 0;
       const page = paginate(rows, query.limit, cursorOf);
       return {
-        data: page.items.map(toAdminCommission),
+        data: page.items.map((row) => toAdminCommission(row, storage)),
         meta: {
           nextCursor: page.nextCursor,
           dueTotal: total('DUE'),
@@ -263,7 +260,7 @@ export function createCommissionsService({
         where: { id: commissionId },
         include: commissionInclude,
       });
-      return toAdminCommission(row);
+      return toAdminCommission(row, storage);
     },
 
     /** GET /admin/settings/commission */

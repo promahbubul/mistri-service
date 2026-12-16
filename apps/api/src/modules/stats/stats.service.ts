@@ -11,15 +11,16 @@ import {
   type AdminStats,
 } from '../../contracts/index.ts';
 
-import { toSkill } from '../catalog/catalog.service.ts';
+import { toSkill, type SkillUrls } from '../catalog/skill.mapper.ts';
 
 export interface StatsServiceDeps {
   prisma: PrismaClient;
+  storage: SkillUrls;
   /** The server clock; tests pass a fixed one. */
   now?: () => Date;
 }
 
-export function createStatsService({ prisma, now = () => new Date() }: StatsServiceDeps) {
+export function createStatsService({ prisma, storage, now = () => new Date() }: StatsServiceDeps) {
   return {
     /** GET /admin/stats: the dashboard cards and charts, all days and months in Asia/Dhaka. */
     async get(): Promise<AdminStats> {
@@ -129,7 +130,7 @@ export function createStatsService({ prisma, now = () => new Date() }: StatsServ
           bookingsBySkill: bySkill
             .flatMap((row) => {
               const skill = skillById.get(row.skillId);
-              return skill ? [{ skill: toSkill(skill), count: row._count._all }] : [];
+              return skill ? [{ skill: toSkill(skill, storage), count: row._count._all }] : [];
             })
             .sort((a, b) => b.count - a.count || a.skill.id - b.skill.id),
         },

@@ -2,11 +2,13 @@
  * Catalog contract (Phase D): skills (কাজের বিভাগ) and areas (এলাকা).
  * Both lists are small (≈10 skills, ≈25 areas in Fulbaria), so the api returns them whole
  * and the apps cache them. Admins add or edit them from the panel.
+ * Skills belong to a group, MISTRI or ENGINEER (decision 0008): the apps show them as two sections.
  */
 import { z } from 'zod';
 
 import { basisPointsSchema } from './common.ts';
-import { areaTypeSchema, type AreaType } from './enums.ts';
+import { areaTypeSchema, skillGroupSchema, type AreaType } from './enums.ts';
+import { uploadKeySchema } from './uploads.ts';
 
 /** Skill and area ids are small auto-increment integers. `coerce` so it also works in paths. */
 export const catalogIdSchema = z.coerce
@@ -24,6 +26,12 @@ export const skillSchema = z
     nameBn: z.string().meta({ example: 'ইলেকট্রিশিয়ান' }),
     nameEn: z.string(),
     icon: z.string().nullable().meta({ description: 'lucide icon name, e.g. "zap"' }),
+    imageUrl: z
+      .string()
+      .nullable()
+      .meta({ description: 'Category picture (CDN URL); apps show the icon when null' }),
+    group: skillGroupSchema,
+    isRemote: z.boolean().meta({ description: 'Can be done online: no area needed' }),
   })
   .meta({ id: 'Skill' });
 export type Skill = z.infer<typeof skillSchema>;
@@ -34,6 +42,7 @@ export const adminSkillSchema = skillSchema
     commissionRateBps: basisPointsSchema
       .nullable()
       .meta({ description: 'null = app_settings.default_commission_rate_bps' }),
+    imageKey: z.string().nullable(),
     isActive: z.boolean(),
     sortOrder: z.number().int(),
   })
@@ -59,6 +68,10 @@ export const createSkillBodySchema = z
       .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'lucide আইকনের নাম (যেমন zap)')
       .nullable()
       .optional(),
+    /** A SKILL upload by this admin (POST /uploads/sign); null removes the picture. */
+    imageKey: uploadKeySchema.nullable().optional(),
+    group: skillGroupSchema.optional(),
+    isRemote: z.boolean().optional(),
     commissionRateBps: basisPointsSchema.nullable().optional(),
     isActive: z.boolean().optional(),
     sortOrder: z.number().int().min(0).max(1000).optional(),

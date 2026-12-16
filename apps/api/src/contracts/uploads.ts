@@ -16,6 +16,7 @@ export const UPLOAD_PURPOSES = [
   'BOOKING_AFTER',
   'PAYMENT_PROOF',
   'PRODUCT',
+  'SKILL',
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 export const uploadPurposeSchema = z.enum(UPLOAD_PURPOSES).meta({ id: 'UploadPurpose' });
@@ -101,10 +102,22 @@ export const UPLOAD_RULES: Record<UploadPurpose, UploadRule> = {
     maxVideoBytes: null,
     readUrlTtlSeconds: null,
   },
+  // Category pictures (decision 0008): admins only, shown to everyone instead of the icon.
+  SKILL: {
+    access: 'public',
+    prefix: 'skills',
+    contentTypes: IMAGE_CONTENT_TYPES,
+    maxImageBytes: 2 * MB,
+    maxVideoBytes: null,
+    readUrlTtlSeconds: null,
+  },
 };
 
 /** Purposes only an admin may upload (product photos). Everything else: any signed-in user. */
-export const ADMIN_ONLY_UPLOAD_PURPOSES = ['PRODUCT'] as const satisfies readonly UploadPurpose[];
+export const ADMIN_ONLY_UPLOAD_PURPOSES = [
+  'PRODUCT',
+  'SKILL',
+] as const satisfies readonly UploadPurpose[];
 
 /** POST /uploads/sign: false → 403 FORBIDDEN. */
 export function canUploadPurpose(purpose: UploadPurpose, role: Role): boolean {

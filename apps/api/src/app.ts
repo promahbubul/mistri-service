@@ -151,7 +151,9 @@ export function createApp({
   app.use('/api/v1/me', meRoutes(usersController, authenticate));
   app.use('/api/v1/admin/users', adminUserRoutes(usersController, authenticate));
 
-  const catalogController = createCatalogController(createCatalogService({ prisma }));
+  const catalogController = createCatalogController(
+    createCatalogService({ prisma, storage, logger }),
+  );
   app.use('/api/v1', catalogRoutes(catalogController));
   app.use('/api/v1/admin', adminCatalogRoutes(catalogController, authenticate));
 
@@ -194,7 +196,7 @@ export function createApp({
   );
 
   const commissionsController = createCommissionsController(
-    createCommissionsService({ prisma, notifier }),
+    createCommissionsService({ prisma, notifier, storage }),
   );
   app.use('/api/v1/commissions', commissionRoutes(commissionsController, authenticate));
   app.use('/api/v1/admin', adminCommissionRoutes(commissionsController, authenticate));
@@ -218,7 +220,7 @@ export function createApp({
 
   app.use(
     '/api/v1/admin/stats',
-    adminStatsRoutes(createStatsController(createStatsService({ prisma })), authenticate),
+    adminStatsRoutes(createStatsController(createStatsService({ prisma, storage })), authenticate),
   );
   app.use(
     '/api/v1/admin/audit-logs',

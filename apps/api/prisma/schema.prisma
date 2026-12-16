@@ -53,6 +53,12 @@ enum AreaType {
   BAZAR // বাজার
 }
 
+/// Who offers the skill: local tradesmen or degree-holding engineers (decision 0008).
+enum SkillGroup {
+  MISTRI
+  ENGINEER
+}
+
 enum MediaType {
   IMAGE
   VIDEO
@@ -245,14 +251,17 @@ model Worker {
 }
 
 model Skill {
-  id                Int     @id @default(autoincrement())
-  slug              String  @unique @db.VarChar(50)
-  nameBn            String  @map("name_bn") @db.VarChar(100)
-  nameEn            String  @map("name_en") @db.VarChar(100)
-  icon              String? @db.VarChar(50) // lucide icon name
-  commissionRateBps Int?    @map("commission_rate_bps") @db.UnsignedSmallInt // null = default rate
-  isActive          Boolean @default(true) @map("is_active")
-  sortOrder         Int     @default(0) @map("sort_order")
+  id                Int        @id @default(autoincrement())
+  slug              String     @unique @db.VarChar(50)
+  nameBn            String     @map("name_bn") @db.VarChar(100)
+  nameEn            String     @map("name_en") @db.VarChar(100)
+  icon              String?    @db.VarChar(50) // lucide icon name
+  imageKey          String?    @map("image_key") @db.VarChar(255) // SKILL upload, shown instead of the icon
+  group             SkillGroup @default(MISTRI)
+  isRemote          Boolean    @default(false) @map("is_remote") // can be done online (no area needed)
+  commissionRateBps Int?       @map("commission_rate_bps") @db.UnsignedSmallInt // null = default rate
+  isActive          Boolean    @default(true) @map("is_active")
+  sortOrder         Int        @default(0) @map("sort_order")
 
   workers  WorkerSkill[]
   bookings Booking[]

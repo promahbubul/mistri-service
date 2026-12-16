@@ -69,7 +69,7 @@ describe('PRODUCT uploads', () => {
   it('are public images, uploaded by admins only', () => {
     expect(UPLOAD_RULES.PRODUCT).toMatchObject({ access: 'public', prefix: 'products' });
     expect(UPLOAD_RULES.PRODUCT.maxVideoBytes).toBeNull();
-    expect(ADMIN_ONLY_UPLOAD_PURPOSES).toEqual(['PRODUCT']);
+    expect(ADMIN_ONLY_UPLOAD_PURPOSES).toEqual(['PRODUCT', 'SKILL']);
     expect(canUploadPurpose('PRODUCT', 'ADMIN')).toBe(true);
     expect(canUploadPurpose('PRODUCT', 'CUSTOMER')).toBe(false);
     expect(canUploadPurpose('PRODUCT', 'WORKER')).toBe(false);
