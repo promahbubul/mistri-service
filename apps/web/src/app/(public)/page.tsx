@@ -26,7 +26,14 @@ export default function HomePage() {
             </Button>
           }
         />
-        <SkillGrid />
+        <SkillGrid group="MISTRI" />
+      </section>
+      <section className="container-page flex flex-col gap-8 pb-16 sm:pb-20">
+        <SectionHeading
+          title="ইঞ্জিনিয়ার লাগবে?"
+          text="বাড়ির নকশা, বিদ্যুতের লাইন, যন্ত্র বা সফটওয়্যার: ডিগ্রি যাচাই করা ইঞ্জিনিয়ার বেছে নিন।"
+        />
+        <SkillGrid group="ENGINEER" />
       </section>
       <HowItWorks />
       <TopWorkers />

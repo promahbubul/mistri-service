@@ -1,6 +1,12 @@
 'use client';
 
-import { toBanglaDigits, type AdminSkill } from '@/contracts';
+import {
+  SKILL_GROUP_LABELS,
+  SKILL_GROUPS,
+  toBanglaDigits,
+  type AdminSkill,
+  type SkillGroup,
+} from '@/contracts';
 import { Pencil, Plus, Shapes } from 'lucide-react';
 import { useState } from 'react';
 
@@ -18,10 +24,9 @@ import { useAdminSkills, useUpdateSkill } from '../hooks';
 import { ActiveSwitch } from './active-switch';
 import { SkillForm } from './skill-form';
 
-/** "কাজের বিভাগ": every work category in display order, the switched-off ones too. */
+/** "কাজের বিভাগ": every work category in display order, the switched-off ones too, by section. */
 export function SkillsPanel() {
   const skills = useAdminSkills();
-  const [adding, setAdding] = useState(false);
 
   if (skills.isPending) {
     return (
@@ -43,24 +48,43 @@ export function SkillsPanel() {
     );
   }
   return (
-    <div className="flex flex-col gap-4">
-      <Button className="h-11 w-fit px-5" onClick={() => setAdding(true)}>
-        <Plus aria-hidden />
-        নতুন বিভাগ
-      </Button>
-      <FormDialog open={adding} onOpenChange={setAdding} title="নতুন বিভাগ">
-        <SkillForm skills={skills.data} onClose={() => setAdding(false)} />
+    <div className="flex flex-col gap-8">
+      {SKILL_GROUPS.map((group) => (
+        <GroupSection key={group} group={group} skills={skills.data} />
+      ))}
+    </div>
+  );
+}
+
+/** One section (মিস্ত্রী or ইঞ্জিনিয়ার) with its own "add" button. */
+function GroupSection({ group, skills }: { group: SkillGroup; skills: readonly AdminSkill[] }) {
+  const [adding, setAdding] = useState(false);
+  const label = SKILL_GROUP_LABELS[group];
+  const mine = skills.filter((skill) => skill.group === group);
+  return (
+    <section aria-labelledby={`skills-${group}`} className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id={`skills-${group}`} className="text-lg font-semibold">
+          {label} ({toBanglaDigits(mine.length)})
+        </h2>
+        <Button className="h-11 px-5" onClick={() => setAdding(true)}>
+          <Plus aria-hidden />
+          নতুন {label} বিভাগ
+        </Button>
+      </div>
+      <FormDialog open={adding} onOpenChange={setAdding} title={`নতুন ${label} বিভাগ`}>
+        <SkillForm skills={skills} group={group} onClose={() => setAdding(false)} />
       </FormDialog>
-      {skills.data.length === 0 ? (
-        <EmptyState icon={Shapes} title="এখনো কোনো বিভাগ নেই" />
+      {mine.length === 0 ? (
+        <EmptyState icon={Shapes} title={`এখনো কোনো ${label} বিভাগ নেই`} />
       ) : (
         <ul className="grid items-start gap-3 xl:grid-cols-2">
-          {skills.data.map((skill) => (
-            <SkillRow key={skill.id} skill={skill} skills={skills.data} />
+          {mine.map((skill) => (
+            <SkillRow key={skill.id} skill={skill} skills={skills} />
           ))}
         </ul>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -71,11 +95,16 @@ function SkillRow({ skill, skills }: { skill: AdminSkill; skills: readonly Admin
   return (
     <li className="flex flex-col gap-2 rounded-xl border bg-card p-4">
       <div className={cn('flex items-center gap-3', !skill.isActive && 'opacity-60')}>
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <SkillIcon name={skill.icon} className="size-6" />
+        <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary/10 text-primary">
+          {skill.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- Cloudinary sizes it
+            <img src={skill.imageUrl} alt="" className="size-full object-cover" />
+          ) : (
+            <SkillIcon name={skill.icon} className="size-6" />
+          )}
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-semibold break-words">{skill.nameBn}</h2>
+          <h3 className="font-semibold break-words">{skill.nameBn}</h3>
           <p className="text-sm break-words text-muted-foreground">
             {skill.nameEn} · {skill.slug}
           </p>
@@ -85,6 +114,7 @@ function SkillRow({ skill, skills }: { skill: AdminSkill; skills: readonly Admin
         কমিশন:{' '}
         {skill.commissionRateBps === null ? 'সাধারণ হার' : formatRate(skill.commissionRateBps)} ·
         ক্রম: {toBanglaDigits(skill.sortOrder)}
+        {skill.isRemote ? ' · অনলাইনেও কাজ হয়' : ''}
       </p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ActiveSwitch

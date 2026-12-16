@@ -21,6 +21,7 @@ import {
   areaFormSchema,
   changedSkill,
   newSkill,
+  newSkillBody,
   skillFormSchema,
   slugFrom,
   toSkillForm,
@@ -66,6 +67,45 @@ describe('skill form', () => {
     expect(changedSkill(SKILL, { ...same, commissionRateBps: 0 })).toEqual({
       commissionRateBps: 0,
     });
+  });
+});
+
+describe('skill sections and pictures', () => {
+  const KEY = 'skills/0193b3c4-0000-7000-8000-000000000001/0193b3c4-0000-7000-8000-000000000002';
+
+  it('starts a new one in the chosen section, without a picture', () => {
+    expect(newSkill([], 'ENGINEER')).toMatchObject({
+      group: 'ENGINEER',
+      isRemote: false,
+      image: null,
+    });
+    expect(newSkill([]).group).toBe('MISTRI');
+  });
+
+  it('sends the picture as a key, never the preview URL', () => {
+    const data = skillFormSchema.parse({
+      ...newSkill([], 'ENGINEER'),
+      nameBn: 'সফটওয়্যার',
+      nameEn: 'Software',
+      slug: 'software',
+      isRemote: true,
+      image: { key: KEY, url: 'blob:preview' },
+    });
+    const body = newSkillBody(data);
+    expect(body).toMatchObject({ group: 'ENGINEER', isRemote: true, imageKey: KEY });
+    expect(body).not.toHaveProperty('image');
+    expect(newSkillBody({ ...data, image: null }).imageKey).toBeNull();
+  });
+
+  it('sends a changed section, online flag or picture, and null to remove the picture', () => {
+    const withPicture = { ...SKILL, imageKey: KEY, imageUrl: 'https://cdn/x.jpg' };
+    const same = skillFormSchema.parse(toSkillForm(withPicture));
+    expect(changedSkill(withPicture, same)).toBeNull();
+    expect(changedSkill(withPicture, { ...same, group: 'ENGINEER', isRemote: true })).toEqual({
+      group: 'ENGINEER',
+      isRemote: true,
+    });
+    expect(changedSkill(withPicture, { ...same, image: null })).toEqual({ imageKey: null });
   });
 });
 

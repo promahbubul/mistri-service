@@ -1,5 +1,6 @@
 'use client';
 
+import type { SkillGroup } from '@/contracts';
 import { ChevronRight } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -13,8 +14,8 @@ import { skillPhoto } from '../skill-photos';
 
 import { SkillIcon } from './skill-icon';
 
-/** "কাজের বিভাগ": each skill opens the worker list filtered by it. */
-export function SkillGrid() {
+/** "কাজের বিভাগ" of one section: each skill opens the worker list filtered by it. */
+export function SkillGrid({ group = 'MISTRI' }: { group?: SkillGroup }) {
   const skills = useSkills();
 
   if (skills.isPending) {
@@ -34,7 +35,8 @@ export function SkillGrid() {
       />
     );
   }
-  if (skills.data.length === 0) {
+  const list = skills.data.filter((skill) => skill.group === group);
+  if (list.length === 0) {
     return (
       <div className="rounded-lg border bg-card">
         <EmptyState
@@ -46,7 +48,7 @@ export function SkillGrid() {
   }
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      {skills.data.map((skill) => {
+      {list.map((skill) => {
         const photo = skillPhoto(skill.slug);
         return (
           <li key={skill.id}>
@@ -54,7 +56,15 @@ export function SkillGrid() {
               href={`/workers?skill=${skill.id}`}
               className="group flex h-full flex-col overflow-hidden rounded-lg border bg-card transition-colors outline-none hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              {photo ? (
+              {skill.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- the admin's Cloudinary picture
+                <img
+                  src={skill.imageUrl}
+                  alt=""
+                  loading="lazy"
+                  className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+              ) : photo ? (
                 <Image
                   src={photo}
                   alt=""

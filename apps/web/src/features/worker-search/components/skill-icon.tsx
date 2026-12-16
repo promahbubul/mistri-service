@@ -1,7 +1,11 @@
 import {
   BrickWall,
+  Building2,
   Car,
   Cctv,
+  Code,
+  Cog,
+  DraftingCompass,
   Droplets,
   Fan,
   Flame,
@@ -10,6 +14,7 @@ import {
   KeyRound,
   Leaf,
   PaintRoller,
+  PlugZap,
   Shovel,
   Snowflake,
   Sparkles,
@@ -41,6 +46,12 @@ export const SKILL_ICONS: Record<string, { icon: LucideIcon; label: string }> = 
   shovel: { icon: Shovel, label: 'কোদাল' },
   leaf: { icon: Leaf, label: 'বাগান' },
   sparkles: { icon: Sparkles, label: 'পরিষ্কার' },
+  // engineers (decision 0008)
+  'building-2': { icon: Building2, label: 'ভবন' },
+  'plug-zap': { icon: PlugZap, label: 'বিদ্যুৎ সংযোগ' },
+  cog: { icon: Cog, label: 'যন্ত্র' },
+  'drafting-compass': { icon: DraftingCompass, label: 'নকশা' },
+  code: { icon: Code, label: 'কোড' },
 };
 
 export function SkillIcon({ name, className }: { name: string | null; className?: string }) {
