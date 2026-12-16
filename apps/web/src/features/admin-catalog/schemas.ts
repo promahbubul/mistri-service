@@ -2,8 +2,11 @@ import {
   areaTypeSchema,
   createAreaBodySchema,
   createSkillBodySchema,
+  skillGroupSchema,
   toBanglaDigits,
   type AdminSkill,
+  type CreateSkillBody,
+  type SkillGroup,
   type UpdateSkillBody,
 } from '@/contracts';
 import { z } from 'zod';
@@ -28,6 +31,10 @@ export const skillFormSchema = z.object({
   nameEn: api.nameEn,
   slug: api.slug.min(1, 'লিংকের নাম লিখুন'),
   icon: z.string(),
+  group: skillGroupSchema,
+  isRemote: z.boolean(),
+  /** The picture: its key goes to the api, the URL is only for the preview. */
+  image: z.object({ key: z.string(), url: z.string() }).nullable(),
   commissionRateBps: rate,
   sortOrder: typed(/^\d{1,9}$/, 'ক্রম পূর্ণ সংখ্যায় লিখুন')
     .transform(Number)
@@ -39,11 +46,17 @@ export type SkillFormValues = z.input<typeof skillFormSchema>;
 export type SkillFormData = z.output<typeof skillFormSchema>;
 
 /** A new one goes to the end of the list. */
-export const newSkill = (skills: readonly AdminSkill[]): SkillFormValues => ({
+export const newSkill = (
+  skills: readonly AdminSkill[],
+  group: SkillGroup = 'MISTRI',
+): SkillFormValues => ({
   nameBn: '',
   nameEn: '',
   slug: '',
   icon: 'wrench',
+  group,
+  isRemote: false,
+  image: null,
   commissionRateBps: '',
   sortOrder: String(Math.min(SORT_ORDER_MAX, Math.max(-1, ...skills.map((s) => s.sortOrder)) + 1)),
 });
@@ -53,8 +66,17 @@ export const toSkillForm = (skill: AdminSkill): SkillFormValues => ({
   nameEn: skill.nameEn,
   slug: skill.slug,
   icon: skill.icon ?? '',
+  group: skill.group,
+  isRemote: skill.isRemote,
+  image: skill.imageKey && skill.imageUrl ? { key: skill.imageKey, url: skill.imageUrl } : null,
   commissionRateBps: skill.commissionRateBps === null ? '' : String(skill.commissionRateBps / 100),
   sortOrder: String(skill.sortOrder),
+});
+
+/** POST /admin/skills: the form without the preview URL. */
+export const newSkillBody = ({ image, ...rest }: SkillFormData): CreateSkillBody => ({
+  ...rest,
+  imageKey: image?.key ?? null,
 });
 
 /** Only what differs, so another admin's change to the rest is kept. Null when nothing. */
@@ -63,6 +85,9 @@ export function changedSkill(saved: AdminSkill, next: SkillFormData): UpdateSkil
     ...(next.nameBn !== saved.nameBn && { nameBn: next.nameBn }),
     ...(next.nameEn !== saved.nameEn && { nameEn: next.nameEn }),
     ...(next.icon !== (saved.icon ?? '') && { icon: next.icon }),
+    ...(next.group !== saved.group && { group: next.group }),
+    ...(next.isRemote !== saved.isRemote && { isRemote: next.isRemote }),
+    ...((next.image?.key ?? null) !== saved.imageKey && { imageKey: next.image?.key ?? null }),
     ...(next.commissionRateBps !== saved.commissionRateBps && {
       commissionRateBps: next.commissionRateBps,
     }),

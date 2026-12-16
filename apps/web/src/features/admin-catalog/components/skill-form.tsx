@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { AdminSkill } from '@/contracts';
+import { SKILL_GROUP_LABELS, SKILL_GROUPS, type AdminSkill, type SkillGroup } from '@/contracts';
 import { useId, useState, type ComponentProps } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -10,6 +10,7 @@ import { FormError } from '@/components/form/form-error';
 import { describedBy, FormField } from '@/components/form/form-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { applyApiError } from '@/features/auth/errors';
 import { SKILL_ICONS, SkillIcon } from '@/features/worker-search/components/skill-icon';
 import { cn } from '@/lib/utils';
@@ -18,6 +19,7 @@ import { useCreateSkill, useUpdateSkill } from '../hooks';
 import {
   changedSkill,
   newSkill,
+  newSkillBody,
   skillFormSchema,
   slugFrom,
   toSkillForm,
@@ -25,16 +27,30 @@ import {
   type SkillFormValues,
 } from '../schemas';
 
-const FIELDS = ['nameBn', 'nameEn', 'slug', 'icon', 'commissionRateBps', 'sortOrder'] as const;
+import { SkillPictureField } from './skill-picture-field';
+
+const FIELDS = [
+  'nameBn',
+  'nameEn',
+  'slug',
+  'icon',
+  'group',
+  'isRemote',
+  'commissionRateBps',
+  'sortOrder',
+] as const;
 
 /** A new work category, or everything but the slug of one that exists. */
 export function SkillForm({
   skill,
   skills,
+  group,
   onClose,
 }: {
   skill?: AdminSkill;
   skills: readonly AdminSkill[];
+  /** The section a new category starts in. */
+  group?: SkillGroup;
   onClose: () => void;
 }) {
   const prefix = useId();
@@ -43,10 +59,11 @@ export function SkillForm({
   const [formError, setFormError] = useState<string | null>(null);
   const create = useCreateSkill();
   const update = useUpdateSkill();
-  const pending = create.isPending || update.isPending;
+  const [uploading, setUploading] = useState(false);
+  const pending = create.isPending || update.isPending || uploading;
   const form = useForm<SkillFormValues, unknown, SkillFormData>({
     resolver: zodResolver(skillFormSchema),
-    defaultValues: saved ? toSkillForm(saved) : newSkill(skills),
+    defaultValues: saved ? toSkillForm(saved) : newSkill(skills, group),
     mode: 'onTouched',
   });
   const { errors, dirtyFields } = form.formState;
@@ -61,7 +78,7 @@ export function SkillForm({
   const submit = form.handleSubmit((data) => {
     setFormError(null);
     if (!saved) {
-      create.mutate(data, options);
+      create.mutate(newSkillBody(data), options);
       return;
     }
     const body = changedSkill(saved, data);
@@ -70,7 +87,7 @@ export function SkillForm({
   });
 
   const textField = (
-    name: Exclude<(typeof FIELDS)[number], 'icon'>,
+    name: 'nameBn' | 'nameEn' | 'slug' | 'commissionRateBps' | 'sortOrder',
     label: string,
     { hint, ...input }: { hint?: string } & ComponentProps<'input'> = {},
   ) => {
@@ -117,6 +134,70 @@ export function SkillForm({
           placeholder: 'যেমন: plumber',
         })
       )}
+      <Controller
+        control={form.control}
+        name="group"
+        render={({ field }) => (
+          <div className="flex flex-col gap-1.5">
+            <p id={`${prefix}-group`} className="text-sm font-medium">
+              কোন সেকশনে
+            </p>
+            <div role="radiogroup" aria-labelledby={`${prefix}-group`} className="flex gap-2">
+              {SKILL_GROUPS.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={field.value === value}
+                  onClick={() => field.onChange(value)}
+                  className={cn(
+                    'h-11 rounded-lg border px-4 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                    field.value === value
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'bg-card hover:border-primary',
+                  )}
+                >
+                  {SKILL_GROUP_LABELS[value]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      />
+      <Controller
+        control={form.control}
+        name="isRemote"
+        render={({ field }) => (
+          <div className="flex items-start gap-3">
+            <Switch
+              id={`${prefix}-remote`}
+              checked={field.value}
+              onCheckedChange={field.onChange}
+              aria-describedby={`${prefix}-remote-hint`}
+            />
+            <div className="flex flex-col gap-0.5">
+              <label htmlFor={`${prefix}-remote`} className="text-sm font-medium">
+                অনলাইনেও কাজ হয়
+              </label>
+              <p id={`${prefix}-remote-hint`} className="text-sm text-muted-foreground">
+                যেমন সফটওয়্যার বা নকশার কাজ। চালু থাকলে বুকিংয়ে এলাকা লাগবে না।
+              </p>
+            </div>
+          </div>
+        )}
+      />
+      <Controller
+        control={form.control}
+        name="image"
+        render={({ field }) => (
+          <SkillPictureField
+            value={field.value}
+            onChange={field.onChange}
+            onUploading={setUploading}
+            error={errors.image?.message}
+          />
+        )}
+      />
       <Controller
         control={form.control}
         name="icon"
