@@ -32,6 +32,8 @@ export interface WorkersServiceDeps {
   notifier: Notifier;
 }
 
+type EngineerFields = NonNullable<ApplyWorkerData['engineer']>;
+
 const notAWorker = () => new AppError(404, 'NOT_FOUND', 'আপনি এখনো মিস্ত্রী হিসেবে আবেদন করেননি');
 const blocked = () =>
   new AppError(403, 'FORBIDDEN', 'আপনার মিস্ত্রী অ্যাকাউন্ট বন্ধ, সাপোর্টে যোগাযোগ করুন');
@@ -60,20 +62,31 @@ export function createWorkersService({
     return row;
   }
 
-  /** Every id must exist and be active (the schema already checked count and uniqueness). */
+  /**
+   * Every id must exist and be active (the schema already checked count and uniqueness).
+   * Returns whether a chosen skill is an ENGINEER one (undefined when no skills were sent).
+   */
   async function assertCatalog(skillIds?: number[], areaIds?: number[]) {
+    let engineer: boolean | undefined;
     if (skillIds) {
-      const found = await prisma.skill.count({ where: { id: { in: skillIds }, isActive: true } });
-      if (found !== skillIds.length) throw invalid('body.skillIds', 'এই বিভাগ পাওয়া যায়নি');
+      const found = await prisma.skill.findMany({
+        where: { id: { in: skillIds }, isActive: true },
+        select: { group: true },
+      });
+      if (found.length !== skillIds.length) throw invalid('body.skillIds', 'এই বিভাগ পাওয়া যায়নি');
+      engineer = found.some((skill) => skill.group === 'ENGINEER');
     }
     if (areaIds) {
       const found = await prisma.area.count({ where: { id: { in: areaIds }, isActive: true } });
       if (found !== areaIds.length) throw invalid('body.areaIds', 'এই এলাকা পাওয়া যায়নি');
     }
+    return engineer;
   }
 
   /** Delete files that are no longer used. A failure only leaves an orphan file behind. */
-  async function destroyQuietly(files: { key: string; purpose: 'NID' | 'AVATAR' }[]) {
+  async function destroyQuietly(
+    files: { key: string; purpose: 'NID' | 'AVATAR' | 'CERTIFICATE' }[],
+  ) {
     for (const { key, purpose } of files) {
       await storage.destroy(key, purpose).catch((err: unknown) => {
         logger.warn({ err, purpose }, 'Could not delete an unused file');
@@ -87,6 +100,16 @@ export function createWorkersService({
     ...(body.bio !== undefined ? { bio: body.bio } : {}),
     ...(body.dailyRate !== undefined ? { dailyRate: body.dailyRate } : {}),
     ...(body.contractNote !== undefined ? { contractNote: body.contractNote } : {}),
+  });
+
+  /** Only the fields that were sent. */
+  const engineerData = (details: Partial<EngineerFields>) => ({
+    ...(details.degree !== undefined ? { degree: details.degree } : {}),
+    ...(details.institution !== undefined ? { institution: details.institution } : {}),
+    ...(details.passingYear !== undefined ? { passingYear: details.passingYear } : {}),
+    ...(details.membershipNo !== undefined ? { membershipNo: details.membershipNo } : {}),
+    ...(details.consultationFee !== undefined ? { consultationFee: details.consultationFee } : {}),
+    ...(details.certificateKey !== undefined ? { certificateKey: details.certificateKey } : {}),
   });
 
   async function replaceSkillsAndAreas(
@@ -129,7 +152,24 @@ export function createWorkersService({
       if (body.avatarKey !== undefined && body.avatarKey !== user.avatarKey) {
         await storage.verifyUpload(body.avatarKey, 'AVATAR', auth.userId, 'body.avatarKey');
       }
-      await assertCatalog(body.skillIds, body.areaIds);
+      const engineerSkill = await assertCatalog(body.skillIds, body.areaIds);
+      if (engineerSkill && !body.engineer) {
+        throw invalid('body.engineer', 'ইঞ্জিনিয়ারের তথ্য আর ডিগ্রির সার্টিফিকেট দিন');
+      }
+      if (!engineerSkill && body.engineer) {
+        throw invalid('body.engineer', 'ইঞ্জিনিয়ার বিভাগ বাছলে তবেই এই তথ্য লাগে');
+      }
+      if (body.engineer) {
+        await storage.verifyUpload(
+          body.engineer.certificateKey,
+          'CERTIFICATE',
+          auth.userId,
+          'body.engineer.certificateKey',
+        );
+      }
+      const oldProfile = existing
+        ? await prisma.engineerProfile.findUnique({ where: { workerId: existing.id } })
+        : null;
 
       const nidFields = {
         nidNumberEnc: nid.encrypt(body.nidNumber),
@@ -150,6 +190,24 @@ export function createWorkersService({
               })
             : await tx.worker.create({ data: { ...fields, userId: auth.userId } });
           await replaceSkillsAndAreas(tx, worker.id, body.skillIds, body.areaIds);
+          if (body.engineer) {
+            const details = engineerData(body.engineer);
+            await tx.engineerProfile.upsert({
+              where: { workerId: worker.id },
+              update: details,
+              create: {
+                workerId: worker.id,
+                degree: body.engineer.degree,
+                institution: body.engineer.institution,
+                passingYear: body.engineer.passingYear,
+                membershipNo: body.engineer.membershipNo ?? null,
+                consultationFee: body.engineer.consultationFee ?? null,
+                certificateKey: body.engineer.certificateKey,
+              },
+            });
+          } else {
+            await tx.engineerProfile.deleteMany({ where: { workerId: worker.id } });
+          }
           await tx.user.update({
             where: { id: auth.userId },
             data: {
@@ -190,7 +248,10 @@ export function createWorkersService({
         throw err;
       }
 
-      const unused: { key: string; purpose: 'NID' | 'AVATAR' }[] = [];
+      const unused: { key: string; purpose: 'NID' | 'AVATAR' | 'CERTIFICATE' }[] = [];
+      if (oldProfile && oldProfile.certificateKey !== body.engineer?.certificateKey) {
+        unused.push({ key: oldProfile.certificateKey, purpose: 'CERTIFICATE' });
+      }
       if (existing) {
         for (const key of [existing.nidFrontKey, existing.nidBackKey]) {
           if (key !== body.nidFrontKey && key !== body.nidBackKey)
@@ -217,10 +278,28 @@ export function createWorkersService({
     async updateMe(userId: string, body: UpdateWorkerProfileData): Promise<MyWorkerProfile> {
       const worker = await findOwn(userId);
       if (worker.status === 'BLOCKED') throw blocked();
-      await assertCatalog(body.skillIds, body.areaIds);
+      const engineerSkill =
+        (await assertCatalog(body.skillIds, body.areaIds)) ??
+        worker.skills.some(({ skill }) => skill.group === 'ENGINEER');
+      // Becoming an engineer needs the certificate, which only an application carries.
+      if (engineerSkill && !worker.engineerProfile) {
+        throw invalid(
+          body.skillIds ? 'body.skillIds' : 'body.engineer',
+          'ইঞ্জিনিয়ার বিভাগের জন্য ডিগ্রির সার্টিফিকেট লাগে, আবার আবেদন করুন',
+        );
+      }
+      if (body.engineer && !engineerSkill) {
+        throw invalid('body.engineer', 'ইঞ্জিনিয়ার বিভাগ বাছলে তবেই এই তথ্য লাগে');
+      }
       await prisma.$transaction(async (tx) => {
         await tx.worker.update({ where: { id: worker.id }, data: profileData(body) });
         await replaceSkillsAndAreas(tx, worker.id, body.skillIds, body.areaIds);
+        if (body.engineer && worker.engineerProfile) {
+          await tx.engineerProfile.update({
+            where: { workerId: worker.id },
+            data: engineerData(body.engineer),
+          });
+        }
       });
       return toMyWorkerProfile(await findOwn(userId), storage);
     },

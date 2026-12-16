@@ -21,6 +21,9 @@ import {
   workerCardSchema,
   workerNidResponseSchema,
   workerProfileSchema,
+  engineerApplicationSchema,
+  engineerDetailsSchema,
+  engineerInfoSchema,
 } from './index.ts';
 
 const USER = '0193b3c4-0000-7000-8000-000000000001';
@@ -207,6 +210,7 @@ describe('response schemas', () => {
     totalJobs: 120,
     experienceYears: 8,
     dailyRate: 80_000,
+    engineer: null,
   };
   const profile = {
     ...card,
@@ -225,6 +229,7 @@ describe('response schemas', () => {
     for (const secret of ['phone', 'nidNumber', 'nidFrontKey', 'nidBackKey', 'userId']) {
       expect(shapeKeys).not.toContain(secret);
     }
+    expect(Object.keys(engineerInfoSchema.shape)).not.toContain('certificateKey');
     expect(workerProfileSchema.parse(profile).workerCode).toBe('M247-001');
   });
 
@@ -263,5 +268,47 @@ describe('error codes', () => {
     ]) {
       expect(API_ERROR_CODES).toContain(code);
     }
+  });
+});
+
+describe('engineers (decision 0008)', () => {
+  const CERT = buildUploadKey(
+    'CERTIFICATE',
+    '0193b3c4-0000-7000-8000-000000000001',
+    '0193b3c4-0000-7000-8000-000000000002',
+  );
+  const details = {
+    degree: ' BSc in Civil Engineering ',
+    institution: 'CUET',
+    passingYear: 2015,
+    membershipNo: '',
+    consultationFee: 150_000,
+  };
+
+  it('trims the details, turns an empty membership into null and needs the certificate to apply', () => {
+    expect(engineerDetailsSchema.parse(details)).toMatchObject({
+      degree: 'BSc in Civil Engineering',
+      membershipNo: null,
+    });
+    expect(engineerApplicationSchema.safeParse(details).success).toBe(false);
+    expect(
+      engineerApplicationSchema.parse({ ...details, certificateKey: CERT }).certificateKey,
+    ).toBe(CERT);
+  });
+
+  it('refuses a year in the future or too long ago, and a zero fee', () => {
+    const year = new Date().getUTCFullYear();
+    for (const passingYear of [1950, year + 1]) {
+      expect(engineerDetailsSchema.safeParse({ ...details, passingYear }).success).toBe(false);
+    }
+    expect(engineerDetailsSchema.safeParse({ ...details, consultationFee: 0 }).success).toBe(false);
+    expect(
+      engineerDetailsSchema.parse({ ...details, consultationFee: null }).consultationFee,
+    ).toBeNull();
+  });
+
+  it('filters the search by group', () => {
+    expect(listWorkersQuerySchema.parse({ group: 'ENGINEER' }).group).toBe('ENGINEER');
+    expect(listWorkersQuerySchema.safeParse({ group: 'DOCTOR' }).success).toBe(false);
   });
 });

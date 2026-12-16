@@ -2,6 +2,7 @@ import type { Prisma } from '../../db/index.ts';
 import type {
   AdminWorker,
   Area,
+  EngineerInfo,
   MyWorkerProfile,
   PortfolioItem,
   Skill,
@@ -18,6 +19,7 @@ export const workerInclude = {
   skills: { include: { skill: true } },
   areas: { include: { area: true } },
   portfolioItems: { orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] },
+  engineerProfile: true,
 } satisfies Prisma.WorkerInclude;
 
 export type WorkerRow = Prisma.WorkerGetPayload<{ include: typeof workerInclude }>;
@@ -29,6 +31,20 @@ function skills(row: WorkerRow, urls: Urls): Skill[] {
     .map(({ skill }) => skill)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
     .map((skill) => toSkill(skill, urls));
+}
+
+/** The public part of an engineer's details (never the certificate). */
+function engineer(row: WorkerRow): EngineerInfo | null {
+  const profile = row.engineerProfile;
+  // Kept when the worker drops their engineer skills, but then not shown.
+  if (!profile || !row.skills.some(({ skill }) => skill.group === 'ENGINEER')) return null;
+  return {
+    degree: profile.degree,
+    institution: profile.institution,
+    passingYear: profile.passingYear,
+    membershipNo: profile.membershipNo,
+    consultationFee: profile.consultationFee,
+  };
 }
 
 function areas(row: WorkerRow): Area[] {
@@ -68,6 +84,7 @@ export function toWorkerCard(row: WorkerRow, urls: Urls): WorkerCard {
     avatarUrl: urls.tryPublicUrl(row.user.avatarKey),
     skills: skills(row, urls),
     areas: areas(row),
+    engineer: engineer(row),
     availability: row.availability,
     avgRating: row.avgRating.toNumber(),
     ratingCount: row.ratingCount,

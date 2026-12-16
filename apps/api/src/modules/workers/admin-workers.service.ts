@@ -8,6 +8,7 @@ import {
   type AdminWorker,
   type Availability,
   type WorkerAction,
+  type WorkerCertificateResponse,
   type WorkerNidResponse,
   type WorkerStatus,
 } from '../../contracts/index.ts';
@@ -82,6 +83,7 @@ export function createAdminWorkersService({
       const filters: Prisma.WorkerWhereInput[] = [
         ...(query.status ? [{ status: query.status }] : []),
         ...(query.skill !== undefined ? [{ skills: { some: { skillId: query.skill } } }] : []),
+        ...(query.group ? [{ skills: { some: { skill: { group: query.group } } } }] : []),
         ...(areaIds ? [{ areas: { some: { areaId: { in: areaIds } } } }] : []),
         ...(query.q
           ? [
@@ -233,6 +235,36 @@ export function createAdminWorkersService({
         },
       });
       return { nidNumber, frontUrl: front.url, backUrl: back.url, expiresAt: front.expiresAt };
+    },
+
+    /**
+     * GET /admin/workers/:id/certificate: a 5-minute link to an engineer's degree certificate.
+     * Every view is written to audit_logs, like the NID.
+     */
+    async viewCertificate(
+      adminId: string,
+      workerId: string,
+      meta: RequestMeta,
+    ): Promise<WorkerCertificateResponse> {
+      const profile = await prisma.engineerProfile.findUnique({
+        where: { workerId },
+        select: { certificateKey: true },
+      });
+      if (!profile) throw new AppError(404, 'NOT_FOUND', 'এই মিস্ত্রীর কোনো সার্টিফিকেট নেই');
+      const link = storage.privateUrl(profile.certificateKey, 'CERTIFICATE', new Date());
+      await prisma.auditLog.create({
+        data: {
+          actorId: adminId,
+          action: 'WORKER_CERTIFICATE_VIEWED',
+          entity: 'Worker',
+          entityId: workerId,
+          before: Prisma.DbNull,
+          after: Prisma.DbNull,
+          ip: meta.ip,
+          userAgent: meta.userAgent,
+        },
+      });
+      return { url: link.url, expiresAt: link.expiresAt };
     },
   };
 }

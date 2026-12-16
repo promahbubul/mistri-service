@@ -17,6 +17,7 @@ export const UPLOAD_PURPOSES = [
   'PAYMENT_PROOF',
   'PRODUCT',
   'SKILL',
+  'CERTIFICATE',
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 export const uploadPurposeSchema = z.enum(UPLOAD_PURPOSES).meta({ id: 'UploadPurpose' });
@@ -102,6 +103,8 @@ export const UPLOAD_RULES: Record<UploadPurpose, UploadRule> = {
     maxVideoBytes: null,
     readUrlTtlSeconds: null,
   },
+  // Engineers' degree certificates (decision 0008): private like the NID, only admins look.
+  CERTIFICATE: privateImage('certificate', 5 * 60),
   // Category pictures (decision 0008): admins only, shown to everyone instead of the icon.
   SKILL: {
     access: 'public',
