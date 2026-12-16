@@ -34,6 +34,12 @@ export default function HomePage() {
           text="বাড়ির নকশা, বিদ্যুতের লাইন, যন্ত্র বা সফটওয়্যার: ডিগ্রি যাচাই করা ইঞ্জিনিয়ার বেছে নিন।"
         />
         <SkillGrid group="ENGINEER" />
+        <Link
+          href="/workers?group=ENGINEER"
+          className="w-fit self-center font-medium text-primary underline-offset-4 hover:underline"
+        >
+          সব ইঞ্জিনিয়ার দেখুন
+        </Link>
       </section>
       <HowItWorks />
       <TopWorkers />

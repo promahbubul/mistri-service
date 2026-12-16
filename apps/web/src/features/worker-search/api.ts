@@ -29,6 +29,7 @@ export const workersApi = {
         url: '/workers',
         params: {
           skill: filters.skill,
+          group: filters.group,
           area: filters.area,
           online: filters.onlineOnly ? 'true' : undefined,
           sort: filters.sort,

@@ -15,7 +15,7 @@ import { SkillIcon } from '@/features/worker-search/components/skill-icon';
 import { useAreas, useSkills } from '@/features/worker-search/hooks';
 import { toApiError } from '@/lib/api-error';
 
-import type { ProfileForm } from '../schemas';
+import { emptyEngineerForm, type ProfileForm } from '../schemas';
 
 import { ChoiceChips, ChoiceCount, type Choice } from './choice-chips';
 
@@ -23,8 +23,18 @@ const descendants = (node: AreaNode): Area[] =>
   node.children.flatMap((child) => [child, ...descendants(child)]);
 const toChoice = (area: Area): Choice => ({ id: area.id, label: area.nameBn });
 
-/** Step 1: what work, and where. */
-export function WorkStep({ form }: { form: ProfileForm }) {
+/**
+ * Step 1: what work, and where. Choosing an ENGINEER skill opens the engineer details (step 2);
+ * `canAddEngineer` is false when editing a profile that has none (that needs the certificate,
+ * which only an application carries).
+ */
+export function WorkStep({
+  form,
+  canAddEngineer = true,
+}: {
+  form: ProfileForm;
+  canAddEngineer?: boolean;
+}) {
   const skills = useSkills();
   const areas = useAreas();
 
@@ -43,11 +53,33 @@ export function WorkStep({ form }: { form: ProfileForm }) {
     );
   }
 
-  const skillChoices: Choice[] = skills.data.map((skill) => ({
+  const toSkillChoice = (skill: (typeof skills.data)[number]): Choice => ({
     id: skill.id,
     label: skill.nameBn,
     icon: <SkillIcon name={skill.icon} className="size-4 text-primary" />,
-  }));
+  });
+  const skillGroups = [
+    {
+      key: 'mistri',
+      title: 'মিস্ত্রীর কাজ',
+      choices: skills.data.filter((skill) => skill.group !== 'ENGINEER').map(toSkillChoice),
+    },
+    {
+      key: 'engineer',
+      title: 'ইঞ্জিনিয়ারিং',
+      choices: skills.data.filter((skill) => skill.group === 'ENGINEER').map(toSkillChoice),
+    },
+  ].filter((group) => group.choices.length > 0);
+  const engineerIds = new Set(
+    skills.data.filter((skill) => skill.group === 'ENGINEER').map((skill) => skill.id),
+  );
+  /** The engineer details are in the form only while an ENGINEER skill is chosen. */
+  const syncEngineer = (ids: number[]) => {
+    const wanted = ids.some((id) => engineerIds.has(id));
+    const current = form.getValues('engineer');
+    if (wanted && !current && canAddEngineer) form.setValue('engineer', emptyEngineerForm);
+    if (!wanted && current) form.setValue('engineer', null);
+  };
   // A place with smaller places inside gets its own group; the rest share one group.
   const tree = buildAreaTree(areas.data);
   const areaGroups = [
@@ -75,17 +107,32 @@ export function WorkStep({ form }: { form: ProfileForm }) {
             name="skillIds"
             render={({ field, fieldState }) => (
               <>
-                <ChoiceChips
-                  label="কাজের বিভাগ"
-                  choices={skillChoices}
-                  value={field.value}
-                  onChange={(ids) => {
-                    field.onChange(ids);
-                    // Marks it touched, so the message updates on every change from now on.
-                    field.onBlur();
-                  }}
-                  max={WORKER_MAX_SKILLS}
-                />
+                {skillGroups.map(({ key, title, choices }) => (
+                  <div key={key} className="flex flex-col gap-1.5">
+                    {skillGroups.length > 1 ? (
+                      <p className="text-sm text-muted-foreground">{title}</p>
+                    ) : null}
+                    <ChoiceChips
+                      label={title}
+                      choices={choices}
+                      value={field.value}
+                      onChange={(ids) => {
+                        field.onChange(ids);
+                        syncEngineer(ids);
+                        // Marks it touched, so the message updates on every change from now on.
+                        field.onBlur();
+                      }}
+                      max={WORKER_MAX_SKILLS}
+                    />
+                  </div>
+                ))}
+                {engineerIds.size > 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    {canAddEngineer
+                      ? 'ইঞ্জিনিয়ারিং বিভাগ বাছলে পরের ধাপে ডিগ্রির তথ্য আর সার্টিফিকেট লাগবে।'
+                      : 'ইঞ্জিনিয়ারিং বিভাগ যোগ করতে ডিগ্রির সার্টিফিকেট লাগে। সাপোর্টে যোগাযোগ করুন।'}
+                  </p>
+                ) : null}
                 <ChoiceCount
                   id="skillIds-message"
                   count={field.value.length}

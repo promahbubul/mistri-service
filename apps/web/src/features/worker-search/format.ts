@@ -12,3 +12,7 @@ export const experienceText = (years: number) =>
 /** "৳১,২০০/দিন", or null when the worker has not set a rate. */
 export const dailyRateText = (poisha: number | null) =>
   poisha === null ? null : `${formatTaka(poisha)}/দিন`;
+
+/** An engineer's fee per consultation, or "আলোচনা সাপেক্ষে". */
+export const consultationFeeText = (poisha: number | null) =>
+  poisha === null ? 'আলোচনা সাপেক্ষে' : formatTaka(poisha);

@@ -6,10 +6,19 @@ describe('worker filters in the URL', () => {
   it('reads every filter', () => {
     expect(filtersFromSearch(new URLSearchParams('skill=3&area=5&online=1&sort=jobs'))).toEqual({
       skill: 3,
+      group: undefined,
       area: 5,
       onlineOnly: true,
       sort: 'jobs',
     });
+  });
+
+  it('reads and writes the engineer group', () => {
+    expect(filtersFromSearch(new URLSearchParams('group=ENGINEER')).group).toBe('ENGINEER');
+    expect(filtersFromSearch(new URLSearchParams('group=boss')).group).toBeUndefined();
+    expect(searchFromFilters({ group: 'ENGINEER', onlineOnly: false, sort: 'rating' })).toBe(
+      '?group=ENGINEER',
+    );
   });
 
   it('ignores bad values instead of failing', () => {
@@ -17,6 +26,7 @@ describe('worker filters in the URL', () => {
       filtersFromSearch(new URLSearchParams('skill=abc&area=-2&online=yes&sort=price')),
     ).toEqual({
       skill: undefined,
+      group: undefined,
       area: undefined,
       onlineOnly: false,
       sort: 'rating',

@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toBanglaDigits } from '@/contracts';
 import { useRef, useState } from 'react';
-import { useForm, type FieldErrors } from 'react-hook-form';
+import { Controller, useForm, type FieldErrors } from 'react-hook-form';
 
 import { FormError } from '@/components/form/form-error';
 import { Button } from '@/components/ui/button';
@@ -12,19 +12,21 @@ import { cn } from '@/lib/utils';
 
 import { useApplyAsWorker } from '../hooks';
 import {
-  API_FIELD_TO_FORM,
   APPLY_STEPS,
   applyFormSchema,
   asProfileForm,
+  formFieldOfApiPath,
   stepOfField,
   toApplyBody,
   type ApplyField,
   type ApplyFormData,
   type ApplyFormValues,
+  type ApplyForm,
 } from '../schemas';
 
 import { DetailsStep } from './details-step';
 import { IdentityStep } from './identity-step';
+import { PhotoField } from './photo-field';
 import { ReviewStep } from './review-step';
 import { WorkStep } from './work-step';
 
@@ -84,7 +86,7 @@ export function ApplyWizard({ initial, onDone }: { initial: ApplyFormValues; onD
         }
         const placed: ApplyField[] = [];
         for (const [path, message] of Object.entries(apiError.fieldErrors())) {
-          const field = API_FIELD_TO_FORM[path];
+          const field = formFieldOfApiPath(path);
           if (field) {
             form.setError(field, { type: 'server', message });
             placed.push(field);
@@ -136,7 +138,9 @@ export function ApplyWizard({ initial, onDone }: { initial: ApplyFormValues; onD
 
       {step === LAST_STEP ? <FormError message={formError} /> : null}
       {step === 0 ? <WorkStep form={asProfileForm(form)} /> : null}
-      {step === 1 ? <DetailsStep form={asProfileForm(form)} /> : null}
+      {step === 1 ? (
+        <DetailsStep form={asProfileForm(form)} certificate={<CertificateField form={form} />} />
+      ) : null}
       {step === 2 ? <IdentityStep form={form} /> : null}
       {step === LAST_STEP ? <ReviewStep form={form} onEdit={goTo} /> : null}
 
@@ -171,5 +175,28 @@ export function ApplyWizard({ initial, onDone }: { initial: ApplyFormValues; onD
         )}
       </div>
     </form>
+  );
+}
+
+/** The degree certificate: private like the NID, only the admin looks at it. */
+function CertificateField({ form }: { form: ApplyForm }) {
+  return (
+    <Controller
+      control={form.control}
+      name="engineer.certificate"
+      render={({ field, fieldState }) => (
+        <PhotoField
+          label="ডিগ্রির সার্টিফিকেটের ছবি"
+          hint="গোপন রাখা হয়, শুধু অ্যাডমিন যাচাইয়ের জন্য দেখবেন"
+          purpose="CERTIFICATE"
+          value={field.value}
+          onChange={(photo) => {
+            field.onChange(photo);
+            field.onBlur();
+          }}
+          error={fieldState.error?.message}
+        />
+      )}
+    />
   );
 }

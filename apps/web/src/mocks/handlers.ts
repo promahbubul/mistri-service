@@ -435,6 +435,7 @@ function applyAsWorker(account: MockUser, body: unknown) {
     ['nidFrontKey', data.nidFrontKey, 'NID'],
     ['nidBackKey', data.nidBackKey, 'NID'],
     ['avatarKey', data.avatarKey, 'AVATAR'],
+    ['engineer.certificateKey', data.engineer?.certificateKey, 'CERTIFICATE'],
   ] as const;
   const bad = keys.find(
     ([, key, purpose]) => key !== undefined && !isUploadKeyOwnedBy(key, purpose, account.user.id),
@@ -448,6 +449,17 @@ function applyAsWorker(account: MockUser, body: unknown) {
   const areas = MOCK_AREAS.filter((area) => data.areaIds.includes(area.id));
   if (skills.length !== data.skillIds.length || areas.length !== data.areaIds.length) {
     return error(400, 'VALIDATION_ERROR', 'কাজের বিভাগ বা এলাকা পাওয়া যায়নি');
+  }
+  const engineerSkill = skills.some((skill) => skill.group === 'ENGINEER');
+  if (engineerSkill !== Boolean(data.engineer)) {
+    return error(400, 'VALIDATION_ERROR', 'তথ্যে ভুল আছে', [
+      {
+        path: 'body.engineer',
+        message: engineerSkill
+          ? 'ইঞ্জিনিয়ারের তথ্য আর ডিগ্রির সার্টিফিকেট দিন'
+          : 'ইঞ্জিনিয়ার বিভাগ বাছলে তবেই এই তথ্য লাগে',
+      },
+    ]);
   }
   if (db.users.some((other) => other !== account && other.nid === data.nidNumber)) {
     return error(409, 'NID_ALREADY_REGISTERED', 'এই NID দিয়ে আগেই একজন মিস্ত্রী নিবন্ধিত আছেন');
@@ -464,6 +476,15 @@ function applyAsWorker(account: MockUser, body: unknown) {
     bio: data.bio ?? null,
     dailyRate: data.dailyRate ?? null,
     contractNote: data.contractNote ?? null,
+    engineer: data.engineer
+      ? {
+          degree: data.engineer.degree,
+          institution: data.engineer.institution,
+          passingYear: data.engineer.passingYear,
+          membershipNo: data.engineer.membershipNo ?? null,
+          consultationFee: data.engineer.consultationFee ?? null,
+        }
+      : null,
   };
   return json(dataResponse(myWorkerProfileSchema), { data: account.worker }, 201);
 }
@@ -978,12 +999,36 @@ export function createHandlers(baseUrl: string) {
       if (!account.worker) return error(403, 'FORBIDDEN', 'শুধু মিস্ত্রীদের জন্য');
       const body = updateWorkerProfileBodySchema.safeParse(await request.json());
       if (!body.success) return validationError(body.error.issues);
-      const { skillIds, areaIds, ...fields } = body.data;
+      const { skillIds, areaIds, engineer, ...fields } = body.data;
       const skills = skillIds && MOCK_SKILLS.filter((skill) => skillIds.includes(skill.id));
       const areas = areaIds && MOCK_AREAS.filter((area) => areaIds.includes(area.id));
       if (skills?.length !== skillIds?.length || areas?.length !== areaIds?.length) {
         return error(400, 'VALIDATION_ERROR', 'কাজের বিভাগ বা এলাকা পাওয়া যায়নি');
       }
+      const current = account.worker.engineer;
+      const engineerSkill = (skills ?? account.worker.skills).some(
+        (skill) => skill.group === 'ENGINEER',
+      );
+      if ((engineerSkill && !current) || (engineer && !engineerSkill)) {
+        return error(400, 'VALIDATION_ERROR', 'তথ্যে ভুল আছে', [
+          {
+            path: engineer && !engineerSkill ? 'body.engineer' : 'body.skillIds',
+            message:
+              engineer && !engineerSkill
+                ? 'ইঞ্জিনিয়ার বিভাগ বাছলে তবেই এই তথ্য লাগে'
+                : 'ইঞ্জিনিয়ার বিভাগের জন্য ডিগ্রির সার্টিফিকেটসহ আবেদন লাগে',
+          },
+        ]);
+      }
+      const nextEngineer =
+        engineerSkill && current
+          ? {
+              ...current,
+              ...Object.fromEntries(
+                Object.entries(engineer ?? {}).filter(([, value]) => value !== undefined),
+              ),
+            }
+          : null;
       const changes = Object.fromEntries(
         Object.entries(fields).filter(([, value]) => value !== undefined),
       );
@@ -992,6 +1037,7 @@ export function createHandlers(baseUrl: string) {
         ...changes,
         ...(skills ? { skills } : {}),
         ...(areas ? { areas } : {}),
+        engineer: nextEngineer,
       };
       return json(dataResponse(myWorkerProfileSchema), { data: account.worker });
     }),
@@ -1088,6 +1134,7 @@ export function createHandlers(baseUrl: string) {
       const cards = MOCK_WORKERS.filter(
         (w) =>
           (q.skill === undefined || w.skills.some((s) => s.id === q.skill)) &&
+          (q.group === undefined || w.skills.some((s) => s.group === q.group)) &&
           (areaIds === null || w.areas.some((a) => areaIds.includes(a.id))) &&
           (q.online === undefined || (w.availability === 'ONLINE') === q.online),
       )
@@ -1279,6 +1326,9 @@ export function createHandlers(baseUrl: string) {
     ),
     http.get(url('/admin/workers/:id/nid'), ({ request, params }) =>
       adminWorkersRequest(request, `${String(params.id)}/nid`),
+    ),
+    http.get(url('/admin/workers/:id/certificate'), ({ request, params }) =>
+      adminWorkersRequest(request, `${String(params.id)}/certificate`),
     ),
     http.post(url('/admin/workers/:id/:action'), ({ request, params }) =>
       adminWorkersRequest(request, `${String(params.id)}/${String(params.action)}`),

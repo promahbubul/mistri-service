@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useAreas, useSkills } from '@/features/worker-search/hooks';
 
-import { applyFormSchema, type ApplyForm } from '../schemas';
+import { applyFormSchema, engineerFormSchema, type ApplyForm } from '../schemas';
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -60,6 +60,8 @@ export function ReviewStep({ form, onEdit }: { form: ApplyForm; onEdit: (step: n
   const rate = applyFormSchema.shape.dailyRate.safeParse(values.dailyRate ?? '');
   const years = applyFormSchema.shape.experienceYears.safeParse(values.experienceYears ?? '');
   const nid = applyFormSchema.shape.nidNumber.safeParse(values.nidNumber ?? '');
+  const engineer = values.engineer;
+  const fee = engineerFormSchema.shape.consultationFee.safeParse(engineer?.consultationFee ?? '');
   const photos = [
     { photo: values.nidFront, label: 'NID-এর সামনের ছবি' },
     { photo: values.nidBack, label: 'NID-এর পেছনের ছবি' },
@@ -84,6 +86,27 @@ export function ReviewStep({ form, onEdit }: { form: ApplyForm; onEdit: (step: n
         {values.training ? <Row label="প্রশিক্ষণ" value={values.training} /> : null}
         {values.bio ? <Row label="নিজের সম্পর্কে" value={values.bio} /> : null}
       </Section>
+      {engineer ? (
+        <Section title="ইঞ্জিনিয়ারিং যোগ্যতা" onEdit={() => onEdit(1)}>
+          <Row
+            label="ডিগ্রি"
+            value={`${engineer.degree ?? ''}, ${engineer.institution ?? ''} (${toBanglaDigits(engineer.passingYear ?? '')})`}
+          />
+          {engineer.membershipNo ? <Row label="সদস্য নম্বর" value={engineer.membershipNo} /> : null}
+          <Row
+            label="পরামর্শ ফি"
+            value={fee.success && fee.data !== null ? formatTaka(fee.data) : 'আলোচনা সাপেক্ষে'}
+          />
+          {engineer.certificate?.previewUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- a local blob: preview
+            <img
+              src={engineer.certificate.previewUrl}
+              alt="ডিগ্রির সার্টিফিকেট"
+              className="h-16 w-24 rounded-md bg-muted object-cover"
+            />
+          ) : null}
+        </Section>
+      ) : null}
       <Section title="পরিচয় যাচাই" onEdit={() => onEdit(2)}>
         <Row
           label="NID নম্বর"

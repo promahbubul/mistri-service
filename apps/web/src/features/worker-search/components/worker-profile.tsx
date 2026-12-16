@@ -16,6 +16,7 @@ import { dailyRateText, experienceText, ratingText } from '../format';
 import { useWorkerProfile } from '../hooks';
 
 import { AvailabilityBadge } from './availability-badge';
+import { EngineerInfo } from './engineer-info';
 import { SkillIcon } from './skill-icon';
 import { WorkerReviews } from './worker-reviews';
 
@@ -162,6 +163,7 @@ function Details({ worker }: { worker: WorkerProfileData }) {
             ))}
           </ul>
         </section>
+        {worker.engineer ? <EngineerInfo engineer={worker.engineer} /> : null}
         {worker.bio ? (
           <section className="flex flex-col gap-1">
             <h2 className="font-semibold">পরিচিতি</h2>

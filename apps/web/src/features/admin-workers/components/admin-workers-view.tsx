@@ -1,10 +1,13 @@
 'use client';
 
 import {
+  SKILL_GROUPS,
+  SKILL_GROUP_LABELS,
   WORKER_STATUSES,
   WORKER_STATUS_LABELS,
   formatPhoneLocal,
   type AdminWorker,
+  type SkillGroup,
   type WorkerStatus,
 } from '@/contracts';
 import { UserSearch } from 'lucide-react';
@@ -33,9 +36,10 @@ export function AdminWorkersView() {
   const [status, setStatus] = useState<WorkerStatus | undefined>('PENDING_VERIFICATION');
   const [typed, setTyped] = useState('');
   const [q, setQ] = useState<string>();
+  const [group, setGroup] = useState<SkillGroup>();
   const [pageSize, setPageSize] = usePageSize();
-  const list = useAdminWorkers({ status, q }, pageSize);
-  const pager = usePager(list, [{ status, q }, pageSize]);
+  const list = useAdminWorkers({ status, group, q }, pageSize);
+  const pager = usePager(list, [{ status, group, q }, pageSize]);
   const workers = pager.rows;
 
   const search = (next: string | undefined) => {
@@ -46,6 +50,7 @@ export function AdminWorkersView() {
   const clear = () => {
     setTyped('');
     setQ(undefined);
+    setGroup(undefined);
   };
 
   return (
@@ -56,7 +61,7 @@ export function AdminWorkersView() {
         options={WORKER_STATUSES.map((value) => [value, WORKER_STATUS_LABELS[value]] as const)}
         onChange={setStatus}
       />
-      <FilterBar onClear={q ? clear : undefined}>
+      <FilterBar onClear={q || group ? clear : undefined}>
         <SearchBox
           label="নাম, ফোন বা মিস্ত্রী আইডি দিয়ে খুঁজুন"
           placeholder="নাম, ফোন বা মিস্ত্রী আইডি"
@@ -66,6 +71,19 @@ export function AdminWorkersView() {
           onValueChange={setTyped}
           onSearch={search}
         />
+        <select
+          aria-label="মিস্ত্রী না ইঞ্জিনিয়ার"
+          className="h-10 rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          value={group ?? ''}
+          onChange={(event) => setGroup(SKILL_GROUPS.find((value) => value === event.target.value))}
+        >
+          <option value="">মিস্ত্রী ও ইঞ্জিনিয়ার</option>
+          {SKILL_GROUPS.map((value) => (
+            <option key={value} value={value}>
+              শুধু {SKILL_GROUP_LABELS[value]}
+            </option>
+          ))}
+        </select>
       </FilterBar>
 
       {list.isPending ? (

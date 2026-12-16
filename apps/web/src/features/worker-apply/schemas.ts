@@ -1,4 +1,9 @@
 import {
+  ENGINEER_DEGREE_MAX_LENGTH,
+  ENGINEER_INSTITUTION_MAX_LENGTH,
+  ENGINEER_MAX_CONSULTATION_FEE,
+  ENGINEER_MEMBERSHIP_MAX_LENGTH,
+  ENGINEER_MIN_PASSING_YEAR,
   WORKER_BIO_MAX_LENGTH,
   WORKER_CONTRACT_NOTE_MAX_LENGTH,
   WORKER_MAX_AREAS,
@@ -9,6 +14,7 @@ import {
   nidNumberSchema,
   toBanglaDigits,
   type ApplyWorkerBody,
+  type EngineerInfo,
   type UpdateWorkerProfileBody,
   type MyWorkerProfile,
 } from '@/contracts';
@@ -27,6 +33,72 @@ const photoSchema = (message: string) =>
 
 const text = (max: number) =>
   z.string().max(max, `${toBanglaDigits(max)} অক্ষরের বেশি লেখা যাবে না`);
+
+/** Taka typed as text; empty = "আলোচনা সাপেক্ষে" (null), otherwise poisha. */
+const takaSchema = (max: number, emptyMessage: string, tooMuch: string) =>
+  z
+    .string()
+    .transform(toAsciiDigits)
+    .pipe(
+      z
+        .string()
+        .regex(/^\d*$/, 'শুধু টাকার অঙ্ক লিখুন')
+        .transform((taka) => (taka === '' ? null : Number(taka) * 100))
+        .pipe(z.number().positive(emptyMessage).max(max, tooMuch).nullable()),
+    );
+
+const requiredText = (max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .min(2, message)
+    .max(max, `${toBanglaDigits(max)} অক্ষরের বেশি লেখা যাবে না`);
+
+/**
+ * An engineer's degree and fee (decision 0008). The form holds it only while an ENGINEER skill is
+ * chosen (null otherwise), so the rules apply just then.
+ */
+export const engineerFormSchema = z.object({
+  degree: requiredText(ENGINEER_DEGREE_MAX_LENGTH, 'ডিগ্রির নাম লিখুন'),
+  institution: requiredText(ENGINEER_INSTITUTION_MAX_LENGTH, 'প্রতিষ্ঠানের নাম লিখুন'),
+  passingYear: z
+    .string()
+    .transform(toAsciiDigits)
+    .pipe(
+      z
+        .string()
+        .regex(/^\d{4}$/, 'পাসের বছর লিখুন, যেমন ২০১৮')
+        .transform(Number)
+        .pipe(
+          z
+            .number()
+            .min(ENGINEER_MIN_PASSING_YEAR, 'সঠিক বছর লিখুন')
+            .refine((year) => year <= new Date().getFullYear(), 'সঠিক বছর লিখুন'),
+        ),
+    ),
+  membershipNo: text(ENGINEER_MEMBERSHIP_MAX_LENGTH),
+  consultationFee: takaSchema(
+    ENGINEER_MAX_CONSULTATION_FEE,
+    'পরামর্শ ফি লিখুন, বা খালি রাখুন',
+    'পরামর্শ ফি ঠিক আছে কিনা দেখুন',
+  ),
+});
+
+/** At application time the degree certificate photo is needed too. */
+const engineerApplySchema = engineerFormSchema.extend({
+  certificate: photoSchema('ডিগ্রির সার্টিফিকেটের ছবি দিন'),
+});
+
+export type EngineerFormValues = z.input<typeof engineerApplySchema>;
+
+export const emptyEngineerForm: EngineerFormValues = {
+  degree: '',
+  institution: '',
+  passingYear: '',
+  membershipNo: '',
+  consultationFee: '',
+  certificate: null,
+};
 
 /**
  * The wizard's form. Numbers are typed as text (Bangla digits allowed) and turned into the API
@@ -53,25 +125,15 @@ export const applyFormSchema = z.object({
         .pipe(z.number().max(WORKER_MAX_EXPERIENCE_YEARS, 'সঠিক অভিজ্ঞতা লিখুন')),
     ),
   /** Taka; empty = "আলোচনা সাপেক্ষে". */
-  dailyRate: z
-    .string()
-    .transform(toAsciiDigits)
-    .pipe(
-      z
-        .string()
-        .regex(/^\d*$/, 'শুধু টাকার অঙ্ক লিখুন')
-        .transform((taka) => (taka === '' ? null : Number(taka) * 100))
-        .pipe(
-          z
-            .number()
-            .positive('দৈনিক মজুরি লিখুন, বা খালি রাখুন')
-            .max(WORKER_MAX_DAILY_RATE, 'দৈনিক মজুরি ঠিক আছে কিনা দেখুন')
-            .nullable(),
-        ),
-    ),
+  dailyRate: takaSchema(
+    WORKER_MAX_DAILY_RATE,
+    'দৈনিক মজুরি লিখুন, বা খালি রাখুন',
+    'দৈনিক মজুরি ঠিক আছে কিনা দেখুন',
+  ),
   contractNote: text(WORKER_CONTRACT_NOTE_MAX_LENGTH),
   training: text(WORKER_TRAINING_MAX_LENGTH),
   bio: text(WORKER_BIO_MAX_LENGTH),
+  engineer: engineerApplySchema.nullable(),
   nidNumber: nidNumberSchema,
   nidFront: photoSchema('NID-এর সামনের ছবি দিন'),
   nidBack: photoSchema('NID-এর পেছনের ছবি দিন'),
@@ -86,7 +148,7 @@ export const APPLY_STEPS: { title: string; fields: ApplyField[] }[] = [
   { title: 'কাজ ও এলাকা', fields: ['skillIds', 'areaIds'] },
   {
     title: 'অভিজ্ঞতা ও মজুরি',
-    fields: ['experienceYears', 'dailyRate', 'contractNote', 'training', 'bio'],
+    fields: ['experienceYears', 'dailyRate', 'contractNote', 'training', 'bio', 'engineer'],
   },
   { title: 'পরিচয় যাচাই', fields: ['nidNumber', 'nidFront', 'nidBack', 'avatar'] },
   { title: 'দেখে নিয়ে জমা দিন', fields: [] },
@@ -101,11 +163,16 @@ export const API_FIELD_TO_FORM: Record<string, ApplyField> = {
   contractNote: 'contractNote',
   training: 'training',
   bio: 'bio',
+  engineer: 'engineer',
   nidNumber: 'nidNumber',
   nidFrontKey: 'nidFront',
   nidBackKey: 'nidBack',
   avatarKey: 'avatar',
 };
+
+/** "engineer.degree" → "engineer": the engineer card shows the message. */
+export const formFieldOfApiPath = (path: string): ApplyField | undefined =>
+  API_FIELD_TO_FORM[path.startsWith('engineer.') ? 'engineer' : path];
 
 export const stepOfField = (field: ApplyField) =>
   APPLY_STEPS.findIndex((step) => step.fields.includes(field));
@@ -118,6 +185,7 @@ export const emptyApplyForm: ApplyFormValues = {
   contractNote: '',
   training: '',
   bio: '',
+  engineer: null,
   nidNumber: '',
   nidFront: null,
   nidBack: null,
@@ -138,8 +206,32 @@ export function applyFormFromProfile(profile: MyWorkerProfile): ApplyFormValues 
     contractNote: profile.contractNote ?? '',
     training: profile.training ?? '',
     bio: profile.bio ?? '',
+    // The certificate is asked for again, like the NID.
+    engineer: profile.engineer
+      ? { ...engineerFormFromInfo(profile.engineer), certificate: null }
+      : null,
   };
 }
+
+function engineerFormFromInfo(info: EngineerInfo) {
+  return {
+    degree: info.degree,
+    institution: info.institution,
+    passingYear: String(info.passingYear),
+    membershipNo: info.membershipNo ?? '',
+    consultationFee:
+      info.consultationFee === null ? '' : String(Math.round(info.consultationFee / 100)),
+  };
+}
+
+type EngineerFormData = z.output<typeof engineerFormSchema>;
+const engineerBody = (data: EngineerFormData) => ({
+  degree: data.degree,
+  institution: data.institution,
+  passingYear: data.passingYear,
+  membershipNo: data.membershipNo,
+  consultationFee: data.consultationFee,
+});
 
 export function toApplyBody(data: ApplyFormData): ApplyWorkerBody {
   return {
@@ -154,6 +246,9 @@ export function toApplyBody(data: ApplyFormData): ApplyWorkerBody {
     contractNote: data.contractNote,
     training: data.training,
     bio: data.bio,
+    engineer: data.engineer
+      ? { ...engineerBody(data.engineer), certificateKey: data.engineer.certificate?.key ?? '' }
+      : undefined,
   };
 }
 
@@ -175,15 +270,17 @@ export const recheckOnChange = <T extends FieldValues, O>(
 // ── Profile fields alone (PATCH /workers/me) ────────────────────────────
 
 /** The part of the application a worker can change later (not the NID). */
-export const profileFormSchema = applyFormSchema.pick({
-  skillIds: true,
-  areaIds: true,
-  experienceYears: true,
-  dailyRate: true,
-  contractNote: true,
-  training: true,
-  bio: true,
-});
+export const profileFormSchema = applyFormSchema
+  .pick({
+    skillIds: true,
+    areaIds: true,
+    experienceYears: true,
+    dailyRate: true,
+    contractNote: true,
+    training: true,
+    bio: true,
+  })
+  .extend({ engineer: engineerFormSchema.nullable() });
 export type ProfileFormValues = z.input<typeof profileFormSchema>;
 export type ProfileFormData = z.output<typeof profileFormSchema>;
 export type ProfileForm = UseFormReturn<ProfileFormValues, unknown, ProfileFormData>;
@@ -204,6 +301,7 @@ export function profileFormFromProfile(profile: MyWorkerProfile): ProfileFormVal
     contractNote: form.contractNote,
     training: form.training,
     bio: form.bio,
+    engineer: profile.engineer ? engineerFormFromInfo(profile.engineer) : null,
   };
 }
 
@@ -216,5 +314,6 @@ export function toUpdateBody(data: ProfileFormData): UpdateWorkerProfileBody {
     contractNote: data.contractNote,
     training: data.training,
     bio: data.bio,
+    engineer: data.engineer ? engineerBody(data.engineer) : undefined,
   };
 }
