@@ -18,7 +18,7 @@ import { loadShopSettings } from '../../lib/shop-settings.ts';
 import type { Storage } from '../../lib/storage.ts';
 import { AppError } from '../../shared/app-error.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';
-import { toSkill } from '../catalog/catalog.service.ts';
+import { toSkill } from '../catalog/skill.mapper.ts';
 
 export interface ProductsServiceDeps {
   prisma: PrismaClient;
@@ -69,7 +69,7 @@ export function createProductsService({ prisma, storage }: ProductsServiceDeps) 
         const url = storage.tryPublicUrl(image.mediaKey);
         return url ? [{ key: image.mediaKey, url }] : [];
       }),
-      skills: row.skills.map((link) => toSkill(link.skill)),
+      skills: row.skills.map((link) => toSkill(link.skill, storage)),
     };
   }
 

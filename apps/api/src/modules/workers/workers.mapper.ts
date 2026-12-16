@@ -10,6 +10,7 @@ import type {
 } from '../../contracts/index.ts';
 
 import type { Storage } from '../../lib/storage.ts';
+import { toSkill } from '../catalog/skill.mapper.ts';
 
 /** Everything the worker views need, in one query. */
 export const workerInclude = {
@@ -23,11 +24,11 @@ export type WorkerRow = Prisma.WorkerGetPayload<{ include: typeof workerInclude 
 
 type Urls = Pick<Storage, 'tryPublicUrl'>;
 
-function skills(row: WorkerRow): Skill[] {
+function skills(row: WorkerRow, urls: Urls): Skill[] {
   return row.skills
     .map(({ skill }) => skill)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
-    .map(({ id, slug, nameBn, nameEn, icon }) => ({ id, slug, nameBn, nameEn, icon }));
+    .map((skill) => toSkill(skill, urls));
 }
 
 function areas(row: WorkerRow): Area[] {
@@ -65,7 +66,7 @@ export function toWorkerCard(row: WorkerRow, urls: Urls): WorkerCard {
     workerCode: row.workerCode ?? '',
     name: row.user.name ?? '',
     avatarUrl: urls.tryPublicUrl(row.user.avatarKey),
-    skills: skills(row),
+    skills: skills(row, urls),
     areas: areas(row),
     availability: row.availability,
     avgRating: row.avgRating.toNumber(),

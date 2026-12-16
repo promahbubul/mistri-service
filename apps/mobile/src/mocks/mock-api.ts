@@ -104,6 +104,9 @@ const electrician = {
   nameBn: 'ইলেকট্রিশিয়ান',
   nameEn: 'Electrician',
   icon: 'zap',
+  imageUrl: null,
+  group: 'MISTRI' as const,
+  isRemote: false,
 };
 const fulbaria = {
   id: 1,

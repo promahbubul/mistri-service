@@ -3,9 +3,11 @@ import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '../../db/index.ts';
 import type { Express } from 'express';
 import request from 'supertest';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../../app.ts';
+import { buildUploadKey } from '../../contracts/index.ts';
+import { createStorage, type CloudinaryAdmin } from '../../lib/storage.ts';
 import { signAccessToken } from '../../lib/tokens.ts';
 import {
   createTestPrisma,
@@ -24,6 +26,13 @@ describe.skipIf(!testDatabaseUrl)('catalog (integration, TEST_DATABASE_URL)', ()
   let app: Express;
   let adminAuth: string;
   let customerAuth: string;
+  let adminId: string;
+  const cloudinaryAdmin = {
+    resource: vi.fn<CloudinaryAdmin['resource']>(async (_id, { resourceType }) =>
+      resourceType === 'image' ? { bytes: 100_000, format: 'png' } : null,
+    ),
+    destroy: vi.fn<CloudinaryAdmin['destroy']>(async () => {}),
+  };
   const skillIds: number[] = [];
   const areaIds: number[] = [];
 
@@ -36,13 +45,23 @@ describe.skipIf(!testDatabaseUrl)('catalog (integration, TEST_DATABASE_URL)', ()
   });
   beforeEach(async () => {
     await resetAuthTables(prisma);
-    app = createApp({ env: testEnv, logger: testLogger, prisma });
+    cloudinaryAdmin.destroy.mockClear();
+    app = createApp({
+      env: testEnv,
+      logger: testLogger,
+      prisma,
+      storage: createStorage(
+        { cloudName: 'demo-cloud', apiKey: '1', apiSecret: 'test-secret', folder: 'mistri-test' },
+        cloudinaryAdmin,
+      ),
+    });
     const admin = await prisma.user.create({
       data: { phone: '+8801700000011', name: 'Admin', role: 'ADMIN' },
     });
     const customer = await prisma.user.create({
       data: { phone: '+8801700000012', name: 'Customer', role: 'CUSTOMER' },
     });
+    adminId = admin.id;
     adminAuth = `Bearer ${(await signAccessToken({ userId: admin.id, role: 'ADMIN' }, testEnv.JWT_ACCESS_SECRET)).token}`;
     customerAuth = `Bearer ${(await signAccessToken({ userId: customer.id, role: 'CUSTOMER' }, testEnv.JWT_ACCESS_SECRET)).token}`;
   });
@@ -91,7 +110,51 @@ describe.skipIf(!testDatabaseUrl)('catalog (integration, TEST_DATABASE_URL)', ()
         nameBn: 'ইলেকট্রিশিয়ান',
         nameEn: 'Electrician',
         icon: 'zap',
+        imageUrl: null,
+        group: 'MISTRI',
+        isRemote: false,
       });
+    });
+
+    it('admin adds an engineer skill with a picture; replacing it deletes the old file', async () => {
+      const first = buildUploadKey('SKILL', adminId, randomUUID());
+      const created = await createSkill({ group: 'ENGINEER', isRemote: true, imageKey: first });
+      expect(created.status).toBe(201);
+      expect(created.body.data).toMatchObject({
+        group: 'ENGINEER',
+        isRemote: true,
+        imageKey: first,
+      });
+      expect(created.body.data.imageUrl).toContain(`mistri-test/${first}`);
+
+      const second = buildUploadKey('SKILL', adminId, randomUUID());
+      const patched = await request(app)
+        .patch(`/api/v1/admin/skills/${created.body.data.id}`)
+        .set('Authorization', adminAuth)
+        .send({ imageKey: second });
+      expect(patched.status).toBe(200);
+      expect(patched.body.data.imageKey).toBe(second);
+      expect(cloudinaryAdmin.destroy).toHaveBeenCalledWith(`mistri-test/${first}`, {
+        resourceType: 'image',
+        type: 'upload',
+      });
+
+      const removed = await request(app)
+        .patch(`/api/v1/admin/skills/${created.body.data.id}`)
+        .set('Authorization', adminAuth)
+        .send({ imageKey: null });
+      expect(removed.body.data).toMatchObject({ imageKey: null, imageUrl: null });
+    });
+
+    it("rejects a picture that is not this admin's SKILL upload", async () => {
+      const other = buildUploadKey('SKILL', randomUUID(), randomUUID());
+      const res = await createSkill({ imageKey: other });
+      expect(res.status).toBe(400);
+      expect(res.body.error.details[0].path).toBe('body.imageKey');
+      const wrongPurpose = await createSkill({
+        imageKey: buildUploadKey('PRODUCT', adminId, randomUUID()),
+      });
+      expect(wrongPurpose.status).toBe(400);
     });
 
     it('hides an inactive skill from the public list but not from admins', async () => {

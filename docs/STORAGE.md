@@ -30,6 +30,7 @@ sequenceDiagram
 | `AVATAR`          | `upload` (public) | jpeg, png, webp      | ৫ MB                  | Cloudinary CDN-এর স্থায়ী URL                                                            |
 | `PORTFOLIO`       | `upload` (public) | jpeg, png, webp, mp4 | ছবি ৫ MB, ভিডিও ৫০ MB | Cloudinary CDN-এর স্থায়ী URL                                                            |
 | `PRODUCT`         | `upload` (public) | jpeg, png, webp      | ৫ MB                  | Cloudinary CDN-এর স্থায়ী URL। আপলোড শুধু অ্যাডমিন ([0006](decisions/0006-product-shop.md)) |
+| `SKILL`           | `upload` (public) | jpeg, png, webp      | ২ MB                  | ক্যাটাগরির ছবি। আপলোড শুধু অ্যাডমিন ([0008](decisions/0008-engineers.md))                  |
 | `NID`             | `authenticated`   | jpeg, png, webp      | ৫ MB                  | শুধু অ্যাডমিন, ৫ মিনিটের লিংক। প্রতিবার দেখা `audit_logs`-এ                                |
 | `BOOKING_REQUEST` | `authenticated`   | jpeg, png, webp      | ৫ MB                  | ওই বুকিংয়ের গ্রাহক, মিস্ত্রী আর অ্যাডমিন, ১৫ মিনিটের লিংক                                   |
 | `BOOKING_BEFORE`  | `authenticated`   | jpeg, png, webp      | ৫ MB                  | ওই একই                                                                                 |

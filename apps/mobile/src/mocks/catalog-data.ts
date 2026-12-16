@@ -4,7 +4,17 @@
  */
 import type { Area, PublicReview, Skill, WorkerProfile } from '@/contracts';
 
-export const MOCK_SKILLS: Skill[] = [
+/** Mistri skills unless told otherwise (decision 0008); no pictures in the mock data. */
+const withSkillDefaults = (
+  row: Pick<Skill, 'id' | 'slug' | 'nameBn' | 'nameEn' | 'icon'> & Partial<Skill>,
+): Skill => ({
+  imageUrl: null,
+  group: 'MISTRI',
+  isRemote: false,
+  ...row,
+});
+
+const MOCK_SKILL_ROWS: Parameters<typeof withSkillDefaults>[0][] = [
   { id: 1, slug: 'electrician', nameBn: 'ইলেকট্রিশিয়ান', nameEn: 'Electrician', icon: 'zap' },
   { id: 2, slug: 'plumber', nameBn: 'প্লাম্বার', nameEn: 'Plumber', icon: 'droplets' },
   { id: 3, slug: 'mason', nameBn: 'রাজমিস্ত্রী', nameEn: 'Mason', icon: 'brick-wall' },
@@ -13,7 +23,42 @@ export const MOCK_SKILLS: Skill[] = [
   { id: 6, slug: 'ac-fridge', nameBn: 'এসি ও ফ্রিজ', nameEn: 'AC & Fridge', icon: 'snowflake' },
   { id: 7, slug: 'welder', nameBn: 'ওয়েল্ডিং', nameEn: 'Welder', icon: 'flame' },
   { id: 8, slug: 'tiles', nameBn: 'টাইলস মিস্ত্রী', nameEn: 'Tiles', icon: 'grid-3x3' },
+  {
+    id: 9,
+    slug: 'civil-engineer',
+    nameBn: 'সিভিল / বিল্ডিং ইঞ্জিনিয়ার',
+    nameEn: 'Civil Engineer',
+    icon: 'building-2',
+    group: 'ENGINEER',
+  },
+  {
+    id: 10,
+    slug: 'electrical-engineer',
+    nameBn: 'ইলেকট্রিক্যাল ইঞ্জিনিয়ার',
+    nameEn: 'Electrical Engineer',
+    icon: 'plug-zap',
+    group: 'ENGINEER',
+  },
+  {
+    id: 11,
+    slug: 'architect',
+    nameBn: 'আর্কিটেক্ট',
+    nameEn: 'Architect',
+    icon: 'drafting-compass',
+    group: 'ENGINEER',
+    isRemote: true,
+  },
+  {
+    id: 12,
+    slug: 'software-engineer',
+    nameBn: 'সফটওয়্যার ইঞ্জিনিয়ার',
+    nameEn: 'Software Engineer',
+    icon: 'code',
+    group: 'ENGINEER',
+    isRemote: true,
+  },
 ];
+export const MOCK_SKILLS: Skill[] = MOCK_SKILL_ROWS.map(withSkillDefaults);
 
 export const MOCK_AREAS: Area[] = [
   {

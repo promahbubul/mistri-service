@@ -20,6 +20,7 @@ import type {
   PaymentMethod,
   PaymentStatus,
   ProductUnit,
+  SkillGroup,
   Role,
   SettlementStatus,
   UserStatus,
@@ -145,6 +146,12 @@ export const PRODUCT_UNIT_LABELS: Record<ProductUnit, string> = {
   LITER: 'লিটার',
   BAG: 'বস্তা',
   SET: 'সেট',
+};
+
+/** The two sections of the catalog (decision 0008). */
+export const SKILL_GROUP_LABELS: Record<SkillGroup, string> = {
+  MISTRI: 'মিস্ত্রী',
+  ENGINEER: 'ইঞ্জিনিয়ার',
 };
 
 /** Button text for booking actions (web and mobile). */

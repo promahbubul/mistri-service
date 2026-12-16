@@ -25,7 +25,7 @@ const MB = 1024 * 1024;
 describe('UPLOAD_RULES', () => {
   it('keeps NID, booking photos and payment proof private; avatars, portfolio and products public', () => {
     const publicPurposes = UPLOAD_PURPOSES.filter((p) => UPLOAD_RULES[p].access === 'public');
-    expect(publicPurposes).toEqual(['AVATAR', 'PORTFOLIO', 'PRODUCT']);
+    expect(publicPurposes).toEqual(['AVATAR', 'PORTFOLIO', 'PRODUCT', 'SKILL']);
   });
 
   it('maps access to the Cloudinary delivery type', () => {

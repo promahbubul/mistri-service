@@ -8,6 +8,8 @@ import {
   ORDER_STATUSES,
   ORDER_STATUS_LABELS,
   PRODUCT_UNITS,
+  SKILL_GROUPS,
+  SKILL_GROUP_LABELS,
   PRODUCT_UNIT_LABELS,
   bdPhoneSchema,
   errorResponseSchema,
@@ -127,6 +129,10 @@ describe('small helpers', () => {
     for (const method of DELIVERY_METHODS) expect(DELIVERY_METHOD_LABELS[method]).toBeTruthy();
     for (const unit of PRODUCT_UNITS) expect(PRODUCT_UNIT_LABELS[unit]).toBeTruthy();
     expect(PRODUCT_UNIT_LABELS.BAG).toBe('বস্তা');
+  });
+
+  it('every skill group has a Bangla label', () => {
+    for (const group of SKILL_GROUPS) expect(SKILL_GROUP_LABELS[group]).toBeTruthy();
   });
 });
 

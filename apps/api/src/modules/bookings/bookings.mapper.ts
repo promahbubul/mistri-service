@@ -12,6 +12,7 @@ import {
 } from '../../contracts/index.ts';
 
 import type { Storage } from '../../lib/storage.ts';
+import { toSkill } from '../catalog/skill.mapper.ts';
 
 const workerSelect = {
   id: true,
@@ -72,13 +73,7 @@ export function toBookingSummary(row: BookingSummaryRow, role: Role, urls: Urls)
     id: row.id,
     bookingNo: row.bookingNo,
     status: row.status,
-    skill: {
-      id: row.skill.id,
-      slug: row.skill.slug,
-      nameBn: row.skill.nameBn,
-      nameEn: row.skill.nameEn,
-      icon: row.skill.icon,
-    },
+    skill: toSkill(row.skill, urls),
     area: {
       id: row.area.id,
       nameBn: row.area.nameBn,

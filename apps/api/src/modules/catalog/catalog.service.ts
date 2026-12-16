@@ -16,20 +16,38 @@ import {
   type UpdateSkillBody,
 } from '../../contracts/index.ts';
 
+import type { Storage } from '../../lib/storage.ts';
 import { AppError } from '../../shared/app-error.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';
 
+import { toSkill } from './skill.mapper.ts';
+
 export interface CatalogServiceDeps {
   prisma: PrismaClient;
+  storage: Pick<Storage, 'tryPublicUrl' | 'verifyUpload' | 'destroy'>;
+  logger?: { warn: (obj: object, msg: string) => void };
 }
 
-export function toSkill(row: SkillRow): Skill {
-  return { id: row.id, slug: row.slug, nameBn: row.nameBn, nameEn: row.nameEn, icon: row.icon };
-}
-
-function toAdminSkill(row: SkillRow): AdminSkill {
+/** What the audit log records about a skill (no URLs). */
+function skillAuditView(row: SkillRow) {
   return {
-    ...toSkill(row),
+    slug: row.slug,
+    nameBn: row.nameBn,
+    nameEn: row.nameEn,
+    icon: row.icon,
+    imageKey: row.imageKey,
+    group: row.group,
+    isRemote: row.isRemote,
+    commissionRateBps: row.commissionRateBps,
+    isActive: row.isActive,
+    sortOrder: row.sortOrder,
+  };
+}
+
+function toAdminSkillWith(row: SkillRow, storage: CatalogServiceDeps['storage']): AdminSkill {
+  return {
+    ...toSkill(row, storage),
+    imageKey: row.imageKey,
     commissionRateBps: row.commissionRateBps,
     isActive: row.isActive,
     sortOrder: row.sortOrder,
@@ -67,7 +85,28 @@ function isUniqueViolation(err: unknown): boolean {
   return err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
 }
 
-export function createCatalogService({ prisma }: CatalogServiceDeps) {
+export function createCatalogService({ prisma, storage, logger }: CatalogServiceDeps) {
+  const toAdminSkill = (row: SkillRow) => toAdminSkillWith(row, storage);
+
+  /** A new picture must be this admin's SKILL upload, really stored and within the limits. */
+  async function checkImage(
+    imageKey: string | null | undefined,
+    adminId: string,
+    current?: string | null,
+  ) {
+    if (imageKey && imageKey !== current) {
+      await storage.verifyUpload(imageKey, 'SKILL', adminId, 'body.imageKey');
+    }
+  }
+
+  /** The skill is already saved: a failed delete only leaves an orphan file behind. */
+  async function dropOldImage(oldKey: string | null, newKey: string | null) {
+    if (!oldKey || oldKey === newKey) return;
+    await storage.destroy(oldKey, 'SKILL').catch((err: unknown) => {
+      logger?.warn({ err, oldKey }, 'Could not delete the old skill picture');
+    });
+  }
+
   function audit(
     tx: Prisma.TransactionClient,
     data: {
@@ -114,7 +153,7 @@ export function createCatalogService({ prisma }: CatalogServiceDeps) {
     /** Public: active skills in display order. */
     async listSkills(): Promise<Skill[]> {
       const rows = await prisma.skill.findMany({ where: { isActive: true }, orderBy: SKILL_ORDER });
-      return rows.map(toSkill);
+      return rows.map((row) => toSkill(row, storage));
     },
 
     /** Public: active areas, flat (apps build the tree with buildAreaTree). */
@@ -138,6 +177,7 @@ export function createCatalogService({ prisma }: CatalogServiceDeps) {
       body: CreateSkillBody,
       meta: RequestMeta,
     ): Promise<AdminSkill> {
+      await checkImage(body.imageKey, actorId);
       try {
         const row = await prisma.$transaction(async (tx) => {
           const created = await tx.skill.create({ data: body });
@@ -147,7 +187,7 @@ export function createCatalogService({ prisma }: CatalogServiceDeps) {
             entity: 'Skill',
             entityId: created.id,
             before: null,
-            after: toAdminSkill(created),
+            after: skillAuditView(created),
             meta,
           });
           return created;
@@ -170,7 +210,10 @@ export function createCatalogService({ prisma }: CatalogServiceDeps) {
       body: UpdateSkillBody,
       meta: RequestMeta,
     ): Promise<AdminSkill> {
-      const row = await prisma.$transaction(async (tx) => {
+      const current = await prisma.skill.findUnique({ where: { id } });
+      if (!current) throw skillNotFound();
+      await checkImage(body.imageKey, actorId, current.imageKey);
+      const { before, updated } = await prisma.$transaction(async (tx) => {
         const before = await tx.skill.findUnique({ where: { id } });
         if (!before) throw skillNotFound();
         const updated = await tx.skill.update({ where: { id }, data: body });
@@ -179,13 +222,14 @@ export function createCatalogService({ prisma }: CatalogServiceDeps) {
           action: 'SKILL_UPDATED',
           entity: 'Skill',
           entityId: id,
-          before: toAdminSkill(before),
-          after: toAdminSkill(updated),
+          before: skillAuditView(before),
+          after: skillAuditView(updated),
           meta,
         });
-        return updated;
+        return { before, updated };
       });
-      return toAdminSkill(row);
+      await dropOldImage(before.imageKey, updated.imageKey);
+      return toAdminSkill(updated);
     },
 
     /** The parent must exist and be of a type AREA_PARENT_TYPES allows (the body schema checks the rest). */
