@@ -1,4 +1,13 @@
-import { AREA_TYPE_LABELS, toBanglaDigits, type AdminArea, type AdminSkill } from '@/contracts';
+import {
+  AREA_TYPE_LABELS,
+  SKILL_GROUP_LABELS,
+  SKILL_GROUPS,
+  toBanglaDigits,
+  type AdminArea,
+  type AdminSkill,
+  type SkillGroup,
+} from '@/contracts';
+import { Image } from 'expo-image';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MapPinned, Pencil, Plus, Shapes, type LucideIcon } from 'lucide-react-native';
@@ -32,7 +41,7 @@ const TABS = [
 ] as const;
 
 /** The form sheet: open for a new one (no item) or for one that exists. */
-type Editing<T> = { item?: T } | null;
+type Editing<T> = { item?: T; group?: SkillGroup } | null;
 
 /**
  * "বিভাগ ও এলাকা": what customers can book, and where. The tab lives in the address. Nothing can
@@ -64,22 +73,54 @@ function SkillsPanel() {
       query={skills}
       empty={{ icon: Shapes, title: 'এখনো কোনো বিভাগ নেই' }}
       add={
-        <Button
-          title="নতুন বিভাগ"
-          icon={<Plus size={18} color={colors.primaryForeground} />}
-          onPress={() => setEditing({})}
-        />
+        <View style={styles.addRow}>
+          {SKILL_GROUPS.map((group) => (
+            <Button
+              key={group}
+              title={`নতুন ${SKILL_GROUP_LABELS[group]} বিভাগ`}
+              variant={group === 'MISTRI' ? 'primary' : 'outline'}
+              icon={
+                <Plus
+                  size={18}
+                  color={group === 'MISTRI' ? colors.primaryForeground : colors.text}
+                />
+              }
+              onPress={() => setEditing({ group })}
+            />
+          ))}
+        </View>
       }
       sheet={
         editing && skills.data ? (
-          <SkillSheet skill={editing.item} skills={skills.data} onClose={() => setEditing(null)} />
+          <SkillSheet
+            skill={editing.item}
+            skills={skills.data}
+            group={editing.group}
+            onClose={() => setEditing(null)}
+          />
         ) : null
       }
     >
       {(data) =>
-        data.map((skill) => (
-          <SkillRow key={skill.id} skill={skill} onEdit={() => setEditing({ item: skill })} />
-        ))
+        SKILL_GROUPS.map((group) => {
+          const mine = data.filter((skill) => skill.group === group);
+          return (
+            <View key={group} style={styles.group}>
+              <Text variant="heading">{`${SKILL_GROUP_LABELS[group]} (${toBanglaDigits(mine.length)})`}</Text>
+              {mine.length === 0 ? (
+                <Text color="textMuted">{`এখনো কোনো ${SKILL_GROUP_LABELS[group]} বিভাগ নেই`}</Text>
+              ) : (
+                mine.map((skill) => (
+                  <SkillRow
+                    key={skill.id}
+                    skill={skill}
+                    onEdit={() => setEditing({ item: skill })}
+                  />
+                ))
+              )}
+            </View>
+          );
+        })
       }
     </Loaded>
   );
@@ -91,7 +132,11 @@ function SkillRow({ skill, onEdit }: { skill: AdminSkill; onEdit: () => void }) 
     <View style={styles.row}>
       <EditArea label={`${skill.nameBn} বদলান`} onPress={onEdit} off={!skill.isActive}>
         <View style={styles.icon}>
-          <SkillIcon name={skill.icon} size={22} color={colors.primary} />
+          {skill.imageUrl ? (
+            <Image source={{ uri: skill.imageUrl }} style={styles.picture} contentFit="cover" />
+          ) : (
+            <SkillIcon name={skill.icon} size={22} color={colors.primary} />
+          )}
         </View>
         <View style={styles.text}>
           <Text variant="label" weight="semibold">
@@ -99,7 +144,7 @@ function SkillRow({ skill, onEdit }: { skill: AdminSkill; onEdit: () => void }) 
           </Text>
           <Text variant="caption" color="textMuted">{`${skill.nameEn} · ${skill.slug}`}</Text>
           <Text variant="caption">
-            {`কমিশন: ${skill.commissionRateBps === null ? 'সাধারণ হার' : formatRate(skill.commissionRateBps)} · ক্রম: ${toBanglaDigits(skill.sortOrder)}`}
+            {`কমিশন: ${skill.commissionRateBps === null ? 'সাধারণ হার' : formatRate(skill.commissionRateBps)} · ক্রম: ${toBanglaDigits(skill.sortOrder)}${skill.isRemote ? ' · অনলাইনেও কাজ হয়' : ''}`}
           </Text>
         </View>
       </EditArea>
@@ -278,7 +323,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: radius.md,
     backgroundColor: colors.primarySoft,
+    overflow: 'hidden',
   },
+  picture: { width: '100%', height: '100%' },
+  addRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  group: { gap: spacing.sm },
   text: { flex: 1, gap: 2 },
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
 });

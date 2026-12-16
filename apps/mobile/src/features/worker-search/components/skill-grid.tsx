@@ -25,7 +25,7 @@ export function SkillGrid({
   return (
     <View style={styles.grid}>
       {skills.map((skill) => {
-        const photo = skillImage(skill.slug);
+        const photo = skill.imageUrl ? { uri: skill.imageUrl } : skillImage(skill.slug);
         return (
           <Tile
             key={skill.id}

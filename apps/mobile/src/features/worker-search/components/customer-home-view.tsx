@@ -84,6 +84,8 @@ export function CustomerHomeView() {
     void popular.refetch();
   };
 
+  const engineers = skills.data?.filter((skill) => skill.group === 'ENGINEER') ?? [];
+
   return (
     <Screen onRefresh={refresh} refreshing={popular.isRefetching}>
       <View style={styles.greeting}>
@@ -121,12 +123,22 @@ export function CustomerHomeView() {
           />
         ) : (
           <SkillGrid
-            skills={skills.data}
+            skills={skills.data.filter((skill) => skill.group === 'MISTRI')}
             onPick={(skill) => openList(skill.id)}
             onPickAll={() => openList()}
           />
         )}
       </Card>
+
+      {engineers.length > 0 ? (
+        <Card>
+          <Text variant="heading">ইঞ্জিনিয়ার</Text>
+          <Text variant="caption" color="textMuted">
+            বাড়ির নকশা, বিদ্যুতের লাইন, যন্ত্র বা সফটওয়্যার: ডিগ্রি যাচাই করা ইঞ্জিনিয়ার।
+          </Text>
+          <SkillGrid skills={engineers} onPick={(skill) => openList(skill.id)} />
+        </Card>
+      ) : null}
 
       <View style={styles.sectionHead}>
         <Text variant="heading">জনপ্রিয় মিস্ত্রী</Text>

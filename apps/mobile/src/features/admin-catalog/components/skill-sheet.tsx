@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { AdminSkill } from '@/contracts';
+import { SKILL_GROUP_LABELS, SKILL_GROUPS, type AdminSkill, type SkillGroup } from '@/contracts';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -8,8 +8,11 @@ import { FormError } from '@/components/form/form-error';
 import { FormTextField, TextField } from '@/components/form/text-field';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
+import { SwitchRow } from '@/components/ui/filter-controls';
 import { Text } from '@/components/ui/text';
 import { applyApiError } from '@/features/auth/errors';
+import { PhotoField } from '@/features/worker-apply/components/photo-field';
 import { SKILL_ICONS, SkillIcon } from '@/features/worker-search/components/skill-icon';
 import { colors, MIN_TOUCH_SIZE, radius, spacing } from '@/theme';
 
@@ -17,6 +20,7 @@ import { useCreateSkill, useUpdateSkill } from '../hooks';
 import {
   changedSkill,
   newSkill,
+  newSkillBody,
   skillFormSchema,
   slugFrom,
   toSkillForm,
@@ -24,16 +28,28 @@ import {
   type SkillFormValues,
 } from '../schemas';
 
-const FIELDS = ['nameBn', 'nameEn', 'slug', 'icon', 'commissionRateBps', 'sortOrder'] as const;
+const FIELDS = [
+  'nameBn',
+  'nameEn',
+  'slug',
+  'icon',
+  'group',
+  'isRemote',
+  'commissionRateBps',
+  'sortOrder',
+] as const;
 
 /** A new work category, or everything but the slug of one that exists. */
 export function SkillSheet({
   skill,
   skills,
+  group,
   onClose,
 }: {
   skill?: AdminSkill;
   skills: readonly AdminSkill[];
+  /** The section a new category starts in. */
+  group?: SkillGroup;
   onClose: () => void;
 }) {
   // As it was when the sheet opened: the list may be read again meanwhile.
@@ -44,7 +60,7 @@ export function SkillSheet({
   const pending = create.isPending || update.isPending;
   const form = useForm<SkillFormValues, unknown, SkillFormData>({
     resolver: zodResolver(skillFormSchema),
-    defaultValues: saved ? toSkillForm(saved) : newSkill(skills),
+    defaultValues: saved ? toSkillForm(saved) : newSkill(skills, group),
     mode: 'onTouched',
   });
   const { control } = form;
@@ -56,7 +72,7 @@ export function SkillSheet({
   const submit = form.handleSubmit((data) => {
     setFormError(null);
     if (!saved) {
-      create.mutate(data, options);
+      create.mutate(newSkillBody(data), options);
       return;
     }
     const body = changedSkill(saved, data);
@@ -67,7 +83,7 @@ export function SkillSheet({
   return (
     <BottomSheet
       visible
-      title={saved ? 'বিভাগ বদলান' : 'নতুন বিভাগ'}
+      title={saved ? 'বিভাগ বদলান' : `নতুন ${SKILL_GROUP_LABELS[group ?? 'MISTRI']} বিভাগ`}
       onClose={() => !pending && onClose()}
       footer={
         <View style={styles.flex}>
@@ -123,6 +139,50 @@ export function SkillSheet({
           hint="ইংরেজি নাম থেকে নিজে তৈরি হয়। একবার যোগ করলে আর বদলানো যায় না।"
         />
       )}
+      <Controller
+        control={control}
+        name="group"
+        render={({ field }) => (
+          <View style={styles.field}>
+            <Text variant="label">কোন সেকশনে</Text>
+            <View style={styles.chips}>
+              {SKILL_GROUPS.map((value) => (
+                <Chip
+                  key={value}
+                  label={SKILL_GROUP_LABELS[value]}
+                  selected={field.value === value}
+                  onPress={() => field.onChange(value)}
+                />
+              ))}
+            </View>
+          </View>
+        )}
+      />
+      <Controller
+        control={control}
+        name="isRemote"
+        render={({ field }) => (
+          <SwitchRow
+            label="অনলাইনেও কাজ হয়"
+            hint="যেমন সফটওয়্যার বা নকশার কাজ। চালু থাকলে বুকিংয়ে এলাকা লাগবে না।"
+            value={field.value}
+            onChange={field.onChange}
+          />
+        )}
+      />
+      <Controller
+        control={control}
+        name="image"
+        render={({ field }) => (
+          <PhotoField
+            label="ছবি (ঐচ্ছিক)"
+            hint="চওড়া ছবি ভালো দেখায়। না দিলে আইকন দেখাবে।"
+            purpose="SKILL"
+            value={field.value ? { key: field.value.key, uri: field.value.url } : null}
+            onChange={(photo) => field.onChange(photo ? { key: photo.key, url: photo.uri } : null)}
+          />
+        )}
+      />
       <Controller
         control={control}
         name="icon"
@@ -182,6 +242,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   field: { gap: spacing.sm },
   icons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   icon: {
     width: MIN_TOUCH_SIZE,
     height: MIN_TOUCH_SIZE,
