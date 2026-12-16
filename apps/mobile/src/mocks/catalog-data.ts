@@ -92,6 +92,7 @@ interface Seed {
   years: number;
   rateTaka: number | null;
   bio?: string;
+  engineer?: WorkerProfile['engineer'];
 }
 
 const SEEDS: Seed[] = [
@@ -241,6 +242,44 @@ const SEEDS: Seed[] = [
     years: 9,
     rateTaka: 1050,
   },
+  {
+    n: 13,
+    name: 'নাসরিন সুলতানা',
+    skills: [9],
+    areas: [1, 5],
+    availability: 'ONLINE',
+    rating: 4.9,
+    ratingCount: 6,
+    jobs: 9,
+    years: 7,
+    rateTaka: null,
+    engineer: {
+      degree: 'BSc in Civil Engineering',
+      institution: 'CUET',
+      passingYear: 2017,
+      membershipNo: 'IEB-00000',
+      consultationFee: 150_000,
+    },
+  },
+  {
+    n: 14,
+    name: 'তানজিম আহমেদ',
+    skills: [12],
+    areas: [1],
+    availability: 'ONLINE',
+    rating: 4.7,
+    ratingCount: 4,
+    jobs: 5,
+    years: 4,
+    rateTaka: null,
+    engineer: {
+      degree: 'BSc in Computer Science and Engineering',
+      institution: 'BAU',
+      passingYear: 2020,
+      membershipNo: null,
+      consultationFee: null,
+    },
+  },
 ];
 
 const pad = (n: number) => String(n).padStart(3, '0');
@@ -258,6 +297,7 @@ export const MOCK_WORKERS: WorkerProfile[] = SEEDS.map((s) => ({
   totalJobs: s.jobs,
   experienceYears: s.years,
   dailyRate: s.rateTaka === null ? null : s.rateTaka * 100,
+  engineer: s.engineer ?? null,
   bio: s.bio ?? null,
   training: s.years >= 10 ? 'যুব উন্নয়ন অধিদপ্তরের প্রশিক্ষণ' : null,
   contractNote: s.n % 3 === 0 ? 'বড় কাজে চুক্তিতেও কাজ করি' : null,

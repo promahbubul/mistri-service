@@ -100,6 +100,7 @@ export function adminWorkerRoutes(
   router.get('/', validate({ query: adminListWorkersQuerySchema }), controller.list);
   router.get('/:id', validate({ params }), controller.get);
   router.get('/:id/nid', validate({ params }), controller.viewNid);
+  router.get('/:id/certificate', validate({ params }), controller.viewCertificate);
   router.post('/:id/approve', validate({ params }), controller.changeStatus('APPROVE'));
   router.post('/:id/reinstate', validate({ params }), controller.changeStatus('REINSTATE'));
   const withReason = validate({ params, body: workerReasonBodySchema });

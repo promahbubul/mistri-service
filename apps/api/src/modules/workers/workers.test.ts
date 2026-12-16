@@ -26,6 +26,7 @@ describe.skipIf(!testDatabaseUrl)('workers: own profile (integration, TEST_DATAB
   let prisma: PrismaClient;
   let app: Express;
   let skillId: number;
+  let engineerSkillId: number;
   let areaId: number;
   let customer: { id: string; auth: string };
   // Fake Cloudinary: an uploaded file is an image unless its key is in videoKeys.
@@ -46,11 +47,22 @@ describe.skipIf(!testDatabaseUrl)('workers: own profile (integration, TEST_DATAB
         data: { slug: `test-${TAG}`, nameBn: 'প্লাম্বার', nameEn: 'Plumber' },
       })
     ).id;
+    engineerSkillId = (
+      await prisma.skill.create({
+        data: {
+          slug: `test-eng-${TAG}`,
+          nameBn: 'সিভিল ইঞ্জিনিয়ার',
+          nameEn: 'Civil Engineer',
+          group: 'ENGINEER',
+        },
+      })
+    ).id;
     areaId = (await prisma.area.create({ data: { nameBn: `ইউনিয়ন ${TAG}`, type: 'UNION' } })).id;
   });
   afterAll(async () => {
     await resetAuthTables(prisma);
     await prisma.skill.delete({ where: { id: skillId } });
+    await prisma.skill.delete({ where: { id: engineerSkillId } });
     await prisma.area.delete({ where: { id: areaId } });
     await prisma.$disconnect();
   });
@@ -259,6 +271,104 @@ describe.skipIf(!testDatabaseUrl)('workers: own profile (integration, TEST_DATAB
     it('returns 403 to a customer', async () => {
       const other = await createUser('+8801700000022', 'CUSTOMER');
       expect((await request(app).get(me()).set('Authorization', other.auth)).status).toBe(403);
+    });
+  });
+
+  describe('engineers (decision 0008)', () => {
+    const engineer = (userId: string, extra: Record<string, unknown> = {}) => ({
+      degree: 'BSc in Civil Engineering',
+      institution: 'CUET',
+      passingYear: 2015,
+      consultationFee: 150_000,
+      certificateKey: key('certificate', userId),
+      ...extra,
+    });
+
+    it('needs the details and the certificate for an engineer skill, and refuses them otherwise', async () => {
+      const missing = await apply(
+        customer.auth,
+        applyBody(customer.id, { skillIds: [engineerSkillId] }),
+      );
+      expect(missing.status).toBe(400);
+      expect(missing.body.error.details[0].path).toBe('body.engineer');
+
+      const extra = await apply(
+        customer.auth,
+        applyBody(customer.id, { engineer: engineer(customer.id) }),
+      );
+      expect(extra.status).toBe(400);
+      expect(extra.body.error.details[0].path).toBe('body.engineer');
+
+      const someoneElses = await apply(
+        customer.auth,
+        applyBody(customer.id, {
+          skillIds: [engineerSkillId],
+          engineer: engineer(customer.id, { certificateKey: key('certificate', randomUUID()) }),
+        }),
+      );
+      expect(someoneElses.status).toBe(400);
+      expect(someoneElses.body.error.details[0].path).toBe('body.engineer.certificateKey');
+    });
+
+    it('saves the engineer, shows the degree but never the certificate, and lets the admin view it', async () => {
+      const details = engineer(customer.id);
+      const res = await apply(
+        customer.auth,
+        applyBody(customer.id, { skillIds: [skillId, engineerSkillId], engineer: details }),
+      );
+      expect(res.status).toBe(201);
+      expect(res.body.data.engineer).toEqual({
+        degree: 'BSc in Civil Engineering',
+        institution: 'CUET',
+        passingYear: 2015,
+        membershipNo: null,
+        consultationFee: 150_000,
+      });
+      expect(JSON.stringify(res.body)).not.toContain(details.certificateKey);
+
+      const edited = await request(app)
+        .patch('/api/v1/workers/me')
+        .set('Authorization', customer.auth)
+        .send({ engineer: { consultationFee: 200_000, membershipNo: 'IEB-123' } });
+      expect(edited.status).toBe(200);
+      expect(edited.body.data.engineer).toMatchObject({
+        consultationFee: 200_000,
+        membershipNo: 'IEB-123',
+        degree: 'BSc in Civil Engineering',
+      });
+
+      const admin = await createUser('+8801700000023', 'ADMIN');
+      const view = await request(app)
+        .get(`/api/v1/admin/workers/${res.body.data.id}/certificate`)
+        .set('Authorization', admin.auth);
+      expect(view.status).toBe(200);
+      expect(view.headers['cache-control']).toBe('no-store');
+      expect(view.body.data.url).toMatch(/^https:\/\/api\.cloudinary\.com\//);
+      const audit = await prisma.auditLog.findFirst({
+        where: { action: 'WORKER_CERTIFICATE_VIEWED', entityId: res.body.data.id },
+      });
+      expect(audit?.actorId).toBe(admin.id);
+      const asWorker = await request(app)
+        .get(`/api/v1/admin/workers/${res.body.data.id}/certificate`)
+        .set('Authorization', customer.auth);
+      expect(asWorker.status).toBe(403);
+    });
+
+    it('cannot become an engineer by editing the profile (the certificate needs an application)', async () => {
+      const res = await apply(customer.auth, applyBody(customer.id));
+      expect(res.status).toBe(201);
+      const edited = await request(app)
+        .patch('/api/v1/workers/me')
+        .set('Authorization', customer.auth)
+        .send({ skillIds: [engineerSkillId] });
+      expect(edited.status).toBe(400);
+      expect(edited.body.error.details[0].path).toBe('body.skillIds');
+
+      const admin = await createUser('+8801700000024', 'ADMIN');
+      const none = await request(app)
+        .get(`/api/v1/admin/workers/${res.body.data.id}/certificate`)
+        .set('Authorization', admin.auth);
+      expect(none.status).toBe(404);
     });
   });
 });

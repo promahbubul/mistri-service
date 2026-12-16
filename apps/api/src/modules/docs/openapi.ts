@@ -112,6 +112,7 @@ import {
   workerCardSchema,
   workerDashboardSchema,
   workerProfileSchema,
+  workerCertificateResponseSchema,
   workerNidResponseSchema,
   workerReasonBodySchema,
   workerReviewsResponseSchema,
@@ -564,6 +565,18 @@ export function buildOpenApiDocument(): OpenApiDocument {
     request: { params: workerParams },
     responses: {
       200: ok('The NID', workerNidResponseSchema),
+      ...errors(400, 401, 403, 404, 503),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/workers/{id}/certificate',
+    tags: ['admin'],
+    summary: "An engineer's degree certificate as a 5-minute link (ADMIN, every view audit logged)",
+    security: bearer,
+    request: { params: workerParams },
+    responses: {
+      200: ok('The certificate', workerCertificateResponseSchema),
       ...errors(400, 401, 403, 404, 503),
     },
   });

@@ -148,6 +148,7 @@ function worker(
     totalJobs: approved ? 120 : 0,
     experienceYears: 8,
     dailyRate: 120_000,
+    engineer: null,
     bio: null,
     training: null,
     contractNote: null,

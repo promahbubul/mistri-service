@@ -52,6 +52,7 @@ describe('GET /api/v1/docs', () => {
       '/admin/workers/{id}',
       '/admin/workers/{id}/approve',
       '/admin/workers/{id}/block',
+      '/admin/workers/{id}/certificate',
       '/admin/workers/{id}/nid',
       '/admin/workers/{id}/reinstate',
       '/admin/workers/{id}/reject',

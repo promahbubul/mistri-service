@@ -235,16 +235,17 @@ model Worker {
   createdAt       DateTime     @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt       DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
-  user           User                   @relation("WorkerUser", fields: [userId], references: [id], onDelete: Restrict)
-  approvedBy     User?                  @relation("WorkerApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
-  skills         WorkerSkill[]
-  areas          WorkerArea[]
-  portfolioItems PortfolioItem[]
-  requestedIn    Booking[]              @relation("BookingRequestedWorker")
-  assignedTo     Booking[]              @relation("BookingAssignedWorker")
-  commissions    Commission[]
-  settlements    CommissionSettlement[]
-  reviews        Review[]
+  user            User                   @relation("WorkerUser", fields: [userId], references: [id], onDelete: Restrict)
+  approvedBy      User?                  @relation("WorkerApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  skills          WorkerSkill[]
+  areas           WorkerArea[]
+  portfolioItems  PortfolioItem[]
+  engineerProfile EngineerProfile?
+  requestedIn     Booking[]              @relation("BookingRequestedWorker")
+  assignedTo      Booking[]              @relation("BookingAssignedWorker")
+  commissions     Commission[]
+  settlements     CommissionSettlement[]
+  reviews         Review[]
 
   @@index([status, availability, avgRating])
   @@map("workers")
@@ -310,6 +311,23 @@ model WorkerArea {
   @@id([workerId, areaId])
   @@index([areaId, workerId])
   @@map("worker_areas")
+}
+
+/// Extra details of a worker who offers ENGINEER skills (decision 0008). One per worker.
+model EngineerProfile {
+  workerId        String   @id @map("worker_id") @db.Char(36)
+  degree          String   @db.VarChar(100) // e.g. BSc in Civil Engineering
+  institution     String   @db.VarChar(150)
+  passingYear     Int      @map("passing_year") @db.UnsignedSmallInt
+  membershipNo    String?  @map("membership_no") @db.VarChar(50) // IEB or similar, optional
+  certificateKey  String   @map("certificate_key") @db.VarChar(255) // private CERTIFICATE upload
+  consultationFee Int?     @map("consultation_fee") @db.UnsignedInt // poisha; null = negotiable
+  createdAt       DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  worker Worker @relation(fields: [workerId], references: [id], onDelete: Cascade)
+
+  @@map("engineer_profiles")
 }
 
 model PortfolioItem {

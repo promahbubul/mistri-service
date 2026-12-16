@@ -42,7 +42,17 @@ export function createAdminWorkersController(service: AdminWorkersService) {
     res.json({ data });
   };
 
-  return { list, get, changeStatus, viewNid };
+  const viewCertificate: RequestHandler = async (req, res) => {
+    const data = await service.viewCertificate(
+      requireAuth(req).userId,
+      String(req.params.id),
+      requestMeta(req),
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ data });
+  };
+
+  return { list, get, changeStatus, viewNid, viewCertificate };
 }
 
 export type AdminWorkersController = ReturnType<typeof createAdminWorkersController>;

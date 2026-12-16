@@ -13,6 +13,9 @@
  *   transaction; a REJECTED worker re-applies with the same body (REAPPLY in worker-status.ts)
  * - only APPROVED workers appear in search and public profiles, or change availability
  * - public responses never include the phone number or NID (customers book, the admin assigns)
+ * - engineers (decision 0008): `engineer` is required when a chosen skill is in the ENGINEER group
+ *   and refused when none is; its certificateKey is the caller's CERTIFICATE upload. The
+ *   certificate is private: only GET /admin/workers/:id/certificate shows it (audited).
  */
 import { z } from 'zod';
 
@@ -31,6 +34,12 @@ export const WORKER_CONTRACT_NOTE_MAX_LENGTH = 255;
 export const WORKER_MAX_DAILY_RATE = 50_000 * 100;
 export const PORTFOLIO_MAX_ITEMS = 20;
 export const PORTFOLIO_CAPTION_MAX_LENGTH = 255;
+export const ENGINEER_DEGREE_MAX_LENGTH = 100;
+export const ENGINEER_INSTITUTION_MAX_LENGTH = 150;
+export const ENGINEER_MEMBERSHIP_MAX_LENGTH = 50;
+export const ENGINEER_MIN_PASSING_YEAR = 1960;
+/** ৳1,00,000 a consultation: a typo guard, not a business rule. */
+export const ENGINEER_MAX_CONSULTATION_FEE = 100_000 * 100;
 
 const timestampSchema = z.iso.datetime({ message: 'সঠিক সময় নয়' });
 
@@ -102,6 +111,55 @@ const profileFields = {
   }),
 };
 
+// ── Engineers (decision 0008) ───────────────────────────────────────────
+
+const requiredText = (max: number, message: string) =>
+  z.string().trim().min(2, message).max(max, `${max} অক্ষরের বেশি লেখা যাবে না`);
+
+/** What an engineer tells about themselves; everything here is shown on the public profile. */
+export const engineerDetailsSchema = z
+  .object({
+    degree: requiredText(ENGINEER_DEGREE_MAX_LENGTH, 'ডিগ্রির নাম লিখুন').meta({
+      example: 'BSc in Civil Engineering',
+    }),
+    institution: requiredText(ENGINEER_INSTITUTION_MAX_LENGTH, 'প্রতিষ্ঠানের নাম লিখুন'),
+    passingYear: z
+      .number()
+      .int('সঠিক বছর লিখুন')
+      .min(ENGINEER_MIN_PASSING_YEAR, 'সঠিক বছর লিখুন')
+      .refine((year) => year <= new Date().getUTCFullYear(), 'সঠিক বছর লিখুন'),
+    membershipNo: optionalText(ENGINEER_MEMBERSHIP_MAX_LENGTH).meta({
+      description: 'IEB or another professional body, optional',
+    }),
+    consultationFee: poishaSchema
+      .refine((value) => value > 0, 'পরামর্শ ফি লিখুন')
+      .refine((value) => value <= ENGINEER_MAX_CONSULTATION_FEE, 'পরামর্শ ফি ঠিক আছে কিনা দেখুন')
+      .nullable()
+      .optional()
+      .meta({ description: 'Poisha. null = "আলোচনা সাপেক্ষে".' }),
+  })
+  .meta({ id: 'EngineerDetails' });
+export type EngineerDetails = z.input<typeof engineerDetailsSchema>;
+
+/** At application time the degree certificate is needed too. */
+export const engineerApplicationSchema = engineerDetailsSchema
+  .extend({
+    certificateKey: uploadKeySchema.meta({ description: 'CERTIFICATE upload key.' }),
+  })
+  .meta({ id: 'EngineerApplication' });
+
+/** The public view: no certificate. */
+export const engineerInfoSchema = z
+  .object({
+    degree: z.string(),
+    institution: z.string(),
+    passingYear: z.number().int(),
+    membershipNo: z.string().nullable(),
+    consultationFee: poishaSchema.nullable(),
+  })
+  .meta({ id: 'EngineerInfo' });
+export type EngineerInfo = z.infer<typeof engineerInfoSchema>;
+
 // ── POST /workers/apply (signed-in customer, or a REJECTED worker) ──────
 
 export const applyWorkerBodySchema = z
@@ -113,6 +171,9 @@ export const applyWorkerBodySchema = z
       .optional()
       .meta({ description: 'AVATAR key; saved to the user like PATCH /me.' }),
     ...profileFields,
+    engineer: engineerApplicationSchema
+      .optional()
+      .meta({ description: 'Required when a chosen skill is in the ENGINEER group.' }),
   })
   .refine((body) => body.nidFrontKey !== body.nidBackKey, {
     path: ['nidBackKey'],
@@ -126,7 +187,11 @@ export type ApplyWorkerData = z.output<typeof applyWorkerBodySchema>;
 
 /** Profile edits do not need a new review. The NID can only change by re-applying. */
 export const updateWorkerProfileBodySchema = z
-  .object(profileFields)
+  .object({
+    ...profileFields,
+    /** The certificate can only change by re-applying, like the NID. */
+    engineer: engineerDetailsSchema.partial(),
+  })
   .partial()
   .refine((body) => Object.values(body).some((value) => value !== undefined), {
     message: 'অন্তত একটা তথ্য বদলান',
@@ -183,6 +248,9 @@ export const workerCardSchema = z
     totalJobs: z.number().int().nonnegative(),
     experienceYears: z.number().int().nonnegative(),
     dailyRate: poishaSchema.nullable(),
+    engineer: engineerInfoSchema
+      .nullable()
+      .meta({ description: 'Set for a worker who offers ENGINEER skills.' }),
   })
   .meta({ id: 'WorkerCard' });
 export type WorkerCard = z.infer<typeof workerCardSchema>;
@@ -201,6 +269,9 @@ export type WorkerProfile = z.infer<typeof workerProfileSchema>;
 export const WORKER_SORTS = ['rating', 'jobs', 'experience'] as const;
 export type WorkerSort = (typeof WORKER_SORTS)[number];
 
+/** The skill groups (MISTRI, ENGINEER), as on the skill. */
+const skillGroupSchema = skillSchema.shape.group;
+
 /** `?online=true|false`. Not z.coerce.boolean(), which turns the string "false" into true. */
 const booleanQuery = z.enum(['true', 'false']).transform((value) => value === 'true');
 
@@ -211,6 +282,9 @@ const booleanQuery = z.enum(['true', 'false']).transform((value) => value === 't
 export const listWorkersQuerySchema = paginationQuerySchema
   .extend({
     skill: catalogIdSchema.optional(),
+    group: skillGroupSchema
+      .optional()
+      .meta({ description: 'Only workers with at least one skill in this group.' }),
     area: catalogIdSchema.optional(),
     online: booleanQuery.optional(),
     sort: z.enum(WORKER_SORTS).default('rating'),
@@ -238,6 +312,7 @@ export const adminListWorkersQuerySchema = paginationQuerySchema
   .extend({
     status: workerStatusSchema.optional(),
     skill: catalogIdSchema.optional(),
+    group: skillGroupSchema.optional(),
     area: catalogIdSchema.optional(),
     q: z
       .string()
@@ -270,3 +345,12 @@ export const workerNidResponseSchema = z
   })
   .meta({ id: 'WorkerNidResponse' });
 export type WorkerNidResponse = z.infer<typeof workerNidResponseSchema>;
+
+/** GET /admin/workers/:id/certificate: a short-lived image link. Every call is audited. */
+export const workerCertificateResponseSchema = z
+  .object({
+    url: z.url(),
+    expiresAt: timestampSchema.meta({ description: 'When the link stops working.' }),
+  })
+  .meta({ id: 'WorkerCertificateResponse' });
+export type WorkerCertificateResponse = z.infer<typeof workerCertificateResponseSchema>;

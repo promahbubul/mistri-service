@@ -125,6 +125,7 @@ export function createWorkerSearchService({ prisma, storage }: WorkerSearchServi
       const filters: Prisma.WorkerWhereInput[] = [
         PUBLIC_WORKER,
         ...(query.skill !== undefined ? [{ skills: { some: { skillId: query.skill } } }] : []),
+        ...(query.group ? [{ skills: { some: { skill: { group: query.group } } } }] : []),
         ...(areaIds ? [{ areas: { some: { areaId: { in: areaIds } } } }] : []),
         ...(query.online !== undefined
           ? [{ availability: query.online ? ('ONLINE' as const) : { not: 'ONLINE' as const } }]
