@@ -9,6 +9,7 @@ import {
   canChangeWorkerStatus,
   dataResponse,
   paginatedResponse,
+  workerCertificateResponseSchema,
   workerNidResponseSchema,
   workerReasonBodySchema,
   type AdminWorker,
@@ -51,7 +52,7 @@ function view({ user, worker }: WorkerAccount, adminId: string): AdminWorker {
 function list(accounts: readonly WorkerAccount[], query: unknown, adminId: string): MockResult {
   const parsed = adminListWorkersQuerySchema.safeParse(query);
   if (!parsed.success) return validationError(parsed.error.issues);
-  const { status, skill, area, q } = parsed.data;
+  const { status, skill, group, area, q } = parsed.data;
   const areaIds = area === undefined ? null : areaWithDescendants(MOCK_AREAS, area);
   const text = q?.toLowerCase();
   const rows = accounts
@@ -61,6 +62,7 @@ function list(accounts: readonly WorkerAccount[], query: unknown, adminId: strin
       (w) =>
         (!status || w.status === status) &&
         (skill === undefined || w.skills.some((s) => s.id === skill)) &&
+        (group === undefined || w.skills.some((s) => s.group === group)) &&
         (!areaIds || w.areas.some((a) => areaIds.includes(a.id))) &&
         (!text ||
           [w.name, w.phone, w.workerCode ?? ''].some((v) => v.toLowerCase().includes(text))),
@@ -70,10 +72,11 @@ function list(accounts: readonly WorkerAccount[], query: unknown, adminId: strin
 }
 
 /** A drawn stand-in, clearly fake: there is no file behind a mock upload. */
-const nidPicture = (side: string) =>
+const fakePicture = (text: string) =>
   `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" fill="#dfe7e2"/><text x="320" y="210" font-size="36" text-anchor="middle">FAKE NID: ${side}</text></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" fill="#dfe7e2"/><text x="320" y="210" font-size="36" text-anchor="middle">${text}</text></svg>`,
   )}`;
+const nidPicture = (side: string) => fakePicture(`FAKE NID: ${side}`);
 
 /** M247-NNN after the highest one in use. */
 function nextWorkerCode(accounts: readonly WorkerAccount[]): string {
@@ -131,6 +134,17 @@ export function adminWorkerRoute(
         nidNumber: account.nid ?? '',
         frontUrl: nidPicture('FRONT'),
         backUrl: nidPicture('BACK'),
+        expiresAt: new Date(Date.now() + NID_LINK_TTL_MS).toISOString(),
+      },
+    });
+  }
+  if (method === 'GET' && tail === 'certificate') {
+    if (!account.worker.engineer) {
+      return fail(404, 'NOT_FOUND', 'এই মিস্ত্রীর কোনো সার্টিফিকেট নেই');
+    }
+    return ok(dataResponse(workerCertificateResponseSchema), {
+      data: {
+        url: fakePicture('FAKE CERTIFICATE'),
         expiresAt: new Date(Date.now() + NID_LINK_TTL_MS).toISOString(),
       },
     });

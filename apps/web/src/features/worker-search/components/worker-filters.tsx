@@ -85,19 +85,29 @@ export function WorkerFiltersBar({
       >
         <button
           type="button"
-          aria-pressed={filters.skill === undefined}
-          className={chip(filters.skill === undefined)}
-          onClick={() => onChange({ skill: undefined })}
+          aria-pressed={filters.skill === undefined && filters.group === undefined}
+          className={chip(filters.skill === undefined && filters.group === undefined)}
+          onClick={() => onChange({ skill: undefined, group: undefined })}
         >
           সব কাজ
         </button>
+        {skills.some((skill) => skill.group === 'ENGINEER') ? (
+          <button
+            type="button"
+            aria-pressed={filters.skill === undefined && filters.group === 'ENGINEER'}
+            className={chip(filters.skill === undefined && filters.group === 'ENGINEER')}
+            onClick={() => onChange({ skill: undefined, group: 'ENGINEER' })}
+          >
+            সব ইঞ্জিনিয়ার
+          </button>
+        ) : null}
         {skills.map((skill) => (
           <button
             key={skill.id}
             type="button"
             aria-pressed={filters.skill === skill.id}
             className={chip(filters.skill === skill.id)}
-            onClick={() => onChange({ skill: skill.id })}
+            onClick={() => onChange({ skill: skill.id, group: undefined })}
           >
             {skill.nameBn}
           </button>

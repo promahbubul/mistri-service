@@ -1,5 +1,7 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 import { describedBy, FormField } from '@/components/form/form-field';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -7,10 +9,15 @@ import { Textarea } from '@/components/ui/textarea';
 
 import { recheckOnChange, type ProfileForm } from '../schemas';
 
+import { EngineerFields } from './engineer-fields';
+
 const RATE_HINT = "খালি রাখলে গ্রাহক দেখবেন 'আলোচনা সাপেক্ষে'";
 
-/** Step 2: experience and price. Only experience is required. */
-export function DetailsStep({ form }: { form: ProfileForm }) {
+/**
+ * Step 2: experience and price. Only experience is required; engineers add their degree, and in
+ * the application the certificate (`certificate`).
+ */
+export function DetailsStep({ form, certificate }: { form: ProfileForm; certificate?: ReactNode }) {
   const {
     register,
     formState: { errors },
@@ -91,6 +98,7 @@ export function DetailsStep({ form }: { form: ProfileForm }) {
           </FormField>
         </CardContent>
       </Card>
+      <EngineerFields form={form} certificate={certificate} />
     </>
   );
 }

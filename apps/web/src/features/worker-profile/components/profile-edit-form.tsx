@@ -15,7 +15,7 @@ import { DetailsStep } from '@/features/worker-apply/components/details-step';
 import { WorkStep } from '@/features/worker-apply/components/work-step';
 import { useMyWorkerProfile } from '@/features/worker-apply/hooks';
 import {
-  API_FIELD_TO_FORM,
+  formFieldOfApiPath,
   profileFormFromProfile,
   profileFormSchema,
   toUpdateBody,
@@ -50,7 +50,7 @@ function EditForm({ worker }: { worker: MyWorkerProfile }) {
         const apiError = toApiError(error);
         let placed = false;
         for (const [path, message] of Object.entries(apiError.fieldErrors())) {
-          const field = API_FIELD_TO_FORM[path];
+          const field = formFieldOfApiPath(path);
           if (field && PROFILE_FIELDS.has(field)) {
             form.setError(field as keyof ProfileFormValues, { type: 'server', message });
             placed = true;
@@ -72,7 +72,7 @@ function EditForm({ worker }: { worker: MyWorkerProfile }) {
       }}
     >
       <FormError message={formError} />
-      <WorkStep form={form} />
+      <WorkStep form={form} canAddEngineer={Boolean(worker.engineer)} />
       <DetailsStep form={form} />
       <div className="flex gap-2">
         <Button asChild variant="outline" size="lg" className="h-11">

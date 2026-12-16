@@ -10,8 +10,8 @@ import { adminWorkersApi, type WorkerListFilter } from './api';
 const queryKeys = {
   all: ['admin', 'workers'] as const,
   lists: ['admin', 'workers', 'list'] as const,
-  list: ({ status, q }: WorkerListFilter) =>
-    ['admin', 'workers', 'list', status ?? 'ALL', q ?? ''] as const,
+  list: ({ status, group, q }: WorkerListFilter) =>
+    ['admin', 'workers', 'list', status ?? 'ALL', group ?? 'ALL', q ?? ''] as const,
   detail: (id: string) => ['admin', 'workers', 'detail', id] as const,
 };
 
@@ -35,6 +35,10 @@ export function useAdminWorker(id: string) {
  */
 export function useViewNid() {
   return useMutation({ mutationFn: adminWorkersApi.nid, gcTime: 0 });
+}
+
+export function useViewCertificate() {
+  return useMutation({ mutationFn: adminWorkersApi.certificate, gcTime: 0 });
 }
 
 export function useChangeWorkerStatus() {

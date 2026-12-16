@@ -12,6 +12,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { ResetPasswordCard } from '@/features/admin-users/components/reset-password-card';
 import { DetailRow } from '@/features/bookings/components/detail-row';
 import { AvailabilityBadge } from '@/features/worker-search/components/availability-badge';
+import { EngineerInfo } from '@/features/worker-search/components/engineer-info';
 import { Portfolio } from '@/features/worker-search/components/worker-profile';
 import { dailyRateText, experienceText, ratingText } from '@/features/worker-search/format';
 import { toApiError } from '@/lib/api-error';
@@ -19,6 +20,7 @@ import { formatDate, formatDateTime } from '@/lib/format';
 
 import { useAdminWorker } from '../hooks';
 
+import { CertificatePanel } from './certificate-panel';
 import { NidPanel } from './nid-panel';
 import { StatusActions } from './status-actions';
 import { WorkerStatusBadge } from './worker-status-badge';
@@ -47,6 +49,7 @@ function AdminWorkerDetail({ id }: { id: string }) {
         <>
           <Header worker={worker} />
           <NidPanel workerId={worker.id} workerName={worker.name} />
+          {worker.engineer ? <CertificatePanel workerId={worker.id} /> : null}
           <Details worker={worker} />
           <Portfolio worker={worker} />
           <ResetPasswordCard userId={worker.userId} name={worker.name} phone={worker.phone} />
@@ -145,6 +148,7 @@ function Details({ worker }: { worker: AdminWorker }) {
             />
           ) : null}
         </dl>
+        {worker.engineer ? <EngineerInfo engineer={worker.engineer} /> : null}
       </CardContent>
     </Card>
   );

@@ -1,5 +1,5 @@
 import type { WorkerCard as WorkerCardData } from '@/contracts';
-import { BadgeCheck, BriefcaseBusiness, Star } from 'lucide-react';
+import { BadgeCheck, BriefcaseBusiness, GraduationCap, Star } from 'lucide-react';
 import Link from 'next/link';
 
 import { Avatar } from '@/components/ui/avatar';
@@ -25,6 +25,12 @@ export function WorkerCard({ worker }: { worker: WorkerCardData }) {
             </span>
             <BadgeCheck className="size-4 shrink-0 text-primary" aria-label="যাচাইকৃত" />
           </span>
+          {worker.engineer ? (
+            <span className="flex items-center gap-1 text-sm text-muted-foreground">
+              <GraduationCap className="size-4 shrink-0 text-primary" aria-hidden />
+              <span className="truncate">{worker.engineer.degree}</span>
+            </span>
+          ) : null}
           <ul className="flex flex-wrap gap-1">
             {worker.skills.map((s) => (
               <li

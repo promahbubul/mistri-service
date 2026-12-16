@@ -2,7 +2,9 @@ import {
   adminWorkerSchema,
   dataResponse,
   paginatedResponse,
+  workerCertificateResponseSchema,
   workerNidResponseSchema,
+  type SkillGroup,
   type WorkerStatus,
 } from '@/contracts';
 
@@ -14,15 +16,21 @@ const PAGE_SIZE = 20;
 
 export interface WorkerListFilter {
   status: WorkerStatus | undefined;
+  /** MISTRI or ENGINEER workers only. */
+  group?: SkillGroup | undefined;
   /** Name, phone or worker code, already through `searchText`. */
   q: string | undefined;
 }
 
 export const adminWorkersApi = {
   /** Newest applications first. */
-  list: async ({ status, q }: WorkerListFilter, cursor: string | undefined, limit = PAGE_SIZE) =>
+  list: async (
+    { status, group, q }: WorkerListFilter,
+    cursor: string | undefined,
+    limit = PAGE_SIZE,
+  ) =>
     apiRequest(
-      { url: '/admin/workers', params: { status, q, cursor, limit } },
+      { url: '/admin/workers', params: { status, group, q, cursor, limit } },
       paginatedResponse(adminWorkerSchema),
     ),
   get: async (id: string) =>
@@ -31,6 +39,14 @@ export const adminWorkersApi = {
   nid: async (id: string) =>
     (await apiRequest({ url: `/admin/workers/${id}/nid` }, dataResponse(workerNidResponseSchema)))
       .data,
+  /** Audited like the NID: only when the admin asks to see the certificate. */
+  certificate: async (id: string) =>
+    (
+      await apiRequest(
+        { url: `/admin/workers/${id}/certificate` },
+        dataResponse(workerCertificateResponseSchema),
+      )
+    ).data,
   /** `reason` only for the actions that need one. */
   changeStatus: async ({
     id,

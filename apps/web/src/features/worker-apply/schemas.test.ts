@@ -11,6 +11,8 @@ import {
   applyFormFromProfile,
   applyFormSchema,
   emptyApplyForm,
+  emptyEngineerForm,
+  formFieldOfApiPath,
   profileFormFromProfile,
   profileFormSchema,
   toApplyBody,
@@ -80,6 +82,86 @@ describe('worker application form', () => {
     expect(form.dailyRate).toBe(String((profile.dailyRate ?? 0) / 100));
     expect(form.nidNumber).toBe('');
     expect(form.nidFront).toBeNull();
+  });
+});
+
+describe('engineer details', () => {
+  const CERT =
+    'certificate/0193b3c4-0000-7000-8000-000000000101/0193b3c4-0000-7000-8000-000000000009';
+  const engineer = {
+    ...emptyEngineerForm,
+    degree: 'বিএসসি ইন সিভিল ইঞ্জিনিয়ারিং',
+    institution: 'বুয়েট',
+    passingYear: '২০১৮',
+    consultationFee: '১০০০',
+    certificate: { key: CERT, previewUrl: 'blob:cert' },
+  };
+
+  it('sends the degree, the fee in poisha and the certificate key', () => {
+    const body = toApplyBody(applyFormSchema.parse({ ...filled, skillIds: [9], engineer }));
+    expect(body.engineer).toEqual({
+      degree: 'বিএসসি ইন সিভিল ইঞ্জিনিয়ারিং',
+      institution: 'বুয়েট',
+      passingYear: 2018,
+      membershipNo: '',
+      consultationFee: 100_000,
+      certificateKey: CERT,
+    });
+    expect(applyWorkerBodySchema.safeParse(body).success).toBe(true);
+  });
+
+  it('sends no engineer part for a mistri', () => {
+    expect(toApplyBody(applyFormSchema.parse(filled)).engineer).toBeUndefined();
+  });
+
+  it('asks for the degree, a real year and the certificate', () => {
+    const result = applyFormSchema.safeParse({
+      ...filled,
+      engineer: { ...emptyEngineerForm, passingYear: '1850' },
+    });
+    const paths = result.error?.issues.map((issue) => issue.path.join('.'));
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        'engineer.degree',
+        'engineer.institution',
+        'engineer.passingYear',
+        'engineer.certificate',
+      ]),
+    );
+    expect(paths).not.toContain('engineer.consultationFee');
+  });
+
+  it('puts api messages about the engineer part on the engineer card', () => {
+    expect(formFieldOfApiPath('engineer.certificateKey')).toBe('engineer');
+    expect(formFieldOfApiPath('engineer')).toBe('engineer');
+    expect(formFieldOfApiPath('nidFrontKey')).toBe('nidFront');
+  });
+
+  it('edits the saved engineer details without the certificate', () => {
+    const worker: MyWorkerProfile = {
+      ...MOCK_WORKERS[0]!,
+      engineer: {
+        degree: 'বিএসসি',
+        institution: 'বুয়েট',
+        passingYear: 2015,
+        membershipNo: null,
+        consultationFee: null,
+      },
+      status: 'APPROVED',
+      rejectionReason: null,
+      createdAt: '2026-12-01T04:00:00.000Z',
+    };
+    const values = profileFormFromProfile(worker);
+    expect(values.engineer).toEqual({
+      degree: 'বিএসসি',
+      institution: 'বুয়েট',
+      passingYear: '2015',
+      membershipNo: '',
+      consultationFee: '',
+    });
+    const body = toUpdateBody(profileFormSchema.parse(values));
+    expect(body.engineer).toMatchObject({ passingYear: 2015, consultationFee: null });
+    expect(updateWorkerProfileBodySchema.safeParse(body).success).toBe(true);
   });
 });
 
