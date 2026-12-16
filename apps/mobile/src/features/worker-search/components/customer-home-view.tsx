@@ -34,11 +34,12 @@ export function CustomerHomeView() {
   const popular = useWorkerList({ area, sort: 'rating', onlineOnly: false }, POPULAR_COUNT);
   const popularWorkers = popular.data?.pages[0]?.data ?? [];
 
-  const openList = (skill?: number) =>
+  const openList = (skill?: number, group?: 'ENGINEER') =>
     router.push({
       pathname: '/workers',
       params: {
         ...(skill ? { skill: String(skill) } : {}),
+        ...(group ? { group } : {}),
         ...(area ? { area: String(area) } : {}),
       },
     });
@@ -136,7 +137,11 @@ export function CustomerHomeView() {
           <Text variant="caption" color="textMuted">
             বাড়ির নকশা, বিদ্যুতের লাইন, যন্ত্র বা সফটওয়্যার: ডিগ্রি যাচাই করা ইঞ্জিনিয়ার।
           </Text>
-          <SkillGrid skills={engineers} onPick={(skill) => openList(skill.id)} />
+          <SkillGrid
+            skills={engineers}
+            onPick={(skill) => openList(skill.id)}
+            onPickAll={() => openList(undefined, 'ENGINEER')}
+          />
         </Card>
       ) : null}
 

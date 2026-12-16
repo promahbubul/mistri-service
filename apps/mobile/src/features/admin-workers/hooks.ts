@@ -33,6 +33,10 @@ export function useViewNid() {
   return useMutation({ mutationFn: adminWorkersApi.nid, gcTime: 0 });
 }
 
+export function useViewCertificate() {
+  return useMutation({ mutationFn: adminWorkersApi.certificate, gcTime: 0 });
+}
+
 export function useChangeWorkerStatus() {
   const queryClient = useQueryClient();
   return useMutation({

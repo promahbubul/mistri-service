@@ -346,6 +346,7 @@ function publicRoute(
     const list = MOCK_WORKERS.filter(
       (w) =>
         (q.skill === undefined || w.skills.some((s) => s.id === q.skill)) &&
+        (q.group === undefined || w.skills.some((s) => s.group === q.group)) &&
         (areaIds === null || w.areas.some((a) => areaIds.includes(a.id))) &&
         (q.online === undefined || (w.availability === 'ONLINE') === q.online),
     ).sort((a, b) => b[sortKey[q.sort]] - a[sortKey[q.sort]]);
@@ -422,6 +423,7 @@ function applyAsWorker(body: unknown, account: MockAccount): MockResult {
       ['nidFrontKey', data.nidFrontKey, 'NID'],
       ['nidBackKey', data.nidBackKey, 'NID'],
       ['avatarKey', data.avatarKey, 'AVATAR'],
+      ['engineer', data.engineer?.certificateKey, 'CERTIFICATE'],
     ] as const
   ).find(([, key, purpose]) => key !== undefined && !isUploadKeyOwnedBy(key, purpose, userId));
   if (badKey) {
@@ -433,6 +435,19 @@ function applyAsWorker(body: unknown, account: MockAccount): MockResult {
   const areas = MOCK_AREAS.filter((area) => data.areaIds.includes(area.id));
   if (skills.length !== data.skillIds.length || areas.length !== data.areaIds.length) {
     return fail(400, 'VALIDATION_ERROR', 'কাজের বিভাগ বা এলাকা পাওয়া যায়নি');
+  }
+  const engineerSkill = skills.some((skill) => skill.group === 'ENGINEER');
+  if (engineerSkill !== Boolean(data.engineer)) {
+    return validationError([
+      {
+        code: 'custom',
+        path: ['engineer'],
+        message: engineerSkill
+          ? 'ইঞ্জিনিয়ারের তথ্য আর ডিগ্রির সার্টিফিকেট দিন'
+          : 'ইঞ্জিনিয়ার বিভাগ বাছলে তবেই এই তথ্য লাগে',
+        input: data.engineer,
+      },
+    ]);
   }
   if (db.accounts.some((other) => other !== account && other.nid === data.nidNumber)) {
     return fail(409, 'NID_ALREADY_REGISTERED', 'এই NID দিয়ে আগেই একজন মিস্ত্রী নিবন্ধিত আছেন');
@@ -450,6 +465,15 @@ function applyAsWorker(body: unknown, account: MockAccount): MockResult {
     bio: data.bio ?? null,
     dailyRate: data.dailyRate ?? null,
     contractNote: data.contractNote ?? null,
+    engineer: data.engineer
+      ? {
+          degree: data.engineer.degree,
+          institution: data.engineer.institution,
+          passingYear: data.engineer.passingYear,
+          membershipNo: data.engineer.membershipNo ?? null,
+          consultationFee: data.engineer.consultationFee ?? null,
+        }
+      : null,
   };
   return ok(dataResponse(myWorkerProfileSchema), { data: account.worker }, 201);
 }
@@ -470,12 +494,35 @@ function ownProfileRoute(
   if (method === 'PATCH' && path === '/workers/me') {
     const parsed = updateWorkerProfileBodySchema.safeParse(body);
     if (!parsed.success) return validationError(parsed.error.issues);
-    const { skillIds, areaIds, ...fields } = parsed.data;
+    const { skillIds, areaIds, engineer, ...fields } = parsed.data;
     const skills = skillIds && MOCK_SKILLS.filter((skill) => skillIds.includes(skill.id));
     const areas = areaIds && MOCK_AREAS.filter((area) => areaIds.includes(area.id));
     if (skills?.length !== skillIds?.length || areas?.length !== areaIds?.length) {
       return fail(400, 'VALIDATION_ERROR', 'কাজের বিভাগ বা এলাকা পাওয়া যায়নি');
     }
+    const engineerSkill = (skills ?? worker.skills).some((skill) => skill.group === 'ENGINEER');
+    if ((engineerSkill && !worker.engineer) || (engineer && !engineerSkill)) {
+      const refused = Boolean(engineer && !engineerSkill);
+      return validationError([
+        {
+          code: 'custom',
+          path: [refused ? 'engineer' : 'skillIds'],
+          message: refused
+            ? 'ইঞ্জিনিয়ার বিভাগ বাছলে তবেই এই তথ্য লাগে'
+            : 'ইঞ্জিনিয়ার বিভাগের জন্য ডিগ্রির সার্টিফিকেটসহ আবেদন লাগে',
+          input: refused ? engineer : skillIds,
+        },
+      ]);
+    }
+    const nextEngineer =
+      engineerSkill && worker.engineer
+        ? {
+            ...worker.engineer,
+            ...Object.fromEntries(
+              Object.entries(engineer ?? {}).filter(([, value]) => value !== undefined),
+            ),
+          }
+        : null;
     const changes = Object.fromEntries(
       Object.entries(fields).filter(([, value]) => value !== undefined),
     );
@@ -484,6 +531,7 @@ function ownProfileRoute(
       ...changes,
       ...(skills ? { skills } : {}),
       ...(areas ? { areas } : {}),
+      engineer: nextEngineer,
     });
     return ok(dataResponse(myWorkerProfileSchema), { data: updated });
   }

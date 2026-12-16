@@ -6,6 +6,7 @@ import {
   workerCardSchema,
   workerProfileSchema,
   workerReviewsResponseSchema,
+  type SkillGroup,
   type WorkerSort,
 } from '@/contracts';
 import { z } from 'zod';
@@ -15,6 +16,8 @@ import { apiRequest } from '@/lib/api-client';
 /** What the list screen can filter by (GET /workers). Price and rating filters are not in the API. */
 export interface WorkerFilters {
   skill?: number;
+  /** ENGINEER: every engineer, whatever the skill (decision 0008). */
+  group?: SkillGroup;
   area?: number;
   onlineOnly?: boolean;
   sort: WorkerSort;
@@ -36,6 +39,7 @@ export const workersApi = {
         url: '/workers',
         params: {
           skill: filters.skill,
+          group: filters.group,
           area: filters.area,
           online: filters.onlineOnly ? 'true' : undefined,
           sort: filters.sort,

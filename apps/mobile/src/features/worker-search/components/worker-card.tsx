@@ -1,6 +1,6 @@
 import type { WorkerCard as WorkerCardData } from '@/contracts';
 import { router } from 'expo-router';
-import { BadgeCheck, Star } from 'lucide-react-native';
+import { BadgeCheck, GraduationCap, Star } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/avatar';
@@ -29,6 +29,14 @@ export function WorkerCard({ worker }: { worker: WorkerCardData }) {
           </Text>
           <BadgeCheck size={16} color={colors.primary} accessibilityLabel="যাচাইকৃত" />
         </View>
+        {worker.engineer ? (
+          <View style={styles.metaRow}>
+            <GraduationCap size={14} color={colors.primary} />
+            <Text variant="caption" color="textMuted" style={styles.flex} numberOfLines={1}>
+              {worker.engineer.degree}
+            </Text>
+          </View>
+        ) : null}
         <Text variant="caption" color="textMuted" numberOfLines={1}>
           {worker.skills.map((s) => s.nameBn).join(' · ')}
         </Text>
