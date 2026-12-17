@@ -27,6 +27,7 @@ const pairs: [name: string, prismaEnum: Record<string, string>, sharedValues: re
     ['DeliveryMethod', prisma.DeliveryMethod, shared.DELIVERY_METHODS],
     ['ProductUnit', prisma.ProductUnit, shared.PRODUCT_UNITS],
     ['SkillGroup', prisma.SkillGroup, shared.SKILL_GROUPS],
+    ['OtpPurpose', prisma.OtpPurpose, shared.OTP_PURPOSES],
   ];
 
 describe('Prisma enums ↔ src/contracts', () => {

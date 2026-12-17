@@ -1,10 +1,15 @@
-import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 
 import { Prisma, type PrismaClient, type User } from '../../db/index.ts';
 import {
   LOGIN_LOCK_MINUTES,
   LOGIN_MAX_FAILED_ATTEMPTS,
+  OTP_MAX_ATTEMPTS,
+  OTP_MAX_PER_HOUR,
+  OTP_RESEND_SECONDS,
+  OTP_TTL_MINUTES,
   type AuthUser,
+  type OtpPurpose,
   type LoginBody,
   type RegisterBody,
   type ResetPasswordBody,
@@ -22,6 +27,7 @@ import {
   signAccessToken,
 } from '../../lib/tokens.ts';
 import { AppError } from '../../shared/app-error.ts';
+import type { SmsSender } from '../../lib/sms.ts';
 import type { Storage } from '../../lib/storage.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';
 
@@ -39,6 +45,8 @@ export interface AuthServiceDeps {
   prisma: PrismaClient;
   env: Pick<Env, 'JWT_ACCESS_SECRET' | 'BCRYPT_COST' | 'DEFAULT_OTP'>;
   storage: Pick<Storage, 'tryPublicUrl'>;
+  /** SMS OTP (decision 0009). Null: nothing is sent and DEFAULT_OTP works (decision 0007). */
+  sms?: SmsSender | null;
 }
 
 const invalidCredentials = () =>
@@ -54,6 +62,16 @@ const noAccount = () => new AppError(404, 'NOT_FOUND', 'এই নম্বর�
 const invalidOtp = () =>
   new AppError(400, 'INVALID_OTP', 'OTP ভুল', [{ path: 'body.otp', message: 'OTP ভুল' }]);
 
+const otpExpired = () =>
+  new AppError(400, 'INVALID_OTP', 'OTP-র মেয়াদ শেষ, নতুন OTP নিন', [
+    { path: 'body.otp', message: 'OTP-র মেয়াদ শেষ, নতুন OTP নিন' },
+  ]);
+const resendTooSoon = () => new AppError(429, 'OTP_RESEND_TOO_SOON', 'একটু পরে আবার OTP চান');
+const smsFailed = () =>
+  new AppError(502, 'SMS_SEND_FAILED', 'SMS পাঠানো যায়নি, একটু পরে আবার চেষ্টা করুন');
+
+const OTP_KEEP_MS = 24 * 60 * 60_000;
+
 /** Thrown inside the rotation transaction when another request already used the token. */
 class RefreshTokenReused extends Error {}
 
@@ -64,7 +82,7 @@ function isRecentRotation(token: { revokedAt: Date; replacedBy: string | null })
   );
 }
 
-export function createAuthService({ prisma, env, storage }: AuthServiceDeps) {
+export function createAuthService({ prisma, env, storage, sms = null }: AuthServiceDeps) {
   // Compared against when the phone is unknown, so both paths take the same time.
   const dummyHash = bcrypt.hashSync(randomBytes(16).toString('hex'), env.BCRYPT_COST);
 
@@ -96,14 +114,80 @@ export function createAuthService({ prisma, env, storage }: AuthServiceDeps) {
     };
   }
 
+  /** Only an HMAC of the code is stored; phone and purpose are in it, so a code fits one use. */
+  const hashOtp = (phone: string, purpose: OtpPurpose, code: string) =>
+    createHmac('sha256', env.JWT_ACCESS_SECRET)
+      .update(`otp:${phone}:${purpose}:${code}`)
+      .digest('hex');
+
+  const sameText = (a: string, b: string) => {
+    const left = Buffer.from(a);
+    const right = Buffer.from(b);
+    return left.length === right.length && timingSafeEqual(left, right);
+  };
+
   /**
-   * Decision 0007: one default code, no SMS. Compared in constant time; the per-IP rate limit on
-   * the routes keeps guessing slow. Real SMS OTP replaces only this check.
+   * Without SMS (decision 0007): the one default code, compared in constant time. With SMS
+   * (decision 0009): the newest unused code for this phone and purpose, within OTP_TTL_MINUTES
+   * and OTP_MAX_ATTEMPTS. A right code is used up; a wrong one counts a try.
    */
-  function checkOtp(otp: string): void {
-    const expected = Buffer.from(env.DEFAULT_OTP);
-    const given = Buffer.from(otp);
-    if (given.length !== expected.length || !timingSafeEqual(given, expected)) throw invalidOtp();
+  async function checkOtp(phone: string, purpose: OtpPurpose, otp: string): Promise<void> {
+    if (!sms) {
+      if (!sameText(otp, env.DEFAULT_OTP)) throw invalidOtp();
+      return;
+    }
+    const code = await prisma.otpCode.findFirst({
+      where: { phone, purpose, consumedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!code || code.attempts >= OTP_MAX_ATTEMPTS) throw otpExpired();
+    if (!sameText(hashOtp(phone, purpose, otp), code.codeHash)) {
+      await prisma.otpCode.update({
+        where: { id: code.id },
+        data: { attempts: { increment: 1 } },
+      });
+      throw invalidOtp();
+    }
+    // Two requests with the same code: only one uses it.
+    const used = await prisma.otpCode.updateMany({
+      where: { id: code.id, consumedAt: null },
+      data: { consumedAt: new Date() },
+    });
+    if (used.count !== 1) throw otpExpired();
+  }
+
+  /** A new code by SMS, within OTP_RESEND_SECONDS and OTP_MAX_PER_HOUR per phone. */
+  async function sendCode(sender: SmsSender, phone: string, purpose: OtpPurpose) {
+    const now = Date.now();
+    await prisma.otpCode.deleteMany({ where: { createdAt: { lt: new Date(now - OTP_KEEP_MS) } } });
+    const recent = await prisma.otpCode.findMany({
+      where: { phone, createdAt: { gt: new Date(now - 60 * 60_000) } },
+      select: { createdAt: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    const last = recent[0]?.createdAt.getTime();
+    if (
+      recent.length >= OTP_MAX_PER_HOUR ||
+      (last !== undefined && now - last < OTP_RESEND_SECONDS * 1000)
+    ) {
+      throw resendTooSoon();
+    }
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    const row = await prisma.otpCode.create({
+      data: {
+        phone,
+        purpose,
+        codeHash: hashOtp(phone, purpose, code),
+        expiresAt: new Date(now + OTP_TTL_MINUTES * 60_000),
+      },
+    });
+    try {
+      // BulkSMSBD asks OTP texts to read "Your {Brand} OTP is XXXX".
+      await sender.send(phone, `Your Mistri 24/7 OTP is ${code}`);
+    } catch {
+      await prisma.otpCode.delete({ where: { id: row.id } });
+      throw smsFailed();
+    }
   }
 
   async function revokeFamily(familyId: string): Promise<void> {
@@ -119,7 +203,7 @@ export function createAuthService({ prisma, env, storage }: AuthServiceDeps) {
 
     /**
      * Before sign-up or a forgotten password. Says at once when the phone cannot be used for it.
-     * Decision 0007: nothing is sent yet, the default OTP works.
+     * Sends the code by SMS when SMS is on (decision 0009); otherwise the default OTP works.
      */
     async sendOtp(body: SendOtpBody): Promise<SendOtpResponse> {
       const user = await prisma.user.findUnique({
@@ -128,7 +212,9 @@ export function createAuthService({ prisma, env, storage }: AuthServiceDeps) {
       });
       if (body.purpose === 'REGISTER' && user) throw phoneTaken();
       if (body.purpose === 'RESET_PASSWORD' && !user) throw noAccount();
-      return { sent: false };
+      if (!sms) return { sent: false };
+      await sendCode(sms, body.phone, body.purpose);
+      return { sent: true, resendAfterSeconds: OTP_RESEND_SECONDS };
     },
 
     /**
@@ -136,9 +222,9 @@ export function createAuthService({ prisma, env, storage }: AuthServiceDeps) {
      * unlocks the account; the user is signed in with a new one.
      */
     async resetPassword(body: ResetPasswordBody, meta: RequestMeta): Promise<Session> {
-      checkOtp(body.otp);
       const user = await prisma.user.findUnique({ where: { phone: body.phone } });
       if (!user) throw noAccount();
+      await checkOtp(body.phone, 'RESET_PASSWORD', body.otp);
       if (user.status === 'BLOCKED') throw userBlocked();
       const passwordHash = await bcrypt.hash(body.newPassword, env.BCRYPT_COST);
       const updated = await prisma.$transaction(async (tx) => {
@@ -174,7 +260,7 @@ export function createAuthService({ prisma, env, storage }: AuthServiceDeps) {
 
     /** New CUSTOMER account, after the OTP. Workers apply later through POST /workers/apply. */
     async register(body: RegisterBody, meta: RequestMeta): Promise<Session> {
-      checkOtp(body.otp);
+      await checkOtp(body.phone, 'REGISTER', body.otp);
       const passwordHash = await bcrypt.hash(body.password, env.BCRYPT_COST);
       let user: User;
       try {

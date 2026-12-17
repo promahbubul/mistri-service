@@ -35,6 +35,20 @@ const envSchema = z.object({
     .string()
     .regex(/^\d{6}$/, '6 digits')
     .default('123456'),
+  /**
+   * OTP by SMS (decision 0009). "none" keeps decision 0007's DEFAULT_OTP and sends nothing;
+   * "bulksmsbd" sends a real code and needs SMS_API_KEY and SMS_SENDER_ID.
+   */
+  SMS_PROVIDER: z.enum(['none', 'bulksmsbd']).default('none'),
+  SMS_API_KEY: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined),
+  /** The approved sender ID from bulksmsbd.net → Sender ID. */
+  SMS_SENDER_ID: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined),
   /** Cloudinary (docs/STORAGE.md). Optional outside production: uploads answer 503 without them. */
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
@@ -102,6 +116,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
           path: ['NID_ENCRYPTION_KEY'],
           message: 'set both NID_ENCRYPTION_KEY and NID_HASH_KEY',
         });
+      }
+      if (env.SMS_PROVIDER === 'bulksmsbd') {
+        for (const key of ['SMS_API_KEY', 'SMS_SENDER_ID'] as const) {
+          if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'needed for SMS' });
+        }
       }
       if (!env.CRON_SECRET && env.NODE_ENV === 'production') {
         ctx.addIssue({ code: 'custom', path: ['CRON_SECRET'], message: 'required in production' });

@@ -38,6 +38,12 @@ const timestampSchema = z.iso.datetime({ message: 'সঠিক সময় ন
 // ── POST /auth/otp ──────────────────────────────────────────────────────
 
 export const OTP_LENGTH = 6;
+/** Decision 0009: an SMS code works this long, for this many tries. */
+export const OTP_TTL_MINUTES = 5;
+export const OTP_MAX_ATTEMPTS = 5;
+/** A new code for the same phone after this wait, and at most OTP_MAX_PER_HOUR an hour. */
+export const OTP_RESEND_SECONDS = 60;
+export const OTP_MAX_PER_HOUR = 5;
 export const OTP_PURPOSES = ['REGISTER', 'RESET_PASSWORD'] as const;
 export type OtpPurpose = (typeof OTP_PURPOSES)[number];
 export const otpPurposeSchema = z.enum(OTP_PURPOSES).meta({ id: 'OtpPurpose' });
@@ -52,7 +58,10 @@ export const otpSchema = z
 /**
  * Asks for a code before signing up or resetting the password. REGISTER answers 409 when the
  * phone already has an account, RESET_PASSWORD 404 when it has none, so the user learns it before
- * typing the code. Decision 0007: no SMS is sent for now; the default OTP works.
+ * typing the code. With SMS on (decision 0009) a 6-digit code goes by SMS; 429
+ * OTP_RESEND_TOO_SOON when asked again within OTP_RESEND_SECONDS or more than OTP_MAX_PER_HOUR
+ * times an hour, 502 SMS_SEND_FAILED when the gateway refused it. With SMS off (decision 0007)
+ * nothing is sent and the default OTP works.
  */
 export const sendOtpBodySchema = z
   .object({ phone: bdPhoneSchema, purpose: otpPurposeSchema })
@@ -62,6 +71,12 @@ export type SendOtpBody = z.infer<typeof sendOtpBodySchema>;
 export const sendOtpResponseSchema = z
   .object({
     sent: z.boolean().meta({ description: 'False while no SMS is sent (decision 0007).' }),
+    resendAfterSeconds: z
+      .number()
+      .int()
+      .min(0)
+      .optional()
+      .meta({ description: 'When a new code can be asked for; set when sent.' }),
   })
   .meta({ id: 'SendOtpResponse' });
 export type SendOtpResponse = z.infer<typeof sendOtpResponseSchema>;

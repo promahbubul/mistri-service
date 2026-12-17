@@ -25,6 +25,12 @@ enum Role {
   ADMIN
 }
 
+/// Why an OTP was sent (decision 0009).
+enum OtpPurpose {
+  REGISTER
+  RESET_PASSWORD
+}
+
 enum UserStatus {
   ACTIVE
   BLOCKED
@@ -206,6 +212,23 @@ model RefreshToken {
   @@index([userId])
   @@index([familyId])
   @@map("refresh_tokens")
+}
+
+/// One SMS OTP (decision 0009). Only an HMAC of the code is kept; a used, expired or
+/// too-often-wrong code no longer works. Rows older than a day are deleted on the next send.
+model OtpCode {
+  id         String     @id @default(uuid(7)) @db.Char(36)
+  phone      String     @db.VarChar(20)
+  purpose    OtpPurpose
+  codeHash   String     @map("code_hash") @db.Char(64)
+  expiresAt  DateTime   @map("expires_at") @db.DateTime(3)
+  attempts   Int        @default(0) @db.UnsignedTinyInt
+  consumedAt DateTime?  @map("consumed_at") @db.DateTime(3)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([phone, purpose, createdAt])
+  @@index([createdAt])
+  @@map("otp_codes")
 }
 
 // ───────────────────────────── Workers & catalog ─────────────────────────────
