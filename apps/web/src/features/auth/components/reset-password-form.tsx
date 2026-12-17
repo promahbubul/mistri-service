@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { resetPasswordBodySchema } from '@/contracts';
+import { resetPasswordBodySchema, type SendOtpResponse } from '@/contracts';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
@@ -13,6 +13,8 @@ import { PasswordInput } from '@/components/form/password-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toAsciiDigits } from '@/features/commissions/schemas';
+
+import { toApiError } from '@/lib/api-error';
 
 import { applyApiError } from '../errors';
 import { useResetPassword, useSendOtp } from '../hooks';
@@ -31,6 +33,7 @@ export function ResetPasswordForm() {
   const reset = useResetPassword();
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [formError, setFormError] = useState<string | null>(null);
+  const [otpReply, setOtpReply] = useState<(SendOtpResponse & { at: number }) | null>(null);
   const {
     register,
     handleSubmit,
@@ -50,8 +53,24 @@ export function ResetPasswordForm() {
     sendOtp.mutate(
       { phone, purpose: 'RESET_PASSWORD' },
       {
-        onSuccess: () => setStep('otp'),
+        onSuccess: (data) => {
+          setOtpReply({ ...data, at: Date.now() });
+          setStep('otp');
+        },
         onError: (error) => setFormError(applyApiError(error, ['phone'], setError)),
+      },
+    );
+  };
+
+  /** A new code for the same phone (decision 0009). */
+  const resendOtp = () => {
+    setFormError(null);
+    const phone = resetPasswordBodySchema.shape.phone.parse(getValues('phone'));
+    sendOtp.mutate(
+      { phone, purpose: 'RESET_PASSWORD' },
+      {
+        onSuccess: (data) => setOtpReply({ ...data, at: Date.now() }),
+        onError: (error) => setFormError(toApiError(error).message),
       },
     );
   };
@@ -78,6 +97,9 @@ export function ResetPasswordForm() {
           phone={getValues('phone')}
           error={errors.otp?.message}
           field={register('otp', { setValueAs: (value: string) => toAsciiDigits(value) })}
+          reply={otpReply}
+          onResend={resendOtp}
+          resending={sendOtp.isPending}
         />
         <FormField
           id="newPassword"

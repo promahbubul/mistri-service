@@ -8,10 +8,12 @@ import { FormError } from '@/components/form/form-error';
 import { FormTextField } from '@/components/form/text-field';
 import { Button } from '@/components/ui/button';
 
+import { toApiError } from '@/lib/api-error';
+
 import { applyApiError } from '../errors';
 import { useResetPassword, useSendOtp } from '../hooks';
 
-import { OtpField } from './otp-field';
+import { OtpField, type OtpReply } from './otp-field';
 
 type ResetValues = z.input<typeof resetPasswordBodySchema>;
 
@@ -24,6 +26,7 @@ export function ResetPasswordForm() {
   const reset = useResetPassword();
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [formError, setFormError] = useState<string | null>(null);
+  const [otpReply, setOtpReply] = useState<OtpReply>(null);
   const { control, handleSubmit, setError, trigger, getValues } = useForm<
     ResetValues,
     unknown,
@@ -40,8 +43,24 @@ export function ResetPasswordForm() {
     sendOtp.mutate(
       { phone, purpose: 'RESET_PASSWORD' },
       {
-        onSuccess: () => setStep('otp'),
+        onSuccess: (data) => {
+          setOtpReply({ ...data, at: Date.now() });
+          setStep('otp');
+        },
         onError: (error) => setFormError(applyApiError(error, ['phone'], setError)),
+      },
+    );
+  };
+
+  /** A new code for the same phone (decision 0009). */
+  const resendOtp = () => {
+    setFormError(null);
+    const phone = resetPasswordBodySchema.shape.phone.parse(getValues('phone'));
+    sendOtp.mutate(
+      { phone, purpose: 'RESET_PASSWORD' },
+      {
+        onSuccess: (data) => setOtpReply({ ...data, at: Date.now() }),
+        onError: (error) => setFormError(toApiError(error).message),
       },
     );
   };
@@ -58,7 +77,14 @@ export function ResetPasswordForm() {
     return (
       <>
         <FormError message={formError} />
-        <OtpField control={control} name="otp" phone={getValues('phone')} />
+        <OtpField
+          control={control}
+          name="otp"
+          phone={getValues('phone')}
+          reply={otpReply}
+          onResend={resendOtp}
+          resending={sendOtp.isPending}
+        />
         <FormTextField
           control={control}
           name="newPassword"

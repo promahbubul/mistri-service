@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { registerBodySchema } from '@/contracts';
+import { registerBodySchema, type SendOtpResponse } from '@/contracts';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
@@ -13,6 +13,8 @@ import { PasswordInput } from '@/components/form/password-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toAsciiDigits } from '@/features/commissions/schemas';
+
+import { toApiError } from '@/lib/api-error';
 
 import { applyApiError } from '../errors';
 import { useRegister, useSendOtp } from '../hooks';
@@ -34,6 +36,7 @@ export function RegisterForm() {
   const sendOtp = useSendOtp();
   const [step, setStep] = useState<'details' | 'otp'>('details');
   const [formError, setFormError] = useState<string | null>(null);
+  const [otpReply, setOtpReply] = useState<(SendOtpResponse & { at: number }) | null>(null);
   const {
     register,
     handleSubmit,
@@ -53,8 +56,24 @@ export function RegisterForm() {
     sendOtp.mutate(
       { phone, purpose: 'REGISTER' },
       {
-        onSuccess: () => setStep('otp'),
+        onSuccess: (data) => {
+          setOtpReply({ ...data, at: Date.now() });
+          setStep('otp');
+        },
         onError: (error) => setFormError(applyApiError(error, DETAILS, setError)),
+      },
+    );
+  };
+
+  /** A new code for the same phone (decision 0009). */
+  const resendOtp = () => {
+    setFormError(null);
+    const phone = registerBodySchema.shape.phone.parse(getValues('phone'));
+    sendOtp.mutate(
+      { phone, purpose: 'REGISTER' },
+      {
+        onSuccess: (data) => setOtpReply({ ...data, at: Date.now() }),
+        onError: (error) => setFormError(toApiError(error).message),
       },
     );
   };
@@ -77,6 +96,9 @@ export function RegisterForm() {
           phone={getValues('phone')}
           error={errors.otp?.message}
           field={register('otp', { setValueAs: (value: string) => toAsciiDigits(value) })}
+          reply={otpReply}
+          onResend={resendOtp}
+          resending={sendOtp.isPending}
         />
         <Button type="submit" size="lg" className="h-11 text-base" disabled={busy}>
           {busy ? 'অ্যাকাউন্ট খোলা হচ্ছে…' : 'অ্যাকাউন্ট খুলুন'}
