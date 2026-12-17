@@ -9,10 +9,12 @@ import { FormError } from '@/components/form/form-error';
 import { FormTextField } from '@/components/form/text-field';
 import { Button } from '@/components/ui/button';
 
+import { toApiError } from '@/lib/api-error';
+
 import { applyApiError } from '../errors';
 import { useRegister, useSendOtp } from '../hooks';
 
-import { OtpField } from './otp-field';
+import { OtpField, type OtpReply } from './otp-field';
 
 type RegisterValues = z.input<typeof registerBodySchema>;
 const DETAILS = ['name', 'phone', 'password'] as const;
@@ -26,6 +28,7 @@ export function RegisterForm() {
   const sendOtp = useSendOtp();
   const [step, setStep] = useState<'details' | 'otp'>('details');
   const [formError, setFormError] = useState<string | null>(null);
+  const [otpReply, setOtpReply] = useState<OtpReply>(null);
   const phoneRef = useRef<TextInputInstance>(null);
   const passwordRef = useRef<TextInputInstance>(null);
   const { control, handleSubmit, setError, trigger, getValues } = useForm<
@@ -44,8 +47,24 @@ export function RegisterForm() {
     sendOtp.mutate(
       { phone, purpose: 'REGISTER' },
       {
-        onSuccess: () => setStep('otp'),
+        onSuccess: (data) => {
+          setOtpReply({ ...data, at: Date.now() });
+          setStep('otp');
+        },
         onError: (error) => setFormError(applyApiError(error, DETAILS, setError)),
+      },
+    );
+  };
+
+  /** A new code for the same phone (decision 0009). */
+  const resendOtp = () => {
+    setFormError(null);
+    const phone = registerBodySchema.shape.phone.parse(getValues('phone'));
+    sendOtp.mutate(
+      { phone, purpose: 'REGISTER' },
+      {
+        onSuccess: (data) => setOtpReply({ ...data, at: Date.now() }),
+        onError: (error) => setFormError(toApiError(error).message),
       },
     );
   };
@@ -65,6 +84,9 @@ export function RegisterForm() {
           control={control}
           name="otp"
           phone={getValues('phone')}
+          reply={otpReply}
+          onResend={resendOtp}
+          resending={sendOtp.isPending}
           onSubmit={() => void onSubmit()}
         />
         <Button
