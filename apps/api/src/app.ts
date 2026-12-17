@@ -10,6 +10,7 @@ import type { Env } from './config/env.ts';
 import { redactUrl } from './lib/logger.ts';
 import { createNidCrypto, type NidCrypto } from './lib/nid-crypto.ts';
 import { createPushSender, type PushSender } from './lib/push.ts';
+import type { SmsSender } from './lib/sms.ts';
 import { createStorage, type Storage } from './lib/storage.ts';
 import { createAuthenticate } from './middlewares/authenticate.ts';
 import { errorHandler } from './middlewares/error-handler.ts';
@@ -103,6 +104,8 @@ export interface AppDeps {
   nid?: NidCrypto;
   /** Expo push; without it notifications are only stored (tests, local runs). */
   push?: PushSender;
+  /** SMS OTP (decision 0009); without it the default OTP works (decision 0007). */
+  sms?: SmsSender | null;
 }
 
 /** Build the Express app. No listen() here, so tests can use it with Supertest. */
@@ -113,6 +116,7 @@ export function createApp({
   storage = createStorage(null),
   nid = createNidCrypto(null),
   push = createPushSender({ transport: null, logger }),
+  sms = null,
 }: AppDeps): Express {
   const app = express();
 
@@ -139,7 +143,7 @@ export function createApp({
   app.use(healthRoutes(prisma));
   app.use('/api/v1/docs', docsRoutes());
 
-  const authService = createAuthService({ prisma, env, storage });
+  const authService = createAuthService({ prisma, env, storage, sms });
   app.use('/api/v1/auth', authRoutes(createAuthController(authService, env)));
 
   const authenticate = createAuthenticate({ prisma, env });

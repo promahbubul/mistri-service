@@ -181,6 +181,94 @@ describe.skipIf(!testDatabaseUrl)('auth (integration, TEST_DATABASE_URL)', () =>
     });
   });
 
+  describe('SMS OTP (decision 0009)', () => {
+    let texts: { to: string; text: string }[];
+    let failSms: boolean;
+    let smsApp: Express;
+    const lastCode = () => texts.at(-1)?.text.match(/\d{6}/)?.[0] ?? '';
+    const askOtp = (purpose: 'REGISTER' | 'RESET_PASSWORD') =>
+      request(smsApp).post('/api/v1/auth/otp').send({ phone: PHONE, purpose });
+    const register = (otp: string) =>
+      request(smsApp)
+        .post('/api/v1/auth/register')
+        .set(MOBILE)
+        .send({ phone: PHONE, name: 'Test User', password: PASSWORD, otp });
+
+    beforeEach(() => {
+      texts = [];
+      failSms = false;
+      smsApp = createApp({
+        env: testEnv,
+        logger: testLogger,
+        prisma,
+        sms: {
+          send: async (to, text) => {
+            if (failSms) throw new Error('gateway down');
+            texts.push({ to, text });
+          },
+        },
+      });
+    });
+
+    it('sends a code by SMS that signs up once, and keeps only its hash', async () => {
+      const sent = await askOtp('REGISTER');
+      expect(sent.status).toBe(200);
+      expect(sent.body.data).toEqual({ sent: true, resendAfterSeconds: 60 });
+      expect(texts).toEqual([{ to: PHONE, text: expect.stringMatching(/OTP is \d{6}$/) }]);
+      const row = await prisma.otpCode.findFirstOrThrow({ where: { phone: PHONE } });
+      expect(row.codeHash).not.toContain(lastCode());
+
+      expect(
+        (await register(testEnv.DEFAULT_OTP === lastCode() ? '999999' : testEnv.DEFAULT_OTP))
+          .status,
+      ).toBe(400);
+      const ok = await register(lastCode());
+      expect(ok.status).toBe(201);
+      expect(
+        (await prisma.otpCode.findFirstOrThrow({ where: { phone: PHONE } })).consumedAt,
+      ).not.toBeNull();
+    });
+
+    it('does not take a code for another purpose, and stops after too many wrong tries', async () => {
+      await createUser();
+      await askOtp('RESET_PASSWORD');
+      const code = lastCode();
+      await prisma.user.deleteMany();
+      expect((await register(code)).body.error.code).toBe('INVALID_OTP');
+
+      await prisma.otpCode.deleteMany();
+      await askOtp('REGISTER');
+      const right = lastCode();
+      const wrong = right === '000000' ? '111111' : '000000';
+      for (let i = 0; i < 5; i += 1) expect((await register(wrong)).status).toBe(400);
+      const locked = await register(right);
+      expect(locked.status).toBe(400);
+      expect(locked.body.error.message).toContain('মেয়াদ শেষ');
+    });
+
+    it('refuses an expired code', async () => {
+      await askOtp('REGISTER');
+      await prisma.otpCode.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
+      expect((await register(lastCode())).status).toBe(400);
+    });
+
+    it('waits between codes for the same phone', async () => {
+      expect((await askOtp('REGISTER')).status).toBe(200);
+      const again = await askOtp('REGISTER');
+      expect(again.status).toBe(429);
+      expect(again.body.error.code).toBe('OTP_RESEND_TOO_SOON');
+      expect(texts).toHaveLength(1);
+    });
+
+    it('answers 502 and keeps no code when the SMS could not be sent', async () => {
+      failSms = true;
+      const res = await askOtp('REGISTER');
+      expect(res.status).toBe(502);
+      expect(res.body.error.code).toBe('SMS_SEND_FAILED');
+      expect(await prisma.otpCode.count()).toBe(0);
+    });
+  });
+
   describe('POST /auth/password/reset', () => {
     const NEW_PASSWORD = 'new-horse-2';
     const reset = (body: Record<string, string>) =>
