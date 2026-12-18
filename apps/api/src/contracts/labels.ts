@@ -31,6 +31,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   CUSTOMER: 'গ্রাহক',
   WORKER: 'মিস্ত্রী',
   ADMIN: 'অ্যাডমিন',
+  MANAGER: 'ম্যানেজার',
 };
 
 export const USER_STATUS_LABELS: Record<UserStatus, string> = {

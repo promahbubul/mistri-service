@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from '../../db/index.ts';
 import {
+  isStaff,
   BOOKING_ACTION_NOTIFICATIONS,
   OPEN_COMPLAINT_STATUSES,
   areaWithDescendants,
@@ -196,7 +197,7 @@ export function createBookingActionsService({
       const booking = await lockBooking(tx, bookingId);
       const visible =
         booking &&
-        (auth.role === 'ADMIN' ||
+        (isStaff(auth.role) ||
           (auth.role === 'CUSTOMER' && booking.customerId === auth.userId) ||
           (auth.role === 'WORKER' && myWorker !== null && booking.workerId === myWorker.id));
       if (!booking || !visible) throw bookingNotFound();
@@ -220,7 +221,7 @@ export function createBookingActionsService({
           createdAt: at,
         },
       });
-      if (auth.role === 'ADMIN') {
+      if (isStaff(auth.role)) {
         await tx.auditLog.create({
           data: {
             actorId: auth.userId,

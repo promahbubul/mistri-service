@@ -23,6 +23,8 @@ enum Role {
   CUSTOMER
   WORKER
   ADMIN
+  /// Runs the daily admin work; money, settings and staff stay with ADMIN.
+  MANAGER
 }
 
 /// Why an OTP was sent (decision 0009).

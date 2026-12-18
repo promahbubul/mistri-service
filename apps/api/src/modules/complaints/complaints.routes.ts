@@ -1,4 +1,5 @@
 import {
+  STAFF_ROLES,
   adminListComplaintsQuerySchema,
   createComplaintBodySchema,
   idSchema,
@@ -45,14 +46,14 @@ export function adminComplaintRoutes(
   router.get(
     '/',
     authenticate(),
-    authorize('ADMIN'),
+    authorize(...STAFF_ROLES),
     validate({ query: adminListComplaintsQuerySchema }),
     controller.adminList,
   );
   router.patch(
     '/:id',
     authenticate(),
-    authorize('ADMIN'),
+    authorize(...STAFF_ROLES),
     validate({ params: z.object({ id: idSchema }), body: updateComplaintBodySchema }),
     controller.update,
   );

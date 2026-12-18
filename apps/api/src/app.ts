@@ -93,6 +93,9 @@ import {
 } from './modules/workers/workers.routes.ts';
 import { createWorkersService } from './modules/workers/workers.service.ts';
 import { createUsersController } from './modules/users/users.controller.ts';
+import { createStaffController } from './modules/users/staff.controller.ts';
+import { adminStaffRoutes } from './modules/users/staff.routes.ts';
+import { createStaffService } from './modules/users/staff.service.ts';
 import { adminUserRoutes, meRoutes } from './modules/users/users.routes.ts';
 import { createUsersService } from './modules/users/users.service.ts';
 
@@ -197,6 +200,10 @@ export function createApp({
   );
   app.use('/api/v1/me', meRoutes(usersController, authenticate));
   app.use('/api/v1/admin/users', adminUserRoutes(usersController, authenticate));
+  app.use(
+    '/api/v1/admin/staff',
+    adminStaffRoutes(createStaffController(createStaffService({ prisma, env })), authenticate),
+  );
 
   const catalogController = createCatalogController(
     createCatalogService({ prisma, storage, logger }),
@@ -207,8 +214,9 @@ export function createApp({
   const uploadsController = createUploadsController(createUploadsService({ storage }));
   app.use('/api/v1/uploads', uploadsRoutes(uploadsController, authenticate));
 
+  const workersService = createWorkersService({ prisma, storage, nid, logger, notifier });
   const workersController = createWorkersController(
-    createWorkersService({ prisma, storage, nid, logger, notifier }),
+    workersService,
     createWorkerSearchService({ prisma, storage }),
     createWorkerDashboardService({ prisma }),
   );
@@ -216,6 +224,7 @@ export function createApp({
   app.use('/api/v1/workers', workerPublicRoutes(workersController));
   const adminWorkersController = createAdminWorkersController(
     createAdminWorkersService({ prisma, storage, nid, notifier }),
+    workersService,
   );
   app.use('/api/v1/admin/workers', adminWorkerRoutes(adminWorkersController, authenticate));
 

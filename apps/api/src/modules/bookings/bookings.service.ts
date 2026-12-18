@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from '../../db/index.ts';
 import {
+  isStaff,
   areaWithDescendants,
   bookingStatusesForScope,
   buildBookingNo,
@@ -71,7 +72,7 @@ export function createBookingsService({
 }: BookingsServiceDeps) {
   /** Who may see which bookings: a customer their own, a worker those assigned to them, an admin all. */
   async function visibleTo(auth: AuthContext): Promise<Prisma.BookingWhereInput | null> {
-    if (auth.role === 'ADMIN') return {};
+    if (isStaff(auth.role)) return {};
     if (auth.role === 'CUSTOMER') return { customerId: auth.userId };
     const worker = await prisma.worker.findUnique({
       where: { userId: auth.userId },

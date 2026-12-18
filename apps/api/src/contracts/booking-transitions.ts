@@ -11,7 +11,7 @@
  */
 import { z } from 'zod';
 
-import type { BookingStatus, Role } from './enums.ts';
+import { actingRole, type BookingStatus, type Role } from './enums.ts';
 
 export const BOOKING_ACTIONS = [
   'ASSIGN',
@@ -68,7 +68,7 @@ export function canTransition(
   role: Role,
 ): BookingStatus | null {
   const transition = BOOKING_TRANSITIONS.find(
-    (t) => t.action === action && t.from.includes(from) && t.roles.includes(role),
+    (t) => t.action === action && t.from.includes(from) && t.roles.includes(actingRole(role)),
   );
   return transition ? transition.to : null;
 }
@@ -76,7 +76,7 @@ export function canTransition(
 /** Actions `role` may take on a booking in `status`, in table order (for buttons). */
 export function availableActions(status: BookingStatus, role: Role): BookingAction[] {
   const actions = BOOKING_TRANSITIONS.filter(
-    (t) => t.from.includes(status) && t.roles.includes(role),
+    (t) => t.from.includes(status) && t.roles.includes(actingRole(role)),
   ).map((t) => t.action);
   return [...new Set(actions)];
 }

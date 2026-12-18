@@ -18,6 +18,7 @@ import { areaSchema, catalogIdSchema, skillSchema } from './catalog.ts';
 import { idSchema, paginationQuerySchema, poishaSchema } from './common.ts';
 import {
   BOOKING_STATUSES,
+  actingRole,
   bookingMediaKindSchema,
   bookingStatusSchema,
   roleSchema,
@@ -89,7 +90,7 @@ export const CONTACT_VISIBLE_STATUSES: readonly BookingStatus[] = [
 ];
 
 export function canSeeContact(status: BookingStatus, viewerRole: Role): boolean {
-  return viewerRole === 'ADMIN' || CONTACT_VISIBLE_STATUSES.includes(status);
+  return actingRole(viewerRole) === 'ADMIN' || CONTACT_VISIBLE_STATUSES.includes(status);
 }
 
 // ── POST /bookings (customer) ───────────────────────────────────────────

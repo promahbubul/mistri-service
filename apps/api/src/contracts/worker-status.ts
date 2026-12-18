@@ -10,7 +10,7 @@
  */
 import { z } from 'zod';
 
-import type { Role, WorkerStatus } from './enums.ts';
+import { actingRole, type Role, type WorkerStatus } from './enums.ts';
 
 export const WORKER_ACTIONS = [
   'APPROVE',
@@ -68,16 +68,16 @@ export function canChangeWorkerStatus(
   role: Role,
 ): WorkerStatus | null {
   const transition = WORKER_TRANSITIONS.find(
-    (t) => t.action === action && t.from.includes(from) && t.roles.includes(role),
+    (t) => t.action === action && t.from.includes(from) && t.roles.includes(actingRole(role)),
   );
   return transition ? transition.to : null;
 }
 
 /** Actions `role` may take on a worker in `status`, in table order (for buttons). */
 export function availableWorkerActions(status: WorkerStatus, role: Role): WorkerAction[] {
-  return WORKER_TRANSITIONS.filter((t) => t.from.includes(status) && t.roles.includes(role)).map(
-    (t) => t.action,
-  );
+  return WORKER_TRANSITIONS.filter(
+    (t) => t.from.includes(status) && t.roles.includes(actingRole(role)),
+  ).map((t) => t.action);
 }
 
 // ── POST /admin/workers/:id/{approve|reject|suspend|reinstate|block} ────

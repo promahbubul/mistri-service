@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from '../../db/index.ts';
 import {
+  STAFF_ROLES,
   NOTIFICATION_RECIPIENTS,
   buildNotification,
   pushData,
@@ -73,7 +74,7 @@ export function createNotifier({ prisma, push, logger }: NotifierDeps) {
       else if (role === 'BUYER') ids.push(to.buyerId);
       else {
         const admins = await tx.user.findMany({
-          where: { role: 'ADMIN', status: 'ACTIVE' },
+          where: { role: { in: [...STAFF_ROLES] }, status: 'ACTIVE' },
           select: { id: true },
         });
         ids.push(...admins.map((admin) => admin.id));

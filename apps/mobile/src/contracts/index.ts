@@ -18,6 +18,7 @@ export * from './reports';
 export * from './reviews';
 export * from './shop';
 export * from './sms';
+export * from './staff';
 export * from './system';
 export * from './uploads';
 export * from './worker-dashboard';

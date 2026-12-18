@@ -200,6 +200,30 @@ export const updateWorkerProfileBodySchema = z
 export type UpdateWorkerProfileBody = z.input<typeof updateWorkerProfileBodySchema>;
 export type UpdateWorkerProfileData = z.output<typeof updateWorkerProfileBodySchema>;
 
+// ── PATCH /admin/workers/:id (staff) ────────────────────────────────────
+
+/**
+ * The staff edit a worker's profile with the same rules as the worker, plus the name. The NID
+ * and the certificate still only change by re-applying. Audit WORKER_UPDATED.
+ */
+export const adminUpdateWorkerBodySchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, 'নাম কমপক্ষে ২ অক্ষরের হতে হবে')
+      .max(100, 'নাম ১০০ অক্ষরের বেশি হতে পারবে না'),
+    ...profileFields,
+    engineer: engineerDetailsSchema.partial(),
+  })
+  .partial()
+  .refine((body) => Object.values(body).some((value) => value !== undefined), {
+    message: 'অন্তত একটা তথ্য বদলান',
+  })
+  .meta({ id: 'AdminUpdateWorkerBody' });
+export type AdminUpdateWorkerBody = z.input<typeof adminUpdateWorkerBodySchema>;
+export type AdminUpdateWorkerData = z.output<typeof adminUpdateWorkerBodySchema>;
+
 // ── PATCH /workers/me/availability (APPROVED only) ──────────────────────
 
 export const updateAvailabilityBodySchema = z

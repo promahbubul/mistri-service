@@ -31,6 +31,7 @@ type Labels = Readonly<Record<string, string>>;
 /** The api names an action after what it changes: "BOOKING_ASSIGN", "SETTING_UPDATED". */
 const ENTITY_OF_PREFIX: Record<string, AuditEntity> = {
   USER: 'User',
+  STAFF: 'User',
   WORKER: 'Worker',
   SKILL: 'Skill',
   AREA: 'Area',

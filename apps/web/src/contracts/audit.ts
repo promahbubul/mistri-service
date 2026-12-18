@@ -65,6 +65,10 @@ export type AuditAction =
   | 'SMS_TEST_SENT'
   | 'SMS_KEY_VIEWED'
   | 'USER_CREATED'
+  | 'USER_UPDATED'
+  | 'STAFF_CREATED'
+  | 'STAFF_UPDATED'
+  | 'WORKER_UPDATED'
   | 'ACCESS_BLOCK_CREATED'
   | 'ACCESS_BLOCK_REMOVED'
   | 'REVIEW_CREATED'
@@ -111,6 +115,10 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   SMS_TEST_SENT: 'টেস্ট SMS পাঠানো',
   SMS_KEY_VIEWED: 'SMS API key দেখা',
   USER_CREATED: 'অ্যাকাউন্ট খোলা (অ্যাডমিন)',
+  USER_UPDATED: 'গ্রাহকের তথ্য বদল',
+  STAFF_CREATED: 'স্টাফ যোগ',
+  STAFF_UPDATED: 'স্টাফ বদল',
+  WORKER_UPDATED: 'মিস্ত্রীর তথ্য বদল',
   ACCESS_BLOCK_CREATED: 'ব্লক যোগ',
   ACCESS_BLOCK_REMOVED: 'ব্লক তোলা',
   REVIEW_CREATED: 'রিভিউ',

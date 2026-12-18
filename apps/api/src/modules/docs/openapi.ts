@@ -76,6 +76,12 @@ import {
   adminResetPasswordResponseSchema,
   adminSkillSchema,
   adminWorkerSchema,
+  adminUpdateWorkerBodySchema,
+  adminUpdateCustomerBodySchema,
+  staffMemberSchema,
+  createStaffBodySchema,
+  createStaffResponseSchema,
+  updateStaffBodySchema,
   applyWorkerBodySchema,
   areaSchema,
   assignBookingBodySchema,
@@ -334,6 +340,56 @@ export function buildOpenApiDocument(): OpenApiDocument {
     },
   });
 
+  registry.registerPath({
+    method: 'patch',
+    path: '/admin/users/{id}',
+    tags: ['admin'],
+    summary: "A customer's name, audit logged (ADMIN, MANAGER)",
+    security: bearer,
+    request: {
+      params: z.object({ id: idSchema }),
+      body: { content: json(adminUpdateCustomerBodySchema) },
+    },
+    responses: { 200: ok('The customer', adminCustomerSchema), ...errors(400, 401, 403, 404) },
+  });
+
+  // Staff (contracts/staff.ts)
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/staff',
+    tags: ['admin'],
+    summary: 'Admins and managers (ADMIN)',
+    security: bearer,
+    responses: { 200: ok('The staff', z.array(staffMemberSchema)), ...errors(401, 403) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/staff',
+    tags: ['admin'],
+    summary: 'Add a manager or admin; a customer is promoted, else a one-time password (ADMIN)',
+    security: bearer,
+    request: { body: { content: json(createStaffBodySchema) } },
+    responses: {
+      201: ok('The staff member', createStaffResponseSchema),
+      ...errors(400, 401, 403, 409),
+    },
+  });
+  registry.registerPath({
+    method: 'patch',
+    path: '/admin/staff/{id}',
+    tags: ['admin'],
+    summary: 'Role, status or name; never yourself or the last admin; null once a customer (ADMIN)',
+    security: bearer,
+    request: {
+      params: z.object({ id: idSchema }),
+      body: { content: json(updateStaffBodySchema) },
+    },
+    responses: {
+      200: ok('The staff member, null when back to customer', staffMemberSchema.nullable()),
+      ...errors(400, 401, 403, 404, 409),
+    },
+  });
+
   // Catalog
   registry.registerPath({
     method: 'get',
@@ -582,6 +638,16 @@ export function buildOpenApiDocument(): OpenApiDocument {
     summary: 'One worker with the phone number, never the NID (ADMIN)',
     security: bearer,
     request: { params: workerParams },
+    responses: { 200: ok('The worker', adminWorkerSchema), ...errors(400, 401, 403, 404) },
+  });
+  registry.registerPath({
+    method: 'patch',
+    path: '/admin/workers/{id}',
+    tags: ['admin'],
+    summary:
+      "Edit a worker's name and profile with the worker's rules, audit logged (ADMIN, MANAGER)",
+    security: bearer,
+    request: { params: workerParams, body: { content: json(adminUpdateWorkerBodySchema) } },
     responses: { 200: ok('The worker', adminWorkerSchema), ...errors(400, 401, 403, 404) },
   });
   registry.registerPath({

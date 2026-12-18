@@ -1,4 +1,6 @@
 import {
+  STAFF_ROLES,
+  adminUpdateCustomerBodySchema,
   adminCreateCustomerBodySchema,
   adminListCustomersQuerySchema,
   changePasswordBodySchema,
@@ -36,7 +38,7 @@ export function meRoutes(controller: UsersController, authenticate: Authenticate
 /** Mounted at /api/v1/admin/users. GET lists customers (workers: /admin/workers). */
 export function adminUserRoutes(controller: UsersController, authenticate: Authenticate): Router {
   const router = Router();
-  router.use(authenticate(), authorize('ADMIN'));
+  router.use(authenticate(), authorize(...STAFF_ROLES));
   router.get(
     '/',
     validate({ query: adminListCustomersQuerySchema }),
@@ -46,6 +48,11 @@ export function adminUserRoutes(controller: UsersController, authenticate: Authe
     '/',
     validate({ body: adminCreateCustomerBodySchema }),
     controller.adminCreateCustomer,
+  );
+  router.patch(
+    '/:id',
+    validate({ params: z.object({ id: idSchema }), body: adminUpdateCustomerBodySchema }),
+    controller.adminUpdateCustomer,
   );
   router.post(
     '/:id/reset-password',

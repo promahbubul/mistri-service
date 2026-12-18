@@ -7,6 +7,7 @@ import {
   BOOKING_TRANSITIONS,
   FINAL_BOOKING_STATUSES,
   ROLES,
+  actingRole,
   availableActions,
   canTransition,
 } from './index.ts';
@@ -42,17 +43,21 @@ const combos = BOOKING_STATUSES.flatMap((from) =>
 );
 
 describe('canTransition', () => {
-  it('checks all 8 × 10 × 3 = 240 combinations', () => {
-    expect(combos).toHaveLength(240);
+  it('checks all 8 × 10 × 4 = 320 combinations', () => {
+    expect(combos).toHaveLength(320);
   });
 
   it.each(combos)('$from → $action by $role', ({ from, action, role }) => {
-    expect(canTransition(from, action, role)).toBe(ALLOWED[`${from}:${action}:${role}`] ?? null);
+    expect(canTransition(from, action, role)).toBe(
+      ALLOWED[`${from}:${action}:${actingRole(role)}`] ?? null,
+    );
   });
 
   it('allows exactly the approved transitions', () => {
     const allowed = combos.filter((c) => canTransition(c.from, c.action, c.role) !== null);
-    expect(allowed).toHaveLength(Object.keys(ALLOWED).length);
+    // A MANAGER may do what the ADMIN may.
+    const adminRows = Object.keys(ALLOWED).filter((key) => key.endsWith(':ADMIN')).length;
+    expect(allowed).toHaveLength(Object.keys(ALLOWED).length + adminRows);
   });
 });
 

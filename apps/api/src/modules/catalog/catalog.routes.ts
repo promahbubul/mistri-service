@@ -1,4 +1,5 @@
 import {
+  STAFF_ROLES,
   catalogIdSchema,
   createAreaBodySchema,
   createSkillBodySchema,
@@ -29,7 +30,7 @@ export function adminCatalogRoutes(
   authenticate: Authenticate,
 ): Router {
   const router = Router();
-  const admin = [authenticate(), authorize('ADMIN')];
+  const admin = [authenticate(), authorize(...STAFF_ROLES)];
   router.get('/skills', admin, controller.adminListSkills);
   router.post('/skills', admin, validate({ body: createSkillBodySchema }), controller.createSkill);
   router.patch(
