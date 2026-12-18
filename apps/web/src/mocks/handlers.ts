@@ -83,7 +83,9 @@ import {
 import { adminAuditRoute } from './admin-audit';
 import {
   adminSmsLogs,
+  adminSmsApiKey,
   adminSmsSettings,
+  checkAdminSmsKey,
   adminSmsSummary,
   sendAdminTestSms,
   updateAdminSmsSettings,
@@ -868,21 +870,31 @@ async function adminAccessRequest(request: Request, path: 'settings' | 'blocks',
 }
 
 /** The admin's SMS page: settings, balance, log and a test SMS. */
-async function adminSmsRequest(request: Request, path: 'settings' | 'summary' | 'logs' | 'test') {
+async function adminSmsRequest(
+  request: Request,
+  path: 'settings' | 'api-key' | 'check' | 'summary' | 'logs' | 'test',
+) {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
   if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
   const body = request.method === 'GET' ? undefined : await request.json().catch(() => ({}));
   const result =
-    path === 'summary'
-      ? adminSmsSummary()
-      : path === 'logs'
-        ? adminSmsLogs(new URL(request.url).searchParams)
-        : path === 'test'
-          ? sendAdminTestSms(body, { id: account.user.id, name: account.user.name ?? 'অ্যাডমিন' })
-          : request.method === 'PUT'
-            ? updateAdminSmsSettings(body)
-            : adminSmsSettings();
+    path === 'api-key'
+      ? adminSmsApiKey()
+      : path === 'check'
+        ? checkAdminSmsKey(body)
+        : path === 'summary'
+          ? adminSmsSummary()
+          : path === 'logs'
+            ? adminSmsLogs(new URL(request.url).searchParams)
+            : path === 'test'
+              ? sendAdminTestSms(body, {
+                  id: account.user.id,
+                  name: account.user.name ?? 'অ্যাডমিন',
+                })
+              : request.method === 'PUT'
+                ? updateAdminSmsSettings(body)
+                : adminSmsSettings();
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
@@ -1436,6 +1448,10 @@ export function createHandlers(baseUrl: string) {
     http.get(url('/admin/audit-logs'), ({ request }) => adminAuditRequest(request)),
     http.get(url('/admin/sms/settings'), ({ request }) => adminSmsRequest(request, 'settings')),
     http.put(url('/admin/sms/settings'), ({ request }) => adminSmsRequest(request, 'settings')),
+    http.get(url('/admin/sms/settings/api-key'), ({ request }) =>
+      adminSmsRequest(request, 'api-key'),
+    ),
+    http.post(url('/admin/sms/settings/check'), ({ request }) => adminSmsRequest(request, 'check')),
     http.get(url('/admin/sms/summary'), ({ request }) => adminSmsRequest(request, 'summary')),
     http.get(url('/admin/sms/logs'), ({ request }) => adminSmsRequest(request, 'logs')),
     http.post(url('/admin/sms/test'), ({ request }) => adminSmsRequest(request, 'test')),

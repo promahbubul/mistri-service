@@ -1,7 +1,14 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { SMS_PROVIDER_LABELS, SMS_PROVIDERS, type SmsSettings } from '@/contracts';
+import {
+  formatTaka,
+  SMS_PROVIDER_LABELS,
+  SMS_PROVIDERS,
+  type SmsCheckResult,
+  type SmsSettings,
+} from '@/contracts';
+import { CheckCircle2, Eye, EyeOff, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -16,7 +23,7 @@ import { Select } from '@/components/ui/select';
 import { applyApiError } from '@/features/auth/errors';
 import { toApiError } from '@/lib/api-error';
 
-import { useSmsSettings, useUpdateSmsSettings } from '../hooks';
+import { useCheckSmsKey, useRevealSmsKey, useSmsSettings, useUpdateSmsSettings } from '../hooks';
 import {
   smsSettingsFormSchema,
   toSmsForm,
@@ -24,12 +31,11 @@ import {
   type SmsSettingsFormValues,
 } from '../schemas';
 
-const FIELDS = ['provider', 'senderId', 'apiKey', 'costPerSms', 'lowBalance'] as const;
+const FIELDS = ['provider', 'senderId', 'apiKey'] as const;
 const SENDER_HINT = 'BulkSMSBD → Sender ID থেকে অনুমোদিত নম্বরটা।';
-const COST_HINT = 'শুধু হিসাবের জন্য। BulkSMSBD-র Non Masking রেট।';
-const LOW_HINT = 'ব্যালেন্স এর নিচে নামলে লাল সতর্কবার্তা দেখাবে।';
+const KEY_PATTERN = /^[A-Za-z0-9]{10,100}$/;
 
-/** Which gateway sends the OTPs, with its key; the key is never shown again. */
+/** Which gateway sends the OTPs, with its key; the admin can look at and check the key. */
 export function SmsSettingsCard() {
   const settings = useSmsSettings();
   if (settings.data) return <SettingsForm saved={settings.data} />;
@@ -51,7 +57,11 @@ export function SmsSettingsCard() {
 
 function SettingsForm({ saved }: { saved: SmsSettings }) {
   const update = useUpdateSmsSettings();
+  const reveal = useRevealSmsKey();
+  const check = useCheckSmsKey();
   const [formError, setFormError] = useState<string | null>(null);
+  const [visible, setVisible] = useState(false);
+  const [checked, setChecked] = useState<SmsCheckResult | null>(null);
   const form = useForm<SmsSettingsFormValues, unknown, SmsSettingsFormOutput>({
     resolver: zodResolver(smsSettingsFormSchema),
     defaultValues: toSmsForm(saved),
@@ -61,20 +71,52 @@ function SettingsForm({ saved }: { saved: SmsSettings }) {
   });
   const errors = form.formState.errors;
   const off = useWatch({ control: form.control, name: 'provider' }) === 'NONE';
+  const typedKey = useWatch({ control: form.control, name: 'apiKey' }).trim();
   const keyHint = saved.apiKeySet
-    ? `সংরক্ষিত key-এর শেষ ৪টি অক্ষর: ${saved.apiKeyHint ?? '—'}। বদলাতে চাইলে নতুন key দিন, না হলে খালি রাখুন।`
+    ? `সংরক্ষিত key-এর শেষ ৪টি অক্ষর: ${saved.apiKeyHint ?? '—'}। চোখের বোতাম চাপলে পুরো key দেখা যাবে। বদলাতে চাইলে নতুন key দিন।`
     : 'BulkSMSBD → Developers থেকে API key।';
+
+  const toggleKey = () => {
+    if (visible) return setVisible(false);
+    // An empty field with a stored key: fetch it (audited), so the admin sees the key in use.
+    if (!typedKey && saved.apiKeySet) {
+      reveal.mutate(undefined, {
+        onSuccess: (apiKey) => {
+          if (apiKey) form.setValue('apiKey', apiKey, { shouldDirty: true });
+          setVisible(true);
+        },
+        onError: (problem) => toast.error(toApiError(problem).message),
+      });
+      return;
+    }
+    setVisible(true);
+  };
+
+  const runCheck = () => {
+    setChecked(null);
+    if (typedKey && !KEY_PATTERN.test(typedKey)) {
+      form.setError('apiKey', { message: 'সঠিক API key দিন' });
+      return;
+    }
+    check.mutate(typedKey || undefined, {
+      onSuccess: setChecked,
+      onError: (problem) => toast.error(toApiError(problem).message),
+    });
+  };
 
   const submit = form.handleSubmit((body) => {
     setFormError(null);
     update.mutate(body, {
       onSuccess: (settings) => {
         form.reset(toSmsForm(settings), { keepDirtyValues: false });
+        setVisible(false);
         toast.success('SMS-এর সেটিং সংরক্ষণ হয়েছে');
       },
       onError: (problem) => setFormError(applyApiError(problem, FIELDS, form.setError)),
     });
   });
+
+  const keyField = form.register('apiKey', { onChange: () => setChecked(null) });
 
   return (
     <Card>
@@ -118,55 +160,56 @@ function SettingsForm({ saved }: { saved: SmsSettings }) {
             />
           </FormField>
           <FormField id="sms-key" label="API key" error={errors.apiKey?.message} hint={keyHint}>
-            <Input
-              id="sms-key"
-              type="password"
-              autoComplete="new-password"
-              className="h-11"
-              disabled={!saved.canStoreKey}
-              aria-invalid={Boolean(errors.apiKey)}
-              aria-describedby={describedBy('sms-key', errors.apiKey?.message, keyHint)}
-              {...form.register('apiKey')}
-            />
+            <div className="relative">
+              <Input
+                id="sms-key"
+                type={visible ? 'text' : 'password'}
+                autoComplete="new-password"
+                spellCheck={false}
+                className="h-11 pr-11 font-mono"
+                disabled={!saved.canStoreKey}
+                aria-invalid={Boolean(errors.apiKey)}
+                aria-describedby={describedBy('sms-key', errors.apiKey?.message, keyHint)}
+                {...keyField}
+              />
+              <button
+                type="button"
+                onClick={toggleKey}
+                disabled={reveal.isPending}
+                aria-label={visible ? 'API key লুকান' : 'API key দেখান'}
+                aria-pressed={visible}
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+              >
+                {visible ? (
+                  <EyeOff className="size-4" aria-hidden />
+                ) : (
+                  <Eye className="size-4" aria-hidden />
+                )}
+              </button>
+            </div>
           </FormField>
           {!saved.canStoreKey ? (
             <p className="text-sm text-destructive">
               সার্ভারে এনক্রিপশন কী নেই, তাই নতুন API key সংরক্ষণ করা যাবে না।
             </p>
           ) : null}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField
-              id="sms-cost"
-              label="প্রতি SMS-এর খরচ (টাকা)"
-              error={errors.costPerSms?.message}
-              hint={COST_HINT}
-            >
-              <Input
-                id="sms-cost"
-                inputMode="decimal"
-                autoComplete="off"
-                className="h-11"
-                aria-invalid={Boolean(errors.costPerSms)}
-                aria-describedby={describedBy('sms-cost', errors.costPerSms?.message, COST_HINT)}
-                {...form.register('costPerSms')}
-              />
-            </FormField>
-            <FormField
-              id="sms-low"
-              label="কম ব্যালেন্সের সীমা (টাকা)"
-              error={errors.lowBalance?.message}
-              hint={LOW_HINT}
-            >
-              <Input
-                id="sms-low"
-                inputMode="decimal"
-                autoComplete="off"
-                className="h-11"
-                aria-invalid={Boolean(errors.lowBalance)}
-                aria-describedby={describedBy('sms-low', errors.lowBalance?.message, LOW_HINT)}
-                {...form.register('lowBalance')}
-              />
-            </FormField>
+          <div className="flex flex-col gap-2 rounded-lg border p-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 w-full sm:w-fit"
+                disabled={check.isPending || (!typedKey && !saved.apiKeySet)}
+                onClick={runCheck}
+              >
+                {check.isPending ? 'যাচাই হচ্ছে…' : 'API key যাচাই করুন'}
+              </Button>
+              <CheckResult result={checked} />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              লেখা key (খালি থাকলে সংরক্ষিত key) দিয়ে BulkSMSBD-র ব্যালেন্স পড়ে দেখা হয়, কোনো SMS যায়
+              না। Sender ID ঠিক আছে কি না দেখতে সংরক্ষণের পর «টেস্ট SMS» ট্যাব থেকে একটা SMS পাঠান।
+            </p>
           </div>
           <FormError message={formError} />
           <Button
@@ -180,5 +223,26 @@ function SettingsForm({ saved }: { saved: SmsSettings }) {
         </form>
       </CardContent>
     </Card>
+  );
+}
+
+function CheckResult({ result }: { result: SmsCheckResult | null }) {
+  if (!result) return null;
+  if (result.ok) {
+    return (
+      <p role="status" className="flex items-center gap-1.5 text-sm text-primary">
+        <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+        key ঠিক আছে
+        {result.balance !== null ? `, ব্যালেন্স ${formatTaka(result.balance)}` : ''}
+      </p>
+    );
+  }
+  return (
+    <p role="alert" className="flex items-center gap-1.5 text-sm text-destructive">
+      <XCircle className="size-4 shrink-0" aria-hidden />
+      {result.providerCode === null
+        ? 'BulkSMSBD উত্তর দেয়নি, একটু পরে আবার চেষ্টা করুন'
+        : `BulkSMSBD key নেয়নি (কোড ${result.providerCode})। key আর IP Whitelist দেখুন।`}
+    </p>
   );
 }

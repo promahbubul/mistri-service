@@ -1,5 +1,6 @@
 import type {
   AdminListSmsLogsQuery,
+  CheckSmsSettingsBody,
   SendTestSmsBody,
   UpdateSmsSettingsBody,
 } from '../../contracts/index.ts';
@@ -24,6 +25,16 @@ export function createSmsController(service: SmsService) {
     res.json({ data });
   };
 
+  const viewApiKey: RequestHandler = async (req, res) => {
+    const data = await service.viewApiKey(requireAuth(req).userId, requestMeta(req));
+    res.set('Cache-Control', 'no-store').json({ data });
+  };
+
+  const checkSettings: RequestHandler = async (req, res) => {
+    const data = await service.checkSettings(req.body as CheckSmsSettingsBody);
+    res.set('Cache-Control', 'no-store').json({ data });
+  };
+
   const summary: RequestHandler = async (_req, res) => {
     res.json({ data: await service.summary() });
   };
@@ -41,7 +52,15 @@ export function createSmsController(service: SmsService) {
     res.status(201).json({ data });
   };
 
-  return { getSettings, updateSettings, summary, listLogs, sendTest };
+  return {
+    getSettings,
+    updateSettings,
+    viewApiKey,
+    checkSettings,
+    summary,
+    listLogs,
+    sendTest,
+  };
 }
 
 export type SmsController = ReturnType<typeof createSmsController>;

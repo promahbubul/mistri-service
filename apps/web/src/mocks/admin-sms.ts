@@ -9,7 +9,10 @@ import {
   paginatedResponse,
   SMS_RECHARGE_URL,
   SMS_TEST_MAX_PER_HOUR,
+  checkSmsSettingsBodySchema,
   sendTestSmsBodySchema,
+  smsApiKeyResponseSchema,
+  smsCheckResultSchema,
   smsLogSchema,
   smsSettingsSchema,
   smsSummarySchema,
@@ -36,6 +39,8 @@ const settings: SmsSettings = {
   source: 'ADMIN',
   canStoreKey: true,
 };
+/** Made-up key (AGENTS.md hard rule 3); its last 4 match apiKeyHint. */
+let apiKey = 'MockKey00000000000Ab12';
 let balance = 9_965;
 let nextId = 9_500;
 
@@ -78,11 +83,31 @@ export const adminSmsSettings = (): MockResult =>
 export function updateAdminSmsSettings(input: unknown): MockResult {
   const body = updateSmsSettingsBodySchema.safeParse(input);
   if (!body.success) return validationError(body.error.issues);
-  const { apiKey, ...rest } = body.data;
+  const { apiKey: newKey, ...rest } = body.data;
   Object.assign(settings, rest, { source: 'ADMIN' });
   if (body.data.senderId !== undefined) settings.senderId = body.data.senderId;
-  if (apiKey) Object.assign(settings, { apiKeySet: true, apiKeyHint: apiKey.slice(-4) });
+  if (newKey) {
+    apiKey = newKey;
+    Object.assign(settings, { apiKeySet: true, apiKeyHint: newKey.slice(-4) });
+  }
   return ok(dataResponse(smsSettingsSchema), { data: settings });
+}
+
+export const adminSmsApiKey = (): MockResult =>
+  ok(dataResponse(smsApiKeyResponseSchema), {
+    data: { apiKey: settings.apiKeySet ? apiKey : null },
+  });
+
+/** A key that starts with "Bad" is refused, any other is taken. */
+export function checkAdminSmsKey(input: unknown): MockResult {
+  const body = checkSmsSettingsBodySchema.safeParse(input);
+  if (!body.success) return validationError(body.error.issues);
+  const key = body.data.apiKey ?? (settings.apiKeySet ? apiKey : null);
+  if (!key) return fail(409, 'SMS_NOT_CONFIGURED', 'কোনো API key সংরক্ষিত নেই, আগে key দিন');
+  const data = key.startsWith('Bad')
+    ? { ok: false, balance: null, providerCode: 1003 }
+    : { ok: true, balance, providerCode: 202 };
+  return ok(dataResponse(smsCheckResultSchema), { data });
 }
 
 export function adminSmsSummary(): MockResult {
