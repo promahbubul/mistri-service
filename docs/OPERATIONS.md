@@ -97,7 +97,7 @@ hPanel → File Manager থেকে সবচেয়ে নতুন `mistri-
 ## ৩. Rollback (ভুল deploy হলে)
 
 - **প্রতিটা release-এ একটা tag:** production-এ যা গেল, `main`-এর সেই commit-এ `vYYYY.MM.DD` (একই দিনে দুবার হলে `vYYYY.MM.DD-2`)। `git tag v2026.12.20 && git push origin v2026.12.20`।
-- **ফেরার উপায়:** আগের tag থেকে deploy কপি বানিয়ে [DEPLOYMENT.md](DEPLOYMENT.md)-এর একই ধাপে deploy। Hostinger-এর hPanel-এ আগের build আবার চালানোর ব্যবস্থা থাকলে সেটা আরও তাড়াতাড়ি, প্রথম deploy-এর সময় দেখে এখানে লিখে রাখুন। CD চালু হলে (Phase J) `release` branch আগের tag-এ ফিরিয়ে দিলেই হবে।
+- **ফেরার উপায়:** আগের tag থেকে deploy কপি বানিয়ে [DEPLOYMENT.md](DEPLOYMENT.md)-এর একই ধাপে deploy। Hostinger-এর hPanel-এ আগের build আবার চালানোর ব্যবস্থা থাকলে সেটা আরও তাড়াতাড়ি, প্রথম deploy-এর সময় দেখে এখানে লিখে রাখুন। ওয়েব আর API `main` থেকে নিজে থেকে deploy হয়, তাই দ্রুত ফেরার উপায়: ভুল PR-টা GitHub-এ revert করে `main`-এ merge করা।
 - **ডাটাবেস ফেরানো হয় না।** migration শুধু সামনে যায়। আমাদের নিয়মে migration কিছু মোছে না বা নাম বদলায় না (AGENTS.md), তাই পুরনো কোড নতুন DB-তে চলে। এজন্যই নিয়মটা কড়া।
 - **যে migration কিছু মোছে** (অনুমতি নিয়ে): deploy-এর ঠিক আগে হাতে একটা ব্যাকআপ নিন (`bash ~/bin/db-backup.sh`), আর PR-এ লিখে দিন এর পরে rollback মানে ব্যাকআপ থেকে restore।
 - rollback-এর পর কারণ খুঁজে `main`-এ নতুন PR দিয়ে ঠিক করুন। production-এ সরাসরি ফাইল বদলাবেন না।

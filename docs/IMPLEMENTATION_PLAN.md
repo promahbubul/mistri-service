@@ -337,11 +337,11 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 ### Phase J — ডিপ্লয় আর রিলিজ (Sprint 10)
 
 - Hostinger (Premium): দুটো Node.js অ্যাপ, `api.<domain>` আর `<domain>`, Node 24, GitHub থেকে deploy। `www` → মূল ডোমেইনে redirect। TLS Hostinger দেয়। ডাটাবেস Hostinger MySQL (MariaDB), `localhost`। বিস্তারিত [0003](decisions/0003-hostinger-hosting.md)।
-- CD: Hostinger দেখবে `release` branch। `main` থেকে `release`-এ merge করলে deploy। migration (`prisma migrate deploy`) চলবে ডিপ্লয়ের আগে। মনোরেপোর root directory আর build command এখানে যাচাই করা হবে।
+- CD: ওয়েব আর API দুটোই `main`-এ merge হলে নিজে থেকে deploy হয় (M24, M26)। production DB-র migration হাতে, API merge-এর **আগে** (`prisma migrate deploy`)। ধাপ [DEPLOYMENT.md](DEPLOYMENT.md)-এ।
 - Cron: hPanel-এ কাজগুলো `curl` দিয়ে `/internal/cron/<job>` ডাকবে, হেডারে `X-Cron-Secret`। দুটো কাজ, `commission-reminder` (ঢাকা ১০টা) আর `cleanup` (ঢাকা রাত ৩টা); নিয়ম `system.ts`-এ (M16), hPanel-এর ধাপ [DEPLOYMENT.md](DEPLOYMENT.md)-এ।
 - ব্যাকআপ: Hostinger-এর নিজস্ব ব্যাকআপ, সাথে নিয়মিত `mysqldump` বাইরে কোথাও রাখা। **প্রতি মাসে একবার ব্যাকআপ থেকে restore করে দেখা।**
 - মনিটরিং: UptimeRobot (`/health`, `/ready`, ওয়েব), লগ hPanel-এ। Uptime Kuma-র নিজের সার্ভার লাগে, Hostinger-এ চলে না। Sentry পরে আলাদা সিদ্ধান্তে। ধাপ [OPERATIONS.md](OPERATIONS.md)-এ।
-- মোবাইল: EAS Build → প্রথমে Play Console-এর internal testing, তারপর closed testing, তারপর production।
+- মোবাইল: EAS Build, Expo organization `mistri24seven`। এখন শুধু test-এর APK (`preview` profile), Play Store-এ দেওয়া হচ্ছে না। ধাপ [DEPLOYMENT.md](DEPLOYMENT.md)-এর "মোবাইল অ্যাপ" অংশে।
 
 ### Phase K — ফুলবাড়িয়ায় লঞ্চ
 
