@@ -25,6 +25,27 @@ export class SmsError extends Error {
   }
 }
 
+const BULKSMSBD_BALANCE_URL = 'https://bulksmsbd.net/api/getBalanceApi';
+
+/**
+ * The account balance in poisha. Their API only takes the key in the query string, so this URL
+ * must never be logged.
+ */
+export async function getBulkSmsBdBalance(
+  config: Pick<BulkSmsBdConfig, 'apiKey'>,
+  fetchImpl: typeof fetch = fetch,
+): Promise<number> {
+  const url = `${BULKSMSBD_BALANCE_URL}?${new URLSearchParams({ api_key: config.apiKey })}`;
+  const response = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const result = (await response.json().catch(() => null)) as {
+    response_code?: unknown;
+    balance?: unknown;
+  } | null;
+  const code = typeof result?.response_code === 'number' ? result.response_code : null;
+  if (code !== BULKSMSBD_OK || typeof result?.balance !== 'number') throw new SmsError(code);
+  return Math.round(result.balance * 100);
+}
+
 /** The gateway when SMS_PROVIDER=bulksmsbd, else null (decision 0007's default OTP stays). */
 export function smsConfigFromEnv(
   env: Pick<Env, 'SMS_PROVIDER' | 'SMS_API_KEY' | 'SMS_SENDER_ID'>,

@@ -27,9 +27,9 @@ import {
   signAccessToken,
 } from '../../lib/tokens.ts';
 import { AppError } from '../../shared/app-error.ts';
-import type { SmsSender } from '../../lib/sms.ts';
 import type { Storage } from '../../lib/storage.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';
+import type { SmsService } from '../sms/sms.service.ts';
 
 import { toAuthUser } from './auth-user.ts';
 
@@ -45,8 +45,11 @@ export interface AuthServiceDeps {
   prisma: PrismaClient;
   env: Pick<Env, 'JWT_ACCESS_SECRET' | 'BCRYPT_COST' | 'DEFAULT_OTP'>;
   storage: Pick<Storage, 'tryPublicUrl'>;
-  /** SMS OTP (decision 0009). Null: nothing is sent and DEFAULT_OTP works (decision 0007). */
-  sms?: SmsSender | null;
+  /**
+   * SMS OTP (decision 0009), as the admin or the env set it. Null, or SMS off: nothing is sent
+   * and DEFAULT_OTP works (decision 0007).
+   */
+  sms?: Pick<SmsService, 'isOn' | 'send' | 'markVerified'> | null;
 }
 
 const invalidCredentials = () =>
@@ -71,6 +74,7 @@ const smsFailed = () =>
   new AppError(502, 'SMS_SEND_FAILED', 'SMS পাঠানো যায়নি, একটু পরে আবার চেষ্টা করুন');
 
 const OTP_KEEP_MS = 24 * 60 * 60_000;
+const SMS_PURPOSE_OF = { REGISTER: 'OTP_REGISTER', RESET_PASSWORD: 'OTP_RESET_PASSWORD' } as const;
 
 /** Thrown inside the rotation transaction when another request already used the token. */
 class RefreshTokenReused extends Error {}
@@ -132,7 +136,7 @@ export function createAuthService({ prisma, env, storage, sms = null }: AuthServ
    * and OTP_MAX_ATTEMPTS. A right code is used up; a wrong one counts a try.
    */
   async function checkOtp(phone: string, purpose: OtpPurpose, otp: string): Promise<void> {
-    if (!sms) {
+    if (!sms || !(await sms.isOn())) {
       if (!sameText(otp, env.DEFAULT_OTP)) throw invalidOtp();
       return;
     }
@@ -154,10 +158,15 @@ export function createAuthService({ prisma, env, storage, sms = null }: AuthServ
       data: { consumedAt: new Date() },
     });
     if (used.count !== 1) throw otpExpired();
+    await sms.markVerified(phone, SMS_PURPOSE_OF[purpose]);
   }
 
   /** A new code by SMS, within OTP_RESEND_SECONDS and OTP_MAX_PER_HOUR per phone. */
-  async function sendCode(sender: SmsSender, phone: string, purpose: OtpPurpose) {
+  async function sendCode(
+    sender: NonNullable<AuthServiceDeps['sms']>,
+    phone: string,
+    purpose: OtpPurpose,
+  ) {
     const now = Date.now();
     await prisma.otpCode.deleteMany({ where: { createdAt: { lt: new Date(now - OTP_KEEP_MS) } } });
     const recent = await prisma.otpCode.findMany({
@@ -183,7 +192,7 @@ export function createAuthService({ prisma, env, storage, sms = null }: AuthServ
     });
     try {
       // BulkSMSBD asks OTP texts to read "Your {Brand} OTP is XXXX".
-      await sender.send(phone, `Your Mistri 24/7 OTP is ${code}`);
+      await sender.send(phone, `Your Mistri 24/7 OTP is ${code}`, SMS_PURPOSE_OF[purpose]);
     } catch {
       await prisma.otpCode.delete({ where: { id: row.id } });
       throw smsFailed();
@@ -212,7 +221,7 @@ export function createAuthService({ prisma, env, storage, sms = null }: AuthServ
       });
       if (body.purpose === 'REGISTER' && user) throw phoneTaken();
       if (body.purpose === 'RESET_PASSWORD' && !user) throw noAccount();
-      if (!sms) return { sent: false };
+      if (!sms || !(await sms.isOn())) return { sent: false };
       await sendCode(sms, body.phone, body.purpose);
       return { sent: true, resendAfterSeconds: OTP_RESEND_SECONDS };
     },

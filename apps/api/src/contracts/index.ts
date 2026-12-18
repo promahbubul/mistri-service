@@ -16,6 +16,7 @@ export * from './payments.ts';
 export * from './reports.ts';
 export * from './reviews.ts';
 export * from './shop.ts';
+export * from './sms.ts';
 export * from './system.ts';
 export * from './uploads.ts';
 export * from './worker-dashboard.ts';
