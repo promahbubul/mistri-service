@@ -28,18 +28,20 @@ export function AdminBookingDetailPage() {
 }
 
 /** One booking for the admin: both phone numbers, who could do it, and the admin's moves. */
-function AdminBookingDetail({ id }: { id: string }) {
+export function AdminBookingDetail({ id, inDialog = false }: { id: string; inDialog?: boolean }) {
   const query = useBooking(id);
 
   return (
     <div className="flex flex-col gap-4">
-      <Link
-        href="/admin/bookings"
-        className="flex w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        সব বুকিং
-      </Link>
+      {inDialog ? null : (
+        <Link
+          href="/admin/bookings"
+          className="flex w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          সব বুকিং
+        </Link>
+      )}
       {query.data ? (
         <Details booking={query.data} />
       ) : query.isError ? (

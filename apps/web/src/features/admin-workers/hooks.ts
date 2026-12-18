@@ -57,3 +57,14 @@ export function useChangeWorkerStatus() {
     },
   });
 }
+
+export function useUpdateAdminWorker() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminWorkersApi.update,
+    onSuccess: (worker) => {
+      queryClient.setQueryData(queryKeys.detail(worker.id), worker);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.lists });
+    },
+  });
+}

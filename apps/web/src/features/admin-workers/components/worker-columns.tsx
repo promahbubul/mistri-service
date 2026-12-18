@@ -4,6 +4,7 @@ import { Star } from 'lucide-react';
 import Link from 'next/link';
 
 import { Avatar } from '@/components/ui/avatar';
+import { detailHref } from '@/components/ui/detail-dialog';
 import { formatDate } from '@/lib/format';
 
 import { WorkerStatusBadge } from './worker-status-badge';
@@ -19,7 +20,8 @@ export const workerColumns = [
     header: 'মিস্ত্রী',
     cell: ({ row }) => (
       <Link
-        href={`/admin/workers/${row.original.id}`}
+        scroll={false}
+        href={detailHref('/admin/workers', row.original.id)}
         className="flex items-center gap-3 font-medium hover:text-primary"
       >
         <Avatar src={row.original.avatarUrl} name={row.original.name} className="size-9" />

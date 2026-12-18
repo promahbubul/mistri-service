@@ -33,17 +33,19 @@ export function AdminOrderDetailPage() {
   return <AdminOrderDetail key={id} id={id} />;
 }
 
-function AdminOrderDetail({ id }: { id: string }) {
+export function AdminOrderDetail({ id, inDialog = false }: { id: string; inDialog?: boolean }) {
   const query = useAdminOrder(id);
   return (
     <div className="flex flex-col gap-4">
-      <Link
-        href="/admin/orders"
-        className="flex w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        সব অর্ডার
-      </Link>
+      {inDialog ? null : (
+        <Link
+          href="/admin/orders"
+          className="flex w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          সব অর্ডার
+        </Link>
+      )}
       {query.data ? (
         <Details order={query.data} />
       ) : query.isError ? (

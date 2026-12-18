@@ -38,7 +38,7 @@ export function AdminComplaintsView() {
   const complaints = pager.rows;
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <StatusTabs
         label="কোন অভিযোগ দেখবেন"
         value={status}
@@ -49,7 +49,7 @@ export function AdminComplaintsView() {
       />
 
       {list.isPending ? (
-        <ul aria-busy className="flex flex-col gap-3">
+        <ul aria-busy className="grid gap-3 xl:grid-cols-2">
           {Array.from({ length: 3 }, (_, i) => (
             <li key={i} className="h-52 animate-pulse rounded-xl bg-muted" />
           ))}
@@ -68,7 +68,7 @@ export function AdminComplaintsView() {
         />
       ) : (
         <>
-          <ul className="flex flex-col gap-3">
+          <ul className="grid items-start gap-3 xl:grid-cols-2">
             {complaints.map((complaint) => (
               <li key={complaint.id}>
                 <ComplaintCard complaint={complaint} />

@@ -92,7 +92,7 @@ export function RowActionLink({
           {children}
         </a>
       ) : (
-        <Link href={href}>
+        <Link href={href} scroll={false}>
           {Icon ? <Icon className="size-4" aria-hidden /> : null}
           {children}
         </Link>

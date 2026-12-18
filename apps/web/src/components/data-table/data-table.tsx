@@ -150,7 +150,8 @@ export function DataTable<TData>({
                           if (!event.currentTarget.contains(target)) return;
                           // Buttons, links and switches inside the row do their own thing.
                           if (target.closest('a,button,input,label')) return;
-                          router.push(href);
+                          // A detail panel (`?view=`) opens over the list where it is.
+                          router.push(href, { scroll: !href.includes('?') });
                         }
                       : undefined
                   }

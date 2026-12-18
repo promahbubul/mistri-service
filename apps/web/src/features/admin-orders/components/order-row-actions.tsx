@@ -2,6 +2,7 @@
 
 import { canReviewOrderPayment, type AdminOrder, type OrderAction } from '@/contracts';
 import { BadgeCheck, Eye, Phone } from 'lucide-react';
+import { detailHref } from '@/components/ui/detail-dialog';
 import { useState } from 'react';
 
 import {
@@ -24,7 +25,7 @@ export function OrderRowActions({ order }: { order: AdminOrder }) {
   const detail = useAdminOrder(order.id, opened);
   const full = detail.data;
   const action = full && chosen && full.actions.includes(chosen) ? chosen : null;
-  const href = `/admin/orders/${order.id}`;
+  const href = detailHref('/admin/orders', order.id);
 
   return (
     <>

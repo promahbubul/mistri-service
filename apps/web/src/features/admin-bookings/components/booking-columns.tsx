@@ -1,5 +1,6 @@
 import { formatTaka, type BookingSummary } from '@/contracts';
 import { createColumnHelper } from '@tanstack/react-table';
+import { detailHref } from '@/components/ui/detail-dialog';
 import Link from 'next/link';
 
 import { BookingStatusBadge } from '@/features/bookings/components/status-badge';
@@ -16,7 +17,8 @@ export const bookingColumns = [
     header: 'বুকিং নম্বর',
     cell: ({ row, getValue }) => (
       <Link
-        href={`/admin/bookings/${row.original.id}`}
+        scroll={false}
+        href={detailHref('/admin/bookings', row.original.id)}
         className="font-mono font-medium text-primary hover:underline"
       >
         {getValue()}

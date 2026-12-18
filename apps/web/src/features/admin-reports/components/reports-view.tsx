@@ -67,12 +67,16 @@ export function ReportsView() {
   };
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <section aria-labelledby="report-type" className="flex flex-col gap-3">
         <h2 id="report-type" className="text-lg font-semibold">
           কোন রিপোর্ট
         </h2>
-        <div role="group" aria-labelledby="report-type" className="grid gap-3 sm:grid-cols-2">
+        <div
+          role="group"
+          aria-labelledby="report-type"
+          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+        >
           {REPORT_TYPES.map((value) => {
             const { icon: Icon, covers } = REPORTS[value];
             return (
