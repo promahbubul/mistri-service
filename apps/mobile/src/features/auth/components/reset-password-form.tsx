@@ -8,9 +8,7 @@ import { FormError } from '@/components/form/form-error';
 import { FormTextField } from '@/components/form/text-field';
 import { Button } from '@/components/ui/button';
 
-import { toApiError } from '@/lib/api-error';
-
-import { applyApiError } from '../errors';
+import { applyApiError, authErrorMessage } from '../errors';
 import { useResetPassword, useSendOtp } from '../hooks';
 
 import { OtpField, type OtpReply } from './otp-field';
@@ -60,7 +58,7 @@ export function ResetPasswordForm() {
       { phone, purpose: 'RESET_PASSWORD' },
       {
         onSuccess: (data) => setOtpReply({ ...data, at: Date.now() }),
-        onError: (error) => setFormError(toApiError(error).message),
+        onError: (error) => setFormError(authErrorMessage(error)),
       },
     );
   };

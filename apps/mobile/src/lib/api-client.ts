@@ -3,7 +3,7 @@
  * Authorization header; on a 401 the refresh token (sent in the body, mobile only) gets a new
  * pair once, and the request is retried. If that fails too, the session is over.
  */
-import { authTokensResponseSchema, dataResponse } from '@/contracts';
+import { authTokensResponseSchema, dataResponse, DEVICE_ID_HEADER } from '@/contracts';
 import axios, {
   create,
   type AxiosAdapter,
@@ -17,6 +17,7 @@ import type { z } from 'zod';
 import { mockAdapter as fakeApiAdapter } from '../mocks/mock-api';
 
 import { ApiError, toApiError, UNKNOWN_ERROR_MESSAGE } from './api-error';
+import { deviceId } from './device-id';
 import { tokenStore } from './token-store';
 
 /** e.g. http://192.168.0.10:5000/api/v1 in development (the phone must reach your computer). */
@@ -65,9 +66,12 @@ export function createApiClient({
     adapter: mockAdapter,
   });
 
-  client.interceptors.request.use((config) => {
+  client.interceptors.request.use(async (config) => {
     const tokens = tokenStore.get();
     if (tokens) config.headers.set('Authorization', `Bearer ${tokens.accessToken}`);
+    // The sign-up guard counts accounts per device.
+    const id = await deviceId();
+    if (id) config.headers.set(DEVICE_ID_HEADER, id);
     return config;
   });
 
