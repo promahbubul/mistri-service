@@ -164,6 +164,26 @@ describe.skipIf(!testDatabaseUrl)('sign-up guard and support contact (integratio
     ]);
   });
 
+  it('reads the user IP through the trusted web server only', async () => {
+    const viaWeb = (target: Express) =>
+      request(target)
+        .post('/api/v1/auth/otp')
+        .set('X-Forwarded-For', '203.0.113.5, 198.51.100.9')
+        .send({ phone: phoneN(1), purpose: 'REGISTER' });
+    await viaWeb(app);
+    expect((await prisma.otpCode.findFirstOrThrow()).ip).toBe('198.51.100.9');
+
+    await prisma.otpCode.deleteMany();
+    const trusting = createApp({
+      env: { ...testEnv, TRUSTED_PROXY_IPS: ['198.51.100.9'] },
+      logger: testLogger,
+      prisma,
+      sms: { send: async () => undefined },
+    });
+    await viaWeb(trusting);
+    expect((await prisma.otpCode.findFirstOrThrow()).ip).toBe('203.0.113.5');
+  });
+
   it('refuses a bad block value', async () => {
     const res = await request(app)
       .post('/api/v1/admin/access-blocks')

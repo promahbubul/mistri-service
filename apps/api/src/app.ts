@@ -100,7 +100,7 @@ export type AppEnv = Pick<
   Env,
   'NODE_ENV' | 'CORS_ORIGINS' | 'JWT_ACCESS_SECRET' | 'BCRYPT_COST' | 'CRON_SECRET' | 'DEFAULT_OTP'
 > &
-  Partial<Pick<Env, 'OTP_WEB_DOMAIN'>>;
+  Partial<Pick<Env, 'OTP_WEB_DOMAIN' | 'TRUSTED_PROXY_IPS'>>;
 
 export interface AppDeps {
   env: AppEnv;
@@ -140,8 +140,14 @@ export function createApp({
 }: AppDeps): Express {
   const app = express();
 
-  // Hostinger runs the app behind one proxy: trust it so req.ip is the client's address.
-  app.set('trust proxy', 1);
+  // Hostinger runs the app behind one proxy: trust it so req.ip is the client's address. The
+  // website's server (TRUSTED_PROXY_IPS) forwards for its users, so it is trusted too.
+  const trustedProxies = new Set(env.TRUSTED_PROXY_IPS ?? []);
+  app.set(
+    'trust proxy',
+    (address: string, hop: number) =>
+      hop === 0 || trustedProxies.has(address.replace(/^::ffff:/, '')),
+  );
 
   app.use(requestId);
   app.use(
