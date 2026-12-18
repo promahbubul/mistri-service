@@ -8,6 +8,7 @@ import {
   NOTIFICATION_RECIPIENTS,
   NOTIFICATION_RETENTION_DAYS,
   PUSH_TOKEN_STALE_DAYS,
+  SMS_LOG_RETENTION_DAYS,
   REFRESH_TOKEN_RETENTION_DAYS,
   buildNotification,
   cleanupCutoffs,
@@ -63,6 +64,7 @@ describe('cutoffs', () => {
       REFRESH_TOKEN_RETENTION_DAYS * DAY_MS,
     );
     expect(NOW.getTime() - cutoffs.pushTokensBefore.getTime()).toBe(PUSH_TOKEN_STALE_DAYS * DAY_MS);
+    expect(NOW.getTime() - cutoffs.smsLogsBefore.getTime()).toBe(SMS_LOG_RETENTION_DAYS * DAY_MS);
   });
 
   it('starts the reminder day at Dhaka midnight', () => {

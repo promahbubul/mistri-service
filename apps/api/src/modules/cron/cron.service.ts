@@ -113,7 +113,7 @@ export function createCronService({ prisma, notifier, now = () => new Date() }: 
   async function cleanup(at: Date) {
     const cutoffs = cleanupCutoffs(at);
     const take = CRON_BATCH_SIZE + 1;
-    const [notifications, refreshTokens, pushTokens] = await Promise.all([
+    const [notifications, refreshTokens, pushTokens, smsLogs] = await Promise.all([
       prisma.notification
         .findMany({
           where: { createdAt: { lt: cutoffs.notificationsBefore } },
@@ -140,17 +140,28 @@ export function createCronService({ prisma, notifier, now = () => new Date() }: 
           take,
         })
         .then(batch),
+      prisma.smsLog
+        .findMany({
+          where: { createdAt: { lt: cutoffs.smsLogsBefore } },
+          select: { id: true },
+          take,
+        })
+        .then(batch),
     ]);
-    const [deletedNotifications, deletedRefreshTokens, deletedPushTokens] = await Promise.all([
-      prisma.notification.deleteMany({ where: { id: { in: notifications.ids } } }),
-      prisma.refreshToken.deleteMany({ where: { id: { in: refreshTokens.ids } } }),
-      prisma.pushToken.deleteMany({ where: { id: { in: pushTokens.ids } } }),
-    ]);
+    const [deletedNotifications, deletedRefreshTokens, deletedPushTokens, deletedSmsLogs] =
+      await Promise.all([
+        prisma.notification.deleteMany({ where: { id: { in: notifications.ids } } }),
+        prisma.refreshToken.deleteMany({ where: { id: { in: refreshTokens.ids } } }),
+        prisma.pushToken.deleteMany({ where: { id: { in: pushTokens.ids } } }),
+        prisma.smsLog.deleteMany({ where: { id: { in: smsLogs.ids } } }),
+      ]);
     return {
       notificationsDeleted: deletedNotifications.count,
       refreshTokensDeleted: deletedRefreshTokens.count,
       pushTokensDeleted: deletedPushTokens.count,
-      hasMore: notifications.hasMore || refreshTokens.hasMore || pushTokens.hasMore,
+      smsLogsDeleted: deletedSmsLogs.count,
+      hasMore:
+        notifications.hasMore || refreshTokens.hasMore || pushTokens.hasMore || smsLogs.hasMore,
     };
   }
 
