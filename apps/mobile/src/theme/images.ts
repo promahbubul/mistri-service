@@ -6,7 +6,8 @@ type Asset = number;
 
 export const images = {
   brand: {
-    logoMark: require('../../assets/images/brand/logo-mark.png') as Asset,
+    /** The full logo: house, hammer, name and the 24/7 clock (transparent background). */
+    logo: require('../../assets/images/brand/logo.webp') as Asset,
   },
   /** Big round shortcuts on the customer home screen. */
   actions: {

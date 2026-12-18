@@ -5,22 +5,16 @@ import { Text } from '@/components/ui/text';
 import { spacing } from '@/theme';
 import { images } from '@/theme/images';
 
-/** Logo and name at the top of the login and register screens. */
+/** The logo (it carries the name) at the top of the login and register screens. */
 export function BrandHeader() {
   return (
     <View style={styles.brand}>
       <Image
-        source={images.brand.logoMark}
+        source={images.brand.logo}
         style={styles.logo}
         contentFit="contain"
-        accessibilityLabel="মিস্ত্রী ২৪/৭ লোগো"
+        accessibilityLabel="মিস্ত্রী ২৪/৭"
       />
-      <Text variant="title" color="primary">
-        মিস্ত্রী{' '}
-        <Text variant="title" color="action">
-          ২৪/৭
-        </Text>
-      </Text>
       <Text color="textMuted">যাচাই করা মিস্ত্রী, ঘরে বসেই</Text>
     </View>
   );
@@ -28,5 +22,6 @@ export function BrandHeader() {
 
 const styles = StyleSheet.create({
   brand: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.lg },
-  logo: { width: 72, height: 72, marginBottom: spacing.sm },
+  // The picture is 714 x 391.
+  logo: { width: 220, height: 120, marginBottom: spacing.sm },
 });
