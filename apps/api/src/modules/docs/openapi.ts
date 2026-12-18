@@ -1,4 +1,11 @@
 import {
+  accessBlockSchema,
+  accessSettingsSchema,
+  adminCreateCustomerBodySchema,
+  adminCreateCustomerResponseSchema,
+  adminListAccessBlocksQuerySchema,
+  createAccessBlockBodySchema,
+  supportContactSchema,
   ORDER_ACTIONS,
   ORDER_ACTION_ROUTES,
   adminListOrdersQuerySchema,
@@ -297,6 +304,18 @@ export function buildOpenApiDocument(): OpenApiDocument {
         content: json(paginatedResponse(adminCustomerSchema)),
       },
       ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/users',
+    tags: ['admin'],
+    summary: 'Open a customer account (no OTP or sign-up limit); one-time password (ADMIN)',
+    security: bearer,
+    request: { body: { content: json(adminCreateCustomerBodySchema) } },
+    responses: {
+      201: ok('The account and its temporary password', adminCreateCustomerResponseSchema),
+      ...errors(400, 401, 403, 409),
     },
   });
   registry.registerPath({
@@ -1102,6 +1121,62 @@ export function buildOpenApiDocument(): OpenApiDocument {
       201: ok('The log row', smsLogSchema.nullable()),
       ...errors(400, 401, 403, 409, 429),
     },
+  });
+
+  // Sign-up guard and support contact
+  registry.registerPath({
+    method: 'get',
+    path: '/support-contact',
+    tags: ['auth'],
+    summary: 'The number to call when an OTP or reset limit is reached (public)',
+    responses: { 200: ok('The support number, or null', supportContactSchema) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/settings/access',
+    tags: ['admin'],
+    summary: 'Support number and sign-up limits (ADMIN)',
+    security: bearer,
+    responses: { 200: ok('The settings in use', accessSettingsSchema), ...errors(401, 403) },
+  });
+  registry.registerPath({
+    method: 'put',
+    path: '/admin/settings/access',
+    tags: ['admin'],
+    summary: 'Save the support number and sign-up limits, audit logged (ADMIN)',
+    security: bearer,
+    request: { body: { content: json(accessSettingsSchema) } },
+    responses: { 200: ok('The new settings', accessSettingsSchema), ...errors(400, 401, 403) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/access-blocks',
+    tags: ['admin'],
+    summary: 'Blocked and allowed phones, devices and IPs, newest first (ADMIN)',
+    security: bearer,
+    request: { query: adminListAccessBlocksQuerySchema },
+    responses: {
+      200: { description: 'One page', content: json(paginatedResponse(accessBlockSchema)) },
+      ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/access-blocks',
+    tags: ['admin'],
+    summary: 'Block or allow a phone, device or IP; replaces the same value, audit logged (ADMIN)',
+    security: bearer,
+    request: { body: { content: json(createAccessBlockBodySchema) } },
+    responses: { 201: ok('The saved row', accessBlockSchema), ...errors(400, 401, 403) },
+  });
+  registry.registerPath({
+    method: 'delete',
+    path: '/admin/access-blocks/{id}',
+    tags: ['admin'],
+    summary: 'Lift a block or an allow, audit logged (ADMIN)',
+    security: bearer,
+    request: { params: z.object({ id: idSchema }) },
+    responses: { 204: { description: 'Removed' }, ...errors(400, 401, 403, 404) },
   });
 
   // Mistri Shop: products and settings (Phase S, decision 0006)

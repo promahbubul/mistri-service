@@ -63,6 +63,9 @@ export type AuditAction =
   | 'SETTLEMENT_REJECTED'
   | 'SETTING_UPDATED'
   | 'SMS_TEST_SENT'
+  | 'USER_CREATED'
+  | 'ACCESS_BLOCK_CREATED'
+  | 'ACCESS_BLOCK_REMOVED'
   | 'REVIEW_CREATED'
   | 'COMPLAINT_STATUS_CHANGED'
   | 'PRODUCT_CREATED'
@@ -105,6 +108,9 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   SETTLEMENT_REJECTED: 'পরিশোধ প্রত্যাখ্যান',
   SETTING_UPDATED: 'সেটিং বদল',
   SMS_TEST_SENT: 'টেস্ট SMS পাঠানো',
+  USER_CREATED: 'অ্যাকাউন্ট খোলা (অ্যাডমিন)',
+  ACCESS_BLOCK_CREATED: 'ব্লক যোগ',
+  ACCESS_BLOCK_REMOVED: 'ব্লক তোলা',
   REVIEW_CREATED: 'রিভিউ',
   COMPLAINT_STATUS_CHANGED: 'অভিযোগের অবস্থা বদল',
   PRODUCT_CREATED: 'পণ্য যোগ',
@@ -141,6 +147,7 @@ export const AUDIT_ENTITIES = [
   'Product',
   'Order',
   'SmsLog',
+  'AccessBlock',
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 export const auditEntitySchema = z.enum(AUDIT_ENTITIES).meta({ id: 'AuditEntity' });
@@ -159,6 +166,7 @@ export const AUDIT_ENTITY_LABELS: Record<AuditEntity, string> = {
   Product: 'পণ্য',
   Order: 'অর্ডার',
   SmsLog: 'SMS',
+  AccessBlock: 'ব্লক তালিকা',
 };
 
 // ── Redaction ───────────────────────────────────────────────────────────

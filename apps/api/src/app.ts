@@ -19,6 +19,9 @@ import { notFound } from './middlewares/not-found.ts';
 import { requestId } from './middlewares/request-id.ts';
 import { createAuthController } from './modules/auth/auth.controller.ts';
 import { authRoutes } from './modules/auth/auth.routes.ts';
+import { createAccessController } from './modules/access/access.controller.ts';
+import { accessPublicRoutes, adminAccessRoutes } from './modules/access/access.routes.ts';
+import { createAccessService } from './modules/access/access.service.ts';
 import { createAuditController } from './modules/audit/audit.controller.ts';
 import { adminAuditRoutes } from './modules/audit/audit.routes.ts';
 import { createAuditService } from './modules/audit/audit.service.ts';
@@ -96,7 +99,8 @@ import { createUsersService } from './modules/users/users.service.ts';
 export type AppEnv = Pick<
   Env,
   'NODE_ENV' | 'CORS_ORIGINS' | 'JWT_ACCESS_SECRET' | 'BCRYPT_COST' | 'CRON_SECRET' | 'DEFAULT_OTP'
->;
+> &
+  Partial<Pick<Env, 'OTP_WEB_DOMAIN'>>;
 
 export interface AppDeps {
   env: AppEnv;
@@ -167,7 +171,16 @@ export function createApp({
     sender: sms,
     fetchImpl: smsFetch,
   });
-  const authService = createAuthService({ prisma, env, storage, sms: smsService });
+  const accessService = createAccessService({ prisma });
+  const accessController = createAccessController(accessService);
+  app.use('/api/v1', accessPublicRoutes(accessController));
+  const authService = createAuthService({
+    prisma,
+    env,
+    storage,
+    sms: smsService,
+    access: accessService,
+  });
   app.use('/api/v1/auth', authRoutes(createAuthController(authService, env)));
 
   const authenticate = createAuthenticate({ prisma, env });
@@ -251,6 +264,7 @@ export function createApp({
     adminStatsRoutes(createStatsController(createStatsService({ prisma, storage })), authenticate),
   );
   app.use('/api/v1/admin/sms', adminSmsRoutes(createSmsController(smsService), authenticate));
+  app.use('/api/v1/admin', adminAccessRoutes(accessController, authenticate));
   app.use(
     '/api/v1/admin/audit-logs',
     adminAuditRoutes(createAuditController(createAuditService({ prisma })), authenticate),

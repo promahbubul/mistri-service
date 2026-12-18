@@ -1,3 +1,4 @@
+export * from './access';
 export * from './admin-stats';
 export * from './audit';
 export * from './auth';

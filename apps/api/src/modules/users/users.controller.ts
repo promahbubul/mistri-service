@@ -1,4 +1,6 @@
 import type {
+  AdminCreateCustomerBody,
+  AdminCreateCustomerResponse,
   AdminCustomer,
   AdminListCustomersQuery,
   AdminResetPasswordResponse,
@@ -58,5 +60,22 @@ export function createUsersController(service: UsersService, env: Pick<Env, 'NOD
     res.json({ data });
   };
 
-  return { getMe, updateMe, changePassword, adminListCustomers, adminResetPassword };
+  const adminCreateCustomer: RequestHandler = async (req, res) => {
+    const data: AdminCreateCustomerResponse = await service.adminCreateCustomer(
+      requireAuth(req).userId,
+      req.body as AdminCreateCustomerBody,
+      requestMeta(req),
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(201).json({ data });
+  };
+
+  return {
+    getMe,
+    updateMe,
+    changePassword,
+    adminListCustomers,
+    adminResetPassword,
+    adminCreateCustomer,
+  };
 }

@@ -30,6 +30,9 @@ const pairs: [name: string, prismaEnum: Record<string, string>, sharedValues: re
     ['OtpPurpose', prisma.OtpPurpose, shared.OTP_PURPOSES],
     ['SmsPurpose', prisma.SmsPurpose, shared.SMS_PURPOSES],
     ['SmsStatus', prisma.SmsStatus, shared.SMS_STATUSES],
+    ['AccessBlockKind', prisma.AccessBlockKind, shared.ACCESS_BLOCK_KINDS],
+    ['AccessBlockEffect', prisma.AccessBlockEffect, shared.ACCESS_BLOCK_EFFECTS],
+    ['AccessBlockReason', prisma.AccessBlockReason, shared.ACCESS_BLOCK_REASONS],
   ];
 
 describe('Prisma enums ↔ src/contracts', () => {

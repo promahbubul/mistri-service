@@ -1,8 +1,10 @@
 import { randomInt } from 'node:crypto';
 
-import type { Prisma, PrismaClient } from '../../db/index.ts';
+import { Prisma, type PrismaClient } from '../../db/index.ts';
 import {
   idSchema,
+  type AdminCreateCustomerBody,
+  type AdminCreateCustomerResponse,
   type AdminCustomer,
   type AdminListCustomersQuery,
   type AuthUser,
@@ -206,6 +208,63 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
         });
       });
       return { temporaryPassword };
+    },
+
+    /**
+     * POST /admin/users: a customer account opened by an admin, with no OTP or sign-up limit.
+     * The temporary password is returned once and must be changed at the first login.
+     */
+    async adminCreateCustomer(
+      adminId: string,
+      body: AdminCreateCustomerBody,
+      meta: RequestMeta,
+    ): Promise<AdminCreateCustomerResponse> {
+      const temporaryPassword = generateTemporaryPassword();
+      const passwordHash = await bcrypt.hash(temporaryPassword, env.BCRYPT_COST);
+      try {
+        const user = await prisma.$transaction(async (tx) => {
+          const created = await tx.user.create({
+            data: {
+              phone: body.phone,
+              name: body.name,
+              passwordHash,
+              role: 'CUSTOMER',
+              mustChangePassword: true,
+            },
+          });
+          await tx.auditLog.create({
+            data: {
+              actorId: adminId,
+              action: 'USER_CREATED',
+              entity: 'User',
+              entityId: created.id,
+              after: { phone: created.phone, name: created.name, role: created.role },
+              ip: meta.ip,
+              userAgent: meta.userAgent,
+            },
+          });
+          return created;
+        });
+        return {
+          customer: {
+            id: user.id,
+            phone: user.phone,
+            name: user.name,
+            status: user.status,
+            avatarUrl: null,
+            createdAt: user.createdAt.toISOString(),
+            lastLoginAt: null,
+            bookingCount: 0,
+            orderCount: 0,
+          },
+          temporaryPassword,
+        };
+      } catch (err) {
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+          throw new AppError(409, 'PHONE_ALREADY_REGISTERED', 'এই নম্বরে আগেই অ্যাকাউন্ট আছে');
+        }
+        throw err;
+      }
     },
   };
 }

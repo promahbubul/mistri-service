@@ -68,7 +68,7 @@ export function createAuthController(service: AuthService, env: Pick<Env, 'NODE_
   };
 
   const sendOtp: RequestHandler = async (req, res) => {
-    res.json({ data: await service.sendOtp(req.body as SendOtpBody) });
+    res.json({ data: await service.sendOtp(req.body as SendOtpBody, requestMeta(req)) });
   };
 
   const resetPassword: RequestHandler = async (req, res) => {

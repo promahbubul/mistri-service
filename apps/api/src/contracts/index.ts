@@ -1,3 +1,4 @@
+export * from './access.ts';
 export * from './admin-stats.ts';
 export * from './audit.ts';
 export * from './auth.ts';

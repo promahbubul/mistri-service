@@ -5,9 +5,13 @@ import {
   LOGIN_LOCK_MINUTES,
   LOGIN_MAX_FAILED_ATTEMPTS,
   OTP_MAX_ATTEMPTS,
-  OTP_MAX_PER_HOUR,
+  OTP_MAX_PER_DAY,
   OTP_RESEND_SECONDS,
   OTP_TTL_MINUTES,
+  RESET_MAX_PER_MONTH,
+  RESET_REQUEST_GAP_MINUTES,
+  dhakaDayRangeToUtc,
+  dhakaMonthKey,
   type AuthUser,
   type OtpPurpose,
   type LoginBody,
@@ -29,6 +33,7 @@ import {
 import { AppError } from '../../shared/app-error.ts';
 import type { Storage } from '../../lib/storage.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';
+import type { AccessService } from '../access/access.service.ts';
 import type { SmsService } from '../sms/sms.service.ts';
 
 import { toAuthUser } from './auth-user.ts';
@@ -43,13 +48,17 @@ export interface Session {
 
 export interface AuthServiceDeps {
   prisma: PrismaClient;
-  env: Pick<Env, 'JWT_ACCESS_SECRET' | 'BCRYPT_COST' | 'DEFAULT_OTP'>;
+  env: Pick<Env, 'JWT_ACCESS_SECRET' | 'BCRYPT_COST' | 'DEFAULT_OTP'> &
+    Partial<Pick<Env, 'OTP_WEB_DOMAIN'>>;
   storage: Pick<Storage, 'tryPublicUrl'>;
   /**
    * SMS OTP (decision 0009), as the admin or the env set it. Null, or SMS off: nothing is sent
    * and DEFAULT_OTP works (decision 0007).
    */
   sms?: Pick<SmsService, 'isOn' | 'send' | 'markVerified'> | null;
+  /** Sign-up guard (blocks and automatic limits). Null: nothing is checked (unit tests). */
+  access?: Pick<AccessService, 'checkRegisterOtp' | 'checkResetOtp' | 'checkRegister'> | null;
+  now?: () => Date;
 }
 
 const invalidCredentials = () =>
@@ -70,6 +79,14 @@ const otpExpired = () =>
     { path: 'body.otp', message: 'OTP-র মেয়াদ শেষ, নতুন OTP নিন' },
   ]);
 const resendTooSoon = () => new AppError(429, 'OTP_RESEND_TOO_SOON', 'একটু পরে আবার OTP চান');
+const otpLimitReached = () =>
+  new AppError(429, 'OTP_LIMIT_REACHED', 'আজ এই নম্বরে আর OTP পাঠানো যাবে না, সাপোর্টে যোগাযোগ করুন');
+const resetLimitReached = () =>
+  new AppError(
+    429,
+    'RESET_LIMIT_REACHED',
+    'এই মাসে পাসওয়ার্ড রিসেটের সীমা শেষ, সাপোর্টে যোগাযোগ করুন',
+  );
 const smsFailed = () =>
   new AppError(502, 'SMS_SEND_FAILED', 'SMS পাঠানো যায়নি, একটু পরে আবার চেষ্টা করুন');
 
@@ -86,7 +103,14 @@ function isRecentRotation(token: { revokedAt: Date; replacedBy: string | null })
   );
 }
 
-export function createAuthService({ prisma, env, storage, sms = null }: AuthServiceDeps) {
+export function createAuthService({
+  prisma,
+  env,
+  storage,
+  sms = null,
+  access = null,
+  now = () => new Date(),
+}: AuthServiceDeps) {
   // Compared against when the phone is unknown, so both paths take the same time.
   const dummyHash = bcrypt.hashSync(randomBytes(16).toString('hex'), env.BCRYPT_COST);
 
@@ -161,42 +185,79 @@ export function createAuthService({ prisma, env, storage, sms = null }: AuthServ
     await sms.markVerified(phone, SMS_PURPOSE_OF[purpose]);
   }
 
-  /** A new code by SMS, within OTP_RESEND_SECONDS and OTP_MAX_PER_HOUR per phone. */
+  /**
+   * "Forgot password" requests this Dhaka month: reset codes sent less than
+   * RESET_REQUEST_GAP_MINUTES apart are one request. Throws when a new request would pass
+   * RESET_MAX_PER_MONTH (resends inside a request are not counted again).
+   */
+  async function assertResetRoom(phone: string, at: number) {
+    const monthStart = dhakaDayRangeToUtc(
+      `${dhakaMonthKey(new Date(at))}-01`,
+      `${dhakaMonthKey(new Date(at))}-01`,
+    ).start;
+    const sent = await prisma.smsLog.findMany({
+      where: {
+        phone,
+        purpose: 'OTP_RESET_PASSWORD',
+        status: 'SENT',
+        createdAt: { gte: monthStart },
+      },
+      select: { createdAt: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    const gap = RESET_REQUEST_GAP_MINUTES * 60_000;
+    let requests = 0;
+    let previous = -Infinity;
+    for (const row of sent) {
+      if (row.createdAt.getTime() - previous > gap) requests += 1;
+      previous = row.createdAt.getTime();
+    }
+    const startsNew = at - previous > gap;
+    if (startsNew && requests >= RESET_MAX_PER_MONTH) throw resetLimitReached();
+  }
+
+  /**
+   * A new code by SMS: at most OTP_MAX_PER_DAY per phone and purpose in 24 hours, each
+   * OTP_RESEND_SECONDS after the last. Returns how many more can be sent.
+   */
   async function sendCode(
     sender: NonNullable<AuthServiceDeps['sms']>,
     phone: string,
     purpose: OtpPurpose,
-  ) {
-    const now = Date.now();
-    await prisma.otpCode.deleteMany({ where: { createdAt: { lt: new Date(now - OTP_KEEP_MS) } } });
+    meta: RequestMeta,
+  ): Promise<number> {
+    const at = now().getTime();
+    await prisma.otpCode.deleteMany({ where: { createdAt: { lt: new Date(at - OTP_KEEP_MS) } } });
     const recent = await prisma.otpCode.findMany({
-      where: { phone, createdAt: { gt: new Date(now - 60 * 60_000) } },
+      where: { phone, purpose, createdAt: { gt: new Date(at - OTP_KEEP_MS) } },
       select: { createdAt: true },
       orderBy: { createdAt: 'desc' },
     });
+    if (recent.length >= OTP_MAX_PER_DAY) throw otpLimitReached();
     const last = recent[0]?.createdAt.getTime();
-    if (
-      recent.length >= OTP_MAX_PER_HOUR ||
-      (last !== undefined && now - last < OTP_RESEND_SECONDS * 1000)
-    ) {
-      throw resendTooSoon();
-    }
+    if (last !== undefined && at - last < OTP_RESEND_SECONDS * 1000) throw resendTooSoon();
+    if (purpose === 'RESET_PASSWORD') await assertResetRoom(phone, at);
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     const row = await prisma.otpCode.create({
       data: {
         phone,
         purpose,
         codeHash: hashOtp(phone, purpose, code),
-        expiresAt: new Date(now + OTP_TTL_MINUTES * 60_000),
+        expiresAt: new Date(at + OTP_TTL_MINUTES * 60_000),
+        deviceId: meta.deviceId ?? null,
+        ip: meta.ip,
       },
     });
     try {
       // BulkSMSBD asks OTP texts to read "Your {Brand} OTP is XXXX".
-      await sender.send(phone, `Your Mistri 24/7 OTP is ${code}`, SMS_PURPOSE_OF[purpose]);
+      // The last line lets the browser read the code itself (WebOTP), when the domain is set.
+      const webOtp = env.OTP_WEB_DOMAIN ? `\n\n@${env.OTP_WEB_DOMAIN} #${code}` : '';
+      await sender.send(phone, `Your Mistri 24/7 OTP is ${code}${webOtp}`, SMS_PURPOSE_OF[purpose]);
     } catch {
       await prisma.otpCode.delete({ where: { id: row.id } });
       throw smsFailed();
     }
+    return OTP_MAX_PER_DAY - recent.length - 1;
   }
 
   async function revokeFamily(familyId: string): Promise<void> {
@@ -214,16 +275,19 @@ export function createAuthService({ prisma, env, storage, sms = null }: AuthServ
      * Before sign-up or a forgotten password. Says at once when the phone cannot be used for it.
      * Sends the code by SMS when SMS is on (decision 0009); otherwise the default OTP works.
      */
-    async sendOtp(body: SendOtpBody): Promise<SendOtpResponse> {
+    async sendOtp(body: SendOtpBody, meta: RequestMeta): Promise<SendOtpResponse> {
       const user = await prisma.user.findUnique({
         where: { phone: body.phone },
         select: { id: true },
       });
       if (body.purpose === 'REGISTER' && user) throw phoneTaken();
       if (body.purpose === 'RESET_PASSWORD' && !user) throw noAccount();
+      const who = { phone: body.phone, deviceId: meta.deviceId ?? null, ip: meta.ip };
+      if (body.purpose === 'REGISTER') await access?.checkRegisterOtp(who);
+      else await access?.checkResetOtp(who);
       if (!sms || !(await sms.isOn())) return { sent: false };
-      await sendCode(sms, body.phone, body.purpose);
-      return { sent: true, resendAfterSeconds: OTP_RESEND_SECONDS };
+      const sendsLeft = await sendCode(sms, body.phone, body.purpose, meta);
+      return { sent: true, resendAfterSeconds: OTP_RESEND_SECONDS, sendsLeft };
     },
 
     /**
@@ -269,12 +333,24 @@ export function createAuthService({ prisma, env, storage, sms = null }: AuthServ
 
     /** New CUSTOMER account, after the OTP. Workers apply later through POST /workers/apply. */
     async register(body: RegisterBody, meta: RequestMeta): Promise<Session> {
+      await access?.checkRegister({
+        phone: body.phone,
+        deviceId: meta.deviceId ?? null,
+        ip: meta.ip,
+      });
       await checkOtp(body.phone, 'REGISTER', body.otp);
       const passwordHash = await bcrypt.hash(body.password, env.BCRYPT_COST);
       let user: User;
       try {
         user = await prisma.user.create({
-          data: { phone: body.phone, name: body.name, passwordHash, role: 'CUSTOMER' },
+          data: {
+            phone: body.phone,
+            name: body.name,
+            passwordHash,
+            role: 'CUSTOMER',
+            signupDeviceId: meta.deviceId ?? null,
+            signupIp: meta.ip,
+          },
         });
       } catch (err) {
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {

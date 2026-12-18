@@ -49,6 +49,15 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((value) => value || undefined),
+  /**
+   * The website's domain, e.g. mistri24seven.com. When set, OTP texts end with
+   * "@domain #code" so Chrome on Android fills the code in by itself (WebOTP).
+   */
+  OTP_WEB_DOMAIN: z
+    .string()
+    .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/, 'a domain like example.com')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
   /** Cloudinary (docs/STORAGE.md). Optional outside production: uploads answer 503 without them. */
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
