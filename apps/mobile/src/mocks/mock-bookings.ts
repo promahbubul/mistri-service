@@ -20,6 +20,7 @@ import {
   confirmBookingBodySchema,
   createBookingBodySchema,
   dataResponse,
+  isStaff,
   isUploadKeyOwnedBy,
   listBookingsQuerySchema,
   paginatedResponse,
@@ -276,7 +277,7 @@ export function seedBookings(
 // ── Reading ─────────────────────────────────────────────────────────────
 
 function visibleTo(booking: StoredBooking, viewer: BookingViewer): boolean {
-  if (viewer.role === 'ADMIN') return true;
+  if (isStaff(viewer.role)) return true;
   if (viewer.role === 'CUSTOMER') return booking.customer.id === viewer.userId;
   return booking.worker !== null && booking.worker.id === viewer.workerId;
 }

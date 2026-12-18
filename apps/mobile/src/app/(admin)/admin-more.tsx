@@ -1,3 +1,4 @@
+import { canOpenAdminSection } from '@/contracts';
 import { router } from 'expo-router';
 import {
   FileSpreadsheet,
@@ -18,10 +19,13 @@ import { SignOutButton } from '@/components/sign-out-button';
 import { Card } from '@/components/ui/card';
 import { ListItem } from '@/components/ui/list-item';
 import { Screen } from '@/components/ui/screen';
+import { useSession } from '@/lib/session';
 import { colors } from '@/theme';
 
-/** The rest of the admin's work, and the account. */
+/** The rest of the staff's work, and the account. A manager does not see the money and system screens. */
 export default function AdminMoreScreen() {
+  const { role } = useSession();
+  const admin = canOpenAdminSection(role, 'settings');
   return (
     <Screen title="আরও">
       <AccountCard />
@@ -34,18 +38,22 @@ export default function AdminMoreScreen() {
         />
       </Card>
       <Card>
-        <ListItem
-          title="পরিশোধ যাচাই"
-          subtitle="মিস্ত্রীর পাঠানো কমিশনের টাকা"
-          icon={<ReceiptText size={20} color={colors.primary} />}
-          onPress={() => router.push('/admin-settlements')}
-        />
-        <ListItem
-          title="কমিশন"
-          subtitle="বকেয়া, পরিশোধিত, মওকুফ"
-          icon={<HandCoins size={20} color={colors.primary} />}
-          onPress={() => router.push('/admin-commissions')}
-        />
+        {admin ? (
+          <>
+            <ListItem
+              title="পরিশোধ যাচাই"
+              subtitle="মিস্ত্রীর পাঠানো কমিশনের টাকা"
+              icon={<ReceiptText size={20} color={colors.primary} />}
+              onPress={() => router.push('/admin-settlements')}
+            />
+            <ListItem
+              title="কমিশন"
+              subtitle="বকেয়া, পরিশোধিত, মওকুফ"
+              icon={<HandCoins size={20} color={colors.primary} />}
+              onPress={() => router.push('/admin-commissions')}
+            />
+          </>
+        ) : null}
         <ListItem
           title="অভিযোগ"
           icon={<MessageSquareWarning size={20} color={colors.primary} />}
@@ -73,24 +81,28 @@ export default function AdminMoreScreen() {
           icon={<MapPinned size={20} color={colors.primary} />}
           onPress={() => router.push('/admin-catalog')}
         />
-        <ListItem
-          title="রিপোর্ট"
-          subtitle="বুকিং, কমিশন, মিস্ত্রী, আয়ের Excel ফাইল"
-          icon={<FileSpreadsheet size={20} color={colors.primary} />}
-          onPress={() => router.push('/admin-reports')}
-        />
-        <ListItem
-          title="সেটিংস"
-          subtitle="কমিশনের হার, বকেয়ার সীমা, অ্যাকাউন্ট, ডেলিভারি"
-          icon={<Settings size={20} color={colors.primary} />}
-          onPress={() => router.push('/admin-settings')}
-        />
-        <ListItem
-          title="অডিট লগ"
-          subtitle="কে কখন কী বদলেছে"
-          icon={<History size={20} color={colors.primary} />}
-          onPress={() => router.push('/admin-audit')}
-        />
+        {admin ? (
+          <>
+            <ListItem
+              title="রিপোর্ট"
+              subtitle="বুকিং, কমিশন, মিস্ত্রী, আয়ের Excel ফাইল"
+              icon={<FileSpreadsheet size={20} color={colors.primary} />}
+              onPress={() => router.push('/admin-reports')}
+            />
+            <ListItem
+              title="সেটিংস"
+              subtitle="কমিশনের হার, বকেয়ার সীমা, অ্যাকাউন্ট, ডেলিভারি"
+              icon={<Settings size={20} color={colors.primary} />}
+              onPress={() => router.push('/admin-settings')}
+            />
+            <ListItem
+              title="অডিট লগ"
+              subtitle="কে কখন কী বদলেছে"
+              icon={<History size={20} color={colors.primary} />}
+              onPress={() => router.push('/admin-audit')}
+            />
+          </>
+        ) : null}
       </Card>
       <Card>
         <ListItem

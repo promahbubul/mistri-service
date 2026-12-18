@@ -6,6 +6,7 @@ import {
   ROLE_LABELS,
   formatPhoneLocal,
   formatTaka,
+  isStaff,
   type Booking,
   type BookingAction,
   type BookingStatus,
@@ -91,7 +92,7 @@ export function BookingDetailView({ id }: { id: string }) {
   const [sheet, setSheet] = useState<SheetAction | null>(null);
   const accept = useBookingAction(id, 'ACCEPT');
   const [acceptError, setAcceptError] = useState<string | null>(null);
-  const fallback = role === 'WORKER' ? '/jobs' : role === 'ADMIN' ? '/admin-bookings' : '/bookings';
+  const fallback = role === 'WORKER' ? '/jobs' : isStaff(role) ? '/admin-bookings' : '/bookings';
 
   if (booking.isPending) {
     return (
@@ -119,7 +120,7 @@ export function BookingDetailView({ id }: { id: string }) {
   const data = booking.data;
   // Admin-only actions never reach a customer or worker; keep only what this screen can do.
   // The admin has a bar of their own.
-  const actions = (role === 'ADMIN' ? [] : data.actions)
+  const actions = (isStaff(role) ? [] : data.actions)
     .filter((action) => action === 'ACCEPT' || isSheetAction(action))
     .sort((a, b) => Number(PRIMARY_ACTIONS.includes(b)) - Number(PRIMARY_ACTIONS.includes(a)));
 
@@ -138,7 +139,7 @@ export function BookingDetailView({ id }: { id: string }) {
         </Text>
 
         <StatusCard booking={data} role={role} />
-        {role === 'ADMIN' ? (
+        {isStaff(role) ? (
           <>
             <PersonCard
               title="গ্রাহক"
@@ -175,7 +176,7 @@ export function BookingDetailView({ id }: { id: string }) {
         <Timeline booking={data} />
       </Screen>
 
-      {role === 'ADMIN' ? <AdminBookingActionBar booking={data} /> : null}
+      {isStaff(role) ? <AdminBookingActionBar booking={data} /> : null}
       {actions.length > 0 ? (
         <SafeAreaView edges={['bottom']} style={styles.actionBar}>
           <FormError message={acceptError} />
@@ -363,7 +364,7 @@ function Timeline({ booking }: { booking: Booking }) {
             <Text variant="caption" color="textMuted">
               {formatDateTime(entry.createdAt)}
               {entry.changedBy
-                ? ` · ${entry.changedBy.role === 'ADMIN' ? ROLE_LABELS.ADMIN : (entry.changedBy.name ?? ROLE_LABELS[entry.changedBy.role])}`
+                ? ` · ${isStaff(entry.changedBy.role) ? ROLE_LABELS[entry.changedBy.role] : (entry.changedBy.name ?? ROLE_LABELS[entry.changedBy.role])}`
                 : ''}
             </Text>
             {entry.note ? <Text variant="caption">{entry.note}</Text> : null}

@@ -1,4 +1,10 @@
-import { STATS_CHART_DAYS, formatTaka, toBanglaDigits, type AdminStats } from '@/contracts';
+import {
+  STATS_CHART_DAYS,
+  canOpenAdminSection,
+  formatTaka,
+  toBanglaDigits,
+  type AdminStats,
+} from '@/contracts';
 import { router, type Href } from 'expo-router';
 import {
   AlertTriangle,
@@ -24,6 +30,7 @@ import { StatCard, type StatCardProps } from '@/components/ui/stat-card';
 import { Text } from '@/components/ui/text';
 import { toApiError } from '@/lib/api-error';
 import { formatDate, formatTime } from '@/lib/format';
+import { useSession } from '@/lib/session';
 import { colors, radius, spacing } from '@/theme';
 
 import { useAdminStats } from '../hooks';
@@ -35,6 +42,8 @@ const count = (value: number) => toBanglaDigits(value);
 export function AdminDashboardView() {
   const query = useAdminStats();
   const stats = query.data;
+  // A manager sees the work, not the commission money (decision 0010).
+  const money = canOpenAdminSection(useSession().role, 'commissions');
 
   if (!stats) {
     return (
@@ -92,12 +101,14 @@ export function AdminDashboardView() {
               go({ pathname: '/admin-workers', params: { status: 'PENDING_VERIFICATION' } })
             }
           />
-          <Stat
-            label="যাচাইয়ের অপেক্ষায় পেমেন্ট"
-            value={count(cards.pendingSettlements)}
-            icon={ReceiptText}
-            onPress={() => go('/admin-settlements')}
-          />
+          {money ? (
+            <Stat
+              label="যাচাইয়ের অপেক্ষায় পেমেন্ট"
+              value={count(cards.pendingSettlements)}
+              icon={ReceiptText}
+              onPress={() => go('/admin-settlements')}
+            />
+          ) : null}
         </Pair>
       </Section>
 
@@ -116,20 +127,22 @@ export function AdminDashboardView() {
             onPress={() => go({ pathname: '/admin-bookings', params: { status: 'IN_PROGRESS' } })}
           />
         </Pair>
-        <Pair>
-          <Stat
-            label="মোট বকেয়া কমিশন"
-            value={formatTaka(cards.commissionDueTotal)}
-            tone={cards.commissionDueTotal > 0 ? 'danger' : 'primary'}
-            icon={HandCoins}
-            onPress={() => go('/admin-commissions')}
-          />
-          <Stat
-            label="এই মাসে আদায়"
-            value={formatTaka(cards.commissionCollectedThisMonth)}
-            icon={Wallet}
-          />
-        </Pair>
+        {money ? (
+          <Pair>
+            <Stat
+              label="মোট বকেয়া কমিশন"
+              value={formatTaka(cards.commissionDueTotal)}
+              tone={cards.commissionDueTotal > 0 ? 'danger' : 'primary'}
+              icon={HandCoins}
+              onPress={() => go('/admin-commissions')}
+            />
+            <Stat
+              label="এই মাসে আদায়"
+              value={formatTaka(cards.commissionCollectedThisMonth)}
+              icon={Wallet}
+            />
+          </Pair>
+        ) : null}
       </Section>
 
       {shop ? (

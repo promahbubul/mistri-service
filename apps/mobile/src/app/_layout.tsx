@@ -1,5 +1,6 @@
 import { useFonts } from '@expo-google-fonts/hind-siliguri';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { isStaff } from '@/contracts';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -78,20 +79,23 @@ function RootNavigator() {
         {/* Earnings by month and the commission payments sent. */}
         <Stack.Screen name="earnings" />
       </Stack.Protected>
-      <Stack.Protected guard={role === 'ADMIN' && !mustChangePassword}>
+      <Stack.Protected guard={isStaff(role) && !mustChangePassword}>
         <Stack.Screen name="(admin)" />
         {/* Screens opened from the tabs, full screen on top of them. */}
         <Stack.Screen name="admin-worker" />
         <Stack.Screen name="admin-customers" />
-        <Stack.Screen name="admin-settlements" />
-        <Stack.Screen name="admin-commissions" />
         <Stack.Screen name="admin-complaints" />
         <Stack.Screen name="admin-orders" />
         <Stack.Screen name="admin-order" />
         <Stack.Screen name="admin-products" />
         <Stack.Screen name="admin-product" />
-        <Stack.Screen name="admin-audit" />
         <Stack.Screen name="admin-catalog" />
+      </Stack.Protected>
+      {/* Money, settings, reports and the audit log: the admin only, not the manager (decision 0010). */}
+      <Stack.Protected guard={role === 'ADMIN' && !mustChangePassword}>
+        <Stack.Screen name="admin-settlements" />
+        <Stack.Screen name="admin-commissions" />
+        <Stack.Screen name="admin-audit" />
         <Stack.Screen name="admin-settings" />
         <Stack.Screen name="admin-reports" />
       </Stack.Protected>
