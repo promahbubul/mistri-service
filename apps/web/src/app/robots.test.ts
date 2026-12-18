@@ -10,6 +10,8 @@ describe('robots', () => {
     const { rules, sitemap } = robots();
     expect(rules).toMatchObject({ disallow: expect.arrayContaining(['/admin', '/bookings']) });
     expect(rules).not.toMatchObject({ disallow: expect.arrayContaining(['/api/']) });
+    // /admin already covers its sub-pages: they are not listed one by one.
+    expect(rules).not.toMatchObject({ disallow: expect.arrayContaining(['/admin/staff']) });
     expect(sitemap).toMatch(/\/sitemap\.xml$/);
   });
 

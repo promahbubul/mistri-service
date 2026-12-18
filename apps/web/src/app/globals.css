@@ -198,6 +198,12 @@
   }
 }
 
+/* A side-scrolling row (chips): a thin, quiet bar instead of the big grey one on Windows. */
+@utility scroll-row {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
 @utility shadow-soft {
   box-shadow: var(--shadow-soft);
 }

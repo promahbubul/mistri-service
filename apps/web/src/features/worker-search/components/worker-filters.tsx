@@ -81,7 +81,7 @@ export function WorkerFiltersBar({
       <div
         role="group"
         aria-label="কাজের বিভাগ"
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
+        className="scroll-row -mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
       >
         <button
           type="button"
