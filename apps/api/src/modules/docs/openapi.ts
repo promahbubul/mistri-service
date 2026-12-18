@@ -25,6 +25,12 @@ import {
   reportParamsSchema,
   reportQuerySchema,
   adminListAuditLogsQuerySchema,
+  adminListSmsLogsQuerySchema,
+  sendTestSmsBodySchema,
+  smsLogSchema,
+  smsSettingsSchema,
+  smsSummarySchema,
+  updateSmsSettingsBodySchema,
   adminStatsSchema,
   auditLogSchema,
   adminComplaintSchema,
@@ -1044,6 +1050,57 @@ export function buildOpenApiDocument(): OpenApiDocument {
     responses: {
       200: { description: 'One page', content: json(paginatedResponse(auditLogSchema)) },
       ...errors(400, 401, 403),
+    },
+  });
+
+  // SMS page: gateway settings, balance, log (decision 0009)
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/sms/settings',
+    tags: ['admin'],
+    summary: 'SMS gateway settings; the API key is never returned, only its last 4 (ADMIN)',
+    security: bearer,
+    responses: { 200: ok('The settings in use', smsSettingsSchema), ...errors(401, 403) },
+  });
+  registry.registerPath({
+    method: 'put',
+    path: '/admin/sms/settings',
+    tags: ['admin'],
+    summary: 'Save the gateway; a left-out apiKey keeps the stored one, audit logged (ADMIN)',
+    security: bearer,
+    request: { body: { content: json(updateSmsSettingsBodySchema) } },
+    responses: { 200: ok('The new settings', smsSettingsSchema), ...errors(400, 401, 403) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/sms/summary',
+    tags: ['admin'],
+    summary: 'Balance from the gateway and SMS counts, Asia/Dhaka days (ADMIN)',
+    security: bearer,
+    responses: { 200: ok('The summary', smsSummarySchema), ...errors(401, 403) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/sms/logs',
+    tags: ['admin'],
+    summary: 'Every SMS, newest first; the text is never stored (ADMIN)',
+    security: bearer,
+    request: { query: adminListSmsLogsQuerySchema },
+    responses: {
+      200: { description: 'One page', content: json(paginatedResponse(smsLogSchema)) },
+      ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/sms/test',
+    tags: ['admin'],
+    summary: 'Send a test SMS, at most 10 an hour, audit logged (ADMIN)',
+    security: bearer,
+    request: { body: { content: json(sendTestSmsBodySchema) } },
+    responses: {
+      201: ok('The log row', smsLogSchema.nullable()),
+      ...errors(400, 401, 403, 409, 429),
     },
   });
 

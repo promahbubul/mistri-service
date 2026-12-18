@@ -31,6 +31,17 @@ enum OtpPurpose {
   RESET_PASSWORD
 }
 
+enum SmsPurpose {
+  OTP_REGISTER
+  OTP_RESET_PASSWORD
+  TEST
+}
+
+enum SmsStatus {
+  SENT
+  FAILED
+}
+
 enum UserStatus {
   ACTIVE
   BLOCKED
@@ -186,6 +197,7 @@ model User {
   complaintsResolved    Complaint[]            @relation("ComplaintResolvedBy")
   auditLogs             AuditLog[]
   settingsUpdated       AppSetting[]
+  smsLogsSent           SmsLog[]
   orders                Order[]                @relation("OrderBuyer")
   orderStatusChanges    OrderStatusLog[]
   verifiedOrderPayments Order[]                @relation("OrderPaymentVerifiedBy")
@@ -229,6 +241,29 @@ model OtpCode {
   @@index([phone, purpose, createdAt])
   @@index([createdAt])
   @@map("otp_codes")
+}
+
+/// One row per SMS (admin SMS page). The text is never stored: it may hold an OTP.
+model SmsLog {
+  id           String     @id @default(uuid(7)) @db.Char(36)
+  phone        String     @db.VarChar(20)
+  purpose      SmsPurpose
+  status       SmsStatus
+  /// The gateway response code (202 = accepted); null when it did not answer.
+  providerCode Int?       @map("provider_code")
+  /// Poisha, charged only when SENT.
+  cost         Int        @default(0) @db.UnsignedInt
+  verifiedAt   DateTime?  @map("verified_at") @db.DateTime(3)
+  /// The admin who sent a TEST SMS.
+  sentById     String?    @map("sent_by_id") @db.Char(36)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.DateTime(3)
+
+  sentBy User? @relation(fields: [sentById], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([phone, purpose, createdAt])
+  @@index([sentById])
+  @@map("sms_logs")
 }
 
 // ───────────────────────────── Workers & catalog ─────────────────────────────

@@ -10,7 +10,8 @@ import type { Env } from './config/env.ts';
 import { redactUrl } from './lib/logger.ts';
 import { createNidCrypto, type NidCrypto } from './lib/nid-crypto.ts';
 import { createPushSender, type PushSender } from './lib/push.ts';
-import type { SmsSender } from './lib/sms.ts';
+import type { SecretBox } from './lib/secret-box.ts';
+import type { BulkSmsBdConfig, SmsSender } from './lib/sms.ts';
 import { createStorage, type Storage } from './lib/storage.ts';
 import { createAuthenticate } from './middlewares/authenticate.ts';
 import { errorHandler } from './middlewares/error-handler.ts';
@@ -56,6 +57,9 @@ import { createOrdersService } from './modules/orders/orders.service.ts';
 import { createProductsController } from './modules/products/products.controller.ts';
 import { adminProductRoutes, productRoutes } from './modules/products/products.routes.ts';
 import { createProductsService } from './modules/products/products.service.ts';
+import { createSmsController } from './modules/sms/sms.controller.ts';
+import { adminSmsRoutes } from './modules/sms/sms.routes.ts';
+import { createSmsService } from './modules/sms/sms.service.ts';
 import { createReportsController } from './modules/reports/reports.controller.ts';
 import { adminReportRoutes } from './modules/reports/reports.routes.ts';
 import { createReportsService } from './modules/reports/reports.service.ts';
@@ -104,8 +108,17 @@ export interface AppDeps {
   nid?: NidCrypto;
   /** Expo push; without it notifications are only stored (tests, local runs). */
   push?: PushSender;
-  /** SMS OTP (decision 0009); without it the default OTP works (decision 0007). */
+  /**
+   * Tests: a fixed SMS sender (null = SMS off). Left out: the gateway the admin saved on the SMS
+   * page, else `smsEnv`; with neither the default OTP works (decision 0007).
+   */
   sms?: SmsSender | null;
+  /** SMS_PROVIDER / SMS_API_KEY / SMS_SENDER_ID from the env. */
+  smsEnv?: BulkSmsBdConfig | null;
+  /** Seals secrets saved in app_settings (the SMS API key). */
+  secrets?: SecretBox | null;
+  /** Tests: the HTTP client the SMS gateway uses. */
+  smsFetch?: typeof fetch;
 }
 
 /** Build the Express app. No listen() here, so tests can use it with Supertest. */
@@ -116,7 +129,10 @@ export function createApp({
   storage = createStorage(null),
   nid = createNidCrypto(null),
   push = createPushSender({ transport: null, logger }),
-  sms = null,
+  sms,
+  smsEnv = null,
+  secrets = null,
+  smsFetch,
 }: AppDeps): Express {
   const app = express();
 
@@ -143,7 +159,15 @@ export function createApp({
   app.use(healthRoutes(prisma));
   app.use('/api/v1/docs', docsRoutes());
 
-  const authService = createAuthService({ prisma, env, storage, sms });
+  const smsService = createSmsService({
+    prisma,
+    logger,
+    envConfig: smsEnv,
+    secrets,
+    sender: sms,
+    fetchImpl: smsFetch,
+  });
+  const authService = createAuthService({ prisma, env, storage, sms: smsService });
   app.use('/api/v1/auth', authRoutes(createAuthController(authService, env)));
 
   const authenticate = createAuthenticate({ prisma, env });
@@ -226,6 +250,7 @@ export function createApp({
     '/api/v1/admin/stats',
     adminStatsRoutes(createStatsController(createStatsService({ prisma, storage })), authenticate),
   );
+  app.use('/api/v1/admin/sms', adminSmsRoutes(createSmsController(smsService), authenticate));
   app.use(
     '/api/v1/admin/audit-logs',
     adminAuditRoutes(createAuditController(createAuditService({ prisma })), authenticate),

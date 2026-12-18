@@ -62,6 +62,7 @@ export type AuditAction =
   | 'SETTLEMENT_VERIFIED'
   | 'SETTLEMENT_REJECTED'
   | 'SETTING_UPDATED'
+  | 'SMS_TEST_SENT'
   | 'REVIEW_CREATED'
   | 'COMPLAINT_STATUS_CHANGED'
   | 'PRODUCT_CREATED'
@@ -103,6 +104,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   SETTLEMENT_VERIFIED: 'পরিশোধ যাচাই',
   SETTLEMENT_REJECTED: 'পরিশোধ প্রত্যাখ্যান',
   SETTING_UPDATED: 'সেটিং বদল',
+  SMS_TEST_SENT: 'টেস্ট SMS পাঠানো',
   REVIEW_CREATED: 'রিভিউ',
   COMPLAINT_STATUS_CHANGED: 'অভিযোগের অবস্থা বদল',
   PRODUCT_CREATED: 'পণ্য যোগ',

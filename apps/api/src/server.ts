@@ -5,7 +5,8 @@ import { loadEnv } from './config/env.ts';
 import { createLogger } from './lib/logger.ts';
 import { createNidCrypto, nidKeysFromEnv } from './lib/nid-crypto.ts';
 import { createExpoTransport, createPushSender } from './lib/push.ts';
-import { createBulkSmsBd, smsConfigFromEnv } from './lib/sms.ts';
+import { createSecretBox, secretKeyFromEnv } from './lib/secret-box.ts';
+import { smsConfigFromEnv } from './lib/sms.ts';
 import { createStorage, storageConfigFromEnv } from './lib/storage.ts';
 
 /** How long in-flight requests get to finish after SIGTERM before the process is killed. */
@@ -23,7 +24,7 @@ if (!storageConfig) logger.warn('Cloudinary keys are not set: uploads answer 503
 const nidKeys = nidKeysFromEnv(env);
 if (!nidKeys) logger.warn('NID keys are not set: worker applications answer 503');
 const smsConfig = smsConfigFromEnv(env);
-if (!smsConfig) logger.warn('SMS is off: no OTP is sent and DEFAULT_OTP works (decision 0007)');
+if (!smsConfig) logger.info('No SMS gateway in the env: the admin SMS page settings apply');
 const app = createApp({
   env,
   logger,
@@ -31,7 +32,8 @@ const app = createApp({
   storage: createStorage(storageConfig),
   nid: createNidCrypto(nidKeys),
   push: createPushSender({ transport: createExpoTransport(env.EXPO_ACCESS_TOKEN), logger }),
-  sms: smsConfig ? createBulkSmsBd(smsConfig, logger) : null,
+  smsEnv: smsConfig,
+  secrets: createSecretBox(secretKeyFromEnv(env)),
 });
 
 const server = app.listen(env.PORT, (error) => {
