@@ -3,6 +3,7 @@ import {
   adminResetPasswordResponseSchema,
   dataResponse,
   paginatedResponse,
+  type AdminResetPasswordBody,
 } from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
@@ -18,12 +19,16 @@ export const adminUsersApi = {
     ),
   /**
    * `userId` is the account's id, not a worker's. Signs the user out everywhere and answers with a
-   * temporary password that nobody can read again.
+   * the password now set (typed, or made up when `newPassword` is left out).
    */
-  resetPassword: async (userId: string) =>
+  resetPassword: async ({ userId, newPassword }: { userId: string; newPassword?: string }) =>
     (
       await apiRequest(
-        { url: `/admin/users/${encodeURIComponent(userId)}/reset-password`, method: 'POST' },
+        {
+          url: `/admin/users/${encodeURIComponent(userId)}/reset-password`,
+          method: 'POST',
+          data: { newPassword } satisfies AdminResetPasswordBody,
+        },
         dataResponse(adminResetPasswordResponseSchema),
       )
     ).data.temporaryPassword,

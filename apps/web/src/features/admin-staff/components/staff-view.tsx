@@ -12,7 +12,7 @@ import {
   type StaffMember,
   type UpdateStaffBody,
 } from '@/contracts';
-import { Copy, ShieldCheck, UserPlus } from 'lucide-react';
+import { Copy, KeyRound, ShieldCheck, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -22,11 +22,13 @@ import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { FormError } from '@/components/form/form-error';
 import { describedBy, FormField } from '@/components/form/form-field';
+import { PasswordInput } from '@/components/form/password-input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FormDialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { ResetPasswordCard } from '@/features/admin-users/components/reset-password-card';
 import { applyApiError } from '@/features/auth/errors';
 import { useMe } from '@/features/auth/hooks';
 import { toApiError } from '@/lib/api-error';
@@ -91,6 +93,7 @@ function StaffCard({ member, self }: { member: StaffMember; self: boolean }) {
   const update = useUpdateStaff();
   const [error, setError] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const blocked = member.status === 'BLOCKED';
 
   const change = (body: UpdateStaffBody, done: string) => {
@@ -203,8 +206,22 @@ function StaffCard({ member, self }: { member: StaffMember; self: boolean }) {
                 স্টাফ থেকে সরান
               </Button>
             )}
+            <Button
+              variant="outline"
+              className="h-10"
+              aria-expanded={passwordOpen}
+              onClick={() => setPasswordOpen((open) => !open)}
+            >
+              <KeyRound aria-hidden />
+              পাসওয়ার্ড
+            </Button>
           </div>
         )}
+        {!self && passwordOpen ? (
+          <div className="rounded-lg border p-3">
+            <ResetPasswordCard bare userId={member.id} name={member.name} phone={member.phone} />
+          </div>
+        ) : null}
         {error ? (
           <p role="alert" className="text-sm text-destructive">
             {error}
@@ -234,7 +251,7 @@ function AddStaffButton() {
         open={open}
         onOpenChange={close}
         title="নতুন স্টাফ"
-        description="নম্বরটা কোনো গ্রাহকের হলে তিনিই স্টাফ হবেন। নতুন নম্বর হলে একটা অস্থায়ী পাসওয়ার্ড দেখাবে।"
+        description="নম্বরটা কোনো গ্রাহকের হলে তিনিই স্টাফ হবেন। পাসওয়ার্ড নিজে দিতে পারেন, না দিলে নতুন নম্বরে একটা অস্থায়ী পাসওয়ার্ড বানানো হবে।"
       >
         {created ? (
           <Created created={created} onDone={() => close(false)} />
@@ -251,7 +268,7 @@ function AddForm({ onCreated }: { onCreated: (created: CreateStaffResponse) => v
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<AddForm, unknown, CreateStaffBody>({
     resolver: zodResolver(createStaffBodySchema),
-    defaultValues: { name: '', phone: '', role: 'MANAGER' },
+    defaultValues: { name: '', phone: '', role: 'MANAGER', password: undefined },
   });
   const { errors } = form.formState;
   const submit = form.handleSubmit((body) => {
@@ -259,7 +276,7 @@ function AddForm({ onCreated }: { onCreated: (created: CreateStaffResponse) => v
     create.mutate(body, {
       onSuccess: onCreated,
       onError: (problem) =>
-        setFormError(applyApiError(problem, ['name', 'phone', 'role'], form.setError)),
+        setFormError(applyApiError(problem, ['name', 'phone', 'role', 'password'], form.setError)),
     });
   });
   return (
@@ -296,6 +313,23 @@ function AddForm({ onCreated }: { onCreated: (created: CreateStaffResponse) => v
           ))}
         </Select>
       </FormField>
+      <FormField
+        id="staff-password"
+        label="পাসওয়ার্ড (ঐচ্ছিক)"
+        hint="খালি রাখলে নতুন নম্বরে একটা অস্থায়ী পাসওয়ার্ড বানানো হবে, গ্রাহকের নিজেরটা থাকবে। প্রথম লগইনে বদলাতে হবে।"
+        error={errors.password?.message}
+      >
+        <PasswordInput
+          id="staff-password"
+          autoComplete="new-password"
+          className="h-11"
+          aria-invalid={Boolean(errors.password)}
+          aria-describedby={describedBy('staff-password', errors.password?.message, 'hint')}
+          {...form.register('password', {
+            setValueAs: (value: string) => (value === '' ? undefined : value),
+          })}
+        />
+      </FormField>
       <FormError message={formError} />
       <Button type="submit" size="lg" className="h-11" disabled={create.isPending}>
         {create.isPending ? 'যোগ হচ্ছে…' : 'স্টাফ যোগ করুন'}
@@ -315,7 +349,7 @@ function Created({ created, onDone }: { created: CreateStaffResponse; onDone: ()
       {temporaryPassword ? (
         <>
           <div role="status" className="flex flex-col gap-1">
-            <p className="text-sm text-muted-foreground">অস্থায়ী পাসওয়ার্ড</p>
+            <p className="text-sm text-muted-foreground">পাসওয়ার্ড</p>
             <p className="rounded-lg bg-primary/10 p-3 font-mono text-2xl font-semibold tracking-wider break-all select-all">
               {temporaryPassword}
             </p>
