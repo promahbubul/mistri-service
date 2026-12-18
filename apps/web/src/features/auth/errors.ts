@@ -11,7 +11,23 @@ const AUTH_MESSAGES: Record<string, string> = {
   PHONE_ALREADY_REGISTERED: 'এই নম্বরে আগেই অ্যাকাউন্ট খোলা হয়েছে। লগইন করুন।',
   INVALID_OTP: 'OTP ভুল। আবার দেখে লিখুন।',
   RATE_LIMITED: 'অনেকবার চেষ্টা হয়েছে। একটু পরে আবার চেষ্টা করুন।',
+  OTP_LIMIT_REACHED: 'আজ এই নম্বরে আর OTP পাঠানো যাবে না।',
+  RESET_LIMIT_REACHED: 'এই মাসে পাসওয়ার্ড রিসেটের সীমা শেষ।',
+  ACCESS_BLOCKED: 'এই ফোন বা ডিভাইস থেকে এখন নতুন অ্যাকাউন্ট খোলা যাবে না।',
 };
+
+/** Errors only support can help with: the form shows the support number. */
+const SUPPORT_CODES = new Set(['OTP_LIMIT_REACHED', 'RESET_LIMIT_REACHED', 'ACCESS_BLOCKED']);
+
+export function needsSupport(error: unknown): boolean {
+  return SUPPORT_CODES.has(toApiError(error).code);
+}
+
+/** The form-level message for an error without field placement. */
+export function authErrorMessage(error: unknown): string {
+  const apiError = toApiError(error);
+  return AUTH_MESSAGES[apiError.code] ?? apiError.message;
+}
 
 /**
  * Puts an API error on the form: field messages next to their fields, the rest as one

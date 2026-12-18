@@ -1,6 +1,6 @@
 'use client';
 
-import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 
@@ -20,5 +20,14 @@ export function useResetPassword() {
     mutationFn: adminUsersApi.resetPassword,
     // The answer is a password: do not keep it once the page has it.
     gcTime: 0,
+  });
+}
+
+export function useCreateCustomer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminUsersApi.createCustomer,
+    gcTime: 0,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'customers'] }),
   });
 }

@@ -1,22 +1,28 @@
+'use client';
+
+import { formatPhoneLocal } from '@/contracts';
 import { Phone } from 'lucide-react';
 
-import { buttonVariants } from '@/components/ui/button';
-import { formatPhoneLocal, toBanglaDigits } from '@/lib/format';
-import { SUPPORT_PHONE } from '@/lib/site-info';
-import { cn } from '@/lib/utils';
+import { useSupportContact } from '../hooks';
 
-/** A call button for the support line, or a note while the number is not set. */
+/** "Call us": shown when the OTP or reset limit is reached or the device is blocked. */
 export function SupportContact() {
-  if (!SUPPORT_PHONE) {
-    return <p className="text-sm text-muted-foreground">সাপোর্ট নম্বর শীঘ্রই দেওয়া হবে।</p>;
-  }
+  const contact = useSupportContact();
+  const phone = contact.data?.phone ?? null;
   return (
-    <a
-      href={`tel:${SUPPORT_PHONE}`}
-      className={cn(buttonVariants({ variant: 'action', size: 'lg' }), 'h-11 w-full text-base')}
-    >
-      <Phone aria-hidden />
-      সাপোর্টে কল করুন: {toBanglaDigits(formatPhoneLocal(SUPPORT_PHONE))}
-    </a>
+    <div role="status" className="flex flex-col gap-2 rounded-xl border bg-card p-4 text-sm">
+      <p>সাহায্যের জন্য আমাদের সাথে যোগাযোগ করুন।</p>
+      {phone ? (
+        <a
+          href={`tel:${phone}`}
+          className="inline-flex h-11 w-fit items-center gap-2 rounded-lg bg-primary px-4 font-medium text-primary-foreground"
+        >
+          <Phone aria-hidden className="size-4" />
+          {formatPhoneLocal(phone)}
+        </a>
+      ) : contact.isPending ? (
+        <p className="text-muted-foreground">নম্বর আনা হচ্ছে…</p>
+      ) : null}
+    </div>
   );
 }

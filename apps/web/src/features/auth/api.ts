@@ -7,6 +7,7 @@ import {
   type ResetPasswordBody,
   type SendOtpBody,
   sendOtpResponseSchema,
+  supportContactSchema,
 } from '@/contracts';
 
 import { apiClient, apiRequest } from '@/lib/api-client';
@@ -32,5 +33,8 @@ export const authApi = {
   logout: async () => {
     await apiClient.post('/auth/logout', {});
   },
+  /** The number to call when an OTP or reset limit is reached (public). */
+  supportContact: async () =>
+    (await apiRequest({ url: '/support-contact' }, dataResponse(supportContactSchema))).data,
   me: async () => (await apiRequest({ url: '/me' }, dataResponse(meResponseSchema))).data,
 };

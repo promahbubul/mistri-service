@@ -1,5 +1,7 @@
 import {
+  adminCreateCustomerResponseSchema,
   adminCustomerSchema,
+  type AdminCreateCustomerBody,
   adminResetPasswordResponseSchema,
   dataResponse,
   paginatedResponse,
@@ -20,6 +22,14 @@ export const adminUsersApi = {
    * `userId` is the account's id, not a worker's. Signs the user out everywhere and answers with a
    * temporary password that nobody can read again.
    */
+  /** A customer account with no OTP; the answer holds a temporary password shown once. */
+  createCustomer: async (body: AdminCreateCustomerBody) =>
+    (
+      await apiRequest(
+        { url: '/admin/users', method: 'POST', data: body },
+        dataResponse(adminCreateCustomerResponseSchema),
+      )
+    ).data,
   resetPassword: async (userId: string) =>
     (
       await apiRequest(

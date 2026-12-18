@@ -14,13 +14,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toAsciiDigits } from '@/features/commissions/schemas';
 
-import { toApiError } from '@/lib/api-error';
-
-import { applyApiError } from '../errors';
+import { applyApiError, authErrorMessage, needsSupport } from '../errors';
 import { useResetPassword, useSendOtp } from '../hooks';
 import { pathAfterSignIn } from '../navigation';
 
 import { OtpField } from './otp-field';
+import { SupportContact } from './support-contact';
 
 type ResetForm = z.input<typeof resetPasswordBodySchema>;
 const FIELDS = ['phone', 'otp', 'newPassword'] as const;
@@ -33,6 +32,8 @@ export function ResetPasswordForm() {
   const reset = useResetPassword();
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [formError, setFormError] = useState<string | null>(null);
+  // A limit only support can lift: show the support number.
+  const [support, setSupport] = useState(false);
   const [otpReply, setOtpReply] = useState<(SendOtpResponse & { at: number }) | null>(null);
   const {
     register,
@@ -40,6 +41,7 @@ export function ResetPasswordForm() {
     setError,
     trigger,
     getValues,
+    setValue,
     formState: { errors },
   } = useForm<ResetForm, unknown, z.output<typeof resetPasswordBodySchema>>({
     resolver: zodResolver(resetPasswordBodySchema),
@@ -57,7 +59,10 @@ export function ResetPasswordForm() {
           setOtpReply({ ...data, at: Date.now() });
           setStep('otp');
         },
-        onError: (error) => setFormError(applyApiError(error, ['phone'], setError)),
+        onError: (error) => {
+          setSupport(needsSupport(error));
+          setFormError(applyApiError(error, ['phone'], setError));
+        },
       },
     );
   };
@@ -70,20 +75,27 @@ export function ResetPasswordForm() {
       { phone, purpose: 'RESET_PASSWORD' },
       {
         onSuccess: (data) => setOtpReply({ ...data, at: Date.now() }),
-        onError: (error) => setFormError(toApiError(error).message),
+        onError: (error) => {
+          setSupport(needsSupport(error));
+          setFormError(authErrorMessage(error));
+        },
       },
     );
   };
 
   const onSubmit = handleSubmit((body) => {
     setFormError(null);
+    setSupport(false);
     reset.mutate(body, {
       onSuccess: ({ user }) =>
         startNavigation(() => {
           router.replace(pathAfterSignIn(user));
           router.refresh();
         }),
-      onError: (error) => setFormError(applyApiError(error, FIELDS, setError)),
+      onError: (error) => {
+        setSupport(needsSupport(error));
+        setFormError(applyApiError(error, FIELDS, setError));
+      },
     });
   });
 
@@ -93,6 +105,7 @@ export function ResetPasswordForm() {
     return (
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <FormError message={formError} />
+        {support ? <SupportContact /> : null}
         <OtpField
           phone={getValues('phone')}
           error={errors.otp?.message}
@@ -100,6 +113,7 @@ export function ResetPasswordForm() {
           reply={otpReply}
           onResend={resendOtp}
           resending={sendOtp.isPending}
+          onCode={(code) => setValue('otp', code)}
         />
         <FormField
           id="newPassword"
@@ -150,6 +164,7 @@ export function ResetPasswordForm() {
       className="flex flex-col gap-4"
     >
       <FormError message={formError} />
+      {support ? <SupportContact /> : null}
       <FormField id="phone" label="যে নম্বরে অ্যাকাউন্ট খুলেছেন" error={errors.phone?.message}>
         <Input
           id="phone"

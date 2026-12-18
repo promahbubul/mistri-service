@@ -36,6 +36,15 @@ export function useRegister() {
   });
 }
 
+/** Asked only when a limit is reached; the number rarely changes. */
+export function useSupportContact() {
+  return useQuery({
+    queryKey: ['support-contact'],
+    queryFn: authApi.supportContact,
+    staleTime: 60 * 60_000,
+  });
+}
+
 export function useSendOtp() {
   return useMutation({ mutationFn: authApi.sendOtp });
 }
