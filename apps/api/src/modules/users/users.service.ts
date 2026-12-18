@@ -3,10 +3,13 @@ import { randomInt } from 'node:crypto';
 import { Prisma, type PrismaClient } from '../../db/index.ts';
 import {
   idSchema,
+  isStaff,
   type AdminCreateCustomerBody,
   type AdminCreateCustomerResponse,
   type AdminCustomer,
   type AdminListCustomersQuery,
+  type AdminUpdateCustomerBody,
+  type Role,
   type AuthUser,
   type ChangePasswordBody,
   type UpdateMeBody,
@@ -35,7 +38,7 @@ export interface UsersServiceDeps {
 const TEMP_PASSWORD_ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TEMP_PASSWORD_LENGTH = 10;
 
-function generateTemporaryPassword(): string {
+export function generateTemporaryPassword(): string {
   let password = '';
   for (let i = 0; i < TEMP_PASSWORD_LENGTH; i++) {
     password += TEMP_PASSWORD_ALPHABET[randomInt(TEMP_PASSWORD_ALPHABET.length)];
@@ -54,6 +57,21 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
     if (!user) throw userNotFound();
     return user;
   }
+
+  type CustomerRow = Prisma.UserGetPayload<{
+    include: { _count: { select: { bookingsAsCustomer: true; orders: true } } };
+  }>;
+  const toAdminCustomer = (row: CustomerRow): AdminCustomer => ({
+    id: row.id,
+    phone: row.phone,
+    name: row.name,
+    status: row.status,
+    avatarUrl: storage.tryPublicUrl(row.avatarKey),
+    createdAt: row.createdAt.toISOString(),
+    lastLoginAt: row.lastLoginAt?.toISOString() ?? null,
+    bookingCount: row._count.bookingsAsCustomer,
+    orderCount: row._count.orders,
+  });
 
   return {
     /** Customers for the admin, newest first; `q` matches name or phone. */
@@ -82,17 +100,7 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
         id: row.id,
       }));
       return {
-        items: page.items.map((row) => ({
-          id: row.id,
-          phone: row.phone,
-          name: row.name,
-          status: row.status,
-          avatarUrl: storage.tryPublicUrl(row.avatarKey),
-          createdAt: row.createdAt.toISOString(),
-          lastLoginAt: row.lastLoginAt?.toISOString() ?? null,
-          bookingCount: row._count.bookingsAsCustomer,
-          orderCount: row._count.orders,
-        })),
+        items: page.items.map(toAdminCustomer),
         nextCursor: page.nextCursor,
       };
     },
@@ -174,14 +182,19 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
      * Returns a temporary password shown once; it is never stored in plain text or logged.
      */
     async adminResetPassword(
-      adminId: string,
+      actor: { userId: string; role: Role },
       userId: string,
       meta: RequestMeta,
     ): Promise<{ temporaryPassword: string }> {
+      const adminId = actor.userId;
       if (adminId === userId) {
         throw new AppError(400, 'VALIDATION_ERROR', 'নিজের পাসওয়ার্ড প্রোফাইল থেকে বদলান');
       }
       const user = await findUser(userId);
+      // A manager must not take over a staff account.
+      if (actor.role !== 'ADMIN' && isStaff(user.role)) {
+        throw new AppError(403, 'FORBIDDEN', 'স্টাফের পাসওয়ার্ড শুধু অ্যাডমিন রিসেট করতে পারেন');
+      }
       const temporaryPassword = generateTemporaryPassword();
       const passwordHash = await bcrypt.hash(temporaryPassword, env.BCRYPT_COST);
 
@@ -208,6 +221,38 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
         });
       });
       return { temporaryPassword };
+    },
+
+    /** PATCH /admin/users/:id: a customer's name (audit USER_UPDATED). */
+    async adminUpdateCustomer(
+      staffId: string,
+      userId: string,
+      body: AdminUpdateCustomerBody,
+      meta: RequestMeta,
+    ): Promise<AdminCustomer> {
+      const user = await findUser(userId);
+      if (user.role !== 'CUSTOMER') throw userNotFound();
+      const row = await prisma.$transaction(async (tx) => {
+        const updated = await tx.user.update({
+          where: { id: userId },
+          data: { name: body.name },
+          include: { _count: { select: { bookingsAsCustomer: true, orders: true } } },
+        });
+        await tx.auditLog.create({
+          data: {
+            actorId: staffId,
+            action: 'USER_UPDATED',
+            entity: 'User',
+            entityId: userId,
+            before: { name: user.name },
+            after: { name: updated.name },
+            ip: meta.ip,
+            userAgent: meta.userAgent,
+          },
+        });
+        return updated;
+      });
+      return toAdminCustomer(row);
     },
 
     /**

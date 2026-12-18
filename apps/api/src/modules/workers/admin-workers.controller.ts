@@ -1,12 +1,20 @@
-import type { AdminListWorkersQuery, WorkerReasonBody } from '../../contracts/index.ts';
+import type {
+  AdminListWorkersQuery,
+  AdminUpdateWorkerData,
+  WorkerReasonBody,
+} from '../../contracts/index.ts';
 import type { RequestHandler } from 'express';
 
 import { requireAuth } from '../../middlewares/authenticate.ts';
 import { requestMeta } from '../../shared/request-meta.ts';
 
 import type { AdminWorkerAction, AdminWorkersService } from './admin-workers.service.ts';
+import type { WorkersService } from './workers.service.ts';
 
-export function createAdminWorkersController(service: AdminWorkersService) {
+export function createAdminWorkersController(
+  service: AdminWorkersService,
+  profiles: Pick<WorkersService, 'adminUpdate'>,
+) {
   const list: RequestHandler = async (req, res) => {
     const { items, nextCursor } = await service.list(req.query as unknown as AdminListWorkersQuery);
     res.json({ data: items, meta: { nextCursor } });
@@ -52,7 +60,18 @@ export function createAdminWorkersController(service: AdminWorkersService) {
     res.json({ data });
   };
 
-  return { list, get, changeStatus, viewNid, viewCertificate };
+  const update: RequestHandler = async (req, res) => {
+    const id = String(req.params.id);
+    await profiles.adminUpdate(
+      requireAuth(req).userId,
+      id,
+      req.body as AdminUpdateWorkerData,
+      requestMeta(req),
+    );
+    res.json({ data: await service.get(id) });
+  };
+
+  return { list, get, update, changeStatus, viewNid, viewCertificate };
 }
 
 export type AdminWorkersController = ReturnType<typeof createAdminWorkersController>;

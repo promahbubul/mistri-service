@@ -17,7 +17,7 @@ export const SESSION_COOKIE = 'mistri_session';
 /** Same as the API's refresh token lifetime (30 days). */
 export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
-export const ROLES: readonly Role[] = ['CUSTOMER', 'WORKER', 'ADMIN'];
+export const ROLES: readonly Role[] = ['CUSTOMER', 'WORKER', 'ADMIN', 'MANAGER'];
 
 export function parseRole(value: string | undefined): Role | null {
   return ROLES.find((role) => role === value) ?? null;
@@ -28,4 +28,5 @@ export const ROLE_HOME: Record<Role, string> = {
   CUSTOMER: '/overview',
   WORKER: '/dashboard',
   ADMIN: '/admin',
+  MANAGER: '/admin',
 };

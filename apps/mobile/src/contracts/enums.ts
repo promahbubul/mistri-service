@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 
-export const ROLES = ['CUSTOMER', 'WORKER', 'ADMIN'] as const;
+export const ROLES = ['CUSTOMER', 'WORKER', 'ADMIN', 'MANAGER'] as const;
 export const USER_STATUSES = ['ACTIVE', 'BLOCKED'] as const;
 export const WORKER_STATUSES = [
   'PENDING_VERIFICATION',
@@ -68,6 +68,11 @@ export const productUnitSchema = z.enum(PRODUCT_UNITS).meta({ id: 'ProductUnit' 
 export const skillGroupSchema = z.enum(SKILL_GROUPS).meta({ id: 'SkillGroup' });
 
 export type Role = (typeof ROLES)[number];
+
+/** Booking, worker and order rules name the staff side "ADMIN"; a MANAGER acts as it. */
+export function actingRole(role: Role): Role {
+  return role === 'MANAGER' ? 'ADMIN' : role;
+}
 export type UserStatus = (typeof USER_STATUSES)[number];
 export type WorkerStatus = (typeof WORKER_STATUSES)[number];
 export type Availability = (typeof AVAILABILITIES)[number];

@@ -1,4 +1,5 @@
 import {
+  STAFF_ROLES,
   adminListBookingsQuerySchema,
   assignBookingBodySchema,
   assignCandidatesQuerySchema,
@@ -50,7 +51,7 @@ export function bookingRoutes(
   // Status changes; who may take which is in booking-transitions.ts (409 otherwise).
   router.post(
     '/:id/cancel',
-    authorize('CUSTOMER', 'ADMIN'),
+    authorize('CUSTOMER', ...STAFF_ROLES),
     validate({ params, body: bookingReasonBodySchema }),
     actions.cancel,
   );
@@ -81,7 +82,7 @@ export function bookingRoutes(
   );
   router.post(
     '/:id/confirm',
-    authorize('CUSTOMER', 'ADMIN'),
+    authorize('CUSTOMER', ...STAFF_ROLES),
     validate({ params, body: confirmBookingBodySchema }),
     actions.confirm,
   );
@@ -101,7 +102,7 @@ export function adminBookingRoutes(
   authenticate: Authenticate,
 ): Router {
   const router = Router();
-  router.use(authenticate(), authorize('ADMIN'));
+  router.use(authenticate(), authorize(...STAFF_ROLES));
   router.get('/', validate({ query: adminListBookingsQuerySchema }), controller.adminList);
   router.get(
     '/:id/candidates',

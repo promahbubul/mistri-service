@@ -78,7 +78,9 @@ describe('canSeeContact', () => {
   it.each(BOOKING_STATUSES.flatMap((status) => ROLES.map((role) => ({ status, role }))))(
     '$status for $role',
     ({ status, role }) => {
-      expect(canSeeContact(status, role)).toBe(role === 'ADMIN' || visible.has(status));
+      expect(canSeeContact(status, role)).toBe(
+        role === 'ADMIN' || role === 'MANAGER' || visible.has(status),
+      );
     },
   );
 });

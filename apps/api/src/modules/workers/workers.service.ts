@@ -1,6 +1,8 @@
 import { Prisma, type PrismaClient } from '../../db/index.ts';
 import {
+  isStaff,
   PORTFOLIO_MAX_ITEMS,
+  type AdminUpdateWorkerData,
   type ApplyWorkerData,
   type Availability,
   type CreatePortfolioItemData,
@@ -128,6 +130,38 @@ export function createWorkersService({
     }
   }
 
+  /** One profile edit, shared by the worker and the staff. */
+  async function saveProfile(
+    worker: WorkerRow,
+    body: UpdateWorkerProfileData,
+    also?: (tx: Prisma.TransactionClient) => Promise<void>,
+  ): Promise<void> {
+    const engineerSkill =
+      (await assertCatalog(body.skillIds, body.areaIds)) ??
+      worker.skills.some(({ skill }) => skill.group === 'ENGINEER');
+    // Becoming an engineer needs the certificate, which only an application carries.
+    if (engineerSkill && !worker.engineerProfile) {
+      throw invalid(
+        body.skillIds ? 'body.skillIds' : 'body.engineer',
+        'ইঞ্জিনিয়ার বিভাগের জন্য ডিগ্রির সার্টিফিকেট লাগে, আবার আবেদন করুন',
+      );
+    }
+    if (body.engineer && !engineerSkill) {
+      throw invalid('body.engineer', 'ইঞ্জিনিয়ার বিভাগ বাছলে তবেই এই তথ্য লাগে');
+    }
+    await prisma.$transaction(async (tx) => {
+      await tx.worker.update({ where: { id: worker.id }, data: profileData(body) });
+      await replaceSkillsAndAreas(tx, worker.id, body.skillIds, body.areaIds);
+      if (body.engineer && worker.engineerProfile) {
+        await tx.engineerProfile.update({
+          where: { workerId: worker.id },
+          data: engineerData(body.engineer),
+        });
+      }
+      await also?.(tx);
+    });
+  }
+
   return {
     /**
      * A customer becomes a worker (PENDING_VERIFICATION, users.role = WORKER), or a REJECTED worker
@@ -138,8 +172,8 @@ export function createWorkersService({
       body: ApplyWorkerData,
       meta: RequestMeta,
     ): Promise<{ created: boolean; profile: MyWorkerProfile }> {
-      if (auth.role === 'ADMIN') {
-        throw new AppError(403, 'FORBIDDEN', 'অ্যাডমিন অ্যাকাউন্ট দিয়ে মিস্ত্রী হওয়া যায় না');
+      if (isStaff(auth.role)) {
+        throw new AppError(403, 'FORBIDDEN', 'স্টাফ অ্যাকাউন্ট দিয়ে মিস্ত্রী হওয়া যায় না');
       }
       const existing = await prisma.worker.findUnique({ where: { userId: auth.userId } });
       if (existing && existing.status !== 'REJECTED') {
@@ -278,30 +312,45 @@ export function createWorkersService({
     async updateMe(userId: string, body: UpdateWorkerProfileData): Promise<MyWorkerProfile> {
       const worker = await findOwn(userId);
       if (worker.status === 'BLOCKED') throw blocked();
-      const engineerSkill =
-        (await assertCatalog(body.skillIds, body.areaIds)) ??
-        worker.skills.some(({ skill }) => skill.group === 'ENGINEER');
-      // Becoming an engineer needs the certificate, which only an application carries.
-      if (engineerSkill && !worker.engineerProfile) {
-        throw invalid(
-          body.skillIds ? 'body.skillIds' : 'body.engineer',
-          'ইঞ্জিনিয়ার বিভাগের জন্য ডিগ্রির সার্টিফিকেট লাগে, আবার আবেদন করুন',
-        );
-      }
-      if (body.engineer && !engineerSkill) {
-        throw invalid('body.engineer', 'ইঞ্জিনিয়ার বিভাগ বাছলে তবেই এই তথ্য লাগে');
-      }
-      await prisma.$transaction(async (tx) => {
-        await tx.worker.update({ where: { id: worker.id }, data: profileData(body) });
-        await replaceSkillsAndAreas(tx, worker.id, body.skillIds, body.areaIds);
-        if (body.engineer && worker.engineerProfile) {
-          await tx.engineerProfile.update({
-            where: { workerId: worker.id },
-            data: engineerData(body.engineer),
-          });
-        }
-      });
+      await saveProfile(worker, body);
       return toMyWorkerProfile(await findOwn(userId), storage);
+    },
+
+    /**
+     * PATCH /admin/workers/:id: the staff edit with the worker's own rules, plus the name.
+     * Audit WORKER_UPDATED with the changed fields (never the NID).
+     */
+    async adminUpdate(
+      staffId: string,
+      workerId: string,
+      { name, ...body }: AdminUpdateWorkerData,
+      meta: RequestMeta,
+    ): Promise<void> {
+      const worker = await prisma.worker.findUnique({
+        where: { id: workerId },
+        include: workerInclude,
+      });
+      if (!worker) throw new AppError(404, 'NOT_FOUND', 'মিস্ত্রী পাওয়া যায়নি');
+      await saveProfile(worker, body, async (tx) => {
+        if (name !== undefined) {
+          await tx.user.update({ where: { id: worker.userId }, data: { name } });
+        }
+        await tx.auditLog.create({
+          data: {
+            actorId: staffId,
+            action: 'WORKER_UPDATED',
+            entity: 'Worker',
+            entityId: worker.id,
+            after: {
+              fields: Object.entries({ name, ...body })
+                .filter(([, value]) => value !== undefined)
+                .map(([key]) => key),
+            },
+            ip: meta.ip,
+            userAgent: meta.userAgent,
+          },
+        });
+      });
     },
 
     /** Only APPROVED workers can go online, busy or on leave. */

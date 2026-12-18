@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   FINAL_WORKER_STATUSES,
   ROLES,
+  actingRole,
   WORKER_ACTIONS,
   WORKER_ACTIONS_NEEDING_REASON,
   WORKER_ACTION_LABELS,
@@ -33,7 +34,7 @@ const every = WORKER_STATUSES.flatMap((from) =>
 describe('canChangeWorkerStatus', () => {
   it.each(every)('$from + $action by $role', ({ from, action, role }) => {
     expect(canChangeWorkerStatus(from, action, role)).toBe(
-      ALLOWED[`${from}:${action}:${role}`] ?? null,
+      ALLOWED[`${from}:${action}:${actingRole(role)}`] ?? null,
     );
   });
 

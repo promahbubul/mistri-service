@@ -1,4 +1,5 @@
 import {
+  STAFF_ROLES,
   adminListProductsQuerySchema,
   createProductBodySchema,
   idSchema,
@@ -34,28 +35,28 @@ export function adminProductRoutes(
   router.get(
     '/products',
     authenticate(),
-    authorize('ADMIN'),
+    authorize(...STAFF_ROLES),
     validate({ query: adminListProductsQuerySchema }),
     controller.adminList,
   );
   router.post(
     '/products',
     authenticate(),
-    authorize('ADMIN'),
+    authorize(...STAFF_ROLES),
     validate({ body: createProductBodySchema }),
     controller.create,
   );
   router.patch(
     '/products/:id',
     authenticate(),
-    authorize('ADMIN'),
+    authorize(...STAFF_ROLES),
     validate({ params: idParams, body: updateProductBodySchema }),
     controller.update,
   );
   router.patch(
     '/shop/settings',
     authenticate(),
-    authorize('ADMIN'),
+    authorize(...STAFF_ROLES),
     validate({ body: updateShopSettingsBodySchema }),
     controller.updateSettings,
   );

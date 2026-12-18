@@ -1,4 +1,5 @@
 import {
+  STAFF_ROLES,
   ORDER_ACTIONS,
   ORDER_ACTION_ROUTES,
   adminListOrdersQuerySchema,
@@ -49,7 +50,7 @@ export function adminOrderRoutes(
   authenticate: Authenticate,
 ): Router {
   const router = Router();
-  router.use(authenticate(), authorize('ADMIN'));
+  router.use(authenticate(), authorize(...STAFF_ROLES));
   router.get('/', validate({ query: adminListOrdersQuerySchema }), controller.list);
   router.get('/:id', validate({ params: idParams }), controller.get);
   // One route per action (ORDER_ACTION_ROUTES); who may take which is in shop.ts (409 otherwise).

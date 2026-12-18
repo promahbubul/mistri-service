@@ -1,4 +1,6 @@
 import {
+  STAFF_ROLES,
+  adminUpdateWorkerBodySchema,
   adminListWorkersQuerySchema,
   applyWorkerBodySchema,
   createPortfolioItemBodySchema,
@@ -96,9 +98,10 @@ export function adminWorkerRoutes(
 ): Router {
   const router = Router();
   const params = z.object({ id: idSchema });
-  router.use(authenticate(), authorize('ADMIN'));
+  router.use(authenticate(), authorize(...STAFF_ROLES));
   router.get('/', validate({ query: adminListWorkersQuerySchema }), controller.list);
   router.get('/:id', validate({ params }), controller.get);
+  router.patch('/:id', validate({ params, body: adminUpdateWorkerBodySchema }), controller.update);
   router.get('/:id/nid', validate({ params }), controller.viewNid);
   router.get('/:id/certificate', validate({ params }), controller.viewCertificate);
   router.post('/:id/approve', validate({ params }), controller.changeStatus('APPROVE'));

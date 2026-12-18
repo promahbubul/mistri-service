@@ -3,6 +3,7 @@ import type {
   AdminCreateCustomerResponse,
   AdminCustomer,
   AdminListCustomersQuery,
+  AdminUpdateCustomerBody,
   AdminResetPasswordResponse,
   ChangePasswordBody,
   MeResponse,
@@ -51,12 +52,22 @@ export function createUsersController(service: UsersService, env: Pick<Env, 'NOD
 
   const adminResetPassword: RequestHandler = async (req, res) => {
     const data: AdminResetPasswordResponse = await service.adminResetPassword(
-      requireAuth(req).userId,
+      requireAuth(req),
       String(req.params.id),
       requestMeta(req),
     );
     // The temporary password must not be kept by any cache.
     res.setHeader('Cache-Control', 'no-store');
+    res.json({ data });
+  };
+
+  const adminUpdateCustomer: RequestHandler = async (req, res) => {
+    const data: AdminCustomer = await service.adminUpdateCustomer(
+      requireAuth(req).userId,
+      String(req.params.id),
+      req.body as AdminUpdateCustomerBody,
+      requestMeta(req),
+    );
     res.json({ data });
   };
 
@@ -77,5 +88,6 @@ export function createUsersController(service: UsersService, env: Pick<Env, 'NOD
     adminListCustomers,
     adminResetPassword,
     adminCreateCustomer,
+    adminUpdateCustomer,
   };
 }

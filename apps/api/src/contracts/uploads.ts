@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 
-import type { Role } from './enums.ts';
+import { actingRole, type Role } from './enums.ts';
 
 export const UPLOAD_PURPOSES = [
   'AVATAR',
@@ -125,7 +125,8 @@ export const ADMIN_ONLY_UPLOAD_PURPOSES = [
 /** POST /uploads/sign: false → 403 FORBIDDEN. */
 export function canUploadPurpose(purpose: UploadPurpose, role: Role): boolean {
   return (
-    role === 'ADMIN' || !(ADMIN_ONLY_UPLOAD_PURPOSES as readonly UploadPurpose[]).includes(purpose)
+    actingRole(role) === 'ADMIN' ||
+    !(ADMIN_ONLY_UPLOAD_PURPOSES as readonly UploadPurpose[]).includes(purpose)
   );
 }
 
