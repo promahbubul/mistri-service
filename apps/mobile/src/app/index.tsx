@@ -1,3 +1,4 @@
+import { isStaff } from '@/contracts';
 import { Redirect } from 'expo-router';
 
 import { ErrorState } from '@/components/ui/error-state';
@@ -26,7 +27,7 @@ export default function Index() {
   if (user?.mustChangePassword) return <Redirect href="/change-password" />;
   if (role === 'CUSTOMER') return <Redirect href="/home" />;
   if (role === 'WORKER') return <Redirect href="/dashboard" />;
-  if (role === 'ADMIN') return <Redirect href="/admin" />;
+  if (isStaff(role)) return <Redirect href="/admin" />;
   if (!onboardingSeen) return <Redirect href="/onboarding" />;
   return <Redirect href="/login" />;
 }
