@@ -27,7 +27,7 @@ export function AreasPanel() {
 
   if (areas.isPending) {
     return (
-      <ul aria-busy className="flex max-w-3xl flex-col gap-2">
+      <ul aria-busy className="flex w-full flex-col gap-2">
         {Array.from({ length: 6 }, (_, i) => (
           <li key={i} className="h-16 animate-pulse rounded-xl bg-muted" />
         ))}
@@ -45,7 +45,7 @@ export function AreasPanel() {
     );
   }
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <Button className="h-11 w-fit px-5" onClick={() => setAdding(true)}>
         <Plus aria-hidden />
         নতুন এলাকা

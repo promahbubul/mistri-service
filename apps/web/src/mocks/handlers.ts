@@ -11,13 +11,21 @@
  *   customer who must change the password +8801300000103,
  *   worker whose application was rejected +8801300000104,
  *   approved worker with overdue commission +8801300000105,
- *   worker waiting for approval +8801300000106; password MOCK_PASSWORD
+ *   worker waiting for approval +8801300000106, manager +8801300000107; password MOCK_PASSWORD
+ * Here any staff member may use every admin route; the page guard (page-access.ts) still keeps a
+ * manager off the admin-only pages.
  * NID 1234567890 is taken (by the approved worker), to see NID_ALREADY_REGISTERED.
  * The customer has a booking in every status, most with the worker (see bookings.ts).
  * Worker 102 has dues, a payment waiting for the admin and a rejected one (see commissions.ts).
  * Uploads are signed but never sent anywhere: lib/upload skips Cloudinary while mocking.
  */
 import {
+  adminUpdateCustomerBodySchema,
+  createStaffBodySchema,
+  createStaffResponseSchema,
+  isStaff,
+  staffMemberSchema,
+  updateStaffBodySchema,
   adminCreateCustomerBodySchema,
   adminCreateCustomerResponseSchema,
   DEFAULT_COMMISSION_SETTINGS,
@@ -263,6 +271,19 @@ function seedUsers(): MockUser[] {
         phone: '+8801300000106',
         name: 'নতুন মিস্ত্রী',
         role: 'WORKER',
+        status: 'ACTIVE',
+        avatarUrl: null,
+        mustChangePassword: false,
+        createdAt,
+      },
+    },
+    {
+      password: MOCK_PASSWORD,
+      user: {
+        id: '0193b3c4-0000-7000-8000-000000000107',
+        phone: '+8801300000107',
+        name: 'নকল ম্যানেজার',
+        role: 'MANAGER',
         status: 'ACTIVE',
         avatarUrl: null,
         mustChangePassword: false,
@@ -601,7 +622,7 @@ async function moneyRequest(request: Request, path: string) {
 async function adminMoneyRequest(request: Request, path: string) {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
-  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
   const body: unknown = request.method !== 'GET' ? await request.json().catch(() => ({})) : {};
   const result = adminMoneyRoute(
     request.method,
@@ -623,7 +644,7 @@ async function adminMoneyRequest(request: Request, path: string) {
 async function adminBookingsRequest(request: Request, path = '') {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
-  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
   const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
   const { id: userId, role, name, phone } = account.user;
   const result = adminBookingRoute(
@@ -663,7 +684,7 @@ async function complaintsRequest(request: Request) {
 async function adminComplaintsRequest(request: Request, id = '') {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
-  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
   const body: unknown = request.method === 'PATCH' ? await request.json().catch(() => ({})) : {};
   const result = adminComplaintRoute(
     request.method,
@@ -701,7 +722,7 @@ function notificationsRequest(request: Request, path = '') {
 async function adminOrdersRequest(request: Request, path = '') {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
-  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
   const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
   const result = adminOrderRoute(
     request.method,
@@ -723,7 +744,7 @@ async function adminOrdersRequest(request: Request, path = '') {
 async function adminProductsRequest(request: Request, id = '') {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
-  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
   const body: unknown = request.method === 'GET' ? {} : await request.json().catch(() => ({}));
   const result = adminProductRoute(
     request.method,
@@ -740,7 +761,7 @@ async function adminProductsRequest(request: Request, id = '') {
 async function adminCatalogRequest(request: Request, kind: 'skills' | 'areas', id = '') {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
-  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
   const body: unknown = request.method === 'GET' ? {} : await request.json().catch(() => ({}));
   const result = adminCatalogRoute(kind, request.method, id, body);
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
@@ -751,7 +772,7 @@ async function adminCatalogRequest(request: Request, kind: 'skills' | 'areas', i
 function adminCustomersRequest(request: Request) {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
-  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
   const query = adminListCustomersQuerySchema.safeParse(
     Object.fromEntries(new URL(request.url).searchParams),
   );
@@ -779,7 +800,7 @@ function adminCustomersRequest(request: Request) {
 function resetPasswordRequest(userId: string) {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
-  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
   if (account.user.id === userId) {
     return error(400, 'VALIDATION_ERROR', 'নিজের পাসওয়ার্ড প্রোফাইল থেকে বদলান');
   }
@@ -794,18 +815,133 @@ function resetPasswordRequest(userId: string) {
 async function shopSettingsRequest(request: Request) {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
-  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
   const body = updateShopSettingsBodySchema.safeParse(await request.json().catch(() => ({})));
   if (!body.success) return validationError(body.error.issues);
   Object.assign(MOCK_SHOP_SETTINGS, body.data);
   return json(dataResponse(shopSettingsSchema), { data: MOCK_SHOP_SETTINGS });
 }
 
+const toCustomer = (user: AuthUser) => ({
+  id: user.id,
+  phone: user.phone,
+  name: user.name,
+  status: user.status,
+  avatarUrl: user.avatarUrl,
+  createdAt: user.createdAt,
+  lastLoginAt: null,
+  bookingCount: db.bookings.filter((b) => b.customer.id === user.id).length,
+  orderCount: db.orders.filter((o) => o.buyer.id === user.id).length,
+});
+
+/** PATCH /admin/users/:id: a customer's name. */
+async function updateCustomerRequest(request: Request, id: string) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু স্টাফের জন্য');
+  const body = adminUpdateCustomerBodySchema.safeParse(await request.json().catch(() => ({})));
+  if (!body.success) return validationError(body.error.issues);
+  const target = db.users.find(({ user }) => user.id === id && user.role === 'CUSTOMER');
+  if (!target) return error(404, 'NOT_FOUND', 'ইউজার পাওয়া যায়নি');
+  target.user = { ...target.user, name: body.data.name };
+  return json(dataResponse(adminCustomerSchema), { data: toCustomer(target.user) });
+}
+
+const toStaff = (user: AuthUser) =>
+  staffMemberSchema.parse({
+    id: user.id,
+    phone: user.phone,
+    name: user.name,
+    role: user.role,
+    status: user.status,
+    lastLoginAt: null,
+    createdAt: user.createdAt,
+  });
+
+const adminOnly = () => {
+  const account = signedInAccount();
+  if (!account) return { fail: UNAUTHENTICATED() };
+  if (account.user.role !== 'ADMIN') {
+    return { fail: error(403, 'FORBIDDEN', 'এই কাজের অনুমতি আপনার নেই') };
+  }
+  return { account };
+};
+
+/** GET /admin/staff */
+function staffRequest() {
+  const check = adminOnly();
+  if (check.fail) return check.fail;
+  const staff = db.users
+    .map(({ user }) => user)
+    .filter((user) => isStaff(user.role))
+    .sort((a, b) => (a.role === b.role ? 0 : a.role === 'ADMIN' ? -1 : 1))
+    .map(toStaff);
+  return json(dataResponse(z.array(staffMemberSchema)), { data: staff });
+}
+
+/** POST /admin/staff: a customer is promoted, a new number gets a temporary password. */
+async function createStaffRequest(request: Request) {
+  const check = adminOnly();
+  if (check.fail) return check.fail;
+  const body = createStaffBodySchema.safeParse(await request.json().catch(() => ({})));
+  if (!body.success) return validationError(body.error.issues);
+  const existing = db.users.find(({ user }) => user.phone === body.data.phone);
+  if (existing && existing.user.role !== 'CUSTOMER') {
+    return error(409, 'PHONE_ALREADY_REGISTERED', 'এই নম্বরে মিস্ত্রী বা স্টাফের অ্যাকাউন্ট আছে');
+  }
+  let temporaryPassword: string | null = null;
+  let user: AuthUser;
+  if (existing) {
+    existing.user = { ...existing.user, role: body.data.role };
+    user = existing.user;
+  } else {
+    temporaryPassword = `mock${crypto.randomUUID().slice(0, 6)}`;
+    user = {
+      id: crypto.randomUUID(),
+      phone: body.data.phone,
+      name: body.data.name,
+      role: body.data.role,
+      status: 'ACTIVE',
+      avatarUrl: null,
+      mustChangePassword: true,
+      createdAt: new Date().toISOString(),
+    };
+    db.users.push({ user, password: temporaryPassword });
+  }
+  return json(
+    dataResponse(createStaffResponseSchema),
+    { data: { staff: toStaff(user), temporaryPassword } },
+    201,
+  );
+}
+
+/** PATCH /admin/staff/:id: not yourself, never the last active admin. */
+async function updateStaffRequest(request: Request, id: string) {
+  const check = adminOnly();
+  if (check.fail) return check.fail;
+  const body = updateStaffBodySchema.safeParse(await request.json().catch(() => ({})));
+  if (!body.success) return validationError(body.error.issues);
+  const target = db.users.find(({ user }) => user.id === id && isStaff(user.role));
+  if (!target) return error(404, 'NOT_FOUND', 'স্টাফ পাওয়া যায়নি');
+  if ((body.data.role || body.data.status) && check.account.user.id === id) {
+    return error(400, 'VALIDATION_ERROR', 'নিজের রোল বা অবস্থা বদলানো যায় না');
+  }
+  target.user = {
+    ...target.user,
+    ...(body.data.role ? { role: body.data.role } : {}),
+    ...(body.data.status ? { status: body.data.status } : {}),
+    ...(body.data.name ? { name: body.data.name } : {}),
+  };
+  return json(dataResponse(staffMemberSchema.nullable()), {
+    data: isStaff(target.user.role) ? toStaff(target.user) : null,
+  });
+}
+
 /** POST /admin/users: a customer account with a temporary password, no OTP. */
 async function createCustomerRequest(request: Request) {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
-  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
   const body = adminCreateCustomerBodySchema.safeParse(await request.json().catch(() => ({})));
   if (!body.success) return validationError(body.error.issues);
   if (db.users.some((u) => u.user.phone === body.data.phone)) {
@@ -845,7 +981,7 @@ async function createCustomerRequest(request: Request) {
 async function adminAccessRequest(request: Request, path: 'settings' | 'blocks', id?: string) {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
-  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
   const body =
     request.method === 'GET' || request.method === 'DELETE'
       ? undefined
@@ -876,7 +1012,7 @@ async function adminSmsRequest(
 ) {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
-  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
   const body = request.method === 'GET' ? undefined : await request.json().catch(() => ({}));
   const result =
     path === 'api-key'
@@ -902,7 +1038,7 @@ async function adminSmsRequest(
 function adminAuditRequest(request: Request) {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
-  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
   const result = adminAuditRoute(new URL(request.url).searchParams);
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
@@ -911,7 +1047,7 @@ function adminAuditRequest(request: Request) {
 function adminReportRequest(request: Request, type: string) {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
-  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
   const result = adminReportRoute(type, new URL(request.url).searchParams);
   if (result instanceof Response) return result;
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
@@ -921,8 +1057,8 @@ function adminReportRequest(request: Request, type: string) {
 async function adminWorkersRequest(request: Request, path = '') {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
-  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
-  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body: unknown = request.method === 'GET' ? {} : await request.json().catch(() => ({}));
   const result = adminWorkerRoute(
     request.method,
     path,
@@ -1373,7 +1509,7 @@ export function createHandlers(baseUrl: string) {
     http.get(url('/admin/stats'), () => {
       const account = signedInAccount();
       if (!account) return UNAUTHENTICATED();
-      if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+      if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
       followDisputes(db.complaints, db.bookings, db.users);
       const { status, body } = adminStats(
         db.bookings,
@@ -1461,6 +1597,17 @@ export function createHandlers(baseUrl: string) {
     http.get(url('/admin/workers'), ({ request }) => adminWorkersRequest(request)),
     http.get(url('/admin/workers/:id'), ({ request, params }) =>
       adminWorkersRequest(request, String(params.id)),
+    ),
+    http.patch(url('/admin/workers/:id'), ({ request, params }) =>
+      adminWorkersRequest(request, String(params.id)),
+    ),
+    http.patch(url('/admin/users/:id'), ({ request, params }) =>
+      updateCustomerRequest(request, String(params.id)),
+    ),
+    http.get(url('/admin/staff'), () => staffRequest()),
+    http.post(url('/admin/staff'), ({ request }) => createStaffRequest(request)),
+    http.patch(url('/admin/staff/:id'), ({ request, params }) =>
+      updateStaffRequest(request, String(params.id)),
     ),
     http.get(url('/admin/workers/:id/nid'), ({ request, params }) =>
       adminWorkersRequest(request, `${String(params.id)}/nid`),

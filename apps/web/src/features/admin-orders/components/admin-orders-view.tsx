@@ -23,6 +23,7 @@ import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { SearchBox } from '@/components/form/search-box';
 import { Button } from '@/components/ui/button';
+import { DetailDialog, detailHref } from '@/components/ui/detail-dialog';
 import { OrderStatusBadge } from '@/features/shop/components/order-status-badge';
 import { itemsText, paymentText } from '@/features/shop/orders';
 import { toApiError } from '@/lib/api-error';
@@ -34,6 +35,7 @@ import { searchText } from '../actions';
 import type { AdminOrderFilter } from '../api';
 import { useAdminOrders } from '../hooks';
 
+import { AdminOrderDetail } from './admin-order-detail';
 import { orderColumns } from './order-columns';
 
 const SEARCH_MAX_LENGTH = 30;
@@ -65,6 +67,9 @@ export function AdminOrdersView() {
 
   return (
     <div className="flex flex-col gap-4">
+      <DetailDialog title="অর্ডারের বিস্তারিত" pageHref={(id) => `/admin/orders/${id}`}>
+        {(id) => <AdminOrderDetail key={id} id={id} inDialog />}
+      </DetailDialog>
       <StatusTabs
         label="অর্ডারের অবস্থা"
         value={filter.status}
@@ -149,7 +154,7 @@ export function AdminOrdersView() {
             columns={orderColumns}
             data={orders}
             getRowId={(order) => String(order.id)}
-            rowHref={(order) => `/admin/orders/${order.id}`}
+            rowHref={(order) => detailHref('/admin/orders', order.id)}
             renderCard={(order) => <OrderRow order={order} />}
           />
           <Pagination pager={pager} pageSize={pageSize} onPageSizeChange={setPageSize} />
@@ -163,7 +168,8 @@ function OrderRow({ order }: { order: AdminOrder }) {
   const review = canReviewOrderPayment(order);
   return (
     <Link
-      href={`/admin/orders/${order.id}`}
+      scroll={false}
+      href={detailHref('/admin/orders', order.id)}
       className={cn(
         'flex h-full flex-col gap-1.5 rounded-xl border bg-card p-4 transition-colors outline-none hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50',
         review && 'border-action',

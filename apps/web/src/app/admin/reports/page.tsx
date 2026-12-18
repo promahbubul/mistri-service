@@ -13,9 +13,7 @@ export default function AdminReportsPage() {
         <p className="text-muted-foreground">হিসাব Excel ফাইলে নামিয়ে রাখুন।</p>
       </div>
       {/* The first dates depend on today, so they are not part of the prebuilt page. */}
-      <Suspense
-        fallback={<div aria-busy className="h-96 max-w-3xl animate-pulse rounded-xl bg-muted" />}
-      >
+      <Suspense fallback={<div aria-busy className="h-96 animate-pulse rounded-xl bg-muted" />}>
         <ReportsView />
       </Suspense>
     </section>

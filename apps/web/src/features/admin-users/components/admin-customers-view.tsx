@@ -11,7 +11,13 @@ import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { SearchBox } from '@/components/form/search-box';
 import { Avatar } from '@/components/ui/avatar';
-import { FormDialog } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { searchText } from '@/features/admin-workers/actions';
 import { toApiError } from '@/lib/api-error';
 import { usePageSize, usePager } from '@/lib/pagination';
@@ -20,19 +26,22 @@ import { formatDate } from '@/lib/format';
 import { useAdminCustomers } from '../hooks';
 
 import { CreateCustomerButton } from './create-customer';
-import { CustomerStatus, ResetButton, customerColumns } from './customer-columns';
-import { ResetPasswordCard } from './reset-password-card';
+import { CustomerStatus, DetailButton, customerColumns } from './customer-columns';
+import { CustomerDetail } from './customer-detail';
 
 /** The admin's "গ্রাহক": every customer account, searchable, with a password reset. */
 export function AdminCustomersView() {
   const [typed, setTyped] = useState('');
   const [q, setQ] = useState<string>();
-  const [selected, setSelected] = useState<AdminCustomer | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pageSize, setPageSize] = usePageSize();
   const list = useAdminCustomers(q, pageSize);
   const pager = usePager(list, [q, pageSize]);
   const customers = pager.rows;
-  const columns = useMemo(() => customerColumns(setSelected), []);
+  // The newest copy of the open customer, so an edit shows at once.
+  const selected = customers.find((customer) => customer.id === selectedId) ?? null;
+  const open = (customer: AdminCustomer) => setSelectedId(customer.id);
+  const columns = useMemo(() => customerColumns(open), []);
 
   const search = setQ;
   const clear = () => {
@@ -55,22 +64,16 @@ export function AdminCustomersView() {
         />
       </FilterBar>
 
-      <FormDialog
-        open={selected !== null}
-        onOpenChange={(next) => !next && setSelected(null)}
-        title="পাসওয়ার্ড রিসেট"
-        description={selected ? (selected.name ?? selected.phone) : undefined}
-      >
-        {selected ? (
-          <ResetPasswordCard
-            key={selected.id}
-            bare
-            userId={selected.id}
-            name={selected.name}
-            phone={selected.phone}
-          />
-        ) : null}
-      </FormDialog>
+      <Dialog open={selected !== null} onOpenChange={(next) => !next && setSelectedId(null)}>
+        <DialogContent side="right" className="sm:max-w-2xl" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>গ্রাহকের বিস্তারিত</DialogTitle>
+          </DialogHeader>
+          <DialogBody className="bg-background">
+            {selected ? <CustomerDetail key={selected.id} customer={selected} /> : null}
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
 
       {list.isPending ? (
         <DataTableSkeleton />
@@ -94,7 +97,7 @@ export function AdminCustomersView() {
             data={customers}
             getRowId={(customer) => String(customer.id)}
             renderCard={(customer) => (
-              <CustomerCard customer={customer} onReset={() => setSelected(customer)} />
+              <CustomerCard customer={customer} onOpen={() => open(customer)} />
             )}
           />
           <Pagination pager={pager} pageSize={pageSize} onPageSizeChange={setPageSize} />
@@ -105,7 +108,7 @@ export function AdminCustomersView() {
 }
 
 /** One customer as a card, for phones. */
-function CustomerCard({ customer, onReset }: { customer: AdminCustomer; onReset: () => void }) {
+function CustomerCard({ customer, onOpen }: { customer: AdminCustomer; onOpen: () => void }) {
   return (
     <article className="flex flex-col gap-3 rounded-xl border bg-card p-4">
       <div className="flex items-start gap-3">
@@ -126,7 +129,7 @@ function CustomerCard({ customer, onReset }: { customer: AdminCustomer; onReset:
           </p>
         </div>
       </div>
-      <ResetButton onClick={onReset} />
+      <DetailButton onClick={onOpen} />
     </article>
   );
 }

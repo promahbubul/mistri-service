@@ -2,6 +2,7 @@ import {
   adminCreateCustomerResponseSchema,
   adminCustomerSchema,
   type AdminCreateCustomerBody,
+  type AdminUpdateCustomerBody,
   adminResetPasswordResponseSchema,
   dataResponse,
   paginatedResponse,
@@ -28,6 +29,14 @@ export const adminUsersApi = {
       await apiRequest(
         { url: '/admin/users', method: 'POST', data: body },
         dataResponse(adminCreateCustomerResponseSchema),
+      )
+    ).data,
+  /** A customer's name; audited by the api. */
+  updateCustomer: async ({ id, body }: { id: string; body: AdminUpdateCustomerBody }) =>
+    (
+      await apiRequest(
+        { url: `/admin/users/${encodeURIComponent(id)}`, method: 'PATCH', data: body },
+        dataResponse(adminCustomerSchema),
       )
     ).data,
   resetPassword: async (userId: string) =>

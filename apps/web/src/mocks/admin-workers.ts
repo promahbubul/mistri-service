@@ -4,6 +4,7 @@
  */
 import {
   adminListWorkersQuerySchema,
+  adminUpdateWorkerBodySchema,
   adminWorkerSchema,
   areaWithDescendants,
   canChangeWorkerStatus,
@@ -19,7 +20,7 @@ import {
 } from '@/contracts';
 
 import { fail, ok, page, validationError, type MockResult } from './bookings';
-import { MOCK_AREAS } from './catalog-data';
+import { MOCK_AREAS, MOCK_SKILLS } from './catalog-data';
 
 export interface WorkerAccount {
   user: AuthUser;
@@ -47,6 +48,33 @@ function view({ user, worker }: WorkerAccount, adminId: string): AdminWorker {
     avatarUrl: user.avatarUrl,
     approvedById: worker?.approvedAt ? adminId : null,
   });
+}
+
+/** PATCH /admin/workers/:id: the name and the plain profile fields (no engineer changes here). */
+function update(
+  account: WorkerAccount,
+  worker: MyWorkerProfile,
+  input: unknown,
+  adminId: string,
+): MockResult {
+  const body = adminUpdateWorkerBodySchema.safeParse(input);
+  if (!body.success) return validationError(body.error.issues);
+  // Engineer details stay as they are in the fake api.
+  const { name, skillIds, areaIds, engineer, ...fields } = body.data;
+  void engineer;
+  const skills = skillIds && MOCK_SKILLS.filter((skill) => skillIds.includes(skill.id));
+  const areas = areaIds && MOCK_AREAS.filter((area) => areaIds.includes(area.id));
+  if (skills?.length !== skillIds?.length || areas?.length !== areaIds?.length) {
+    return fail(400, 'VALIDATION_ERROR', 'কাজের বিভাগ বা এলাকা পাওয়া যায়নি');
+  }
+  if (name !== undefined) account.user = { ...account.user, name };
+  account.worker = {
+    ...worker,
+    ...Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)),
+    ...(skills ? { skills } : {}),
+    ...(areas ? { areas } : {}),
+  };
+  return ok(dataResponse(adminWorkerSchema), { data: view(account, adminId) });
 }
 
 function list(accounts: readonly WorkerAccount[], query: unknown, adminId: string): MockResult {
@@ -149,6 +177,7 @@ export function adminWorkerRoute(
       },
     });
   }
+  if (method === 'PATCH' && !tail) return update(account, account.worker, body, adminId);
   const action = tail ? ACTIONS[tail] : undefined;
   if (method !== 'POST' || !action) return null;
   return changeStatus(accounts, account, account.worker, action, body, adminId);

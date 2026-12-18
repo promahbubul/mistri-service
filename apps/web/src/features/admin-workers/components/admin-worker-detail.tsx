@@ -1,13 +1,15 @@
 'use client';
 
 import { formatPhoneLocal, toBanglaDigits, type AdminWorker } from '@/contracts';
-import { ArrowLeft, Phone, UserX } from 'lucide-react';
+import { ArrowLeft, Pencil, Phone, UserX } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useState } from 'react';
 
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Avatar } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ResetPasswordCard } from '@/features/admin-users/components/reset-password-card';
 import { DetailRow } from '@/features/bookings/components/detail-row';
@@ -23,6 +25,7 @@ import { useAdminWorker } from '../hooks';
 import { CertificatePanel } from './certificate-panel';
 import { NidPanel } from './nid-panel';
 import { StatusActions } from './status-actions';
+import { WorkerEditForm } from './worker-edit-form';
 import { WorkerStatusBadge } from './worker-status-badge';
 
 /** Reads the id from the URL in the browser, so the page itself stays static. */
@@ -31,29 +34,44 @@ export function AdminWorkerDetailPage() {
   return <AdminWorkerDetail key={id} id={id} />;
 }
 
-/** Everything the admin needs to decide on one worker. */
-function AdminWorkerDetail({ id }: { id: string }) {
+/** Everything the staff need to decide on one worker, and to edit them. */
+export function AdminWorkerDetail({ id, inDialog = false }: { id: string; inDialog?: boolean }) {
   const query = useAdminWorker(id);
   const worker = query.data;
+  const [editing, setEditing] = useState(false);
 
   return (
-    <div className="flex w-full max-w-3xl flex-col gap-4">
-      <Link
-        href="/admin/workers"
-        className="flex w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        সব মিস্ত্রী
-      </Link>
+    <div className="flex w-full flex-col gap-4">
+      {inDialog ? null : (
+        <Link
+          href="/admin/workers"
+          className="flex w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          সব মিস্ত্রী
+        </Link>
+      )}
       {worker ? (
-        <>
-          <Header worker={worker} />
-          <NidPanel workerId={worker.id} workerName={worker.name} />
-          {worker.engineer ? <CertificatePanel workerId={worker.id} /> : null}
-          <Details worker={worker} />
-          <Portfolio worker={worker} />
-          <ResetPasswordCard userId={worker.userId} name={worker.name} phone={worker.phone} />
-        </>
+        <div
+          className={
+            inDialog ? 'flex flex-col gap-4' : 'grid items-start gap-4 lg:grid-cols-[3fr_2fr]'
+          }
+        >
+          <div className="flex min-w-0 flex-col gap-4">
+            <Header worker={worker} onEdit={editing ? undefined : () => setEditing(true)} />
+            {editing ? (
+              <WorkerEditForm key={worker.id} worker={worker} onDone={() => setEditing(false)} />
+            ) : (
+              <Details worker={worker} />
+            )}
+            <Portfolio worker={worker} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-4">
+            <NidPanel workerId={worker.id} workerName={worker.name} />
+            {worker.engineer ? <CertificatePanel workerId={worker.id} /> : null}
+            <ResetPasswordCard userId={worker.userId} name={worker.name} phone={worker.phone} />
+          </div>
+        </div>
       ) : query.isError ? (
         // A malformed id in the address is a 400 from the api.
         [400, 404].includes(toApiError(query.error).status) ? (
@@ -74,7 +92,7 @@ function AdminWorkerDetail({ id }: { id: string }) {
   );
 }
 
-function Header({ worker }: { worker: AdminWorker }) {
+function Header({ worker, onEdit }: { worker: AdminWorker; onEdit?: () => void }) {
   return (
     <Card>
       <CardContent className="flex flex-col gap-4">
@@ -102,7 +120,15 @@ function Header({ worker }: { worker: AdminWorker }) {
             <span className="font-semibold">প্রত্যাখ্যানের কারণ:</span> {worker.rejectionReason}
           </p>
         ) : null}
-        <StatusActions worker={worker} />
+        <div className="flex flex-wrap items-center gap-2">
+          {onEdit ? (
+            <Button variant="outline" className="h-10" onClick={onEdit}>
+              <Pencil className="size-4" aria-hidden />
+              তথ্য বদলান
+            </Button>
+          ) : null}
+          <StatusActions worker={worker} />
+        </div>
       </CardContent>
     </Card>
   );

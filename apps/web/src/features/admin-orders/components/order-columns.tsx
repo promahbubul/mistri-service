@@ -1,5 +1,6 @@
 import { canReviewOrderPayment, formatPhoneLocal, formatTaka, type AdminOrder } from '@/contracts';
 import { createColumnHelper } from '@tanstack/react-table';
+import { detailHref } from '@/components/ui/detail-dialog';
 import Link from 'next/link';
 
 import { OrderStatusBadge } from '@/features/shop/components/order-status-badge';
@@ -16,7 +17,8 @@ export const orderColumns = [
     header: 'অর্ডার',
     cell: ({ row }) => (
       <Link
-        href={`/admin/orders/${row.original.id}`}
+        scroll={false}
+        href={detailHref('/admin/orders', row.original.id)}
         className="font-mono font-medium whitespace-nowrap hover:text-primary"
       >
         {row.original.orderNo}

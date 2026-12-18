@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  canOpenAdminSection,
   STATS_CHART_DAYS,
   STATS_CHART_MONTHS,
   formatTaka,
@@ -13,6 +14,8 @@ import { toApiError } from '@/lib/api-error';
 import { formatDate, formatMonth, formatTime } from '@/lib/format';
 
 import { shortDay, shortMonth } from '../chart';
+import { useMe } from '@/features/auth/hooks';
+
 import { useAdminStats } from '../hooks';
 
 import { ChartCard, NamedBars, TimeBars, type Bar } from './charts';
@@ -28,6 +31,8 @@ const sum = (bars: readonly Bar[]) => bars.reduce((total, bar) => total + bar.va
 export function AdminDashboardView() {
   const query = useAdminStats();
   const stats = query.data;
+  // A manager runs the work, not the money (contracts/staff.ts).
+  const money = canOpenAdminSection(useMe().data?.role, 'commissions');
 
   if (!stats) {
     return query.isError ? (
@@ -57,13 +62,13 @@ export function AdminDashboardView() {
           {formatTime(stats.generatedAt)}-এর হিসাব, প্রতি মিনিটে নিজে থেকে হালনাগাদ হয়।
         </p>
       )}
-      <StatCards cards={stats.cards} shop={stats.shop} />
-      <Charts charts={stats.charts} />
+      <StatCards cards={stats.cards} shop={stats.shop} money={money} />
+      <Charts charts={stats.charts} money={money} />
     </div>
   );
 }
 
-function Charts({ charts }: { charts: AdminStats['charts'] }) {
+function Charts({ charts, money }: { charts: AdminStats['charts']; money: boolean }) {
   const days: Bar[] = charts.bookingsPerDay.map(({ date, count: value }, i, all) => ({
     key: date,
     label: formatDate(`${date}T00:00:00Z`),
@@ -96,16 +101,18 @@ function Charts({ charts }: { charts: AdminStats['charts'] }) {
       >
         <TimeBars bars={days} format={plainCount} />
       </ChartCard>
-      <ChartCard
-        title={`গত ${toBanglaDigits(STATS_CHART_MONTHS)} মাসের কমিশন`}
-        total={`মোট ${formatTaka(sum(months))}`}
-        bars={months}
-        format={formatTaka}
-        columns={['মাস', 'কমিশন']}
-      >
-        <TimeBars bars={months} format={formatTaka} unit={100} />
-        <p className="text-sm text-muted-foreground">বকেয়া আর পরিশোধ করা, দুটো মিলিয়ে।</p>
-      </ChartCard>
+      {money ? (
+        <ChartCard
+          title={`গত ${toBanglaDigits(STATS_CHART_MONTHS)} মাসের কমিশন`}
+          total={`মোট ${formatTaka(sum(months))}`}
+          bars={months}
+          format={formatTaka}
+          columns={['মাস', 'কমিশন']}
+        >
+          <TimeBars bars={months} format={formatTaka} unit={100} />
+          <p className="text-sm text-muted-foreground">বকেয়া আর পরিশোধ করা, দুটো মিলিয়ে।</p>
+        </ChartCard>
+      ) : null}
       <ChartCard
         title="কোন কাজের বুকিং কত"
         total={`গত ${dayCount} দিনে`}

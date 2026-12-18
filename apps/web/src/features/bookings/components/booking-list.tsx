@@ -115,6 +115,8 @@ export function BookingCard({
   return (
     <Link
       href={href}
+      // A detail panel (`?view=`) opens over the list where it is.
+      scroll={!href.includes('?')}
       aria-label={`${booking.skill.nameBn}, বুকিং ${booking.bookingNo}`}
       className="group flex h-full flex-col gap-1.5 rounded-lg border bg-card p-4 transition-all outline-none hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50"
     >

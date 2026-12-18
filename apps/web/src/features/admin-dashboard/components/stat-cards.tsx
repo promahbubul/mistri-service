@@ -26,8 +26,12 @@ interface Stat {
   waiting?: boolean;
 }
 
-/** First what waits for the admin, then how things stand. */
-export function StatCards({ cards, shop }: Pick<AdminStats, 'cards' | 'shop'>) {
+/** First what waits for the staff, then how things stand. `money`: the commission tiles too. */
+export function StatCards({
+  cards,
+  shop,
+  money = true,
+}: Pick<AdminStats, 'cards' | 'shop'> & { money?: boolean }) {
   const waiting = (label: string, count: number, icon: LucideIcon, href: string): Stat => ({
     label,
     value: toBanglaDigits(count),
@@ -48,7 +52,16 @@ export function StatCards({ cards, shop }: Pick<AdminStats, 'cards' | 'shop'>) {
             UserRoundCheck,
             '/admin/workers',
           ),
-          waiting('পরিশোধ যাচাই বাকি', cards.pendingSettlements, BadgeCheck, '/admin/settlements'),
+          ...(money
+            ? [
+                waiting(
+                  'পরিশোধ যাচাই বাকি',
+                  cards.pendingSettlements,
+                  BadgeCheck,
+                  '/admin/settlements',
+                ),
+              ]
+            : []),
           waiting(
             'অভিযোগ মেটানো বাকি',
             cards.openComplaints,
@@ -66,17 +79,21 @@ export function StatCards({ cards, shop }: Pick<AdminStats, 'cards' | 'shop'>) {
             icon: CalendarPlus,
           },
           { label: 'চলমান কাজ', value: toBanglaDigits(cards.activeBookings), icon: Hammer },
-          {
-            label: 'মোট বকেয়া কমিশন',
-            value: formatTaka(cards.commissionDueTotal),
-            icon: HandCoins,
-            href: '/admin/commissions',
-          },
-          {
-            label: 'এই মাসে কমিশন আদায়',
-            value: formatTaka(cards.commissionCollectedThisMonth),
-            icon: Wallet,
-          },
+          ...(money
+            ? [
+                {
+                  label: 'মোট বকেয়া কমিশন',
+                  value: formatTaka(cards.commissionDueTotal),
+                  icon: HandCoins,
+                  href: '/admin/commissions',
+                },
+                {
+                  label: 'এই মাসে কমিশন আদায়',
+                  value: formatTaka(cards.commissionCollectedThisMonth),
+                  icon: Wallet,
+                },
+              ]
+            : []),
         ]}
       />
       {shop ? (

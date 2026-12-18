@@ -31,3 +31,11 @@ export function useCreateCustomer() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'customers'] }),
   });
 }
+
+export function useUpdateCustomer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminUsersApi.updateCustomer,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'customers'] }),
+  });
+}

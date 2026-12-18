@@ -1,6 +1,6 @@
 'use client';
 
-import { toBanglaDigits } from '@/contracts';
+import { canOpenAdminSection, toBanglaDigits, type AdminSection } from '@/contracts';
 import {
   BadgeCheck,
   CalendarCheck,
@@ -13,12 +13,14 @@ import {
   Package,
   Settings,
   Shapes,
+  ShieldCheck,
   ShoppingBag,
   Users,
   Wrench,
 } from 'lucide-react';
 
 import { useAdminStats } from '@/features/admin-dashboard/hooks';
+import { useMe } from '@/features/auth/hooks';
 
 import { SidebarNav, type SidebarGroup } from './sidebar-nav';
 
@@ -26,9 +28,16 @@ import { SidebarNav, type SidebarGroup } from './sidebar-nav';
 const waiting = (count: number | undefined) =>
   count ? { badge: toBanglaDigits(count), urgent: true } : {};
 
-/** Admin menu, grouped by what the admin is doing; counts show what waits for them. */
+/** "/admin/sms" → "sms"; "/admin" is the dashboard. */
+const sectionOf = (href: string) => (href.split('/')[2] ?? 'dashboard') as AdminSection;
+
+/**
+ * Staff menu, grouped by what they are doing; counts show what waits for them. A manager sees
+ * only the sections a manager may open (contracts/staff.ts).
+ */
 export function AdminNav() {
   const stats = useAdminStats().data;
+  const role = useMe().data?.role;
   const cards = stats?.cards;
 
   const groups: SidebarGroup[] = [
@@ -90,10 +99,20 @@ export function AdminNav() {
         { label: 'বিভাগ ও এলাকা', icon: Shapes, href: '/admin/catalog' },
         { label: 'সেটিং', icon: Settings, href: '/admin/settings' },
         { label: 'SMS', icon: MessageSquareText, href: '/admin/sms' },
+        { label: 'স্টাফ', icon: ShieldCheck, href: '/admin/staff' },
         { label: 'অডিট লগ', icon: History, href: '/admin/audit-logs' },
       ],
     },
   ];
+  // Until the user is known, show the manager's menu: never a link that ends in a redirect.
+  const visible = groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) => !item.href || canOpenAdminSection(role ?? 'MANAGER', sectionOf(item.href)),
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
 
-  return <SidebarNav groups={groups} label="অ্যাডমিন মেনু" />;
+  return <SidebarNav groups={visible} label="অ্যাডমিন মেনু" />;
 }
