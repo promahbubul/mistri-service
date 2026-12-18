@@ -57,7 +57,8 @@ export function createStaffService({ prisma, env }: StaffServiceDeps) {
     ): Promise<CreateStaffResponse> {
       const existing = await prisma.user.findUnique({ where: { phone: body.phone } });
       if (existing && existing.role !== 'CUSTOMER') throw phoneTaken();
-      const temporaryPassword = existing ? null : generateTemporaryPassword();
+      // A typed password always wins; otherwise a new account gets a generated one.
+      const temporaryPassword = body.password ?? (existing ? null : generateTemporaryPassword());
       const passwordHash = temporaryPassword
         ? await bcrypt.hash(temporaryPassword, env.BCRYPT_COST)
         : null;
@@ -66,7 +67,18 @@ export function createStaffService({ prisma, env }: StaffServiceDeps) {
           const saved = existing
             ? await tx.user.update({
                 where: { id: existing.id },
-                data: { role: body.role, name: existing.name ?? body.name },
+                data: {
+                  role: body.role,
+                  name: existing.name ?? body.name,
+                  ...(passwordHash
+                    ? {
+                        passwordHash,
+                        mustChangePassword: true,
+                        failedLoginCount: 0,
+                        lockedUntil: null,
+                      }
+                    : {}),
+                },
               })
             : await tx.user.create({
                 data: {
@@ -91,7 +103,12 @@ export function createStaffService({ prisma, env }: StaffServiceDeps) {
               entity: 'User',
               entityId: saved.id,
               before: existing ? { role: existing.role } : Prisma.DbNull,
-              after: { phone: saved.phone, name: saved.name, role: saved.role },
+              after: {
+                phone: saved.phone,
+                name: saved.name,
+                role: saved.role,
+                passwordSet: temporaryPassword !== null,
+              },
               ip: meta.ip,
               userAgent: meta.userAgent,
             },

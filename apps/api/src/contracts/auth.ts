@@ -209,9 +209,16 @@ export type ChangePasswordBody = z.infer<typeof changePasswordBodySchema>;
 /**
  * Forgotten password, when the OTP does not help: the user calls support, the admin verifies them
  * and resets.
- * The temporary password is shown once to the admin (never stored in plain text or logged);
- * the user must set a new one at the next login (mustChangePassword).
+ * The staff member either types the new password (`newPassword`) or leaves it out and gets a
+ * generated one. Either way it is shown once (never stored in plain text or logged) and the user
+ * must set their own at the next login (mustChangePassword).
  */
+export const adminResetPasswordBodySchema = z
+  .object({ newPassword: passwordSchema.optional() })
+  .meta({ id: 'AdminResetPasswordBody' });
+export type AdminResetPasswordBody = z.infer<typeof adminResetPasswordBodySchema>;
+
+/** `temporaryPassword` is the password now set: the typed one or the generated one. */
 export const adminResetPasswordResponseSchema = z
   .object({ temporaryPassword: z.string() })
   .meta({ id: 'AdminResetPasswordResponse' });

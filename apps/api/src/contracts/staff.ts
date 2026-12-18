@@ -7,9 +7,10 @@
  * - every /admin route is behind authorize(...STAFF_ROLES) or authorize('ADMIN'), matching
  *   ADMIN_SECTION_ROLES below; a MANAGER acts as the "ADMIN" side of the booking, worker and order
  *   transitions (`actingRole`).
- * - POST /admin/staff: a new phone gets an account with a temporary password (shown once,
- *   mustChangePassword); an existing CUSTOMER is promoted (no new password); a WORKER or a staff
- *   member is 409 PHONE_ALREADY_REGISTERED. Audit STAFF_CREATED.
+ * - POST /admin/staff: a new phone gets an account with the typed `password`, or a generated one
+ *   when it is left out (shown once, mustChangePassword); an existing CUSTOMER is promoted and
+ *   keeps their password unless one is typed; a WORKER or a staff member is 409
+ *   PHONE_ALREADY_REGISTERED. Audit STAFF_CREATED (never the password itself).
  * - PATCH /admin/staff/:id: change the role (back to CUSTOMER removes staff access) or block.
  *   Not yourself, and never the last active ADMIN (409 CONFLICT). Blocking or a new role revokes
  *   the refresh tokens. Audit STAFF_UPDATED.
@@ -17,6 +18,7 @@
  */
 import { z } from 'zod';
 
+import { passwordSchema } from './auth.ts';
 import { bdPhoneSchema, idSchema } from './common.ts';
 import { userStatusSchema, type Role } from './enums.ts';
 
@@ -84,14 +86,20 @@ export const staffMemberSchema = z
 export type StaffMember = z.infer<typeof staffMemberSchema>;
 
 export const createStaffBodySchema = z
-  .object({ phone: bdPhoneSchema, name: nameSchema, role: staffRoleSchema })
+  .object({
+    phone: bdPhoneSchema,
+    name: nameSchema,
+    role: staffRoleSchema,
+    /** Left out: a generated temporary password (a new account) or the old one (a customer). */
+    password: passwordSchema.optional(),
+  })
   .meta({ id: 'CreateStaffBody' });
 export type CreateStaffBody = z.infer<typeof createStaffBodySchema>;
 
 export const createStaffResponseSchema = z
   .object({
     staff: staffMemberSchema,
-    /** Null when an existing customer was promoted: they keep their password. */
+    /** The password now set (typed or generated); null when a promoted customer keeps theirs. */
     temporaryPassword: z.string().nullable(),
   })
   .meta({ id: 'CreateStaffResponse' });

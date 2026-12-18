@@ -1,5 +1,6 @@
 import {
   STAFF_ROLES,
+  adminResetPasswordBodySchema,
   adminUpdateCustomerBodySchema,
   adminCreateCustomerBodySchema,
   adminListCustomersQuerySchema,
@@ -56,7 +57,7 @@ export function adminUserRoutes(controller: UsersController, authenticate: Authe
   );
   router.post(
     '/:id/reset-password',
-    validate({ params: z.object({ id: idSchema }) }),
+    validate({ params: z.object({ id: idSchema }), body: adminResetPasswordBodySchema }),
     controller.adminResetPassword,
   );
   return router;

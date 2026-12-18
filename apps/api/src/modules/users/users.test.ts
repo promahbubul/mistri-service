@@ -323,6 +323,24 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
       expect(JSON.stringify(audit)).not.toContain(temporaryPassword);
     });
 
+    it('sets a typed password, still to be changed at the next login', async () => {
+      const admin = await login(ADMIN_PHONE);
+      const short = await resetPassword(admin, userId).send({ newPassword: 'abc' });
+      expect(short.status).toBe(400);
+      expect(short.body.error.details[0].path).toBe('body.newPassword');
+
+      const reset = await resetPassword(admin, userId).send({ newPassword: 'typed-password-1' });
+      expect(reset.status).toBe(200);
+      expect(reset.body.data.temporaryPassword).toBe('typed-password-1');
+      const temp = await login(USER_PHONE, 'typed-password-1');
+      const me = await request(app).get('/api/v1/me').set(bearer(temp));
+      expect(me.body.data.mustChangePassword).toBe(true);
+      const audit = await prisma.auditLog.findFirstOrThrow({
+        where: { action: 'USER_PASSWORD_RESET' },
+      });
+      expect(JSON.stringify(audit)).not.toContain('typed-password-1');
+    });
+
     it('also lifts a login lock', async () => {
       await prisma.user.update({
         where: { id: userId },
