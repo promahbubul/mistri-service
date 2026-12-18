@@ -8,6 +8,7 @@ import {
   HandCoins,
   History,
   LayoutDashboard,
+  MessageSquareText,
   MessageSquareWarning,
   Package,
   Settings,
@@ -88,6 +89,7 @@ export function AdminNav() {
       items: [
         { label: 'বিভাগ ও এলাকা', icon: Shapes, href: '/admin/catalog' },
         { label: 'সেটিং', icon: Settings, href: '/admin/settings' },
+        { label: 'SMS', icon: MessageSquareText, href: '/admin/sms' },
         { label: 'অডিট লগ', icon: History, href: '/admin/audit-logs' },
       ],
     },
