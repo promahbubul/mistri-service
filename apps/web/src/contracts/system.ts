@@ -17,7 +17,8 @@
  *   gets one COMMISSION_OVERDUE_SUMMARY (count, amount = sum), also once per Dhaka day.
  * - cleanup: delete with the cutoffs from `cleanupCutoffs(now)`:
  *   notifications createdAt < notificationsBefore; refresh_tokens whose expiresAt, or revokedAt
- *   when set, is < refreshTokensBefore; push_tokens lastSeenAt < pushTokensBefore.
+ *   when set, is < refreshTokensBefore; push_tokens lastSeenAt < pushTokensBefore;
+ *   sms_logs createdAt < smsLogsBefore.
  * - GET /health (no database) and GET /ready (`SELECT 1`, else 503) are mounted at the root, not
  *   under /api/v1, for Hostinger and the uptime monitor.
  */
@@ -53,7 +54,8 @@ export const CRON_SCHEDULES: Record<CronJob, CronSchedule> = {
   cleanup: {
     cronUtc: '0 21 * * *',
     dhakaTime: '03:00',
-    description: 'Delete old notifications, dead refresh tokens and unused push tokens.',
+    description:
+      'Delete old notifications, dead refresh tokens, unused push tokens and old SMS logs.',
   },
 };
 
@@ -84,11 +86,14 @@ export const CRON_BATCH_SIZE = 1000;
 export const REFRESH_TOKEN_RETENTION_DAYS = 30;
 /** A push token not seen for this long belongs to a lost or wiped phone. */
 export const PUSH_TOKEN_STALE_DAYS = 90;
+/** The admin SMS page shows this much history. */
+export const SMS_LOG_RETENTION_DAYS = 90;
 
 export interface CleanupCutoffs {
   notificationsBefore: Date;
   refreshTokensBefore: Date;
   pushTokensBefore: Date;
+  smsLogsBefore: Date;
 }
 
 export function cleanupCutoffs(now: Date): CleanupCutoffs {
@@ -96,6 +101,7 @@ export function cleanupCutoffs(now: Date): CleanupCutoffs {
     notificationsBefore: notificationRetentionCutoff(now),
     refreshTokensBefore: new Date(now.getTime() - REFRESH_TOKEN_RETENTION_DAYS * DAY_MS),
     pushTokensBefore: new Date(now.getTime() - PUSH_TOKEN_STALE_DAYS * DAY_MS),
+    smsLogsBefore: new Date(now.getTime() - SMS_LOG_RETENTION_DAYS * DAY_MS),
   };
 }
 
@@ -126,6 +132,8 @@ export const cronResultSchema = z
       notificationsDeleted: countSchema,
       refreshTokensDeleted: countSchema,
       pushTokensDeleted: countSchema,
+      /** Older runs of the api did not send it. */
+      smsLogsDeleted: countSchema.optional(),
       ...cronRunFields,
     }),
   ])

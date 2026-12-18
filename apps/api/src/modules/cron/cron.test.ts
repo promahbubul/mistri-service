@@ -210,6 +210,13 @@ describe.skipIf(!testDatabaseUrl)('cron jobs (integration)', () => {
       ],
     });
 
+    await prisma.smsLog.createMany({
+      data: [
+        { phone: '+8801700000001', purpose: 'TEST', status: 'SENT', createdAt: longAgo },
+        { phone: '+8801700000001', purpose: 'TEST', status: 'SENT' },
+      ],
+    });
+
     const first = await run('cleanup');
     expect(first.status).toBe(200);
     expect(first.body.data).toMatchObject({
@@ -217,17 +224,20 @@ describe.skipIf(!testDatabaseUrl)('cron jobs (integration)', () => {
       notificationsDeleted: 1,
       refreshTokensDeleted: 2,
       pushTokensDeleted: 1,
+      smsLogsDeleted: 1,
       hasMore: false,
     });
     expect(await prisma.notification.count()).toBe(1);
     expect(await prisma.refreshToken.count()).toBe(2);
     expect(await prisma.pushToken.count()).toBe(1);
+    expect(await prisma.smsLog.count()).toBe(1);
 
     const second = await run('cleanup');
     expect(second.body.data).toMatchObject({
       notificationsDeleted: 0,
       refreshTokensDeleted: 0,
       pushTokensDeleted: 0,
+      smsLogsDeleted: 0,
     });
   });
 });
