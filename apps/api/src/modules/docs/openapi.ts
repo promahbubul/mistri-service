@@ -36,6 +36,9 @@ import {
   sendTestSmsBodySchema,
   smsLogSchema,
   smsSettingsSchema,
+  smsApiKeyResponseSchema,
+  checkSmsSettingsBodySchema,
+  smsCheckResultSchema,
   smsSummarySchema,
   updateSmsSettingsBodySchema,
   adminStatsSchema,
@@ -1089,6 +1092,26 @@ export function buildOpenApiDocument(): OpenApiDocument {
     security: bearer,
     request: { body: { content: json(updateSmsSettingsBodySchema) } },
     responses: { 200: ok('The new settings', smsSettingsSchema), ...errors(400, 401, 403) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/sms/settings/api-key',
+    tags: ['admin'],
+    summary: 'The full stored API key, no-store, audit logged without the key (ADMIN)',
+    security: bearer,
+    responses: { 200: ok('The key, null when none', smsApiKeyResponseSchema), ...errors(401, 403) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/sms/settings/check',
+    tags: ['admin'],
+    summary: 'Check a typed (or the stored) API key by reading the balance (ADMIN)',
+    security: bearer,
+    request: { body: { content: json(checkSmsSettingsBodySchema) } },
+    responses: {
+      200: ok('Whether the gateway took the key', smsCheckResultSchema),
+      ...errors(400, 401, 403, 409),
+    },
   });
   registry.registerPath({
     method: 'get',

@@ -50,6 +50,8 @@ describe('GET /api/v1/docs', () => {
       '/admin/skills/{id}',
       '/admin/sms/logs',
       '/admin/sms/settings',
+      '/admin/sms/settings/api-key',
+      '/admin/sms/settings/check',
       '/admin/sms/summary',
       '/admin/sms/test',
       '/admin/stats',

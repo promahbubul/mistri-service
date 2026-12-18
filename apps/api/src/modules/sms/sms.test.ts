@@ -166,6 +166,53 @@ describe.skipIf(!testDatabaseUrl)('admin SMS page (integration)', () => {
     expect((await saveSettings({ apiKey: undefined })).status).toBe(200);
   });
 
+  it('keeps the cost and low balance when they are left out', async () => {
+    await saveSettings({ costPerSms: 50, lowBalance: 9_000 });
+    const res = await saveSettings({ costPerSms: undefined, lowBalance: undefined });
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ costPerSms: 50, lowBalance: 9_000 });
+  });
+
+  it('shows the stored key to an admin only, no-store, audited without the key', async () => {
+    const path = '/api/v1/admin/sms/settings/api-key';
+    expect((await request(app).get(path)).status).toBe(401);
+    expect((await request(app).get(path).set('Authorization', customer.auth)).status).toBe(403);
+    const none = await request(app).get(path).set('Authorization', admin.auth);
+    expect(none.body.data).toEqual({ apiKey: null });
+
+    await saveSettings();
+    const res = await request(app).get(path).set('Authorization', admin.auth);
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.body.data).toEqual({ apiKey: API_KEY });
+    const audit = await prisma.auditLog.findFirstOrThrow({ where: { action: 'SMS_KEY_VIEWED' } });
+    expect(audit.actorId).toBe(admin.id);
+    expect(JSON.stringify(audit)).not.toContain(API_KEY);
+  });
+
+  it('checks a typed or the stored key against the gateway', async () => {
+    const path = '/api/v1/admin/sms/settings/check';
+    expect((await request(app).post(path).send({})).status).toBe(401);
+    const none = await request(app).post(path).set('Authorization', admin.auth).send({});
+    expect(none.status).toBe(409);
+    expect(
+      (await request(app).post(path).set('Authorization', admin.auth).send({ apiKey: 'x' })).status,
+    ).toBe(400);
+
+    const typed = await request(app)
+      .post(path)
+      .set('Authorization', admin.auth)
+      .send({ apiKey: API_KEY });
+    expect(typed.status).toBe(200);
+    expect(typed.body.data).toEqual({ ok: true, balance: 4_000, providerCode: 202 });
+    expect(await prisma.appSetting.count({ where: { key: SMS_SETTINGS_KEY } })).toBe(0);
+
+    await saveSettings();
+    fetchImpl.mockResolvedValueOnce(reply({ response_code: 1003 }));
+    const refused = await request(app).post(path).set('Authorization', admin.auth).send({});
+    expect(refused.body.data).toEqual({ ok: false, balance: null, providerCode: 1003 });
+  });
+
   it('sends a test SMS, logs and audits it; a refused one is logged with the code', async () => {
     const off = await request(app)
       .post('/api/v1/admin/sms/test')

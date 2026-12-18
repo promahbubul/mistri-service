@@ -1,6 +1,8 @@
 import {
   dataResponse,
   paginatedResponse,
+  smsCheckResultSchema,
+  smsApiKeyResponseSchema,
   smsLogSchema,
   smsSettingsSchema,
   smsSummarySchema,
@@ -27,6 +29,22 @@ export const adminSmsApi = {
       await apiRequest(
         { url: '/admin/sms/settings', method: 'PUT', data: body },
         dataResponse(smsSettingsSchema),
+      )
+    ).data,
+  /** The full stored key; the api audits each look. */
+  apiKey: async () =>
+    (
+      await apiRequest(
+        { url: '/admin/sms/settings/api-key' },
+        dataResponse(smsApiKeyResponseSchema),
+      )
+    ).data.apiKey,
+  /** Reads the balance with this key, or the stored one when left out. */
+  check: async (apiKey: string | undefined) =>
+    (
+      await apiRequest(
+        { url: '/admin/sms/settings/check', method: 'POST', data: { apiKey } },
+        dataResponse(smsCheckResultSchema),
       )
     ).data,
   /** The balance comes from BulkSMSBD on each call. */

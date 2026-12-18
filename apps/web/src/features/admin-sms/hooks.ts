@@ -49,6 +49,15 @@ export function useUpdateSmsSettings() {
   });
 }
 
+/** A mutation, not a query: each look is audited, so it runs only on a click. */
+export function useRevealSmsKey() {
+  return useMutation({ mutationFn: adminSmsApi.apiKey });
+}
+
+export function useCheckSmsKey() {
+  return useMutation({ mutationFn: adminSmsApi.check });
+}
+
 export function useSendTestSms() {
   const queryClient = useQueryClient();
   return useMutation({

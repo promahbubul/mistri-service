@@ -13,6 +13,9 @@ import {
   poishaSchema,
   smsProviderSchema,
   type AdminListSmsLogsQuery,
+  type CheckSmsSettingsBody,
+  type SmsApiKeyResponse,
+  type SmsCheckResult,
   type SmsLog,
   type SmsPeriodStats,
   type SmsProvider,
@@ -174,6 +177,13 @@ export function createSmsService({
     };
   }
 
+  /** The key in use: the admin's (unsealed) or, with nothing saved, the env's. */
+  async function storedApiKey(): Promise<string | null> {
+    const stored = await loadStored();
+    if (!stored) return envConfig?.apiKey ?? null;
+    return stored.apiKeySealed ? unseal(stored.apiKeySealed) : null;
+  }
+
   async function currentSender(settings?: Active): Promise<SmsSender | null> {
     if (fixedSender !== undefined) return fixedSender;
     const { config } = settings ?? (await active());
@@ -285,8 +295,8 @@ export function createSmsService({
         senderId: body.senderId === undefined ? before.senderId : body.senderId,
         apiKeySealed: before.apiKeySealed,
         apiKeyHint: before.apiKeyHint,
-        costPerSms: body.costPerSms,
-        lowBalance: body.lowBalance,
+        costPerSms: body.costPerSms ?? before.costPerSms,
+        lowBalance: body.lowBalance ?? before.lowBalance,
       };
       if (body.apiKey) {
         if (!secrets) {
@@ -321,6 +331,39 @@ export function createSmsService({
         });
       });
       return toSettings(await active());
+    },
+
+    /** GET /admin/sms/settings/api-key (audit logged, never the key itself). */
+    async viewApiKey(adminId: string, meta: RequestMeta): Promise<SmsApiKeyResponse> {
+      const apiKey = await storedApiKey();
+      if (apiKey) {
+        await prisma.auditLog.create({
+          data: {
+            actorId: adminId,
+            action: 'SMS_KEY_VIEWED',
+            entity: 'AppSetting',
+            entityId: SMS_SETTINGS_KEY,
+            after: { apiKeyHint: apiKey.slice(-4) },
+            ip: meta.ip,
+            userAgent: meta.userAgent,
+          },
+        });
+      }
+      return { apiKey };
+    },
+
+    /** POST /admin/sms/settings/check: does the gateway take this key (or the stored one)? */
+    async checkSettings(body: CheckSmsSettingsBody): Promise<SmsCheckResult> {
+      const apiKey = body.apiKey ?? (await storedApiKey());
+      if (!apiKey) throw new AppError(409, 'SMS_NOT_CONFIGURED', SMS_ERROR_MESSAGES.SMS_NO_KEY);
+      try {
+        const balance = await getBulkSmsBdBalance({ apiKey }, fetchImpl);
+        return { ok: true, balance, providerCode: 202 };
+      } catch (err) {
+        const providerCode = err instanceof SmsError ? err.code : null;
+        logger.warn({ smsCode: providerCode }, 'SMS key check failed');
+        return { ok: false, balance: null, providerCode };
+      }
     },
 
     /** GET /admin/sms/summary: balance from the gateway, counts from sms_logs. */

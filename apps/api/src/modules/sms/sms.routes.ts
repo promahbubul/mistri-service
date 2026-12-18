@@ -1,5 +1,6 @@
 import {
   adminListSmsLogsQuerySchema,
+  checkSmsSettingsBodySchema,
   sendTestSmsBodySchema,
   updateSmsSettingsBodySchema,
 } from '../../contracts/index.ts';
@@ -19,6 +20,12 @@ export function adminSmsRoutes(controller: SmsController, authenticate: Authenti
     '/settings',
     validate({ body: updateSmsSettingsBodySchema }),
     controller.updateSettings,
+  );
+  router.get('/settings/api-key', controller.viewApiKey);
+  router.post(
+    '/settings/check',
+    validate({ body: checkSmsSettingsBodySchema }),
+    controller.checkSettings,
   );
   router.get('/summary', controller.summary);
   router.get('/logs', validate({ query: adminListSmsLogsQuerySchema }), controller.listLogs);
