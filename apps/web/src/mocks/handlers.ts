@@ -71,6 +71,13 @@ import { webSessionResponseSchema } from '@/features/auth/schemas';
 import { SESSION_COOKIE } from '@/server/session-cookies';
 
 import { adminAuditRoute } from './admin-audit';
+import {
+  adminSmsLogs,
+  adminSmsSettings,
+  adminSmsSummary,
+  sendAdminTestSms,
+  updateAdminSmsSettings,
+} from './admin-sms';
 import { adminCatalogRoute } from './admin-catalog';
 import {
   adminComplaintRoute,
@@ -782,6 +789,25 @@ async function shopSettingsRequest(request: Request) {
   return json(dataResponse(shopSettingsSchema), { data: MOCK_SHOP_SETTINGS });
 }
 
+/** The admin's SMS page: settings, balance, log and a test SMS. */
+async function adminSmsRequest(request: Request, path: 'settings' | 'summary' | 'logs' | 'test') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body = request.method === 'GET' ? undefined : await request.json().catch(() => ({}));
+  const result =
+    path === 'summary'
+      ? adminSmsSummary()
+      : path === 'logs'
+        ? adminSmsLogs(new URL(request.url).searchParams)
+        : path === 'test'
+          ? sendAdminTestSms(body, { id: account.user.id, name: account.user.name ?? 'অ্যাডমিন' })
+          : request.method === 'PUT'
+            ? updateAdminSmsSettings(body)
+            : adminSmsSettings();
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
 /** The admin's audit log. */
 function adminAuditRequest(request: Request) {
   const account = signedInAccount();
@@ -1317,6 +1343,11 @@ export function createHandlers(baseUrl: string) {
     ),
     http.patch(url('/admin/shop/settings'), ({ request }) => shopSettingsRequest(request)),
     http.get(url('/admin/audit-logs'), ({ request }) => adminAuditRequest(request)),
+    http.get(url('/admin/sms/settings'), ({ request }) => adminSmsRequest(request, 'settings')),
+    http.put(url('/admin/sms/settings'), ({ request }) => adminSmsRequest(request, 'settings')),
+    http.get(url('/admin/sms/summary'), ({ request }) => adminSmsRequest(request, 'summary')),
+    http.get(url('/admin/sms/logs'), ({ request }) => adminSmsRequest(request, 'logs')),
+    http.post(url('/admin/sms/test'), ({ request }) => adminSmsRequest(request, 'test')),
     http.get(url('/admin/reports/:type'), ({ request, params }) =>
       adminReportRequest(request, String(params.type)),
     ),
