@@ -42,6 +42,7 @@ const ENTITY_OF_PREFIX: Record<string, AuditEntity> = {
   SETTING: 'AppSetting',
   PRODUCT: 'Product',
   ORDER: 'Order',
+  SMS: 'SmsLog',
 };
 
 /** The actions to choose from once an entity is chosen; all of them without one. */
@@ -71,6 +72,7 @@ const SETTING_LABELS: Labels = {
   commission: 'কমিশনের নিয়ম',
   shop: 'শপ',
   payment_accounts: 'পেমেন্ট অ্যাকাউন্ট',
+  sms: 'SMS',
 };
 
 /** Settings have a name for an id. */
