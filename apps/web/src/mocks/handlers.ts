@@ -56,6 +56,7 @@ import {
   paginatedResponse,
   registerBodySchema,
   resetPasswordBodySchema,
+  adminResetPasswordBodySchema,
   sendOtpBodySchema,
   SHOP_ERROR_MESSAGES,
   shopSettingsSchema,
@@ -797,7 +798,7 @@ function adminCustomersRequest(request: Request) {
   return json(paginatedResponse(adminCustomerSchema), page(customers, cursor, limit));
 }
 
-function resetPasswordRequest(userId: string) {
+async function resetPasswordRequest(request: Request, userId: string) {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
   if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
@@ -806,7 +807,13 @@ function resetPasswordRequest(userId: string) {
   }
   const target = db.users.find(({ user }) => user.id === userId);
   if (!target) return error(404, 'NOT_FOUND', 'ইউজার পাওয়া যায়নি');
-  const temporaryPassword = `mock${crypto.randomUUID().slice(0, 6)}`;
+  // A manager must not take over a staff account.
+  if (account.user.role !== 'ADMIN' && isStaff(target.user.role)) {
+    return error(403, 'FORBIDDEN', 'স্টাফের পাসওয়ার্ড শুধু অ্যাডমিন রিসেট করতে পারেন');
+  }
+  const body = adminResetPasswordBodySchema.safeParse(await request.json().catch(() => ({})));
+  if (!body.success) return validationError(body.error.issues);
+  const temporaryPassword = body.data.newPassword ?? `mock${crypto.randomUUID().slice(0, 6)}`;
   target.password = temporaryPassword;
   target.user = { ...target.user, mustChangePassword: true };
   return json(dataResponse(adminResetPasswordResponseSchema), { data: { temporaryPassword } });
@@ -889,13 +896,18 @@ async function createStaffRequest(request: Request) {
   if (existing && existing.user.role !== 'CUSTOMER') {
     return error(409, 'PHONE_ALREADY_REGISTERED', 'এই নম্বরে মিস্ত্রী বা স্টাফের অ্যাকাউন্ট আছে');
   }
-  let temporaryPassword: string | null = null;
+  let temporaryPassword: string | null = body.data.password ?? null;
   let user: AuthUser;
   if (existing) {
-    existing.user = { ...existing.user, role: body.data.role };
+    existing.user = {
+      ...existing.user,
+      role: body.data.role,
+      ...(temporaryPassword ? { mustChangePassword: true } : {}),
+    };
+    if (temporaryPassword) existing.password = temporaryPassword;
     user = existing.user;
   } else {
-    temporaryPassword = `mock${crypto.randomUUID().slice(0, 6)}`;
+    temporaryPassword ??= `mock${crypto.randomUUID().slice(0, 6)}`;
     user = {
       id: crypto.randomUUID(),
       phone: body.data.phone,
@@ -1577,8 +1589,8 @@ export function createHandlers(baseUrl: string) {
     http.delete(url('/admin/access-blocks/:id'), ({ request, params }) =>
       adminAccessRequest(request, 'blocks', String(params.id)),
     ),
-    http.post(url('/admin/users/:id/reset-password'), ({ params }) =>
-      resetPasswordRequest(String(params.id)),
+    http.post(url('/admin/users/:id/reset-password'), ({ request, params }) =>
+      resetPasswordRequest(request, String(params.id)),
     ),
     http.patch(url('/admin/shop/settings'), ({ request }) => shopSettingsRequest(request)),
     http.get(url('/admin/audit-logs'), ({ request }) => adminAuditRequest(request)),

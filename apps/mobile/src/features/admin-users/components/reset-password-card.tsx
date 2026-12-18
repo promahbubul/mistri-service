@@ -1,9 +1,10 @@
-import { formatPhoneLocal } from '@/contracts';
+import { formatPhoneLocal, passwordSchema } from '@/contracts';
 import { KeyRound } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { FormError } from '@/components/form/form-error';
+import { TextField } from '@/components/form/text-field';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
@@ -30,6 +31,40 @@ export function ResetPasswordCard({
   const reset = useResetPassword();
   const [asking, setAsking] = useState(false);
   const [password, setPassword] = useState<string | null>(null);
+  // Typed by the staff member; empty means "make one up".
+  const [typed, setTyped] = useState('');
+  const [typedError, setTypedError] = useState<string | undefined>();
+
+  const cancel = () => {
+    setAsking(false);
+    setTyped('');
+    setTypedError(undefined);
+    reset.reset();
+  };
+
+  const submit = () => {
+    let newPassword: string | undefined;
+    if (typed !== '') {
+      const parsed = passwordSchema.safeParse(typed);
+      if (!parsed.success) {
+        setTypedError(parsed.error.issues[0]?.message ?? 'পাসওয়ার্ড ঠিক নেই');
+        return;
+      }
+      newPassword = parsed.data;
+    }
+    setTypedError(undefined);
+    reset.mutate(
+      { userId, newPassword },
+      {
+        onSuccess: (next) => {
+          setPassword(next);
+          setAsking(false);
+          setTyped('');
+          reset.reset();
+        },
+      },
+    );
+  };
 
   return (
     <Card>
@@ -41,7 +76,7 @@ export function ResetPasswordCard({
         <>
           <View style={styles.password}>
             <Text variant="caption" color="textMuted">
-              সাময়িক পাসওয়ার্ড
+              নতুন পাসওয়ার্ড
             </Text>
             <Text variant="title" selectable style={styles.mono}>
               {password}
@@ -58,6 +93,21 @@ export function ResetPasswordCard({
           <Text color="textMuted">
             {`কলটা ${phone ? formatPhoneLocal(phone) : 'অ্যাকাউন্টের নিজের'} নম্বর থেকেই এসেছে কি না মিলিয়ে নিন। পুরোনো পাসওয়ার্ড আর চলবে না, সব ফোন ও ব্রাউজার থেকে লগআউট হয়ে যাবে।`}
           </Text>
+          <TextField
+            label="নতুন পাসওয়ার্ড (ঐচ্ছিক)"
+            hint="খালি রাখলে একটা সাময়িক পাসওয়ার্ড বানানো হবে। যেটাই হোক, প্রথম লগইনে বদলাতে হবে।"
+            secure
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="new-password"
+            value={typed}
+            error={typedError}
+            editable={!reset.isPending}
+            onChangeText={(text) => {
+              setTyped(text);
+              setTypedError(undefined);
+            }}
+          />
           <FormError message={reset.isError ? toApiError(reset.error).message : null} />
           <View style={styles.row}>
             <View style={styles.flex}>
@@ -66,10 +116,7 @@ export function ResetPasswordCard({
                 variant="outline"
                 fullWidth
                 disabled={reset.isPending}
-                onPress={() => {
-                  setAsking(false);
-                  reset.reset();
-                }}
+                onPress={cancel}
               />
             </View>
             <View style={styles.flex}>
@@ -78,22 +125,16 @@ export function ResetPasswordCard({
                 variant="danger"
                 fullWidth
                 loading={reset.isPending}
-                onPress={() =>
-                  reset.mutate(userId, {
-                    onSuccess: (temporaryPassword) => {
-                      setPassword(temporaryPassword);
-                      setAsking(false);
-                      reset.reset();
-                    },
-                  })
-                }
+                onPress={submit}
               />
             </View>
           </View>
         </>
       ) : (
         <>
-          <Text color="textMuted">পাসওয়ার্ড ভুলে গেলে একটা সাময়িক পাসওয়ার্ড বানিয়ে ফোনে বলে দিন।</Text>
+          <Text color="textMuted">
+            পাসওয়ার্ড ভুলে গেলে নতুন পাসওয়ার্ড দিন (নিজে লিখে বা সাময়িক বানিয়ে), তারপর ফোনে বলে দিন।
+          </Text>
           <Button title="পাসওয়ার্ড রিসেট করুন" variant="outline" onPress={() => setAsking(true)} />
         </>
       )}

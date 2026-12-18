@@ -1,11 +1,13 @@
 'use client';
 
-import { formatPhoneLocal } from '@/contracts';
+import { formatPhoneLocal, passwordSchema } from '@/contracts';
 import { Copy, KeyRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import { FormError } from '@/components/form/form-error';
+import { describedBy, FormField } from '@/components/form/form-field';
+import { PasswordInput } from '@/components/form/password-input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { toApiError } from '@/lib/api-error';
@@ -39,21 +41,57 @@ export function ResetPasswordCard({
   const reset = useResetPassword();
   const [asking, setAsking] = useState(false);
   const [password, setPassword] = useState<string | null>(null);
+  // Typed by the staff member; empty means "make one up".
+  const [typed, setTyped] = useState('');
+  const [typedError, setTypedError] = useState<string | null>(null);
+  const fieldId = `new-password-${userId}`;
 
   useEffect(
     () => () => {
       setPassword(null);
       setAsking(false);
+      setTyped('');
     },
     [],
   );
+
+  const cancel = () => {
+    setAsking(false);
+    setTyped('');
+    setTypedError(null);
+    reset.reset();
+  };
+
+  const submit = () => {
+    let newPassword: string | undefined;
+    if (typed !== '') {
+      const parsed = passwordSchema.safeParse(typed);
+      if (!parsed.success) {
+        setTypedError(parsed.error.issues[0]?.message ?? 'পাসওয়ার্ড ঠিক নেই');
+        return;
+      }
+      newPassword = parsed.data;
+    }
+    setTypedError(null);
+    reset.mutate(
+      { userId, newPassword },
+      {
+        onSuccess: (temporaryPassword) => {
+          setPassword(temporaryPassword);
+          setAsking(false);
+          setTyped('');
+          reset.reset();
+        },
+      },
+    );
+  };
 
   const body = (
     <>
       {password ? (
         <>
           <div role="status" className="flex flex-col gap-1">
-            <p className="text-sm text-muted-foreground">অস্থায়ী পাসওয়ার্ড</p>
+            <p className="text-sm text-muted-foreground">নতুন পাসওয়ার্ড</p>
             <p className="rounded-lg bg-primary/10 p-3 font-mono text-2xl font-semibold tracking-wider break-all select-all">
               {password}
             </p>
@@ -87,21 +125,33 @@ export function ResetPasswordCard({
             </li>
             <li>পুরোনো পাসওয়ার্ড আর চলবে না, সব ফোন ও ব্রাউজার থেকে লগআউট হয়ে যাবে।</li>
           </ul>
+          <FormField
+            id={fieldId}
+            label="নতুন পাসওয়ার্ড (ঐচ্ছিক)"
+            hint="খালি রাখলে একটা অস্থায়ী পাসওয়ার্ড বানানো হবে। যেটাই হোক, প্রথম লগইনে বদলাতে হবে।"
+            error={typedError ?? undefined}
+          >
+            <PasswordInput
+              id={fieldId}
+              autoComplete="new-password"
+              className="h-11"
+              value={typed}
+              disabled={reset.isPending}
+              aria-invalid={Boolean(typedError)}
+              aria-describedby={describedBy(fieldId, typedError ?? undefined, 'hint')}
+              onChange={(event) => {
+                setTyped(event.target.value);
+                setTypedError(null);
+              }}
+            />
+          </FormField>
           <FormError message={reset.isError ? toApiError(reset.error).message : null} />
           <div className="flex flex-wrap gap-2">
             <Button
               variant="destructive"
               className="h-11 px-4"
               disabled={reset.isPending}
-              onClick={() =>
-                reset.mutate(userId, {
-                  onSuccess: (temporaryPassword) => {
-                    setPassword(temporaryPassword);
-                    setAsking(false);
-                    reset.reset();
-                  },
-                })
-              }
+              onClick={submit}
             >
               {reset.isPending ? 'রিসেট হচ্ছে…' : 'হ্যাঁ, রিসেট করুন'}
             </Button>
@@ -110,10 +160,7 @@ export function ResetPasswordCard({
               className="h-11 px-4"
               autoFocus
               disabled={reset.isPending}
-              onClick={() => {
-                setAsking(false);
-                reset.reset();
-              }}
+              onClick={cancel}
             >
               থাক
             </Button>
@@ -123,7 +170,7 @@ export function ResetPasswordCard({
         <>
           <p className="text-sm text-muted-foreground">
             <span className="font-medium text-foreground">{name || 'এই ইউজার'}</span> পাসওয়ার্ড ভুলে
-            গিয়ে সাপোর্টে কল করলে এখান থেকে একটা অস্থায়ী পাসওয়ার্ড বানিয়ে দিন।
+            গিয়ে সাপোর্টে কল করলে এখান থেকে নতুন পাসওয়ার্ড দিন, নিজে লিখে বা অস্থায়ী বানিয়ে।
           </p>
           <Button variant="outline" className="h-11 w-fit px-4" onClick={() => setAsking(true)}>
             পাসওয়ার্ড রিসেট করুন

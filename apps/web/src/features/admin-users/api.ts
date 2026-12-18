@@ -2,6 +2,7 @@ import {
   adminCreateCustomerResponseSchema,
   adminCustomerSchema,
   type AdminCreateCustomerBody,
+  type AdminResetPasswordBody,
   type AdminUpdateCustomerBody,
   adminResetPasswordResponseSchema,
   dataResponse,
@@ -39,10 +40,15 @@ export const adminUsersApi = {
         dataResponse(adminCustomerSchema),
       )
     ).data,
-  resetPassword: async (userId: string) =>
+  /** Without `newPassword` the api makes one up. */
+  resetPassword: async ({ userId, newPassword }: { userId: string; newPassword?: string }) =>
     (
       await apiRequest(
-        { url: `/admin/users/${encodeURIComponent(userId)}/reset-password`, method: 'POST' },
+        {
+          url: `/admin/users/${encodeURIComponent(userId)}/reset-password`,
+          method: 'POST',
+          data: { newPassword } satisfies AdminResetPasswordBody,
+        },
         dataResponse(adminResetPasswordResponseSchema),
       )
     ).data.temporaryPassword,
