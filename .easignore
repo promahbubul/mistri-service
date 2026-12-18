@@ -1,0 +1,36 @@
+# EAS Build uploads the repo from here. This file replaces .gitignore for that upload, so it
+# repeats what must never leave this computer, and leaves out what a mobile build does not need.
+
+# Secrets: never uploaded (examples are fine).
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+
+# Installs, caches and build output of every app (the web's .next alone is over 1 GB).
+**/node_modules/
+**/.turbo/
+**/.next/
+**/.expo/
+**/dist/
+**/build/
+**/out/
+**/coverage/
+**/*.tsbuildinfo
+apps/api/src/db/generated/
+apps/mobile/ios/
+apps/mobile/android/
+
+# Logs and editor files.
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

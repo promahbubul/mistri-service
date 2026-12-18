@@ -109,6 +109,20 @@ curl -fsS -X POST -H "X-Cron-Secret: <CRON_SECRET>" https://api.mistri24seven.co
 - দুবার চললেও ক্ষতি নেই। এক ডাকে সর্বোচ্চ ১০০০ সারি, বাকি থাকলে পরের দিন।
 - API deploy হওয়ার পর একবার হাতে চালিয়ে দেখুন: উত্তরে `{ data: { job, …, hasMore } }`।
 
+## মোবাইল অ্যাপ (EAS Build)
+
+- **কোথায়:** Expo organization `mistri24seven`, প্রজেক্ট `mistri247`, Android package `com.mistri24seven.app`। signing key Expo-র server-এ (মুছবেন না, হারালে একই অ্যাপ আর update করা যায় না)। টিমের কাউকে লাগলে expo.dev-এ organization-এ invite করুন।
+- **এখন শুধু test-এর APK**, Play Store-এ দেওয়া হচ্ছে না। `apps/mobile` থেকে:
+
+  ```
+  npx eas-cli build -p android --profile preview
+  ```
+
+  শেষ হলে APK-র লিংক terminal-এ আর expo.dev → Builds-এ আসে। ফোনে খুলে install করুন ("অজানা উৎস" অনুমতি লাগে)।
+
+- **profile** (`apps/mobile/eas.json`): `preview` = APK, `production` = Play Store-এর AAB (versionCode EAS নিজে বাড়ায়)। দুটোতেই `EXPO_PUBLIC_API_URL` live API। support নম্বর দিতে `env`-এ `EXPO_PUBLIC_SUPPORT_PHONE` যোগ করে নতুন build দিন।
+- **upload ছোট রাখা:** EAS repo-র root থেকে ফাইল তোলে, `.gitignore`-এর বদলে root-এর `.easignore` মানে। ওখানে secret (`.env`, key) আর সব build ফাইল (`.next`, `node_modules`…) বাদ। নতুন কোনো secret বা বড় build ফোল্ডার এলে `.easignore`-এও যোগ করুন।
+
 ## পরে যা হবে (Phase J)
 
 - production DB-তে deploy-এর আগে `pnpm --filter @mistri/api db:migrate:deploy`।
