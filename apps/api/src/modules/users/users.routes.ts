@@ -1,4 +1,5 @@
 import {
+  adminCreateCustomerBodySchema,
   adminListCustomersQuerySchema,
   changePasswordBodySchema,
   idSchema,
@@ -40,6 +41,11 @@ export function adminUserRoutes(controller: UsersController, authenticate: Authe
     '/',
     validate({ query: adminListCustomersQuerySchema }),
     controller.adminListCustomers,
+  );
+  router.post(
+    '/',
+    validate({ body: adminCreateCustomerBodySchema }),
+    controller.adminCreateCustomer,
   );
   router.post(
     '/:id/reset-password',

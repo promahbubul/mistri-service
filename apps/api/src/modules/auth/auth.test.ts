@@ -213,7 +213,7 @@ describe.skipIf(!testDatabaseUrl)('auth (integration, TEST_DATABASE_URL)', () =>
     it('sends a code by SMS that signs up once, and keeps only its hash', async () => {
       const sent = await askOtp('REGISTER');
       expect(sent.status).toBe(200);
-      expect(sent.body.data).toEqual({ sent: true, resendAfterSeconds: 60 });
+      expect(sent.body.data).toEqual({ sent: true, resendAfterSeconds: 120, sendsLeft: 2 });
       expect(texts).toEqual([{ to: PHONE, text: expect.stringMatching(/OTP is \d{6}$/) }]);
       const row = await prisma.otpCode.findFirstOrThrow({ where: { phone: PHONE } });
       expect(row.codeHash).not.toContain(lastCode());
@@ -258,6 +258,58 @@ describe.skipIf(!testDatabaseUrl)('auth (integration, TEST_DATABASE_URL)', () =>
       expect(again.status).toBe(429);
       expect(again.body.error.code).toBe('OTP_RESEND_TOO_SOON');
       expect(texts).toHaveLength(1);
+    });
+
+    it('sends at most 3 codes a day for a phone and purpose, then points to support', async () => {
+      const age = async () =>
+        prisma.otpCode.updateMany({ data: { createdAt: new Date(Date.now() - 3 * 60_000) } });
+      expect((await askOtp('REGISTER')).body.data.sendsLeft).toBe(2);
+      await age();
+      expect((await askOtp('REGISTER')).body.data.sendsLeft).toBe(1);
+      await age();
+      expect((await askOtp('REGISTER')).body.data.sendsLeft).toBe(0);
+      await age();
+      const fourth = await askOtp('REGISTER');
+      expect(fourth.status).toBe(429);
+      expect(fourth.body.error.code).toBe('OTP_LIMIT_REACHED');
+      expect(texts).toHaveLength(3);
+    });
+
+    it('allows 3 forgotten-password requests a month; resends do not count again', async () => {
+      await createUser();
+      const now = Date.now();
+      // Three earlier requests this month, each more than 30 minutes apart.
+      for (const minutesAgo of [35, 70, 105]) {
+        await prisma.smsLog.create({
+          data: {
+            phone: PHONE,
+            purpose: 'OTP_RESET_PASSWORD',
+            status: 'SENT',
+            createdAt: new Date(now - minutesAgo * 60_000),
+          },
+        });
+      }
+      const res = await askOtp('RESET_PASSWORD');
+      expect(res.status).toBe(429);
+      expect(res.body.error.code).toBe('RESET_LIMIT_REACHED');
+
+      // A resend inside the last request (under 30 minutes later) is still allowed.
+      await prisma.smsLog.updateMany({
+        where: { createdAt: { gt: new Date(now - 40 * 60_000) } },
+        data: { createdAt: new Date(now - 10 * 60_000) },
+      });
+      expect((await askOtp('RESET_PASSWORD')).status).toBe(200);
+    });
+
+    it('ends the text with the WebOTP line when a domain is set', async () => {
+      smsApp = createApp({
+        env: { ...testEnv, OTP_WEB_DOMAIN: 'example.com' },
+        logger: testLogger,
+        prisma,
+        sms: { send: async (to, text) => void texts.push({ to, text }) },
+      });
+      await askOtp('REGISTER');
+      expect(texts[0]?.text).toMatch(/^Your Mistri 24\/7 OTP is (\d{6})\n\n@example\.com #\1$/);
     });
 
     it('answers 502 and keeps no code when the SMS could not be sent', async () => {

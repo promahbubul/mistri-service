@@ -41,9 +41,18 @@ export const OTP_LENGTH = 6;
 /** Decision 0009: an SMS code works this long, for this many tries. */
 export const OTP_TTL_MINUTES = 5;
 export const OTP_MAX_ATTEMPTS = 5;
-/** A new code for the same phone after this wait, and at most OTP_MAX_PER_HOUR an hour. */
-export const OTP_RESEND_SECONDS = 60;
-export const OTP_MAX_PER_HOUR = 5;
+/**
+ * A new code for the same phone and purpose after this wait, and at most OTP_MAX_PER_DAY codes
+ * in 24 hours. After that the user is sent to support (GET /support-contact).
+ */
+export const OTP_RESEND_SECONDS = 120;
+export const OTP_MAX_PER_DAY = 3;
+/**
+ * "Forgot password" at most this many times a calendar month (Asia/Dhaka) per phone. Codes sent
+ * less than RESET_REQUEST_GAP_MINUTES apart count as one request (its resends).
+ */
+export const RESET_MAX_PER_MONTH = 3;
+export const RESET_REQUEST_GAP_MINUTES = 30;
 export const OTP_PURPOSES = ['REGISTER', 'RESET_PASSWORD'] as const;
 export type OtpPurpose = (typeof OTP_PURPOSES)[number];
 export const otpPurposeSchema = z.enum(OTP_PURPOSES).meta({ id: 'OtpPurpose' });
@@ -59,8 +68,10 @@ export const otpSchema = z
  * Asks for a code before signing up or resetting the password. REGISTER answers 409 when the
  * phone already has an account, RESET_PASSWORD 404 when it has none, so the user learns it before
  * typing the code. With SMS on (decision 0009) a 6-digit code goes by SMS; 429
- * OTP_RESEND_TOO_SOON when asked again within OTP_RESEND_SECONDS or more than OTP_MAX_PER_HOUR
- * times an hour, 502 SMS_SEND_FAILED when the gateway refused it. With SMS off (decision 0007)
+ * OTP_RESEND_TOO_SOON when asked again within OTP_RESEND_SECONDS, 429 OTP_LIMIT_REACHED after
+ * OTP_MAX_PER_DAY codes, 429 RESET_LIMIT_REACHED after RESET_MAX_PER_MONTH password resets, 403
+ * ACCESS_BLOCKED when the phone, device (X-Device-Id) or IP is blocked, 502 SMS_SEND_FAILED when
+ * the gateway refused it. With SMS off (decision 0007)
  * nothing is sent and the default OTP works.
  */
 export const sendOtpBodySchema = z
@@ -77,6 +88,12 @@ export const sendOtpResponseSchema = z
       .min(0)
       .optional()
       .meta({ description: 'When a new code can be asked for; set when sent.' }),
+    sendsLeft: z
+      .number()
+      .int()
+      .min(0)
+      .optional()
+      .meta({ description: 'How many more codes this phone can get today; set when sent.' }),
   })
   .meta({ id: 'SendOtpResponse' });
 export type SendOtpResponse = z.infer<typeof sendOtpResponseSchema>;
@@ -224,3 +241,20 @@ export const adminCustomerSchema = z
   })
   .meta({ id: 'AdminCustomer' });
 export type AdminCustomer = z.infer<typeof adminCustomerSchema>;
+
+// ── POST /admin/users ───────────────────────────────────────────────────
+
+/**
+ * An admin opens a customer account for someone (by phone call, at the office), as many as needed:
+ * no OTP and none of the sign-up limits. A temporary password is made and shown once, as with
+ * an admin reset; the user must set a new one at the first login (mustChangePassword).
+ */
+export const adminCreateCustomerBodySchema = z
+  .object({ phone: bdPhoneSchema, name: nameSchema })
+  .meta({ id: 'AdminCreateCustomerBody' });
+export type AdminCreateCustomerBody = z.infer<typeof adminCreateCustomerBodySchema>;
+
+export const adminCreateCustomerResponseSchema = z
+  .object({ customer: adminCustomerSchema, temporaryPassword: z.string() })
+  .meta({ id: 'AdminCreateCustomerResponse' });
+export type AdminCreateCustomerResponse = z.infer<typeof adminCreateCustomerResponseSchema>;

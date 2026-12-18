@@ -21,6 +21,21 @@ const envSchema = z.object({
         .filter(Boolean),
     )
     .pipe(z.array(z.url())),
+  /**
+   * Addresses of our own servers that call the API for users (the website's Next.js server).
+   * Requests through them get the user's IP from X-Forwarded-For; without this every web user
+   * looks like the web server. Comma-separated exact IPs.
+   */
+  TRUSTED_PROXY_IPS: z
+    .string()
+    .default('')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((ip) => ip.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.union([z.ipv4(), z.ipv6()]))),
   LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
   /** HS256 key for access tokens. Generate with: node -e "console.log(crypto.randomBytes(48).toString('base64url'))" */
   JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
@@ -49,6 +64,15 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((value) => value || undefined),
+  /**
+   * The website's domain, e.g. mistri24seven.com. When set, OTP texts end with
+   * "@domain #code" so Chrome on Android fills the code in by itself (WebOTP).
+   */
+  OTP_WEB_DOMAIN: z
+    .string()
+    .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/, 'a domain like example.com')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
   /** Cloudinary (docs/STORAGE.md). Optional outside production: uploads answer 503 without them. */
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),

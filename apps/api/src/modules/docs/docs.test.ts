@@ -15,6 +15,8 @@ describe('GET /api/v1/docs', () => {
     expect(res.body.openapi).toBe('3.1.0');
     expect(res.body.servers).toEqual([{ url: '/api/v1' }]);
     expect(Object.keys(res.body.paths).sort()).toEqual([
+      '/admin/access-blocks',
+      '/admin/access-blocks/{id}',
       '/admin/areas',
       '/admin/areas/{id}',
       '/admin/audit-logs',
@@ -38,6 +40,7 @@ describe('GET /api/v1/docs', () => {
       '/admin/products',
       '/admin/products/{id}',
       '/admin/reports/{type}',
+      '/admin/settings/access',
       '/admin/settings/commission',
       '/admin/settings/payment-accounts',
       '/admin/settlements',
@@ -100,6 +103,7 @@ describe('GET /api/v1/docs', () => {
       '/ready',
       '/shop/settings',
       '/skills',
+      '/support-contact',
       '/uploads/sign',
       '/workers',
       '/workers/apply',
