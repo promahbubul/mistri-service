@@ -14,15 +14,7 @@ import { router } from 'expo-router';
 import { X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FormError } from '@/components/form/form-error';
@@ -88,7 +80,8 @@ export function ActionSheet({
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
         style={styles.backdrop}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        // Android draws edge to edge: the window does not shrink for the keyboard there either.
+        behavior="padding"
       >
         <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="বন্ধ করুন" onPress={onClose} />
         <SafeAreaView edges={['bottom']} style={styles.sheet}>

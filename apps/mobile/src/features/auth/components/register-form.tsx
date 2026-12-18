@@ -9,12 +9,11 @@ import { FormError } from '@/components/form/form-error';
 import { FormTextField } from '@/components/form/text-field';
 import { Button } from '@/components/ui/button';
 
-import { toApiError } from '@/lib/api-error';
-
-import { applyApiError } from '../errors';
+import { applyApiError, authErrorMessage, needsSupport } from '../errors';
 import { useRegister, useSendOtp } from '../hooks';
 
 import { OtpField, type OtpReply } from './otp-field';
+import { SupportCallButton } from './support-call';
 
 type RegisterValues = z.input<typeof registerBodySchema>;
 const DETAILS = ['name', 'phone', 'password'] as const;
@@ -28,6 +27,8 @@ export function RegisterForm() {
   const sendOtp = useSendOtp();
   const [step, setStep] = useState<'details' | 'otp'>('details');
   const [formError, setFormError] = useState<string | null>(null);
+  // A limit only support can lift: show the support number.
+  const [support, setSupport] = useState(false);
   const [otpReply, setOtpReply] = useState<OtpReply>(null);
   const phoneRef = useRef<TextInputInstance>(null);
   const passwordRef = useRef<TextInputInstance>(null);
@@ -51,7 +52,10 @@ export function RegisterForm() {
           setOtpReply({ ...data, at: Date.now() });
           setStep('otp');
         },
-        onError: (error) => setFormError(applyApiError(error, DETAILS, setError)),
+        onError: (error) => {
+          setSupport(needsSupport(error));
+          setFormError(applyApiError(error, DETAILS, setError));
+        },
       },
     );
   };
@@ -64,7 +68,10 @@ export function RegisterForm() {
       { phone, purpose: 'REGISTER' },
       {
         onSuccess: (data) => setOtpReply({ ...data, at: Date.now() }),
-        onError: (error) => setFormError(toApiError(error).message),
+        onError: (error) => {
+          setSupport(needsSupport(error));
+          setFormError(authErrorMessage(error));
+        },
       },
     );
   };
@@ -72,7 +79,10 @@ export function RegisterForm() {
   const onSubmit = handleSubmit((body) => {
     setFormError(null);
     registerUser.mutate(body, {
-      onError: (error) => setFormError(applyApiError(error, [...DETAILS, 'otp'], setError)),
+      onError: (error) => {
+        setSupport(needsSupport(error));
+        setFormError(applyApiError(error, [...DETAILS, 'otp'], setError));
+      },
     });
   });
 
@@ -80,6 +90,7 @@ export function RegisterForm() {
     return (
       <>
         <FormError message={formError} />
+        {support ? <SupportCallButton /> : null}
         <OtpField
           control={control}
           name="otp"
@@ -112,6 +123,7 @@ export function RegisterForm() {
   return (
     <>
       <FormError message={formError} />
+      {support ? <SupportCallButton /> : null}
       <FormTextField
         control={control}
         name="name"

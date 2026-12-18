@@ -593,6 +593,9 @@ function route(
         ? issueTokens(match)
         : fail(401, 'INVALID_CREDENTIALS', 'ফোন নম্বর বা পাসওয়ার্ড ভুল');
     }
+    case 'GET /support-contact':
+      // Made-up number (AGENTS.md hard rule 3).
+      return { status: 200, body: { data: { phone: '+8801300000999' } } };
     case 'POST /auth/otp': {
       const parsed = sendOtpBodySchema.safeParse(body);
       if (!parsed.success) return validationError(parsed.error.issues);

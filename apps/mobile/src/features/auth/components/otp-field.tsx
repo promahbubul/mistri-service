@@ -1,9 +1,11 @@
 import { OTP_TTL_MINUTES, toBanglaDigits, type SendOtpResponse } from '@/contracts';
 import { useEffect, useState } from 'react';
 import { Controller, type Control, type FieldValues, type Path } from 'react-hook-form';
+import { Platform } from 'react-native';
 
 import { TextField } from '@/components/form/text-field';
 import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
 import { toAsciiDigits } from '@/lib/search';
 
 /** Decision 0007 (SMS off): no SMS goes out; the user types the default OTP they were given. */
@@ -14,7 +16,20 @@ export const SMS_OTP_HINT = `SMS-এ পাঠানো ৬ সংখ্যা�
 /** The last POST /auth/otp answer and when it came (a new time restarts the wait). */
 export type OtpReply = (SendOtpResponse & { at: number }) | null;
 
-/** The 6-digit code; Bangla digits are turned into English ones as they are typed. */
+/** "২:০০": minutes and seconds left, in Bangla digits. */
+export function formatWait(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const rest = String(seconds % 60).padStart(2, '0');
+  return toBanglaDigits(`${minutes}:${rest}`);
+}
+
+/** Android offers the code from the SMS above the keyboard; iOS does the same with oneTimeCode. */
+const OTP_AUTOCOMPLETE = Platform.OS === 'android' ? 'sms-otp' : 'one-time-code';
+
+/**
+ * The 6-digit code; Bangla digits are turned into English ones as they are typed. Six digits
+ * (typed or filled in from the SMS) submit by themselves.
+ */
 export function OtpField<T extends FieldValues, TOutput>({
   control,
   name,
@@ -44,26 +59,42 @@ export function OtpField<T extends FieldValues, TOutput>({
             hint={reply?.sent ? SMS_OTP_HINT : OTP_HINT}
             placeholder="৬ সংখ্যার কোড"
             keyboardType="number-pad"
-            autoComplete="one-time-code"
+            autoComplete={OTP_AUTOCOMPLETE}
             textContentType="oneTimeCode"
             maxLength={6}
             autoFocus
             returnKeyType="go"
             value={typeof field.value === 'string' ? field.value : ''}
-            onChangeText={(text) => field.onChange(toAsciiDigits(text))}
+            onChangeText={(text) => {
+              const code = toAsciiDigits(text);
+              field.onChange(code);
+              // After the change is in the form, so the submit sees the whole code.
+              if (/^\d{6}$/.test(code) && onSubmit) setTimeout(onSubmit, 0);
+            }}
             onBlur={field.onBlur}
             onSubmitEditing={onSubmit}
             error={fieldState.error?.message}
           />
         )}
       />
-      {reply?.sent ? (
-        <ResendButton
-          key={reply.at}
-          wait={reply.resendAfterSeconds ?? 0}
-          onResend={onResend}
-          resending={resending}
-        />
+      {reply?.sent && reply.sendsLeft === 0 ? (
+        <Text variant="caption" color="textMuted">
+          আজ এই নম্বরে আর নতুন OTP চাওয়া যাবে না। কোড না পেলে সাপোর্টে যোগাযোগ করুন।
+        </Text>
+      ) : reply?.sent ? (
+        <>
+          <ResendButton
+            key={reply.at}
+            wait={reply.resendAfterSeconds ?? 0}
+            onResend={onResend}
+            resending={resending}
+          />
+          {reply.sendsLeft !== undefined ? (
+            <Text variant="caption" color="textMuted">
+              আজ আর {toBanglaDigits(reply.sendsLeft)} বার নতুন OTP চাওয়া যাবে
+            </Text>
+          ) : null}
+        </>
       ) : null}
     </>
   );
@@ -86,9 +117,7 @@ function ResendButton({
   }, [left]);
   return (
     <Button
-      title={
-        left > 0 ? `${toBanglaDigits(left)} সেকেন্ড পর আবার OTP চাইতে পারবেন` : 'আবার OTP পাঠান'
-      }
+      title={left > 0 ? `${formatWait(left)} পর আবার OTP চাইতে পারবেন` : 'আবার OTP পাঠান'}
       variant="ghost"
       disabled={left > 0}
       loading={resending}

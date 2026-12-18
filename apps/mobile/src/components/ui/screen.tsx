@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/theme';
@@ -22,7 +22,11 @@ export interface ScreenProps {
   refreshing?: boolean;
 }
 
-/** Every screen starts with this: safe area, grey background, padding and optional title. */
+/**
+ * Every screen starts with this: safe area, grey background, padding and optional title. The
+ * keyboard pushes the content up instead of covering the field being typed in (Android draws
+ * edge to edge, so the window itself no longer shrinks for the keyboard).
+ */
 export function Screen({
   children,
   title,
@@ -40,26 +44,29 @@ export function Screen({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={edges}>
-      {scroll ? (
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
-            onRefresh ? (
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                colors={[colors.primary]}
-                tintColor={colors.primary}
-              />
-            ) : undefined
-          }
-        >
-          {body}
-        </ScrollView>
-      ) : (
-        <View style={[styles.content, styles.fill]}>{body}</View>
-      )}
+      <KeyboardAvoidingView style={styles.fill} behavior="padding">
+        {scroll ? (
+          <ScrollView
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            refreshControl={
+              onRefresh ? (
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  colors={[colors.primary]}
+                  tintColor={colors.primary}
+                />
+              ) : undefined
+            }
+          >
+            {body}
+          </ScrollView>
+        ) : (
+          <View style={[styles.content, styles.fill]}>{body}</View>
+        )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

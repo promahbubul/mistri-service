@@ -77,7 +77,12 @@ export function StatusNotice({ profile }: { profile: MyWorkerProfile }) {
         />
       ) : null}
       {waiting ? null : (
-        <Button title="সাপোর্টে ফোন করুন" variant="outline" fullWidth onPress={callSupport} />
+        <Button
+          title="সাপোর্টে ফোন করুন"
+          variant="outline"
+          fullWidth
+          onPress={() => void callSupport()}
+        />
       )}
     </Card>
   );

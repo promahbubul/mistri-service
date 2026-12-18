@@ -52,7 +52,7 @@ export function CustomerHomeView() {
     { label: 'সরাসরি বুকিং', image: images.actions.book, onPress: bookNow },
     { label: 'মিস্ত্রী খুঁজুন', image: images.actions.findWorker, onPress: () => openList() },
     { label: 'শপ', image: images.actions.shop, onPress: () => router.push('/shop') },
-    { label: 'সাহায্য', image: images.actions.help, onPress: callSupport },
+    { label: 'সাহায্য', image: images.actions.help, onPress: () => void callSupport() },
   ];
 
   const banners: PromoBanner[] = [

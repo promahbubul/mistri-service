@@ -1,6 +1,6 @@
 import { X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, radius, spacing } from '@/theme';
@@ -23,7 +23,8 @@ export function BottomSheet({
 }) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      {/* A Modal is its own window: the screen's keyboard handling does not reach in. */}
+      <KeyboardAvoidingView style={styles.backdrop} behavior="padding">
         <Pressable
           style={StyleSheet.absoluteFill}
           accessibilityRole="button"
@@ -46,10 +47,12 @@ export function BottomSheet({
               <X size={20} color={colors.textMuted} />
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={styles.body}>{children}</ScrollView>
+          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </SafeAreaView>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
