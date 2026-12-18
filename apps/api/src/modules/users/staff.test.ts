@@ -101,6 +101,42 @@ describe.skipIf(!testDatabaseUrl)('staff and the manager role (integration)', ()
     expect(refused.status).toBe(409);
   });
 
+  it('uses a typed password for a new staff member and for a promoted customer', async () => {
+    const created = await request(app)
+      .post('/api/v1/admin/staff')
+      .set('Authorization', admin.auth)
+      .send({
+        phone: '01700006198',
+        name: 'ম্যানেজার দুই',
+        role: 'MANAGER',
+        password: 'manager-pass-1',
+      });
+    expect(created.status).toBe(201);
+    expect(created.body.data.temporaryPassword).toBe('manager-pass-1');
+    const login = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ phone: '01700006198', password: 'manager-pass-1' });
+    expect(login.status).toBe(200);
+    expect(login.body.data.user).toMatchObject({ role: 'MANAGER', mustChangePassword: true });
+
+    const customer = await createUser('CUSTOMER', 'গ্রাহক');
+    const promoted = await request(app)
+      .post('/api/v1/admin/staff')
+      .set('Authorization', admin.auth)
+      .send({ phone: customer.phone, name: 'গ্রাহক', role: 'ADMIN', password: 'admin-pass-22' });
+    expect(promoted.body.data.temporaryPassword).toBe('admin-pass-22');
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: customer.id } });
+    expect(user.mustChangePassword).toBe(true);
+    const audits = await prisma.auditLog.findMany({ where: { action: 'STAFF_CREATED' } });
+    expect(JSON.stringify(audits)).not.toMatch(/manager-pass-1|admin-pass-22/);
+
+    const short = await request(app)
+      .post('/api/v1/admin/staff')
+      .set('Authorization', admin.auth)
+      .send({ phone: '01700006197', name: 'ছোট', role: 'MANAGER', password: 'x' });
+    expect(short.status).toBe(400);
+  });
+
   it('opens the daily work to a manager and keeps the rest for the admin', async () => {
     const manager = await createUser('MANAGER');
     const get = (path: string) =>

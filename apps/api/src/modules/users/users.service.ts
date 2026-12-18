@@ -8,6 +8,7 @@ import {
   type AdminCreateCustomerResponse,
   type AdminCustomer,
   type AdminListCustomersQuery,
+  type AdminResetPasswordBody,
   type AdminUpdateCustomerBody,
   type Role,
   type AuthUser,
@@ -184,6 +185,7 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
     async adminResetPassword(
       actor: { userId: string; role: Role },
       userId: string,
+      body: AdminResetPasswordBody,
       meta: RequestMeta,
     ): Promise<{ temporaryPassword: string }> {
       const adminId = actor.userId;
@@ -195,7 +197,7 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
       if (actor.role !== 'ADMIN' && isStaff(user.role)) {
         throw new AppError(403, 'FORBIDDEN', 'স্টাফের পাসওয়ার্ড শুধু অ্যাডমিন রিসেট করতে পারেন');
       }
-      const temporaryPassword = generateTemporaryPassword();
+      const temporaryPassword = body.newPassword ?? generateTemporaryPassword();
       const passwordHash = await bcrypt.hash(temporaryPassword, env.BCRYPT_COST);
 
       await prisma.$transaction(async (tx) => {
@@ -214,7 +216,11 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
             entity: 'User',
             entityId: userId,
             before: { mustChangePassword: user.mustChangePassword, lockedUntil: user.lockedUntil },
-            after: { mustChangePassword: true, lockedUntil: null },
+            after: {
+              mustChangePassword: true,
+              lockedUntil: null,
+              typed: Boolean(body.newPassword),
+            },
             ip: meta.ip,
             userAgent: meta.userAgent,
           },

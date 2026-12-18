@@ -4,6 +4,7 @@ import type {
   AdminCustomer,
   AdminListCustomersQuery,
   AdminUpdateCustomerBody,
+  AdminResetPasswordBody,
   AdminResetPasswordResponse,
   ChangePasswordBody,
   MeResponse,
@@ -54,6 +55,7 @@ export function createUsersController(service: UsersService, env: Pick<Env, 'NOD
     const data: AdminResetPasswordResponse = await service.adminResetPassword(
       requireAuth(req),
       String(req.params.id),
+      req.body as AdminResetPasswordBody,
       requestMeta(req),
     );
     // The temporary password must not be kept by any cache.

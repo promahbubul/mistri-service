@@ -73,6 +73,7 @@ import {
   adminListWorkersQuerySchema,
   adminCustomerSchema,
   adminListCustomersQuerySchema,
+  adminResetPasswordBodySchema,
   adminResetPasswordResponseSchema,
   adminSkillSchema,
   adminWorkerSchema,
@@ -331,9 +332,12 @@ export function buildOpenApiDocument(): OpenApiDocument {
     method: 'post',
     path: '/admin/users/{id}/reset-password',
     tags: ['admin'],
-    summary: 'Forgotten password: a temporary password, shown once (ADMIN)',
+    summary: 'Forgotten password: a typed or generated password, shown once (staff)',
     security: bearer,
-    request: { params: z.object({ id: idSchema }) },
+    request: {
+      params: z.object({ id: idSchema }),
+      body: { content: json(adminResetPasswordBodySchema) },
+    },
     responses: {
       200: ok('The temporary password', adminResetPasswordResponseSchema),
       ...errors(400, 401, 403, 404),
