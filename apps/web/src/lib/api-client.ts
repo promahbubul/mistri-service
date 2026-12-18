@@ -14,6 +14,7 @@ import axios, {
 import type { z } from 'zod';
 
 import { ApiError, toApiError, UNKNOWN_ERROR_MESSAGE } from './api-error';
+import { DEVICE_ID_HEADER, deviceId } from './device-id';
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? '/api/v1';
 const TIMEOUT_MS = 15_000;
@@ -40,6 +41,13 @@ export function createApiClient({
     timeout: TIMEOUT_MS,
     withCredentials: true,
     headers: { Accept: 'application/json' },
+  });
+
+  // The sign-up guard counts accounts per device (only the auth calls need it, but it is cheap).
+  client.interceptors.request.use((config) => {
+    const id = deviceId();
+    if (id) config.headers.set(DEVICE_ID_HEADER, id);
+    return config;
   });
 
   // Several requests can fail with 401 at the same moment; they all wait for one refresh.

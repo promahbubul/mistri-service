@@ -155,6 +155,25 @@ describe('forwarding', () => {
     expect(received?.headers.get('cookie')).toBe('mistri_rt=refresh');
   });
 
+  it('forwards the device id and the client address for the sign-up guard', async () => {
+    server.use(
+      http.post(`${API}/api/v1/auth/otp`, ({ request }) => {
+        received = request;
+        return HttpResponse.json({ data: { sent: false } });
+      }),
+    );
+    await handleBffRequest(
+      browserRequest('auth/otp', {
+        body: '{}',
+        headers: { 'x-device-id': 'web-test-device', 'x-forwarded-for': '203.0.113.5' },
+      }),
+      'auth/otp',
+      config,
+    );
+    expect(received?.headers.get('x-device-id')).toBe('web-test-device');
+    expect(received?.headers.get('x-forwarded-for')).toBe('203.0.113.5');
+  });
+
   it('keeps the query string', async () => {
     server.use(
       http.get(`${API}/api/v1/bookings`, ({ request }) => {

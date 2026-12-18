@@ -14,12 +14,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toAsciiDigits } from '@/features/commissions/schemas';
 
-import { toApiError } from '@/lib/api-error';
-
-import { applyApiError } from '../errors';
+import { applyApiError, authErrorMessage, needsSupport } from '../errors';
 import { useRegister, useSendOtp } from '../hooks';
 
 import { OtpField } from './otp-field';
+import { SupportContact } from './support-contact';
 
 type RegisterForm = z.input<typeof registerBodySchema>;
 const DETAILS = ['name', 'phone', 'password'] as const;
@@ -36,6 +35,8 @@ export function RegisterForm() {
   const sendOtp = useSendOtp();
   const [step, setStep] = useState<'details' | 'otp'>('details');
   const [formError, setFormError] = useState<string | null>(null);
+  // A limit only support can lift: show the support number.
+  const [support, setSupport] = useState(false);
   const [otpReply, setOtpReply] = useState<(SendOtpResponse & { at: number }) | null>(null);
   const {
     register,
@@ -43,6 +44,7 @@ export function RegisterForm() {
     setError,
     trigger,
     getValues,
+    setValue,
     formState: { errors },
   } = useForm<RegisterForm, unknown, z.output<typeof registerBodySchema>>({
     resolver: zodResolver(registerBodySchema),
@@ -60,7 +62,10 @@ export function RegisterForm() {
           setOtpReply({ ...data, at: Date.now() });
           setStep('otp');
         },
-        onError: (error) => setFormError(applyApiError(error, DETAILS, setError)),
+        onError: (error) => {
+          setSupport(needsSupport(error));
+          setFormError(applyApiError(error, DETAILS, setError));
+        },
       },
     );
   };
@@ -73,16 +78,23 @@ export function RegisterForm() {
       { phone, purpose: 'REGISTER' },
       {
         onSuccess: (data) => setOtpReply({ ...data, at: Date.now() }),
-        onError: (error) => setFormError(toApiError(error).message),
+        onError: (error) => {
+          setSupport(needsSupport(error));
+          setFormError(authErrorMessage(error));
+        },
       },
     );
   };
 
   const onSubmit = handleSubmit((body) => {
     setFormError(null);
+    setSupport(false);
     registerUser.mutate(body, {
       onSuccess: () => startNavigation(() => router.replace('/welcome')),
-      onError: (error) => setFormError(applyApiError(error, [...DETAILS, 'otp'], setError)),
+      onError: (error) => {
+        setSupport(needsSupport(error));
+        setFormError(applyApiError(error, [...DETAILS, 'otp'], setError));
+      },
     });
   });
 
@@ -92,6 +104,7 @@ export function RegisterForm() {
     return (
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <FormError message={formError} />
+        {support ? <SupportContact /> : null}
         <OtpField
           phone={getValues('phone')}
           error={errors.otp?.message}
@@ -99,6 +112,10 @@ export function RegisterForm() {
           reply={otpReply}
           onResend={resendOtp}
           resending={sendOtp.isPending}
+          onCode={(code) => {
+            setValue('otp', code);
+            void onSubmit();
+          }}
         />
         <Button type="submit" size="lg" className="h-11 text-base" disabled={busy}>
           {busy ? 'অ্যাকাউন্ট খোলা হচ্ছে…' : 'অ্যাকাউন্ট খুলুন'}
@@ -130,6 +147,7 @@ export function RegisterForm() {
       className="flex flex-col gap-4"
     >
       <FormError message={formError} />
+      {support ? <SupportContact /> : null}
       <FormField id="name" label="আপনার নাম" error={errors.name?.message}>
         <Input
           id="name"

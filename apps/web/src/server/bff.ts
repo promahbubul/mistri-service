@@ -35,7 +35,14 @@ const SESSION_PATHS = new Set([
 ]);
 const SAFE_METHODS = new Set(['GET', 'HEAD']);
 /** Request headers worth forwarding; everything else (cookies, host…) is dropped. */
-const FORWARD_HEADERS = ['accept', 'accept-language', 'content-type', 'user-agent'];
+const FORWARD_HEADERS = [
+  'accept',
+  'accept-language',
+  'content-type',
+  'user-agent',
+  // The sign-up guard (X-Device-Id).
+  'x-device-id',
+];
 
 function errorResponse(status: number, code: string, message: string): Response {
   return Response.json({ error: { code, message } }, { status });

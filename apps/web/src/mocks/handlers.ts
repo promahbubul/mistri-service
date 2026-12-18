@@ -18,6 +18,8 @@
  * Uploads are signed but never sent anywhere: lib/upload skips Cloudinary while mocking.
  */
 import {
+  adminCreateCustomerBodySchema,
+  adminCreateCustomerResponseSchema,
   DEFAULT_COMMISSION_SETTINGS,
   applyWorkerBodySchema,
   createPortfolioItemBodySchema,
@@ -70,6 +72,14 @@ import { z } from 'zod';
 import { webSessionResponseSchema } from '@/features/auth/schemas';
 import { SESSION_COOKIE } from '@/server/session-cookies';
 
+import {
+  adminAccessBlocks,
+  adminAccessSettings,
+  createAdminAccessBlock,
+  removeAdminAccessBlock,
+  supportContact,
+  updateAdminAccessSettings,
+} from './admin-access';
 import { adminAuditRoute } from './admin-audit';
 import {
   adminSmsLogs,
@@ -789,6 +799,74 @@ async function shopSettingsRequest(request: Request) {
   return json(dataResponse(shopSettingsSchema), { data: MOCK_SHOP_SETTINGS });
 }
 
+/** POST /admin/users: a customer account with a temporary password, no OTP. */
+async function createCustomerRequest(request: Request) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body = adminCreateCustomerBodySchema.safeParse(await request.json().catch(() => ({})));
+  if (!body.success) return validationError(body.error.issues);
+  if (db.users.some((u) => u.user.phone === body.data.phone)) {
+    return error(409, 'PHONE_ALREADY_REGISTERED', 'এই নম্বরে আগেই অ্যাকাউন্ট আছে');
+  }
+  const user: AuthUser = {
+    id: crypto.randomUUID(),
+    phone: body.data.phone,
+    name: body.data.name,
+    role: 'CUSTOMER',
+    status: 'ACTIVE',
+    avatarUrl: null,
+    mustChangePassword: true,
+    createdAt: new Date().toISOString(),
+  };
+  const temporaryPassword = `mock${crypto.randomUUID().slice(0, 6)}`;
+  db.users.push({ user, password: temporaryPassword });
+  const customer = {
+    id: user.id,
+    phone: user.phone,
+    name: user.name,
+    status: user.status,
+    avatarUrl: null,
+    createdAt: user.createdAt,
+    lastLoginAt: null,
+    bookingCount: 0,
+    orderCount: 0,
+  };
+  return json(
+    dataResponse(adminCreateCustomerResponseSchema),
+    { data: { customer, temporaryPassword } },
+    201,
+  );
+}
+
+/** The sign-up guard on the admin's SMS page: support number, limits and the block list. */
+async function adminAccessRequest(request: Request, path: 'settings' | 'blocks', id?: string) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body =
+    request.method === 'GET' || request.method === 'DELETE'
+      ? undefined
+      : await request.json().catch(() => ({}));
+  if (request.method === 'DELETE' && id) {
+    const failed = removeAdminAccessBlock(id);
+    if (!failed) return new HttpResponse(null, { status: 204 });
+    return HttpResponse.json(failed.body as Record<string, unknown>, { status: failed.status });
+  }
+  const result =
+    path === 'settings'
+      ? request.method === 'PUT'
+        ? updateAdminAccessSettings(body)
+        : adminAccessSettings()
+      : request.method === 'POST'
+        ? createAdminAccessBlock(body, {
+            id: account.user.id,
+            name: account.user.name ?? 'অ্যাডমিন',
+          })
+        : adminAccessBlocks(new URL(request.url).searchParams);
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
 /** The admin's SMS page: settings, balance, log and a test SMS. */
 async function adminSmsRequest(request: Request, path: 'settings' | 'summary' | 'logs' | 'test') {
   const account = signedInAccount();
@@ -1338,6 +1416,19 @@ export function createHandlers(baseUrl: string) {
       ),
     ]),
     http.get(url('/admin/users'), ({ request }) => adminCustomersRequest(request)),
+    http.post(url('/admin/users'), ({ request }) => createCustomerRequest(request)),
+    http.get(url('/support-contact'), () => HttpResponse.json({ data: supportContact() })),
+    http.get(url('/admin/settings/access'), ({ request }) =>
+      adminAccessRequest(request, 'settings'),
+    ),
+    http.put(url('/admin/settings/access'), ({ request }) =>
+      adminAccessRequest(request, 'settings'),
+    ),
+    http.get(url('/admin/access-blocks'), ({ request }) => adminAccessRequest(request, 'blocks')),
+    http.post(url('/admin/access-blocks'), ({ request }) => adminAccessRequest(request, 'blocks')),
+    http.delete(url('/admin/access-blocks/:id'), ({ request, params }) =>
+      adminAccessRequest(request, 'blocks', String(params.id)),
+    ),
     http.post(url('/admin/users/:id/reset-password'), ({ params }) =>
       resetPasswordRequest(String(params.id)),
     ),

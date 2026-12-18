@@ -19,6 +19,7 @@ import { formatDate } from '@/lib/format';
 
 import { useAdminCustomers } from '../hooks';
 
+import { CreateCustomerButton } from './create-customer';
 import { CustomerStatus, ResetButton, customerColumns } from './customer-columns';
 import { ResetPasswordCard } from './reset-password-card';
 
@@ -41,6 +42,7 @@ export function AdminCustomersView() {
 
   return (
     <div className="flex flex-col gap-4">
+      <CreateCustomerButton />
       <FilterBar onClear={q ? clear : undefined}>
         <SearchBox
           label="নাম বা ফোন দিয়ে খুঁজুন"

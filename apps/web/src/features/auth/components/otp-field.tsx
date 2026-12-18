@@ -13,6 +13,37 @@ export const OTP_HINT = 'এখন কোনো SMS যাবে না। আ�
 /** Decision 0009 (SMS on). */
 export const SMS_OTP_HINT = `SMS-এ পাঠানো ৬ সংখ্যার কোড লিখুন। কোডটা ${toBanglaDigits(OTP_TTL_MINUTES)} মিনিট চলবে।`;
 
+/** "২:০০": minutes and seconds left, in Bangla digits. */
+export function formatWait(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const rest = String(seconds % 60).padStart(2, '0');
+  return toBanglaDigits(`${minutes}:${rest}`);
+}
+
+/** WebOTP (Chrome on Android): the SMS ends with "@domain #code" and the browser offers it. */
+interface OtpCredential extends Credential {
+  code: string;
+}
+
+function useWebOtp(enabled: boolean, onCode: ((code: string) => void) | undefined) {
+  useEffect(() => {
+    if (!enabled || !onCode || !('OTPCredential' in window)) return;
+    const abort = new AbortController();
+    const options = {
+      otp: { transport: ['sms'] },
+      signal: abort.signal,
+    } as CredentialRequestOptions;
+    navigator.credentials
+      .get(options)
+      .then((credential) => {
+        const code = (credential as OtpCredential | null)?.code;
+        if (code) onCode(code);
+      })
+      .catch(() => undefined);
+    return () => abort.abort();
+  }, [enabled, onCode]);
+}
+
 /** The 6-digit code, in Bangla or English digits, and "আবার পাঠান" once the wait is over. */
 export function OtpField({
   phone,
@@ -21,6 +52,7 @@ export function OtpField({
   reply,
   onResend,
   resending = false,
+  onCode,
 }: {
   /** The number it is for, as typed. */
   phone: string;
@@ -30,8 +62,11 @@ export function OtpField({
   reply: (SendOtpResponse & { at: number }) | null;
   onResend: () => void;
   resending?: boolean;
+  /** The code the browser read from the SMS (WebOTP), to fill the field. */
+  onCode?: (code: string) => void;
 }) {
   const hint = reply?.sent ? SMS_OTP_HINT : OTP_HINT;
+  useWebOtp(Boolean(reply?.sent), onCode);
   return (
     <div className="flex flex-col gap-2">
       <FormField id="otp" label={`${phone} নম্বরের OTP`} error={error} hint={hint}>
@@ -48,10 +83,15 @@ export function OtpField({
           {...field}
         />
       </FormField>
-      {reply?.sent ? (
+      {reply?.sent && reply.sendsLeft === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          আজ এই নম্বরে আর নতুন OTP চাওয়া যাবে না। কোড না পেলে সাপোর্টে যোগাযোগ করুন।
+        </p>
+      ) : reply?.sent ? (
         <ResendButton
           key={reply.at}
           wait={reply.resendAfterSeconds ?? 0}
+          sendsLeft={reply.sendsLeft}
           onResend={onResend}
           resending={resending}
         />
@@ -62,10 +102,12 @@ export function OtpField({
 
 function ResendButton({
   wait,
+  sendsLeft,
   onResend,
   resending,
 }: {
   wait: number;
+  sendsLeft: number | undefined;
   onResend: () => void;
   resending: boolean;
 }) {
@@ -76,18 +118,25 @@ function ResendButton({
     return () => clearTimeout(timer);
   }, [left]);
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      className="h-10 w-fit px-2"
-      disabled={left > 0 || resending}
-      onClick={onResend}
-    >
-      {resending
-        ? 'পাঠানো হচ্ছে…'
-        : left > 0
-          ? `${toBanglaDigits(left)} সেকেন্ড পর আবার OTP চাইতে পারবেন`
-          : 'আবার OTP পাঠান'}
-    </Button>
+    <div className="flex flex-col gap-1">
+      <Button
+        type="button"
+        variant="ghost"
+        className="h-10 w-fit px-2"
+        disabled={left > 0 || resending}
+        onClick={onResend}
+      >
+        {resending
+          ? 'পাঠানো হচ্ছে…'
+          : left > 0
+            ? `${formatWait(left)} পর আবার OTP চাইতে পারবেন`
+            : 'আবার OTP পাঠান'}
+      </Button>
+      {sendsLeft !== undefined ? (
+        <p className="px-2 text-xs text-muted-foreground">
+          আজ আর {toBanglaDigits(sendsLeft)} বার নতুন OTP চাওয়া যাবে
+        </p>
+      ) : null}
+    </div>
   );
 }

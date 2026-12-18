@@ -10,7 +10,7 @@ export default function AdminCustomersPage() {
     <section className="flex flex-col gap-6">
       <PageHeader
         title="গ্রাহক"
-        description="সব গ্রাহকের অ্যাকাউন্ট। পাসওয়ার্ড ভুলে গেলে এখান থেকে রিসেট করুন।"
+        description="সব গ্রাহকের অ্যাকাউন্ট। এখান থেকে নতুন অ্যাকাউন্ট খোলা আর পাসওয়ার্ড রিসেট করা যায়।"
       />
       <AdminCustomersView />
     </section>

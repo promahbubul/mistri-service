@@ -14,9 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toAsciiDigits } from '@/features/commissions/schemas';
 
-import { toApiError } from '@/lib/api-error';
-
-import { applyApiError } from '../errors';
+import { applyApiError, authErrorMessage } from '../errors';
 import { useResetPassword, useSendOtp } from '../hooks';
 import { pathAfterSignIn } from '../navigation';
 
@@ -40,6 +38,7 @@ export function ResetPasswordForm() {
     setError,
     trigger,
     getValues,
+    setValue,
     formState: { errors },
   } = useForm<ResetForm, unknown, z.output<typeof resetPasswordBodySchema>>({
     resolver: zodResolver(resetPasswordBodySchema),
@@ -57,7 +56,9 @@ export function ResetPasswordForm() {
           setOtpReply({ ...data, at: Date.now() });
           setStep('otp');
         },
-        onError: (error) => setFormError(applyApiError(error, ['phone'], setError)),
+        onError: (error) => {
+          setFormError(applyApiError(error, ['phone'], setError));
+        },
       },
     );
   };
@@ -70,7 +71,9 @@ export function ResetPasswordForm() {
       { phone, purpose: 'RESET_PASSWORD' },
       {
         onSuccess: (data) => setOtpReply({ ...data, at: Date.now() }),
-        onError: (error) => setFormError(toApiError(error).message),
+        onError: (error) => {
+          setFormError(authErrorMessage(error));
+        },
       },
     );
   };
@@ -83,7 +86,9 @@ export function ResetPasswordForm() {
           router.replace(pathAfterSignIn(user));
           router.refresh();
         }),
-      onError: (error) => setFormError(applyApiError(error, FIELDS, setError)),
+      onError: (error) => {
+        setFormError(applyApiError(error, FIELDS, setError));
+      },
     });
   });
 
@@ -100,6 +105,7 @@ export function ResetPasswordForm() {
           reply={otpReply}
           onResend={resendOtp}
           resending={sendOtp.isPending}
+          onCode={(code) => setValue('otp', code)}
         />
         <FormField
           id="newPassword"
