@@ -11,6 +11,7 @@
       "icon": "./assets/images/icon.png"
     },
     "android": {
+      "package": "com.mistri24seven.app",
       "adaptiveIcon": {
         "backgroundColor": "#0B7D45",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -48,6 +49,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "owner": "mistri24seven",
+    "extra": {
+      "eas": {
+        "projectId": "99be8390-683c-4127-90b2-d2a9f1c4238a"
+      }
     }
   }
 }
