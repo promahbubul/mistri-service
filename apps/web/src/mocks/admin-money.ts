@@ -16,11 +16,13 @@ import {
   paginationQuerySchema,
   paymentAccountsSchema,
   reviewSettlementBodySchema,
+  adminSettlementSchema,
   settlementSchema,
   settlementStatusSchema,
   updateCommissionSettingsBodySchema,
   waiveCommissionBodySchema,
   type AdminCommission,
+  type AdminSettlement,
   type CommissionStatus,
   type Settlement,
 } from '@/contracts';
@@ -53,17 +55,42 @@ function viewSettlement(store: MoneyStore, settlement: StoredSettlement): Settle
   });
 }
 
-function listSettlements(store: MoneyStore, query: unknown): MockResult {
+type Workers = readonly AdminCommission['worker'][];
+
+function viewAdminSettlement(
+  store: MoneyStore,
+  settlement: StoredSettlement,
+  workers: Workers,
+): AdminSettlement {
+  return adminSettlementSchema.parse({
+    ...viewSettlement(store, settlement),
+    worker: workers.find((worker) => worker.id === settlement.workerId),
+  });
+}
+
+function oneSettlement(store: MoneyStore, id: string, workers: Workers): MockResult {
+  const settlement = store.settlements.find((s) => s.id === id);
+  if (!settlement) return fail(404, 'NOT_FOUND', 'পরিশোধের তথ্য পাওয়া যায়নি');
+  const data = viewAdminSettlement(store, settlement, workers);
+  return ok(dataResponse(adminSettlementSchema), { data });
+}
+
+function listSettlements(store: MoneyStore, query: unknown, workers: Workers): MockResult {
   const parsed = listSettlementsQuerySchema.safeParse(query);
   if (!parsed.success) return validationError(parsed.error.issues);
   const rows = store.settlements
     .filter((s) => !parsed.data.status || s.status === parsed.data.status)
     .sort(newestFirst)
-    .map((s) => viewSettlement(store, s));
-  return ok(paginatedResponse(settlementSchema), page(rows, parsed.data));
+    .map((s) => viewAdminSettlement(store, s, workers));
+  return ok(paginatedResponse(adminSettlementSchema), page(rows, parsed.data));
 }
 
-function reviewSettlement(store: MoneyStore, id: string, body: unknown): MockResult {
+function reviewSettlement(
+  store: MoneyStore,
+  id: string,
+  body: unknown,
+  workers: Workers,
+): MockResult {
   const parsed = reviewSettlementBodySchema.safeParse(body);
   if (!parsed.success) return validationError(parsed.error.issues);
   const settlement = store.settlements.find((s) => s.id === id);
@@ -79,10 +106,8 @@ function reviewSettlement(store: MoneyStore, id: string, body: unknown): MockRes
       if (c.settlementId === id && c.status === 'DUE') c.status = 'PAID';
     }
   }
-  return ok(dataResponse(settlementSchema), { data: viewSettlement(store, settlement) });
+  return oneSettlement(store, id, workers);
 }
-
-type Workers = readonly AdminCommission['worker'][];
 
 function viewCommission(store: MoneyStore, c: StoredCommission, workers: Workers): AdminCommission {
   return adminCommissionSchema.parse({
@@ -165,7 +190,11 @@ export function adminMoneyRoute(
   workers: Workers,
   store: MoneyStore,
 ): MockResult | null {
-  if (method === 'GET' && path === '/admin/settlements') return listSettlements(store, query);
+  if (method === 'GET' && path === '/admin/settlements') {
+    return listSettlements(store, query, workers);
+  }
+  const one = /^\/admin\/settlements\/([^/]+)$/.exec(path)?.[1];
+  if (method === 'GET' && one) return oneSettlement(store, one, workers);
   if (method === 'GET' && path === '/admin/commissions') {
     return listCommissions(store, query, workers);
   }
@@ -176,7 +205,7 @@ export function adminMoneyRoute(
     return replacePaymentAccounts(store, body);
   }
   const reviewed = /^\/admin\/settlements\/([^/]+)\/review$/.exec(path)?.[1];
-  if (method === 'POST' && reviewed) return reviewSettlement(store, reviewed, body);
+  if (method === 'POST' && reviewed) return reviewSettlement(store, reviewed, body, workers);
   const waived = /^\/admin\/commissions\/([^/]+)\/waive$/.exec(path)?.[1];
   if (method === 'POST' && waived) return waiveCommission(store, waived, body, workers);
   return null;

@@ -3,7 +3,7 @@ import {
   commissionsResponseSchema,
   dataResponse,
   paginatedResponse,
-  settlementSchema,
+  adminSettlementSchema,
   type ReviewSettlementBody,
 } from '@/contracts';
 import { setupServer } from 'msw/node';
@@ -24,11 +24,15 @@ const KARIM_TRX = 'BK9C3D5F7H';
 
 const signIn = (phone: string) => client.post('/auth/login', { phone, password: MOCK_PASSWORD });
 const list = (params: Record<string, unknown> = {}) =>
-  apiRequest({ url: '/admin/settlements', params }, paginatedResponse(settlementSchema), client);
+  apiRequest(
+    { url: '/admin/settlements', params },
+    paginatedResponse(adminSettlementSchema),
+    client,
+  );
 const review = (id: string, body: ReviewSettlementBody) =>
   apiRequest(
     { url: `/admin/settlements/${id}/review`, method: 'POST', data: body },
-    dataResponse(settlementSchema),
+    dataResponse(adminSettlementSchema),
     client,
   );
 const workerCommissions = async (workerId: string) =>
@@ -58,6 +62,14 @@ describe('admin settlements (fake api)', () => {
     const second = await list({ limit: 3, cursor: first.meta.nextCursor });
     const ids = [...first.data, ...second.data].map((s) => s.id);
     expect(new Set(ids).size).toBe((await list()).data.length);
+
+    const one = await apiRequest(
+      { url: `/admin/settlements/${ids[0]}` },
+      dataResponse(adminSettlementSchema),
+      client,
+    );
+    expect(one.data).toEqual(first.data[0]);
+    expect(one.data.worker.id).toBe(one.data.workerId);
   });
 
   it('finds the worker and the jobs behind a payment', async () => {

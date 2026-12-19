@@ -144,6 +144,19 @@ export const settlementSchema = z
   .meta({ id: 'Settlement' });
 export type Settlement = z.infer<typeof settlementSchema>;
 
+/** GET /admin/settlements, GET /admin/settlements/:id and the review: who sent the money too. */
+export const adminSettlementSchema = settlementSchema
+  .extend({
+    worker: z.object({
+      id: idSchema,
+      workerCode: z.string().nullable(),
+      name: z.string().nullable(),
+      phone: z.string(),
+    }),
+  })
+  .meta({ id: 'AdminSettlement' });
+export type AdminSettlement = z.infer<typeof adminSettlementSchema>;
+
 // ── GET /commissions/settlements (worker) and GET /admin/settlements ────
 
 /** Newest first; `status` narrows the list (admins usually ask for PENDING). */

@@ -19,6 +19,7 @@ import { useMe } from '@/features/auth/hooks';
 import { useAdminStats } from '../hooks';
 
 import { ChartCard, NamedBars, TimeBars, type Bar } from './charts';
+import { RecentLists } from './recent-lists';
 import { StatCards } from './stat-cards';
 
 const DAYS_BETWEEN_LABELS = 7;
@@ -63,6 +64,7 @@ export function AdminDashboardView() {
         </p>
       )}
       <StatCards cards={stats.cards} shop={stats.shop} money={money} />
+      <RecentLists />
       <Charts charts={stats.charts} money={money} />
     </div>
   );

@@ -50,6 +50,13 @@ export function adminComplaintRoutes(
     validate({ query: adminListComplaintsQuerySchema }),
     controller.adminList,
   );
+  router.get(
+    '/:id',
+    authenticate(),
+    authorize(...STAFF_ROLES),
+    validate({ params: z.object({ id: idSchema }) }),
+    controller.adminGet,
+  );
   router.patch(
     '/:id',
     authenticate(),

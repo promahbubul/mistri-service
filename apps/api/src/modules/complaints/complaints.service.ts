@@ -224,6 +224,13 @@ export function createComplaintsService({ prisma, notifier }: ComplaintsServiceD
       return { data: page.items.map(toAdminComplaint), meta: { nextCursor: page.nextCursor } };
     },
 
+    /** GET /admin/complaints/:id. */
+    async adminGet(id: string): Promise<AdminComplaint> {
+      const row = await prisma.complaint.findUnique({ where: { id }, include: complaintInclude });
+      if (!row) throw notFound();
+      return toAdminComplaint(row);
+    },
+
     /**
      * PATCH /admin/complaints/:id: OPEN → IN_REVIEW → RESOLVED / REJECTED. A complaint about a
      * DISPUTED booking closes only by resolving or cancelling the booking. Audit logged; closing

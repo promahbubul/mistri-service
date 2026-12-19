@@ -3,34 +3,29 @@
 import {
   COMPLAINT_STATUSES,
   COMPLAINT_STATUS_LABELS,
-  ROLE_LABELS,
-  formatPhoneLocal,
   type AdminComplaint,
   type ComplaintStatus,
 } from '@/contracts';
-import { MessageSquareWarning, Phone } from 'lucide-react';
+import { MessageSquareWarning } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
 import { Pagination } from '@/components/data-table/pagination';
+import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { ANY_DAY, DateRangeFilter } from '@/components/data-table/date-range-filter';
 import { FilterBar, StatusTabs } from '@/components/data-table/filter-bar';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { SearchBox } from '@/components/form/search-box';
-import { Card, CardContent } from '@/components/ui/card';
 import { searchText } from '@/features/admin-workers/actions';
-import {
-  ComplaintResolution,
-  ComplaintStatusBadge,
-} from '@/features/complaints/components/complaint-parts';
+import { ComplaintStatusBadge } from '@/features/complaints/components/complaint-parts';
 import { toApiError } from '@/lib/api-error';
 import { usePageSize, usePager } from '@/lib/pagination';
 import { formatDateTime } from '@/lib/format';
 
 import { useAdminComplaints } from '../hooks';
 
-import { ComplaintActions } from './complaint-actions';
+import { complaintColumns } from './complaint-columns';
 
 /** The admin's "অভিযোগ": opens on the ones nobody has looked at yet. */
 export function AdminComplaintsView() {
@@ -83,12 +78,7 @@ export function AdminComplaintsView() {
       </FilterBar>
 
       {list.isPending ? (
-        <ul aria-busy className="grid gap-3 xl:grid-cols-2">
-          {Array.from({ length: 3 }, (_, i) => (
-            <li key={i} className="h-52 animate-pulse rounded-xl bg-muted" />
-          ))}
-          <li className="sr-only">অভিযোগ আনা হচ্ছে…</li>
-        </ul>
+        <DataTableSkeleton />
       ) : list.isError && complaints.length === 0 ? (
         <ErrorState
           message={toApiError(list.error).message}
@@ -108,13 +98,14 @@ export function AdminComplaintsView() {
         />
       ) : (
         <>
-          <ul className="grid items-start gap-3 xl:grid-cols-2">
-            {complaints.map((complaint) => (
-              <li key={complaint.id}>
-                <ComplaintCard complaint={complaint} />
-              </li>
-            ))}
-          </ul>
+          <DataTable
+            label="অভিযোগ"
+            columns={complaintColumns}
+            data={complaints}
+            getRowId={(complaint) => complaint.id}
+            rowHref={(complaint) => `/admin/complaints/${complaint.id}`}
+            renderCard={(complaint) => <ComplaintCard complaint={complaint} />}
+          />
           <Pagination pager={pager} pageSize={pageSize} onPageSizeChange={setPageSize} />
         </>
       )}
@@ -122,54 +113,24 @@ export function AdminComplaintsView() {
   );
 }
 
-/** Everything about one complaint: the api has no route for a single one. */
+/** One complaint as a card, for phones. */
 function ComplaintCard({ complaint }: { complaint: AdminComplaint }) {
   const { booking, raisedBy, against } = complaint;
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-muted-foreground">{formatDateTime(complaint.createdAt)}</p>
-          <ComplaintStatusBadge status={complaint.status} />
-        </div>
-        <p className="break-words whitespace-pre-line">{complaint.description}</p>
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <Party label="অভিযোগ করেছেন" person={raisedBy} />
-          {against ? <Party label="যাঁর বিরুদ্ধে" person={against} /> : null}
-        </dl>
-        {booking ? (
-          <Link
-            href={`/admin/bookings/${booking.id}`}
-            className="w-fit py-1 font-medium text-primary underline-offset-4 hover:underline"
-          >
-            বুকিং {booking.bookingNo} দেখুন
-          </Link>
-        ) : (
-          <p className="text-sm text-muted-foreground">কোনো বুকিংয়ের সাথে যুক্ত নয়</p>
-        )}
-        <ComplaintResolution complaint={complaint} resolvedBy={complaint.resolvedBy?.name} />
-        <ComplaintActions complaint={complaint} />
-      </CardContent>
-    </Card>
-  );
-}
-
-function Party({ label, person }: { label: string; person: AdminComplaint['raisedBy'] }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="flex flex-col">
-        <span className="font-medium break-words">
-          {person.name ?? 'নাম দেওয়া নেই'} ({ROLE_LABELS[person.role]})
-        </span>
-        <a
-          href={`tel:${person.phone}`}
-          className="flex w-fit items-center gap-1.5 py-1 font-medium text-primary underline-offset-4 hover:underline"
-        >
-          <Phone className="size-4" aria-hidden />
-          {formatPhoneLocal(person.phone)}
-        </a>
-      </dd>
-    </div>
+    <Link
+      href={`/admin/complaints/${complaint.id}`}
+      className="flex flex-col gap-2 rounded-xl bg-card p-4 shadow-soft outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <span className="flex items-center justify-between gap-2">
+        <span className="text-sm text-muted-foreground">{formatDateTime(complaint.createdAt)}</span>
+        <ComplaintStatusBadge status={complaint.status} />
+      </span>
+      <span className="line-clamp-3 font-medium break-words">{complaint.description}</span>
+      <span className="text-sm text-muted-foreground">
+        {raisedBy.name ?? 'নাম দেওয়া নেই'}
+        {against ? ` → ${against.name ?? 'নাম দেওয়া নেই'}` : ''}
+        {booking ? ` · ${booking.bookingNo}` : ''}
+      </span>
+    </Link>
   );
 }

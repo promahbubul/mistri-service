@@ -174,6 +174,19 @@ describe.skipIf(!testDatabaseUrl)('complaints (integration)', () => {
       expect(all.body.data).toHaveLength(2);
       expect(all.body.data[0].raisedBy.phone).toEqual(expect.any(String));
 
+      const { id } = all.body.data[0] as { id: string };
+      const one = (complaintId: string, auth: string) =>
+        request(app).get(`/api/v1/admin/complaints/${complaintId}`).set('Authorization', auth);
+      expect((await one(id, admin.auth)).body.data).toEqual(all.body.data[0]);
+      expect((await one(randomUUID(), admin.auth)).status).toBe(404);
+      expect((await one(id, alice.auth)).status).toBe(403);
+
+      const found = await request(app)
+        .get('/api/v1/admin/complaints')
+        .query({ q: all.body.data[0].raisedBy.phone.slice(-9) })
+        .set('Authorization', admin.auth);
+      expect(found.body.data.map((row: { id: string }) => row.id)).toContain(id);
+
       // userId matches the raiser or the one complained against.
       const aboutWorker = await request(app)
         .get(`/api/v1/admin/complaints?userId=${workerUser.id}`)

@@ -193,7 +193,7 @@ function SettingsForm({ saved }: { saved: SmsSettings }) {
               সার্ভারে এনক্রিপশন কী নেই, তাই নতুন API key সংরক্ষণ করা যাবে না।
             </p>
           ) : null}
-          <div className="flex flex-col gap-2 rounded-lg border p-3">
+          <div className="flex flex-col gap-2 border-t pt-4">
             <div className="flex flex-wrap items-center gap-3">
               <Button
                 type="button"

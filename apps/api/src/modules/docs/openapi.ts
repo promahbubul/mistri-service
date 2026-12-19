@@ -62,6 +62,7 @@ import {
   paymentAccountsSchema,
   reviewSettlementBodySchema,
   settlementSchema,
+  adminSettlementSchema,
   adminAreaSchema,
   adminCommissionSchema,
   adminCommissionsResponseSchema,
@@ -1150,8 +1151,20 @@ export function buildOpenApiDocument(): OpenApiDocument {
     security: bearer,
     request: { query: listSettlementsQuerySchema },
     responses: {
-      200: { description: 'One page', content: json(paginatedResponse(settlementSchema)) },
+      200: { description: 'One page', content: json(paginatedResponse(adminSettlementSchema)) },
       ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/settlements/{id}',
+    tags: ['admin'],
+    summary: 'One payment submission (ADMIN)',
+    security: bearer,
+    request: { params: z.object({ id: idSchema }) },
+    responses: {
+      200: ok('The settlement', adminSettlementSchema),
+      ...errors(400, 401, 403, 404),
     },
   });
   registry.registerPath({
@@ -1165,7 +1178,7 @@ export function buildOpenApiDocument(): OpenApiDocument {
       body: { content: json(reviewSettlementBodySchema) },
     },
     responses: {
-      200: ok('The settlement', settlementSchema),
+      200: ok('The settlement', adminSettlementSchema),
       ...errors(400, 401, 403, 404, 409),
     },
   });
@@ -1268,6 +1281,18 @@ export function buildOpenApiDocument(): OpenApiDocument {
     responses: {
       200: { description: 'One page', content: json(paginatedResponse(adminComplaintSchema)) },
       ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/complaints/{id}',
+    tags: ['admin'],
+    summary: 'One complaint (ADMIN, MANAGER)',
+    security: bearer,
+    request: { params: z.object({ id: idSchema }) },
+    responses: {
+      200: ok('The complaint', adminComplaintSchema),
+      ...errors(400, 401, 403, 404),
     },
   });
   registry.registerPath({

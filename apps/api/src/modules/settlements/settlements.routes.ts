@@ -52,6 +52,12 @@ export function adminSettlementRoutes(
     validate({ query: listSettlementsQuerySchema }),
     controller.adminList,
   );
+  router.get(
+    '/settlements/:id',
+    admin,
+    validate({ params: z.object({ id: idSchema }) }),
+    controller.adminGet,
+  );
   router.post(
     '/settlements/:id/review',
     admin,

@@ -13,6 +13,7 @@ export const adminSettlementQueryKeys = {
   all: ['admin', 'settlements'] as const,
   list: (status: SettlementStatus | undefined) =>
     ['admin', 'settlements', 'list', status ?? 'ALL'] as const,
+  detail: (id: string) => ['admin', 'settlements', 'detail', id] as const,
   workerCommissions: (workerId: string) => ['admin', 'worker-commissions', workerId] as const,
 };
 
@@ -33,7 +34,15 @@ export function useAdminSettlements(
   });
 }
 
-/** Asked once per worker, however many of their payments are on the screen. */
+export function useAdminSettlement(id: string) {
+  return useQuery({
+    queryKey: adminSettlementQueryKeys.detail(id),
+    queryFn: () => adminSettlementsApi.get(id),
+    refetchInterval: PROOF_LINK_TTL_MS / 2,
+  });
+}
+
+/** The worker's newest commissions, to name the jobs behind a payment. */
 export function useWorkerCommissions(workerId: string) {
   return useQuery({
     queryKey: adminSettlementQueryKeys.workerCommissions(workerId),

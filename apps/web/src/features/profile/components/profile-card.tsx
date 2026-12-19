@@ -1,6 +1,6 @@
 'use client';
 
-import type { AuthUser } from '@/contracts';
+import { isStaff, ROLE_LABELS, type AuthUser } from '@/contracts';
 import { Camera, Loader2, Pencil } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -38,10 +38,13 @@ export function ProfileCard({ user }: { user: AuthUser }) {
         <dl className="grid gap-3 border-t pt-4 sm:grid-cols-2">
           <DetailRow label="মোবাইল নম্বর" value={toBanglaDigits(formatPhoneLocal(user.phone))} />
           <DetailRow label="অ্যাকাউন্ট খুলেছেন" value={formatDate(user.createdAt)} />
+          {isStaff(user.role) ? <DetailRow label="রোল" value={ROLE_LABELS[user.role]} /> : null}
         </dl>
-        <p className="text-muted-foreground">
-          নম্বর বদলাতে বা অ্যাকাউন্ট মুছতে চাইলে সাপোর্টে যোগাযোগ করুন।
-        </p>
+        {isStaff(user.role) ? null : (
+          <p className="text-muted-foreground">
+            নম্বর বদলাতে বা অ্যাকাউন্ট মুছতে চাইলে সাপোর্টে যোগাযোগ করুন।
+          </p>
+        )}
       </CardContent>
     </Card>
   );
