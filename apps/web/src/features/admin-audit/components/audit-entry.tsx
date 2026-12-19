@@ -37,7 +37,7 @@ export function AuditEntry(props: Props) {
   const action = auditActionLabel(log.action);
 
   return (
-    <article className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+    <article className="flex flex-col gap-3 rounded-xl bg-card shadow-soft p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h2 className="flex flex-wrap items-center gap-2 font-semibold">

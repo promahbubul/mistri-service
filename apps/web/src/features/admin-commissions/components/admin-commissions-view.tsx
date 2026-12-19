@@ -124,7 +124,7 @@ function Totals({ meta }: { meta: AdminCommissionsResponse['meta'] }) {
       {rows.map(({ label, value, tone }) => (
         <div
           key={label}
-          className="flex items-center justify-between gap-2 rounded-xl border bg-card px-4 py-3 sm:flex-col sm:items-start sm:gap-0.5"
+          className="flex items-center justify-between gap-2 rounded-xl bg-card shadow-soft px-4 py-3 sm:flex-col sm:items-start sm:gap-0.5"
         >
           <dt className="text-muted-foreground">মোট {label}</dt>
           <dd className={`text-xl font-bold ${tone}`}>{formatTaka(value)}</dd>

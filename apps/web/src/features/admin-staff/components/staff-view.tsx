@@ -52,7 +52,7 @@ export function StaffView() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-3 md:grid-cols-2">
         {STAFF_ROLES.map((role) => (
-          <div key={role} className="flex items-start gap-3 rounded-xl border bg-card p-4">
+          <div key={role} className="flex items-start gap-3 rounded-xl bg-card shadow-soft p-4">
             <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
             <p className="text-sm">
               <span className="font-semibold">{ROLE_LABELS[role]}:</span> {ROLE_HINTS[role]}

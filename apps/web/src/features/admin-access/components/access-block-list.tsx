@@ -151,7 +151,7 @@ function BlockRow({ row }: { row: AccessBlock }) {
   const [asking, setAsking] = useState(false);
   const allow = row.effect === 'ALLOW';
   return (
-    <article className="flex h-full flex-col gap-3 rounded-xl border bg-card p-3 sm:flex-row sm:items-start sm:justify-between">
+    <article className="flex h-full flex-col gap-3 rounded-xl bg-card shadow-soft p-3 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex min-w-0 flex-col gap-1">
         <p className="flex flex-wrap items-center gap-2">
           <Badge variant={allow ? 'secondary' : 'destructive'}>

@@ -22,7 +22,7 @@ export function AdminCommissionCard({
 }) {
   const { worker } = commission;
   return (
-    <article className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+    <article className="flex flex-col gap-3 rounded-xl bg-card shadow-soft p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="font-semibold break-words">{worker.name ?? 'নাম দেওয়া নেই'}</h2>

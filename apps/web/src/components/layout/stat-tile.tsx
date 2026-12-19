@@ -45,7 +45,7 @@ export function StatTile({
     </>
   );
   const box = cn(
-    'relative flex h-full flex-col gap-2 overflow-hidden rounded-lg border bg-card p-4',
+    'relative flex h-full flex-col gap-2 overflow-hidden rounded-xl bg-card p-4 shadow-soft',
     tone === 'waiting' && 'border-l-4 border-l-action',
     tone === 'danger' && 'border-l-4 border-l-destructive',
   );
@@ -55,9 +55,7 @@ export function StatTile({
       aria-label={`${label}: ${value}`}
       className={cn(
         box,
-        'transition-all outline-none hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50',
-        tone === 'waiting' && 'hover:border-l-action',
-        tone === 'danger' && 'hover:border-l-destructive',
+        'transition-all outline-none hover:-translate-y-0.5 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50',
       )}
     >
       {content}

@@ -63,9 +63,9 @@ export function CandidatePicker({ booking }: { booking: Booking }) {
               }
             />
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ul className="flex flex-col divide-y">
               {candidates.data.map((worker) => (
-                <li key={worker.id} className="flex flex-col gap-3 rounded-xl border p-4">
+                <li key={worker.id} className="flex flex-col gap-3 py-4 last:pb-0">
                   <Candidate worker={worker} />
                   {worker.clashingBookingNos.length > 0 ? (
                     <p className="text-sm text-destructive">

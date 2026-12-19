@@ -12,7 +12,7 @@ import { useParams } from 'next/navigation';
 
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
-import { ResetPasswordCard } from '@/features/admin-users/components/reset-password-card';
+import { DetailColumns } from '@/components/layout/detail-sheet';
 import { Person } from '@/features/bookings/components/booking-parts';
 import { DetailRow } from '@/features/bookings/components/detail-row';
 import { OrderHistory, OrderItems, Section } from '@/features/shop/components/order-parts';
@@ -33,19 +33,17 @@ export function AdminOrderDetailPage() {
   return <AdminOrderDetail key={id} id={id} />;
 }
 
-export function AdminOrderDetail({ id, inDialog = false }: { id: string; inDialog?: boolean }) {
+export function AdminOrderDetail({ id }: { id: string }) {
   const query = useAdminOrder(id);
   return (
     <div className="flex flex-col gap-4">
-      {inDialog ? null : (
-        <Link
-          href="/admin/orders"
-          className="flex w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          সব অর্ডার
-        </Link>
-      )}
+      <Link
+        href="/admin/orders"
+        className="flex w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        সব অর্ডার
+      </Link>
       {query.data ? (
         <Details order={query.data} />
       ) : query.isError ? (
@@ -79,54 +77,52 @@ function Details({ order }: { order: OrderData }) {
         অর্ডার দেওয়া হয়েছে {formatDateTime(order.createdAt)}
       </p>
 
-      <div className="grid items-start gap-4 xl:grid-cols-[1fr_20rem]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <Section>
-            <p role="status">{adminOrderHint(order)}</p>
-            {order.cancelledReason ? (
-              <p className="text-muted-foreground">কারণ: {order.cancelledReason}</p>
-            ) : null}
-            <OrderActions order={order} />
-          </Section>
-          {isMobileWallet(order.paymentMethod) ? <PaymentCard order={order} /> : null}
-          <OrderItems order={order} />
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-4">
-          <Person
-            title="ক্রেতা"
-            name={order.buyer.name}
-            // The number given for this order; the account may have another one.
-            phone={order.phone}
-            hiddenPhone="ফোন নম্বর নেই।"
-          />
-          <Section title="ডেলিভারি আর টাকা">
-            <dl className="flex flex-col gap-3">
-              <DetailRow
-                label="কীভাবে নেবেন"
-                value={DELIVERY_METHOD_LABELS[order.deliveryMethod]}
-              />
-              {order.address ? (
+      <DetailColumns
+        main={
+          <>
+            <Section>
+              <p role="status">{adminOrderHint(order)}</p>
+              {order.cancelledReason ? (
+                <p className="text-muted-foreground">কারণ: {order.cancelledReason}</p>
+              ) : null}
+              <OrderActions order={order} />
+            </Section>
+            {isMobileWallet(order.paymentMethod) ? <PaymentCard order={order} /> : null}
+            <OrderItems order={order} />
+          </>
+        }
+        side={
+          <>
+            <Person
+              title="ক্রেতা"
+              name={order.buyer.name}
+              // The number given for this order; the account may have another one.
+              phone={order.phone}
+              hiddenPhone="ফোন নম্বর নেই।"
+            />
+            <Section title="ডেলিভারি আর টাকা">
+              <dl className="flex flex-col gap-3">
                 <DetailRow
-                  label="ঠিকানা"
-                  value={[order.address, order.area?.nameBn].filter(Boolean).join(', ')}
+                  label="কীভাবে নেবেন"
+                  value={DELIVERY_METHOD_LABELS[order.deliveryMethod]}
                 />
-              ) : null}
-              {order.buyer.phone !== order.phone ? (
-                <DetailRow label="অ্যাকাউন্টের নম্বর" value={formatPhoneLocal(order.buyer.phone)} />
-              ) : null}
-              <DetailRow label="টাকা" value={paymentText(order)} />
-              {order.note ? <DetailRow label="ক্রেতার নোট" value={order.note} /> : null}
-            </dl>
-          </Section>
-          <OrderHistory history={order.history} />
-          <ResetPasswordCard
-            userId={order.buyer.id}
-            name={order.buyer.name}
-            phone={order.buyer.phone}
-          />
-        </div>
-      </div>
+                {order.address ? (
+                  <DetailRow
+                    label="ঠিকানা"
+                    value={[order.address, order.area?.nameBn].filter(Boolean).join(', ')}
+                  />
+                ) : null}
+                {order.buyer.phone !== order.phone ? (
+                  <DetailRow label="অ্যাকাউন্টের নম্বর" value={formatPhoneLocal(order.buyer.phone)} />
+                ) : null}
+                <DetailRow label="টাকা" value={paymentText(order)} />
+                {order.note ? <DetailRow label="ক্রেতার নোট" value={order.note} /> : null}
+              </dl>
+            </Section>
+            <OrderHistory history={order.history} />
+          </>
+        }
+      />
     </>
   );
 }

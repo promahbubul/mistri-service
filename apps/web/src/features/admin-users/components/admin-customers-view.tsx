@@ -65,7 +65,7 @@ export function AdminCustomersView() {
       </FilterBar>
 
       <Dialog open={selected !== null} onOpenChange={(next) => !next && setSelectedId(null)}>
-        <DialogContent side="right" className="sm:max-w-2xl" aria-describedby={undefined}>
+        <DialogContent wide aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>গ্রাহকের বিস্তারিত</DialogTitle>
           </DialogHeader>
@@ -110,7 +110,7 @@ export function AdminCustomersView() {
 /** One customer as a card, for phones. */
 function CustomerCard({ customer, onOpen }: { customer: AdminCustomer; onOpen: () => void }) {
   return (
-    <article className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+    <article className="flex flex-col gap-3 rounded-xl bg-card shadow-soft p-4">
       <div className="flex items-start gap-3">
         <Avatar src={customer.avatarUrl} name={customer.name ?? ''} className="size-11" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">

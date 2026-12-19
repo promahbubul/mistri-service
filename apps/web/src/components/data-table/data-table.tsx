@@ -74,7 +74,7 @@ export function DataTable<TData>({
         ))}
       </ul>
 
-      <div className="hidden overflow-x-auto rounded-xl border bg-card shadow-soft md:block">
+      <div className="hidden overflow-x-auto rounded-xl bg-card shadow-soft md:block">
         <table className="w-full text-sm">
           <caption className="sr-only">{label}</caption>
           <thead className="sticky top-0 bg-muted/50 text-left text-muted-foreground">
@@ -150,8 +150,7 @@ export function DataTable<TData>({
                           if (!event.currentTarget.contains(target)) return;
                           // Buttons, links and switches inside the row do their own thing.
                           if (target.closest('a,button,input,label')) return;
-                          // A detail panel (`?view=`) opens over the list where it is.
-                          router.push(href, { scroll: !href.includes('?') });
+                          router.push(href);
                         }
                       : undefined
                   }

@@ -64,7 +64,7 @@ export function AdminProductsView() {
       <FormDialog
         open={adding}
         onOpenChange={setAdding}
-        side="right"
+        wide
         title="নতুন পণ্য"
         description="নাম, দাম, স্টক আর ছবি দিন। চালু রাখলে সাথে সাথে শপে দেখা যাবে।"
       >
@@ -166,7 +166,7 @@ export function AdminProductsView() {
 /** One product as a card, for phones. */
 function ProductRow({ product }: { product: AdminProduct }) {
   return (
-    <article className="flex gap-3 rounded-xl border bg-card p-4">
+    <article className="flex gap-3 rounded-xl bg-card shadow-soft p-4">
       <ProductImage
         src={product.images[0]?.url}
         alt=""

@@ -21,7 +21,6 @@ import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { SearchBox } from '@/components/form/search-box';
 import { Avatar } from '@/components/ui/avatar';
-import { DetailDialog, detailHref } from '@/components/ui/detail-dialog';
 import { toApiError } from '@/lib/api-error';
 import { usePageSize, usePager } from '@/lib/pagination';
 import { formatDate } from '@/lib/format';
@@ -29,7 +28,6 @@ import { formatDate } from '@/lib/format';
 import { searchText } from '../actions';
 import { useAdminWorkers } from '../hooks';
 
-import { AdminWorkerDetail } from './admin-worker-detail';
 import { workerColumns } from './worker-columns';
 import { WorkerStatusBadge } from './worker-status-badge';
 
@@ -57,9 +55,6 @@ export function AdminWorkersView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <DetailDialog title="মিস্ত্রীর বিস্তারিত" pageHref={(id) => `/admin/workers/${id}`}>
-        {(id) => <AdminWorkerDetail key={id} id={id} inDialog />}
-      </DetailDialog>
       <StatusTabs
         label="কোন মিস্ত্রীদের দেখবেন"
         value={status}
@@ -118,7 +113,7 @@ export function AdminWorkersView() {
             columns={workerColumns}
             data={workers}
             getRowId={(worker) => worker.id}
-            rowHref={(worker) => detailHref('/admin/workers', worker.id)}
+            rowHref={(worker) => `/admin/workers/${worker.id}`}
             renderCard={(worker) => <WorkerRow worker={worker} />}
           />
           <Pagination pager={pager} pageSize={pageSize} onPageSizeChange={setPageSize} />
@@ -131,9 +126,8 @@ export function AdminWorkersView() {
 function WorkerRow({ worker }: { worker: AdminWorker }) {
   return (
     <Link
-      scroll={false}
-      href={detailHref('/admin/workers', worker.id)}
-      className="flex h-full items-start gap-3 rounded-xl border bg-card p-4 transition-colors outline-none hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+      href={`/admin/workers/${worker.id}`}
+      className="flex h-full items-start gap-3 rounded-xl bg-card shadow-soft p-4 transition-shadow outline-none hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <Avatar src={worker.avatarUrl} name={worker.name} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">

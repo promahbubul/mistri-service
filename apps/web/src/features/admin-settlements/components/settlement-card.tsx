@@ -30,7 +30,7 @@ const STATUS_TONES = {
 export function SettlementCard({ settlement }: { settlement: Settlement }) {
   const { status } = settlement;
   return (
-    <article className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+    <article className="flex flex-col gap-3 rounded-xl bg-card shadow-soft p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="text-xl font-bold">{formatTaka(settlement.amount)}</h2>

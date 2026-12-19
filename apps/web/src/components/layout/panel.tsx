@@ -12,8 +12,8 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col rounded-lg border bg-card shadow-soft">
-      <div className="flex min-h-12 items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
+    <section className="flex flex-col rounded-xl bg-card shadow-soft">
+      <div className="flex min-h-12 items-center justify-between gap-3 px-4 pt-4 sm:px-5">
         <h2 className="font-semibold">{title}</h2>
         {href ? (
           <Link
@@ -24,7 +24,7 @@ export function Panel({
           </Link>
         ) : null}
       </div>
-      <div className="p-4 sm:p-5">{children}</div>
+      <div className="p-4 pt-3 sm:p-5 sm:pt-3">{children}</div>
     </section>
   );
 }

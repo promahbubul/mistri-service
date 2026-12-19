@@ -11,8 +11,6 @@ import {
   RowActionSeparator,
 } from '@/components/data-table/row-actions';
 
-import { detailHref } from '@/components/ui/detail-dialog';
-
 import { ACTION_TEXT, adminActions, type AdminWorkerAction } from '../actions';
 
 import { WorkerActionDialog } from './status-actions';
@@ -29,7 +27,7 @@ export function WorkerRowActions({ worker }: { worker: AdminWorker }) {
   return (
     <>
       <RowActions label={worker.name ?? worker.phone}>
-        <RowActionLink icon={Eye} href={detailHref('/admin/workers', worker.id)}>
+        <RowActionLink icon={Eye} href={`/admin/workers/${worker.id}`}>
           বিস্তারিত দেখুন
         </RowActionLink>
         <RowActionLink icon={Phone} href={`tel:${worker.phone}`}>
