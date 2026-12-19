@@ -59,6 +59,7 @@ describe.skipIf(!testDatabaseUrl)('staff edit people (integration, TEST_DATABASE
     nidBackKey: key('nid', staffId),
     skillIds: [skillId],
     areaIds: [areaId],
+    experienceYears: 5,
     ...extra,
   });
 
