@@ -6,10 +6,12 @@ import {
   History,
   KeyRound,
   MapPinned,
+  MessageSquareText,
   MessageSquareWarning,
   Package,
   ReceiptText,
   Settings,
+  ShieldCheck,
   ShoppingBag,
   Users,
 } from 'lucide-react-native';
@@ -32,7 +34,7 @@ export default function AdminMoreScreen() {
       <Card>
         <ListItem
           title="গ্রাহক"
-          subtitle="খোঁজা, ফোন করা, পাসওয়ার্ড রিসেট"
+          subtitle="খোঁজা, তথ্য বদলানো, পাসওয়ার্ড রিসেট"
           icon={<Users size={20} color={colors.primary} />}
           onPress={() => router.push('/admin-customers')}
         />
@@ -91,9 +93,21 @@ export default function AdminMoreScreen() {
             />
             <ListItem
               title="সেটিংস"
-              subtitle="কমিশনের হার, বকেয়ার সীমা, অ্যাকাউন্ট, ডেলিভারি"
+              subtitle="কমিশন, অ্যাকাউন্ট, ডেলিভারি, সাপোর্ট নম্বর, সাইন-আপের সীমা"
               icon={<Settings size={20} color={colors.primary} />}
               onPress={() => router.push('/admin-settings')}
+            />
+            <ListItem
+              title="স্টাফ"
+              subtitle="কে কোন রোলে কাজ করেন"
+              icon={<ShieldCheck size={20} color={colors.primary} />}
+              onPress={() => router.push('/admin-staff')}
+            />
+            <ListItem
+              title="SMS"
+              subtitle="ব্যালেন্স, API key, টেস্ট SMS"
+              icon={<MessageSquareText size={20} color={colors.primary} />}
+              onPress={() => router.push('/admin-sms')}
             />
             <ListItem
               title="অডিট লগ"

@@ -4,6 +4,7 @@ import {
   paginatedResponse,
   workerCertificateResponseSchema,
   workerNidResponseSchema,
+  type AdminUpdateWorkerBody,
   type WorkerStatus,
 } from '@/contracts';
 
@@ -47,6 +48,14 @@ export const adminWorkersApi = {
       await apiRequest(
         { url: `/admin/workers/${encodeURIComponent(id)}/certificate` },
         dataResponse(workerCertificateResponseSchema),
+      )
+    ).data,
+  /** The staff edit the person and the profile; the api applies the worker's own rules. */
+  update: async ({ id, body }: { id: string; body: AdminUpdateWorkerBody }) =>
+    (
+      await apiRequest(
+        { url: `/admin/workers/${encodeURIComponent(id)}`, method: 'PATCH', data: body },
+        dataResponse(adminWorkerSchema),
       )
     ).data,
   /** `reason` only for the actions that need one. */

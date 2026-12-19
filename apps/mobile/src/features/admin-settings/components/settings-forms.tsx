@@ -6,20 +6,18 @@ import {
   type CommissionSettings,
   type ShopSettings,
 } from '@/contracts';
-import type { UseQueryResult } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { FormError } from '@/components/form/form-error';
 import { FormTextField } from '@/components/form/text-field';
+import { LoadedCard } from '@/components/loaded-card';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ErrorState } from '@/components/ui/error-state';
 import { Text } from '@/components/ui/text';
 import { applyApiError } from '@/features/auth/errors';
 import { formatRate } from '@/features/commissions/components/commission-card';
-import { toApiError } from '@/lib/api-error';
 import { colors, radius, spacing } from '@/theme';
 
 import {
@@ -41,35 +39,12 @@ import {
 const EXAMPLE_BILL = 100_000;
 const COMMISSION_FIELDS = ['defaultRateBps', 'dueLimitPoisha', 'dueMaxDays'] as const;
 
-/** Loading and error of one settings card; the form once the saved values are in. */
-function Loaded<T>({
-  query,
-  children,
-}: {
-  query: UseQueryResult<T>;
-  children: (data: T) => ReactNode;
-}) {
-  if (query.data) return children(query.data);
-  if (query.isError) {
-    return (
-      <ErrorState
-        message={toApiError(query.error).message}
-        onRetry={() => void query.refetch()}
-        retrying={query.isRefetching}
-      />
-    );
-  }
-  return (
-    <Card>
-      <ActivityIndicator color={colors.primary} accessibilityLabel="সেটিং আনা হচ্ছে" />
-    </Card>
-  );
-}
-
 /** The default commission rate and the two due limits. */
 export function CommissionSettingsCard() {
   return (
-    <Loaded query={useCommissionSettings()}>{(saved) => <CommissionForm saved={saved} />}</Loaded>
+    <LoadedCard query={useCommissionSettings()}>
+      {(saved) => <CommissionForm saved={saved} />}
+    </LoadedCard>
   );
 }
 
@@ -162,7 +137,7 @@ function CommissionForm({ saved }: { saved: CommissionSettings }) {
 
 /** What home delivery costs in the shop. */
 export function ShopSettingsCard() {
-  return <Loaded query={useShopSettings()}>{(saved) => <ShopForm saved={saved} />}</Loaded>;
+  return <LoadedCard query={useShopSettings()}>{(saved) => <ShopForm saved={saved} />}</LoadedCard>;
 }
 
 function ShopForm({ saved }: { saved: ShopSettings }) {

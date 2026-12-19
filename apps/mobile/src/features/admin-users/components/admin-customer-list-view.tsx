@@ -4,28 +4,23 @@ import {
   toBanglaDigits,
   type AdminCustomer,
 } from '@/contracts';
-import { Phone, Users } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { Users } from 'lucide-react-native';
 import { useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AdminList, AdminRow } from '@/components/admin-list';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { BottomSheet } from '@/components/ui/bottom-sheet';
-import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { formatDate } from '@/lib/format';
 import { personSearchText } from '@/lib/search';
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 import { useAdminCustomers } from '../hooks';
 
-import { ResetPasswordCard } from './reset-password-card';
-
-/** Customers, newest first. A row opens a sheet to call them or reset the password. */
+/** Customers, newest first. A row opens the customer's own screen. */
 export function AdminCustomerListView() {
   const [q, setQ] = useState<string | undefined>(undefined);
-  const [open, setOpen] = useState<AdminCustomer | null>(null);
   const list = useAdminCustomers(q);
 
   return (
@@ -37,7 +32,9 @@ export function AdminCustomerListView() {
       renderItem={(customer) => (
         <AdminRow
           accessibilityLabel={customer.name ?? formatPhoneLocal(customer.phone)}
-          onPress={() => setOpen(customer)}
+          onPress={() =>
+            router.push({ pathname: '/admin-customer/[id]', params: { id: customer.id } })
+          }
         >
           <CustomerSummary customer={customer} />
         </AdminRow>
@@ -55,23 +52,6 @@ export function AdminCustomerListView() {
         title: 'এখনো কোনো গ্রাহক নেই',
         description: 'কেউ অ্যাকাউন্ট খুললে এখানে দেখা যাবে।',
       }}
-      overlay={
-        open ? (
-          <BottomSheet visible title={open.name ?? 'গ্রাহক'} onClose={() => setOpen(null)}>
-            <CustomerSummary customer={open} />
-            <Text variant="caption" color="textMuted">
-              {`যোগ দিয়েছেন ${formatDate(open.createdAt)}${open.lastLoginAt ? ` · শেষ লগইন ${formatDate(open.lastLoginAt)}` : ''}`}
-            </Text>
-            <Button
-              title="ফোন করুন"
-              variant="outline"
-              icon={<Phone size={16} color={colors.text} />}
-              onPress={() => void Linking.openURL(`tel:${open.phone}`)}
-            />
-            <ResetPasswordCard userId={open.id} name={open.name} phone={open.phone} />
-          </BottomSheet>
-        ) : null
-      }
     />
   );
 }

@@ -31,6 +31,7 @@ import { colors, radius, spacing } from '@/theme';
 import {
   actionText,
   adminFormActions,
+  isForward,
   needsPayment,
   needsText,
   toActionBody,
@@ -50,9 +51,7 @@ export function AdminBookingActionBar({ booking }: { booking: Booking }) {
   if (!canAssign && forms.length === 0) return null;
 
   // The step that moves the job forward is the big one; the ways out sit under it.
-  const main: Sheet | undefined = canAssign
-    ? 'ASSIGN'
-    : forms.find((action) => action === 'CONFIRM' || action === 'RESOLVE');
+  const main: Sheet | undefined = canAssign ? 'ASSIGN' : forms.find(isForward);
   const others = forms.filter((action) => action !== main);
   return (
     <SafeAreaView edges={['bottom']} style={styles.bar}>
@@ -91,7 +90,7 @@ export function AdminBookingActionBar({ booking }: { booking: Booking }) {
   );
 }
 
-/** CONFIRM, RESOLVE, UNASSIGN or CANCEL: what it means, then the payment or the reason. */
+/** One step: what it means, then the payment, the bill or the reason. */
 function FormSheet({
   booking,
   action,
@@ -103,15 +102,16 @@ function FormSheet({
 }) {
   const mutation = useAdminBookingAction(booking.id);
   const [text, setText] = useState('');
+  const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<CustomerPaymentMethod | null>(null);
   const [errors, setErrors] = useState<AdminFormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const copy = actionText(action, booking.status);
-  const danger = action === 'CANCEL' || action === 'UNASSIGN';
+  const danger = !isForward(action);
 
   const send = () => {
     setFormError(null);
-    const result = toActionBody(action, { text, method });
+    const result = toActionBody(action, { text, method, amount });
     if ('errors' in result) {
       setErrors(result.errors);
       return;
@@ -125,8 +125,9 @@ function FormSheet({
           const apiError = toApiError(error);
           const fields = apiError.fieldErrors();
           const textError = fields.reason ?? fields.note;
-          if (textError) setErrors({ text: textError });
-          else setFormError(apiError.message);
+          if (fields.finalAmount || textError) {
+            setErrors({ amount: fields.finalAmount, text: textError });
+          } else setFormError(apiError.message);
         },
       },
     );
@@ -180,6 +181,17 @@ function FormSheet({
             </Text>
           ) : null}
         </View>
+      ) : null}
+      {action === 'COMPLETE' ? (
+        <TextField
+          label="মোট বিল (টাকা)"
+          placeholder="যেমন ১২০০"
+          keyboardType="number-pad"
+          value={amount}
+          onChangeText={setAmount}
+          error={errors.amount}
+          maxLength={9}
+        />
       ) : null}
       {needsText(action) ? (
         <TextField

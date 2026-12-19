@@ -19,6 +19,7 @@ export function PhotoField({
   hint,
   purpose,
   value,
+  currentUrl,
   onChange,
   error,
   shape = 'wide',
@@ -27,12 +28,15 @@ export function PhotoField({
   hint?: string;
   purpose: UploadPurpose;
   value: UploadedPhoto | null;
+  /** The saved photo, shown until a new one is picked. */
+  currentUrl?: string | null;
   onChange: (photo: UploadedPhoto | null) => void;
   error?: string;
   /** wide for documents (NID card), square for a face photo. */
   shape?: 'wide' | 'square';
 }) {
   const upload = useUploadPhoto(purpose);
+  const shown = value?.uri ?? currentUrl;
   const [pickError, setPickError] = useState<string | null>(null);
   const message =
     pickError ?? (upload.error ? toApiError(upload.error).message : undefined) ?? error;
@@ -60,10 +64,10 @@ export function PhotoField({
           shape === 'square' ? styles.square : styles.wide,
           message ? styles.previewError : null,
         ]}
-        accessibilityLabel={value ? `${label}: ছবি দেওয়া হয়েছে` : `${label}: ছবি দেওয়া হয়নি`}
+        accessibilityLabel={shown ? `${label}: ছবি দেওয়া হয়েছে` : `${label}: ছবি দেওয়া হয়নি`}
       >
-        {value ? (
-          <Image source={{ uri: value.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+        {shown ? (
+          <Image source={{ uri: shown }} style={StyleSheet.absoluteFill} contentFit="cover" />
         ) : (
           <ImagePlus size={32} color={colors.textMuted} strokeWidth={1.5} />
         )}
@@ -90,12 +94,12 @@ export function PhotoField({
         </View>
         <View style={styles.flex}>
           <Button
-            title={value ? 'বদলান' : 'গ্যালারি'}
+            title={shown ? 'বদলান' : 'গ্যালারি'}
             variant="outline"
             fullWidth
             disabled={upload.isPending}
             icon={
-              value ? (
+              shown ? (
                 <RotateCcw size={18} color={colors.text} />
               ) : (
                 <ImageIcon size={18} color={colors.text} />

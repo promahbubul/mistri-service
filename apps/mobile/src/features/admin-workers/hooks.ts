@@ -1,3 +1,4 @@
+import type { AdminWorker } from '@/contracts';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { toApiError } from '@/lib/api-error';
@@ -37,10 +38,13 @@ export function useViewCertificate() {
   return useMutation({ mutationFn: adminWorkersApi.certificate, gcTime: 0 });
 }
 
-export function useChangeWorkerStatus() {
+export const useChangeWorkerStatus = () => useWorkerMutation(adminWorkersApi.changeStatus);
+export const useUpdateWorker = () => useWorkerMutation(adminWorkersApi.update);
+
+function useWorkerMutation<T>(mutationFn: (input: T) => Promise<AdminWorker>) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: adminWorkersApi.changeStatus,
+    mutationFn,
     onSuccess: (worker) => {
       queryClient.setQueryData(queryKeys.detail(worker.id), worker);
       // The lists and the dashboard numbers ("নতুন মিস্ত্রীর আবেদন").

@@ -1,11 +1,12 @@
 import { BackButton } from '@/components/ui/back-button';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
+import { AccessSettingsCard } from '@/features/admin-access/components/access-settings-card';
 
 import { PaymentAccountsCard } from './payment-accounts-card';
 import { CommissionSettingsCard, ShopSettingsCard } from './settings-forms';
 
-/** The admin's "সেটিংস": commission and due limits, where workers pay, and the shop's delivery. */
+/** The admin's "সেটিংস": commission and due limits, where workers pay, the shop's delivery, sign-up limits. */
 export function AdminSettingsView() {
   return (
     <Screen>
@@ -14,6 +15,7 @@ export function AdminSettingsView() {
       <CommissionSettingsCard />
       <PaymentAccountsCard />
       <ShopSettingsCard />
+      <AccessSettingsCard />
     </Screen>
   );
 }
