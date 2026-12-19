@@ -1,13 +1,15 @@
 'use client';
 
-import { formatTaka, type Booking } from '@/contracts';
-import { ArrowLeft, CalendarX2 } from 'lucide-react';
+import { editableBookingFields, formatTaka, type Booking } from '@/contracts';
+import { ArrowLeft, CalendarX2, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useState } from 'react';
 
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { DetailColumns } from '@/components/layout/detail-sheet';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Person, Photos, Timeline } from '@/features/bookings/components/booking-parts';
 import { DetailRow } from '@/features/bookings/components/detail-row';
@@ -19,6 +21,7 @@ import { formatDateTime } from '@/lib/format';
 import { STATUS_HINTS } from '../actions';
 
 import { BookingActions } from './booking-actions';
+import { BookingEditForm } from './booking-draft-form';
 import { CandidatePicker } from './candidate-picker';
 
 /** Reads the id from the URL in the browser, so the page itself stays static. */
@@ -63,11 +66,13 @@ export function AdminBookingDetail({ id }: { id: string }) {
 }
 
 function Details({ booking }: { booking: Booking }) {
-  const { worker, requestedWorker } = booking;
+  const { worker } = booking;
   // What the customer complained about, next to the buttons that settle it.
   const complaint =
     booking.status === 'DISPUTED'
-      ? booking.timeline.findLast((entry) => entry.toStatus === 'DISPUTED')?.note
+      ? booking.timeline.findLast(
+          (entry) => entry.toStatus === 'DISPUTED' && entry.fromStatus !== 'DISPUTED',
+        )?.note
       : null;
 
   return (
@@ -107,29 +112,7 @@ function Details({ booking }: { booking: Booking }) {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardContent className="flex flex-col gap-3">
-                <h2 className="text-lg font-semibold">কাজের তথ্য</h2>
-                <dl className="grid gap-3 sm:grid-cols-2">
-                  <DetailRow label="কখন" value={formatDateTime(booking.scheduledAt)} />
-                  <DetailRow label="এলাকা" value={booking.area.nameBn} />
-                  <DetailRow label="ঠিকানা" value={booking.address} className="sm:col-span-2" />
-                  <DetailRow
-                    label="কাজের বিবরণ"
-                    value={booking.description}
-                    className="sm:col-span-2"
-                  />
-                  {requestedWorker ? (
-                    <DetailRow
-                      label="গ্রাহক যাঁকে চেয়েছেন"
-                      value={[requestedWorker.name, requestedWorker.workerCode]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    />
-                  ) : null}
-                </dl>
-              </CardContent>
-            </Card>
+            <JobCard booking={booking} />
 
             {booking.actions.includes('ASSIGN') ? <CandidatePicker booking={booking} /> : null}
             <Photos booking={booking} />
@@ -160,5 +143,50 @@ function Details({ booking }: { booking: Booking }) {
         }
       />
     </>
+  );
+}
+
+/** Where, when and what, with the form to correct it while the booking is open. */
+function JobCard({ booking }: { booking: Booking }) {
+  const [editing, setEditing] = useState(false);
+  const { requestedWorker } = booking;
+  const editable = Object.values(editableBookingFields(booking.status)).some(Boolean);
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">কাজের তথ্য</h2>
+          {editable && !editing ? (
+            <Button variant="outline" className="h-10 px-4" onClick={() => setEditing(true)}>
+              <Pencil className="size-4" aria-hidden />
+              তথ্য বদলান
+            </Button>
+          ) : null}
+        </div>
+        {editing && editable ? (
+          // A booking that moved on meanwhile has other fields to edit.
+          <BookingEditForm
+            key={booking.status}
+            booking={booking}
+            onDone={() => setEditing(false)}
+          />
+        ) : (
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <DetailRow label="কখন" value={formatDateTime(booking.scheduledAt)} />
+            <DetailRow label="এলাকা" value={booking.area.nameBn} />
+            <DetailRow label="ঠিকানা" value={booking.address} className="sm:col-span-2" />
+            <DetailRow label="কাজের বিবরণ" value={booking.description} className="sm:col-span-2" />
+            {requestedWorker ? (
+              <DetailRow
+                label="গ্রাহক যাঁকে চেয়েছেন"
+                value={[requestedWorker.name, requestedWorker.workerCode]
+                  .filter(Boolean)
+                  .join(' · ')}
+              />
+            ) : null}
+          </dl>
+        )}
+      </CardContent>
+    </Card>
   );
 }

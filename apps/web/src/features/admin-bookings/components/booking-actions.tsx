@@ -14,6 +14,7 @@ import { FormError } from '@/components/form/form-error';
 import { FormField, describedBy } from '@/components/form/form-field';
 import { Button } from '@/components/ui/button';
 import { FormDialog } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Chip } from '@/features/bookings/components/chip';
 import { toApiError } from '@/lib/api-error';
@@ -21,6 +22,7 @@ import { toApiError } from '@/lib/api-error';
 import {
   actionText,
   adminFormActions,
+  isForward,
   needsPayment,
   needsText,
   toActionBody,
@@ -43,7 +45,7 @@ export function BookingActions({ booking }: { booking: Booking }) {
       {actions.map((name) => (
         <Button
           key={name}
-          variant={needsPayment(name) ? 'default' : name === 'CANCEL' ? 'destructive' : 'outline'}
+          variant={isForward(name) ? 'default' : name === 'CANCEL' ? 'destructive' : 'outline'}
           size="lg"
           className="h-11 px-5"
           onClick={() => setAction(name)}
@@ -95,6 +97,7 @@ function ActionForm({
 }) {
   const send = useAdminBookingAction(booking.id);
   const [text, setText] = useState('');
+  const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<CustomerPaymentMethod | null>(null);
   const [errors, setErrors] = useState<AdminFormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -103,7 +106,7 @@ function ActionForm({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const result = toActionBody(action, { text, method });
+    const result = toActionBody(action, { text, method, amount });
     if ('errors' in result) {
       setErrors(result.errors);
       return;
@@ -159,6 +162,24 @@ function ActionForm({
           ) : null}
         </div>
       ) : null}
+      {action === 'COMPLETE' ? (
+        <FormField id="booking-complete-amount" label="মোট বিল (টাকা)" error={errors.amount}>
+          <Input
+            id="booking-complete-amount"
+            autoFocus
+            inputMode="numeric"
+            autoComplete="off"
+            className="h-11"
+            value={amount}
+            aria-invalid={Boolean(errors.amount)}
+            aria-describedby={describedBy('booking-complete-amount', errors.amount)}
+            onChange={(event) => {
+              setAmount(event.target.value);
+              setErrors((now) => ({ ...now, amount: undefined }));
+            }}
+          />
+        </FormField>
+      ) : null}
       {needsText(action) ? (
         <FormField
           id={textId}
@@ -168,7 +189,7 @@ function ActionForm({
         >
           <Textarea
             id={textId}
-            autoFocus={!needsPayment(action)}
+            autoFocus={!isForward(action)}
             rows={2}
             maxLength={BOOKING_REASON_MAX_LENGTH}
             value={text}
@@ -185,7 +206,7 @@ function ActionForm({
       <div className="flex flex-wrap gap-2">
         <Button
           type="submit"
-          variant={needsPayment(action) ? 'default' : 'destructive'}
+          variant={isForward(action) ? 'default' : 'destructive'}
           size="lg"
           className="h-11 px-5"
           disabled={send.isPending}

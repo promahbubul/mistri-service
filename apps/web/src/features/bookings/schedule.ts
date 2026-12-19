@@ -30,6 +30,12 @@ export function dhakaToUtc(day: string, time: string): string {
   return Number.isNaN(ms) ? '' : new Date(ms - DHAKA_OFFSET_MS).toISOString();
 }
 
+/** The other way round: the day and time in Dhaka of a UTC time. */
+export function dhakaDayTime(at: string): { day: string; time: string } {
+  const dhaka = new Date(Date.parse(at) + DHAKA_OFFSET_MS).toISOString();
+  return { day: dhaka.slice(0, 10), time: dhaka.slice(11, 16) };
+}
+
 /** Today in Dhaka, then every day up to BOOKING_MAX_DAYS_AHEAD. */
 export function dayOptions(now: Date): ScheduleOption[] {
   return Array.from({ length: BOOKING_MAX_DAYS_AHEAD }, (_, i) => {
@@ -46,8 +52,13 @@ export interface TimeOption extends ScheduleOption {
   disabled: boolean;
 }
 
-/** Half-hour slots of `day`, each marked whether it can still be booked at `now`. */
-export function timeOptions(day: string, now: Date): TimeOption[] {
+const customerBlocked = (at: string, now: Date) => scheduleProblem(at, now) !== null;
+
+/**
+ * Half-hour slots of `day`, each marked whether it can still be booked at `now`. The staff may
+ * book sooner than a customer, so they pass their own `blocked`.
+ */
+export function timeOptions(day: string, now: Date, blocked = customerBlocked): TimeOption[] {
   const slots: TimeOption[] = [];
   for (let hour = FIRST_HOUR; hour <= LAST_HOUR; hour += 1) {
     for (const minute of hour === LAST_HOUR ? [0] : [0, 30]) {
@@ -56,7 +67,7 @@ export function timeOptions(day: string, now: Date): TimeOption[] {
       slots.push({
         value,
         label: at ? formatTime(at) : value,
-        disabled: !at || scheduleProblem(at, now) !== null,
+        disabled: !at || blocked(at, now),
       });
     }
   }

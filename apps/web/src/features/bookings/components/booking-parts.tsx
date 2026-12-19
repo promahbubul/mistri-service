@@ -115,7 +115,11 @@ export function Timeline({ booking }: { booking: Booking }) {
                 )}
               />
               <div className="flex flex-col">
-                <span className="font-semibold">{BOOKING_STATUS_LABELS[entry.toStatus]}</span>
+                <span className="font-semibold">
+                  {entry.fromStatus === entry.toStatus
+                    ? 'তথ্য বদল'
+                    : BOOKING_STATUS_LABELS[entry.toStatus]}
+                </span>
                 <span className="text-sm text-muted-foreground">
                   {formatDateTime(entry.createdAt)}
                   {entry.changedBy

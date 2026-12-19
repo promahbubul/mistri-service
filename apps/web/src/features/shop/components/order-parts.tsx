@@ -75,7 +75,7 @@ export function OrderHistory({ history }: { history: HistoryEntry[] }) {
     <Section title="ইতিহাস">
       <ol className="flex flex-col gap-3">
         {history.map((entry, i) => (
-          <li key={`${entry.toStatus}-${entry.createdAt}`} className="flex gap-2.5">
+          <li key={`${entry.toStatus}-${entry.createdAt}-${i}`} className="flex gap-2.5">
             <span
               aria-hidden
               className={cn(
@@ -84,7 +84,11 @@ export function OrderHistory({ history }: { history: HistoryEntry[] }) {
               )}
             />
             <div className="flex flex-col">
-              <span className="font-semibold">{ORDER_STATUS_LABELS[entry.toStatus]}</span>
+              <span className="font-semibold">
+                {entry.fromStatus === entry.toStatus
+                  ? 'তথ্য বদল'
+                  : ORDER_STATUS_LABELS[entry.toStatus]}
+              </span>
               <span className="text-sm text-muted-foreground">
                 {formatDateTime(entry.createdAt)}
                 {entry.changedBy?.name ? ` · ${entry.changedBy.name}` : ''}

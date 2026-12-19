@@ -15,6 +15,7 @@ import { apiRequest, createApiClient } from '@/lib/api-client';
 import { createHandlers, MOCK_PASSWORD, resetMockDb } from '@/mocks/handlers';
 
 import { actionText, adminOrderHint, searchText, toActionRequest } from './actions';
+import { draftOfOrder, toAdminUpdateOrderBody } from './draft';
 
 const cash = {
   status: 'PLACED',
@@ -113,6 +114,34 @@ describe('admin orders (fake api)', () => {
     const { orderNo, trxId } = await newOrder('PENDING', 'BKASH');
     expect(await list({ q: orderNo })).toHaveLength(1);
     expect(await list({ q: trxId?.slice(0, 4).toLowerCase() })).toHaveLength(1);
+  });
+
+  it('corrects a cash order and counts its total again, but not the items of a wallet one', async () => {
+    const patch = async (id: string, data: unknown) =>
+      (
+        await apiRequest(
+          { url: `/admin/orders/${id}`, method: 'PATCH', data },
+          dataResponse(adminOrderDetailSchema),
+          client,
+        )
+      ).data;
+    const { id } = await newOrder('PENDING', 'CASH');
+    const order = await patch(id, { note: 'সন্ধ্যায় দেবেন' });
+    expect(toAdminUpdateOrderBody(draftOfOrder(order), order)).toEqual({});
+    const item = order.items[0]!;
+    const draft = draftOfOrder(order);
+    const body = toAdminUpdateOrderBody(
+      { ...draft, items: { ...draft.items, [item.productId]: item.quantity + 1 } },
+      order,
+    );
+    const edited = await patch(id, body);
+    expect(edited.total).toBe(order.total + item.unitPrice);
+    expect(edited.history.at(-1)).toMatchObject({ fromStatus: 'PLACED', toStatus: 'PLACED' });
+
+    const paid = await newOrder('PENDING', 'BKASH');
+    await expect(
+      patch(paid.id, { items: [{ productId: paid.items[0]!.productId, quantity: 1 }] }),
+    ).rejects.toMatchObject({ code: 'ORDER_STATUS_CONFLICT' });
   });
 
   it('takes a cash order to the end: stock down, money in, buyer sees it', async () => {

@@ -4,14 +4,18 @@
  * (bookings.ts), for the admin too.
  */
 import {
+  ON_BEHALF_ACTIONS,
   adminListBookingsQuerySchema,
+  adminUpdateBookingBodySchema,
   areaWithDescendants,
   assignBookingBodySchema,
   assignCandidateSchema,
   assignCandidatesQuerySchema,
   bookingActionPath,
   bookingSummarySchema,
+  bookingSchema,
   dataResponse,
+  editableBookingFields,
   errorResponseSchema,
   paginatedResponse,
   schedulesClash,
@@ -23,6 +27,7 @@ import { z } from 'zod';
 import type { WorkerAccount } from './admin-workers';
 import {
   act,
+  createForCustomer,
   fail,
   NOT_FOUND,
   ok,
@@ -161,6 +166,37 @@ function assign(body: unknown, now: string, candidates: readonly AssignCandidate
   };
 }
 
+/** PATCH: the rules of editableBookingFields, and a timeline row with the same status. */
+function update(booking: StoredBooking, body: unknown, viewer: BookingViewer): MockResult {
+  const parsed = adminUpdateBookingBodySchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  const { areaId, scheduledAt, finalAmount, ...details } = parsed.data;
+  const may = editableBookingFields(booking.status);
+  if (
+    (!may.details && (areaId !== undefined || Object.keys(details).length > 0)) ||
+    (!may.scheduledAt && scheduledAt !== undefined) ||
+    (!may.finalAmount && finalAmount !== undefined)
+  ) {
+    return fail(409, 'BOOKING_STATUS_CONFLICT', 'বুকিংয়ের এখনকার অবস্থায় এটা করা যায় না');
+  }
+  Object.assign(booking, details, {
+    area: MOCK_AREAS.find((area) => area.id === areaId) ?? booking.area,
+    scheduledAt: scheduledAt ?? booking.scheduledAt,
+    finalAmount: finalAmount ?? booking.finalAmount,
+    timeline: [
+      ...booking.timeline,
+      {
+        fromStatus: booking.status,
+        toStatus: booking.status,
+        changedBy: { id: viewer.userId, name: viewer.name, role: viewer.role },
+        note: 'অফিস থেকে বদলানো হয়েছে',
+        createdAt: new Date().toISOString(),
+      },
+    ],
+  });
+  return ok(dataResponse(bookingSchema), { data: view(booking, viewer) });
+}
+
 /** `path` is what follows /admin/bookings. Null when it is not a route. */
 export function adminBookingRoute(
   method: string,
@@ -173,9 +209,16 @@ export function adminBookingRoute(
   onChange: BookingListener,
 ): MockResult | null {
   const [id, tail] = path.split('/').filter(Boolean);
-  if (!id) return method === 'GET' ? list(query, viewer, store) : null;
+  if (!id) {
+    if (method === 'GET') return list(query, viewer, store);
+    const customers = accounts
+      .map(({ user }) => user)
+      .filter((user) => user.role === 'CUSTOMER' && user.status === 'ACTIVE');
+    return createForCustomer(body, viewer, customers, store, onChange);
+  }
   const booking = store.find((b) => b.id === id);
   if (!booking) return NOT_FOUND();
+  if (method === 'PATCH') return update(booking, body, viewer);
   const candidates = () => candidatesFor(booking, store, accounts);
 
   if (method === 'GET' && tail === 'candidates') {
@@ -186,6 +229,8 @@ export function adminBookingRoute(
       data: candidates().filter((c) => includeOtherAreas || c.inArea || c.isRequested),
     });
   }
+  const forWorker = ON_BEHALF_ACTIONS.find((name) => name.toLowerCase() === tail);
+  if (method === 'POST' && forWorker) return act(forWorker, body, viewer, booking, onChange);
   const action = (['ASSIGN', 'UNASSIGN', 'RESOLVE'] as const).find(
     (name) => bookingActionPath(name, id) === `/admin/bookings/${id}/${tail}`,
   );
