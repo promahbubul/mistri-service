@@ -2,17 +2,20 @@
 
 import {
   DELIVERY_METHOD_LABELS,
+  editableOrderFields,
   formatPhoneLocal,
   isMobileWallet,
   type AdminOrderDetail as OrderData,
 } from '@/contracts';
-import { ArrowLeft, PackageX } from 'lucide-react';
+import { ArrowLeft, PackageX, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useState } from 'react';
 
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { DetailColumns } from '@/components/layout/detail-sheet';
+import { Button } from '@/components/ui/button';
 import { Person } from '@/features/bookings/components/booking-parts';
 import { DetailRow } from '@/features/bookings/components/detail-row';
 import { OrderHistory, OrderItems, Section } from '@/features/shop/components/order-parts';
@@ -25,6 +28,7 @@ import { adminOrderHint } from '../actions';
 import { useAdminOrder } from '../hooks';
 
 import { OrderActions } from './order-actions';
+import { OrderEditForm } from './order-edit-form';
 import { PaymentCard } from './payment-review';
 
 /** Reads the id from the URL in the browser, so the page itself stays static. */
@@ -67,6 +71,8 @@ export function AdminOrderDetail({ id }: { id: string }) {
 }
 
 function Details({ order }: { order: OrderData }) {
+  const [editing, setEditing] = useState(false);
+  const editable = editableOrderFields(order).contact;
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
@@ -86,7 +92,23 @@ function Details({ order }: { order: OrderData }) {
                 <p className="text-muted-foreground">কারণ: {order.cancelledReason}</p>
               ) : null}
               <OrderActions order={order} />
+              {editable && !editing ? (
+                <Button
+                  variant="outline"
+                  className="h-11 w-fit px-4"
+                  onClick={() => setEditing(true)}
+                >
+                  <Pencil className="size-4" aria-hidden />
+                  তথ্য বদলান
+                </Button>
+              ) : null}
             </Section>
+            {editable && editing ? (
+              // A confirmed order has fewer fields to edit.
+              <Section title="অর্ডারের তথ্য বদলান">
+                <OrderEditForm key={order.status} order={order} onDone={() => setEditing(false)} />
+              </Section>
+            ) : null}
             {isMobileWallet(order.paymentMethod) ? <PaymentCard order={order} /> : null}
             <OrderItems order={order} />
           </>

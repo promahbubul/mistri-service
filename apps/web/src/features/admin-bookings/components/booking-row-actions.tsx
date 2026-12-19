@@ -13,7 +13,7 @@ import {
 } from '@/components/data-table/row-actions';
 import { useBooking } from '@/features/bookings/hooks';
 
-import { actionText, adminFormActions, needsPayment, type AdminFormAction } from '../actions';
+import { actionText, adminFormActions, isForward, type AdminFormAction } from '../actions';
 
 import { BookingActionDialog } from './booking-actions';
 
@@ -59,7 +59,7 @@ export function BookingRowActions({ booking }: { booking: BookingSummary }) {
             {actions.map((name) => (
               <RowActionItem
                 key={name}
-                destructive={!needsPayment(name)}
+                destructive={!isForward(name)}
                 onSelect={() => setAction(name)}
               >
                 {actionText(name, booking.status).button}

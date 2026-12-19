@@ -1,7 +1,7 @@
 'use client';
 
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
-import type { AdminOrderDetail, ReviewOrderPaymentBody } from '@/contracts';
+import type { AdminOrderDetail, AdminUpdateOrderBody, ReviewOrderPaymentBody } from '@/contracts';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -71,6 +71,9 @@ export const isOrderConflict = (code: string) =>
 
 export const useAdminOrderAction = (id: string) =>
   useOrderChange<OrderActionRequest>(id, adminOrdersApi.act);
+
+export const useAdminUpdateOrder = (id: string) =>
+  useOrderChange<AdminUpdateOrderBody>(id, adminOrdersApi.update);
 
 export const useReviewOrderPayment = (id: string) =>
   useOrderChange<ReviewOrderPaymentBody>(id, adminOrdersApi.reviewPayment);

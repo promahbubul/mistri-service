@@ -1,17 +1,31 @@
 import {
+  ON_BEHALF_ACTIONS,
+  adminCompleteBookingBodySchema,
   bookingReasonBodySchema,
   dhakaDayRangeToUtc,
   resolveBookingBodySchema,
+  type AdminCompleteBookingBody,
   type BookingAction,
   type BookingActionBody,
   type BookingStatus,
   type CUSTOMER_PAYMENT_METHODS,
+  type OnBehalfAction,
 } from '@/contracts';
+
+import { completeFormSchema } from '@/features/bookings/schemas';
 
 export type CustomerPaymentMethod = (typeof CUSTOMER_PAYMENT_METHODS)[number];
 
 /** The admin's moves that take a short form. ASSIGN has its own list of workers to pick from. */
-const FORM_ACTIONS = ['CONFIRM', 'RESOLVE', 'UNASSIGN', 'CANCEL'] as const;
+const FORM_ACTIONS = [
+  'CONFIRM',
+  'RESOLVE',
+  'ACCEPT',
+  'START',
+  'COMPLETE',
+  'UNASSIGN',
+  'CANCEL',
+] as const;
 export type AdminFormAction = (typeof FORM_ACTIONS)[number];
 
 /** The buttons, from the `actions` the api sent: what moves the job forward first. */
@@ -20,12 +34,19 @@ export const adminFormActions = (actions: readonly BookingAction[]): AdminFormAc
 
 export const needsPayment = (action: AdminFormAction) =>
   action === 'CONFIRM' || action === 'RESOLVE';
-export const needsText = (action: AdminFormAction) => action !== 'CONFIRM';
+/** A step the admin takes for a worker who answers by phone. */
+export const isOnBehalf = (action: AdminFormAction): action is OnBehalfAction =>
+  (ON_BEHALF_ACTIONS as readonly string[]).includes(action);
+/** Moves the job forward; the others take something away. */
+export const isForward = (action: AdminFormAction) => needsPayment(action) || isOnBehalf(action);
+export const needsText = (action: AdminFormAction) =>
+  action === 'COMPLETE' || (action !== 'CONFIRM' && !isOnBehalf(action));
 
 /** What the status asks of the admin. */
 export const STATUS_HINTS: Record<BookingStatus, string> = {
   PENDING: 'এখনো কোনো মিস্ত্রী দেওয়া হয়নি। নিচের তালিকা থেকে একজনকে কাজটা দিন।',
-  ASSIGNED: 'মিস্ত্রীকে কাজটা দেওয়া হয়েছে, তিনি এখনো গ্রহণ করেননি। দেরি হলে তাঁকে ফোন করুন।',
+  ASSIGNED:
+    'মিস্ত্রীকে কাজটা দেওয়া হয়েছে, তিনি এখনো গ্রহণ করেননি। দেরি হলে ফোন করুন; রাজি থাকলে তাঁর হয়ে গ্রহণ করতে পারেন।',
   ACCEPTED: 'মিস্ত্রী কাজটা নিয়েছেন, ঠিক করা সময়ে যাবেন।',
   IN_PROGRESS: 'মিস্ত্রী কাজ করছেন।',
   COMPLETED: 'মিস্ত্রী কাজ শেষ করেছেন। গ্রাহকের নিশ্চিত করা বাকি।',
@@ -59,6 +80,27 @@ const ACTION_TEXT: Record<AdminFormAction, ActionText> = {
     label: 'কীভাবে মীমাংসা হলো, লিখুন',
     done: 'অভিযোগের নিষ্পত্তি হয়েছে',
   },
+  ACCEPT: {
+    button: 'মিস্ত্রীর হয়ে গ্রহণ করুন',
+    confirm: 'হ্যাঁ, গ্রহণ করুন',
+    explain: 'মিস্ত্রীকে ফোন করে জেনে নিন তিনি ঠিক সময়ে যেতে পারবেন। গ্রাহক তাঁর ফোন নম্বর দেখতে পাবেন।',
+    label: '',
+    done: 'মিস্ত্রীর হয়ে কাজ গ্রহণ হয়েছে',
+  },
+  START: {
+    button: 'কাজ শুরু দেখান',
+    confirm: 'হ্যাঁ, শুরু হয়েছে',
+    explain: 'মিস্ত্রী কাজ শুরু করে অ্যাপে জানাতে না পারলে এটা বাছুন। কাজের আগের ছবি লাগবে না।',
+    label: '',
+    done: 'কাজ শুরু হয়েছে',
+  },
+  COMPLETE: {
+    button: 'কাজ শেষ দেখান',
+    confirm: 'হ্যাঁ, কাজ শেষ',
+    explain: 'মিস্ত্রী আর গ্রাহকের সাথে কথা বলে মোট বিল লিখুন। এরপর গ্রাহক কাজটা নিশ্চিত করবেন।',
+    label: 'কী কাজ হয়েছে (না লিখলেও চলবে)',
+    done: 'কাজ শেষ হয়েছে',
+  },
   UNASSIGN: {
     button: 'মিস্ত্রী সরিয়ে নিন',
     confirm: 'সরিয়ে নেওয়া নিশ্চিত করুন',
@@ -87,8 +129,12 @@ export function actionText(action: AdminFormAction, status: BookingStatus): Acti
   };
 }
 
-export type AdminFormBody = BookingActionBody<AdminFormAction>;
+export type AdminFormBody =
+  | BookingActionBody<Exclude<AdminFormAction, OnBehalfAction>>
+  | BookingActionBody<'ACCEPT'>
+  | AdminCompleteBookingBody;
 export interface AdminFormErrors {
+  amount?: string;
   text?: string;
   method?: string;
 }
@@ -96,8 +142,26 @@ export interface AdminFormErrors {
 /** The typed form as the api's body, or what is missing from it. */
 export function toActionBody(
   action: AdminFormAction,
-  { text, method }: { text: string; method: CustomerPaymentMethod | null },
+  {
+    text,
+    method,
+    amount = '',
+  }: { text: string; method: CustomerPaymentMethod | null; amount?: string },
 ): { body: AdminFormBody } | { errors: AdminFormErrors } {
+  if (action === 'COMPLETE') {
+    const bill = completeFormSchema.shape.amount.safeParse(amount);
+    const note = adminCompleteBookingBodySchema.shape.note.safeParse(text);
+    if (bill.success && note.success) {
+      return { body: { finalAmount: bill.data, ...(note.data ? { note: note.data } : {}) } };
+    }
+    return {
+      errors: {
+        amount: bill.error?.issues[0]?.message,
+        text: note.error?.issues[0]?.message,
+      },
+    };
+  }
+  if (isOnBehalf(action)) return { body: {} };
   const errors: AdminFormErrors = {};
   if (needsPayment(action) && !method) errors.method = 'গ্রাহক কীভাবে টাকা দিয়েছেন, বাছুন';
   if (needsText(action)) {

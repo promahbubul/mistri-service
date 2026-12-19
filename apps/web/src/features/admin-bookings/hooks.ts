@@ -1,7 +1,7 @@
 'use client';
 
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
-import type { BookingActionBody } from '@/contracts';
+import type { AdminUpdateBookingBody, BookingActionBody, OnBehalfAction } from '@/contracts';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { adminCommissionQueryKeys } from '@/features/admin-commissions/hooks';
@@ -10,7 +10,7 @@ import { bookingsApi } from '@/features/bookings/api';
 import { bookingQueryKeys, useBookingChanged } from '@/features/bookings/hooks';
 import { toApiError } from '@/lib/api-error';
 
-import type { AdminFormAction } from './actions';
+import { isOnBehalf, type AdminFormAction, type AdminFormBody } from './actions';
 import { adminBookingsApi, type AdminBookingFilter } from './api';
 
 const queryKeys = {
@@ -40,7 +40,30 @@ export function useAssignCandidates(bookingId: string, includeOtherAreas: boolea
 
 type AdminActionRequest =
   | { action: 'ASSIGN'; body: BookingActionBody<'ASSIGN'> }
-  | { action: AdminFormAction; body: BookingActionBody<AdminFormAction> };
+  | { action: AdminFormAction; body: AdminFormBody };
+type OwnAction = Exclude<AdminActionRequest['action'], OnBehalfAction>;
+
+export function useAdminCreateBooking() {
+  const changed = useBookingChanged();
+  return useMutation({ mutationFn: adminBookingsApi.create, onSuccess: changed });
+}
+
+export function useAdminUpdateBooking(id: string) {
+  const queryClient = useQueryClient();
+  const changed = useBookingChanged();
+  return useMutation({
+    mutationFn: (body: AdminUpdateBookingBody) => adminBookingsApi.update(id, body),
+    onSuccess: (booking) => {
+      changed(booking);
+      // Another time or area means other workers are free.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates });
+    },
+    onError: (error) => {
+      if (toApiError(error).code !== 'BOOKING_STATUS_CONFLICT') return;
+      void queryClient.invalidateQueries({ queryKey: bookingQueryKeys.detail(id) });
+    },
+  });
+}
 
 /** Any admin action on one booking. */
 export function useAdminBookingAction(bookingId: string) {
@@ -50,7 +73,10 @@ export function useAdminBookingAction(bookingId: string) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.candidates });
   return useMutation({
     mutationFn: ({ action, body }: AdminActionRequest) =>
-      bookingsApi.act<AdminActionRequest['action']>(bookingId, action, body),
+      action !== 'ASSIGN' && isOnBehalf(action)
+        ? adminBookingsApi.actForWorker(bookingId, action, body)
+        : // toActionBody built the body for this very action.
+          bookingsApi.act<OwnAction>(bookingId, action, body as BookingActionBody<OwnAction>),
     onSuccess: (booking) => {
       changed(booking);
       refreshCandidates();

@@ -16,6 +16,8 @@ import {
   bookingSummarySchema,
   canSeeContact,
   canTransition,
+  adminCompleteBookingBodySchema,
+  adminCreateBookingBodySchema,
   completeBookingBodySchema,
   confirmBookingBodySchema,
   createBookingBodySchema,
@@ -25,6 +27,7 @@ import {
   listBookingsQuerySchema,
   paginatedResponse,
   scheduleProblem,
+  staffScheduleProblem,
   resolveBookingBodySchema,
   startBookingBodySchema,
   type Booking,
@@ -33,6 +36,7 @@ import {
   type BookingStatus,
   type ApiErrorCode,
   type BookingWorker,
+  type CreateBookingData,
   type Role,
   type UploadPurpose,
 } from '@/contracts';
@@ -388,14 +392,54 @@ function create(
   if (viewer.role !== 'CUSTOMER') return fail(403, 'FORBIDDEN', 'শুধু গ্রাহক বুক করতে পারেন');
   const parsed = createBookingBodySchema.safeParse(body);
   if (!parsed.success) return validationError(parsed.error.issues);
-  const data = parsed.data;
-  const problem = scheduleProblem(data.scheduledAt, new Date());
+  const problem = scheduleProblem(parsed.data.scheduledAt, new Date());
+  return insert(
+    parsed.data,
+    problem && SCHEDULE_PROBLEM_MESSAGES[problem],
+    viewer,
+    { id: viewer.userId, name: viewer.name, phone: viewer.phone },
+    store,
+    onChange,
+  );
+}
+
+/** POST /admin/bookings: a booking taken by phone. `customers` are the active ones. */
+export function createForCustomer(
+  body: unknown,
+  viewer: BookingViewer,
+  customers: readonly BookingPerson[],
+  store: StoredBooking[],
+  onChange: BookingListener,
+): MockResult {
+  const parsed = adminCreateBookingBodySchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  const { customerId, ...data } = parsed.data;
+  const customer = customers.find((c) => c.id === customerId);
+  if (!customer) return fail(400, 'VALIDATION_ERROR', 'এই গ্রাহক পাওয়া যায়নি বা ব্লক আছেন');
+  return insert(
+    { ...data, mediaKeys: [] },
+    staffScheduleProblem(data.scheduledAt, new Date()),
+    viewer,
+    customer,
+    store,
+    onChange,
+  );
+}
+
+function insert(
+  data: CreateBookingData,
+  problem: string | null,
+  viewer: BookingViewer,
+  customer: BookingPerson,
+  store: StoredBooking[],
+  onChange: BookingListener,
+): MockResult {
   if (problem) {
     return validationError([
       {
         code: 'custom',
         path: ['scheduledAt'],
-        message: SCHEDULE_PROBLEM_MESSAGES[problem],
+        message: problem,
         input: data.scheduledAt,
       },
     ]);
@@ -437,7 +481,7 @@ function create(
     address: data.address,
     location: data.location ?? null,
     description: data.description,
-    customer: { id: viewer.userId, name: viewer.name, phone: viewer.phone },
+    customer: { id: customer.id, name: customer.name, phone: customer.phone },
     requestedWorker: requested
       ? {
           id: requested.id,
@@ -452,7 +496,7 @@ function create(
       {
         fromStatus: null,
         toStatus: 'PENDING',
-        changedBy: { id: viewer.userId, name: viewer.name, role: 'CUSTOMER' },
+        changedBy: { id: viewer.userId, name: viewer.name, role: viewer.role },
         note: null,
         createdAt: now,
       },
@@ -517,6 +561,8 @@ function applyAction(
       return { changes: {}, note: reason };
     }
     case 'START': {
+      // The admin acting for the worker sends no photos.
+      if (viewer.role !== 'WORKER') return { changes: { startedAt: now }, note: null };
       const parsed = startBookingBodySchema.safeParse(body);
       if (!parsed.success) return validationError(parsed.error.issues);
       const bad = photosOwned(parsed.data.mediaKeys);
@@ -530,6 +576,12 @@ function applyAction(
       };
     }
     case 'COMPLETE': {
+      if (viewer.role !== 'WORKER') {
+        const bill = adminCompleteBookingBodySchema.safeParse(body);
+        if (!bill.success) return validationError(bill.error.issues);
+        const { finalAmount, note } = bill.data;
+        return { changes: { completedAt: now, finalAmount }, note: note ?? null };
+      }
       const parsed = completeBookingBodySchema.safeParse(body);
       if (!parsed.success) return validationError(parsed.error.issues);
       const bad = photosOwned(parsed.data.mediaKeys);

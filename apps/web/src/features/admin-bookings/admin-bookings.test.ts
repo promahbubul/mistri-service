@@ -13,15 +13,24 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
+import { dhakaDayTime } from '@/features/bookings/schedule';
 import { apiRequest, createApiClient } from '@/lib/api-client';
 import { createHandlers, MOCK_PASSWORD, resetMockDb } from '@/mocks/handlers';
 
 import { actionText, adminFormActions, dayRange, toActionBody } from './actions';
+import {
+  draftOfBooking,
+  emptyBookingDraft,
+  toAdminCreateBody,
+  toAdminUpdateBody,
+  type BookingDraft,
+} from './draft';
 
 describe('admin booking helpers', () => {
   it('offers the form actions the api allows, forward steps first', () => {
     expect(adminFormActions(['ASSIGN', 'CANCEL'])).toEqual(['CANCEL']);
     expect(adminFormActions(['CANCEL', 'RESOLVE'])).toEqual(['RESOLVE', 'CANCEL']);
+    expect(adminFormActions(['ACCEPT', 'UNASSIGN', 'CANCEL'])[0]).toBe('ACCEPT');
     expect(adminFormActions([])).toEqual([]);
   });
 
@@ -37,6 +46,15 @@ describe('admin booking helpers', () => {
     });
   });
 
+  it('builds the steps taken for the worker, with the bill in Bangla digits', () => {
+    const empty = { text: '', method: null };
+    expect(toActionBody('ACCEPT', empty)).toEqual({ body: {} });
+    expect(toActionBody('COMPLETE', { ...empty, amount: '১২০০' })).toEqual({
+      body: { finalAmount: 120_000 },
+    });
+    expect(toActionBody('COMPLETE', empty)).toEqual({ errors: { amount: 'মোট বিল লিখুন' } });
+  });
+
   it('says everything that is missing at once', () => {
     expect(toActionBody('RESOLVE', { text: '  ', method: null })).toEqual({
       errors: { text: 'নিষ্পত্তির বিবরণ লিখুন', method: 'গ্রাহক কীভাবে টাকা দিয়েছেন, বাছুন' },
@@ -50,6 +68,17 @@ describe('admin booking helpers', () => {
     expect(actionText('CANCEL', 'DISPUTED').button).not.toBe(
       actionText('CANCEL', 'PENDING').button,
     );
+  });
+
+  it('asks for everything a phone booking needs', () => {
+    const result = toAdminCreateBody(emptyBookingDraft, 'c1', new Date());
+    expect('errors' in result && Object.keys(result.errors).sort()).toEqual([
+      'address',
+      'areaId',
+      'day',
+      'description',
+      'skillId',
+    ]);
   });
 
   it('turns a Dhaka day into UTC times', () => {
@@ -170,6 +199,45 @@ describe('admin bookings (fake api)', () => {
     await expect(act(assigned.id, 'ASSIGN', { workerId: busy.id })).rejects.toMatchObject({
       code: 'BOOKING_STATUS_CONFLICT',
     });
+  });
+
+  const send = async (method: 'POST' | 'PATCH', url: string, data: unknown) =>
+    (await apiRequest({ url, method, data }, dataResponse(bookingSchema), client)).data;
+
+  it('books for a customer, corrects the booking and does the steps for the worker', async () => {
+    const someone = await get((await first('PENDING')).id);
+    const draft: BookingDraft = {
+      ...draftOfBooking(someone),
+      address: 'নতুন বাড়ি, পরীক্ষার রাস্তা',
+      ...dhakaDayTime(new Date(Date.now() + 3 * 24 * 3_600_000).toISOString()),
+    };
+    const made = toAdminCreateBody(draft, someone.customer.id, new Date());
+    if ('errors' in made) throw new Error(JSON.stringify(made.errors));
+    const booking = await send('POST', '/admin/bookings', made.body);
+    expect(booking).toMatchObject({ status: 'PENDING', customer: { id: someone.customer.id } });
+
+    expect(toAdminUpdateBody(draftOfBooking(booking), booking, new Date())).toEqual({ body: {} });
+    const edit = toAdminUpdateBody(
+      { ...draftOfBooking(booking), address: 'ঠিক করা ঠিকানা' },
+      booking,
+      new Date(),
+    );
+    expect(edit).toEqual({ body: { address: 'ঠিক করা ঠিকানা' } });
+    const path = `/admin/bookings/${booking.id}`;
+    const edited = await send('PATCH', path, { address: 'ঠিক করা ঠিকানা' });
+    expect(edited.timeline.at(-1)).toMatchObject({ fromStatus: 'PENDING', toStatus: 'PENDING' });
+    await expect(send('PATCH', path, { finalAmount: 5_000 })).rejects.toMatchObject({
+      code: 'BOOKING_STATUS_CONFLICT',
+    });
+
+    const worker = (await candidates(booking.id, true)).find(
+      (c) => c.clashingBookingNos.length === 0,
+    )!;
+    await act(booking.id, 'ASSIGN', { workerId: worker.id });
+    await send('POST', `${path}/accept`, {});
+    await send('POST', `${path}/start`, {});
+    const done = await send('POST', `${path}/complete`, { finalAmount: 90_000 });
+    expect(done).toMatchObject({ status: 'COMPLETED', finalAmount: 90_000, media: [] });
   });
 
   it('settles a dispute for the worker, which makes a commission', async () => {

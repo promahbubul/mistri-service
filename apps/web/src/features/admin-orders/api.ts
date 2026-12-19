@@ -4,6 +4,7 @@ import {
   dataResponse,
   ORDER_ACTION_ROUTES,
   paginatedResponse,
+  type AdminUpdateOrderBody,
   type DeliveryMethod,
   type OrderStatus,
   type PaymentStatus,
@@ -37,6 +38,14 @@ export const adminOrdersApi = {
     ),
   get: async (id: string) =>
     (await apiRequest({ url: orderUrl(id) }, dataResponse(adminOrderDetailSchema))).data,
+  /** Corrects the phone, place, note or quantities; audited by the api. */
+  update: async (id: string, body: AdminUpdateOrderBody) =>
+    (
+      await apiRequest(
+        { url: orderUrl(id), method: 'PATCH', data: body },
+        dataResponse(adminOrderDetailSchema),
+      )
+    ).data,
   act: async (id: string, { action, body }: OrderActionRequest) =>
     (
       await apiRequest(

@@ -1,4 +1,5 @@
 import type {
+  AdminCreateBookingData,
   AdminListBookingsQuery,
   CreateBookingData,
   ListBookingsQuery,
@@ -6,12 +7,22 @@ import type {
 import type { RequestHandler } from 'express';
 
 import { requireAuth } from '../../middlewares/authenticate.ts';
+import { requestMeta } from '../../shared/request-meta.ts';
 
 import type { BookingsService } from './bookings.service.ts';
 
 export function createBookingsController(service: BookingsService) {
   const create: RequestHandler = async (req, res) => {
     const data = await service.create(requireAuth(req), req.body as CreateBookingData);
+    res.status(201).json({ data });
+  };
+
+  const adminCreate: RequestHandler = async (req, res) => {
+    const data = await service.adminCreate(
+      requireAuth(req),
+      req.body as AdminCreateBookingData,
+      requestMeta(req),
+    );
     res.status(201).json({ data });
   };
 
@@ -34,7 +45,7 @@ export function createBookingsController(service: BookingsService) {
     res.json({ data: items, meta: { nextCursor } });
   };
 
-  return { create, list, get, adminList };
+  return { create, adminCreate, list, get, adminList };
 }
 
 export type BookingsController = ReturnType<typeof createBookingsController>;

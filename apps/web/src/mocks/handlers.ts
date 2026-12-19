@@ -650,7 +650,7 @@ async function adminBookingsRequest(request: Request, path = '') {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
   if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
-  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const body: unknown = request.method !== 'GET' ? await request.json().catch(() => ({})) : {};
   const { id: userId, role, name, phone } = account.user;
   const result = adminBookingRoute(
     request.method,
@@ -728,7 +728,7 @@ async function adminOrdersRequest(request: Request, path = '') {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
   if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
-  const body: unknown = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const body: unknown = request.method !== 'GET' ? await request.json().catch(() => ({})) : {};
   const result = adminOrderRoute(
     request.method,
     path,
@@ -1603,6 +1603,10 @@ export function createHandlers(baseUrl: string) {
       return HttpResponse.json(body as Record<string, unknown>, { status });
     }),
     http.get(url('/admin/bookings'), ({ request }) => adminBookingsRequest(request)),
+    http.post(url('/admin/bookings'), ({ request }) => adminBookingsRequest(request)),
+    http.patch(url('/admin/bookings/:id'), ({ request, params }) =>
+      adminBookingsRequest(request, String(params.id)),
+    ),
     http.get(url('/admin/bookings/:id/candidates'), ({ request, params }) =>
       adminBookingsRequest(request, `${String(params.id)}/candidates`),
     ),
@@ -1626,6 +1630,9 @@ export function createHandlers(baseUrl: string) {
       adminComplaintsRequest(request, String(params.id)),
     ),
     http.get(url('/admin/orders'), ({ request }) => adminOrdersRequest(request)),
+    http.patch(url('/admin/orders/:id'), ({ request, params }) =>
+      adminOrdersRequest(request, String(params.id)),
+    ),
     http.get(url('/admin/orders/:id'), ({ request, params }) =>
       adminOrdersRequest(request, String(params.id)),
     ),

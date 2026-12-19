@@ -434,7 +434,9 @@ function History({ order }: { order: AdminOrderDetail }) {
           <View style={[styles.dot, i === order.history.length - 1 && styles.dotNow]} />
           <View style={styles.flex}>
             <Text variant="label" weight="semibold">
-              {ORDER_STATUS_LABELS[entry.toStatus]}
+              {entry.fromStatus === entry.toStatus
+                ? 'তথ্য বদল'
+                : ORDER_STATUS_LABELS[entry.toStatus]}
             </Text>
             <Text variant="caption" color="textMuted">
               {formatDateTime(entry.createdAt)}

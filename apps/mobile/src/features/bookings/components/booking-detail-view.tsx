@@ -359,7 +359,9 @@ function Timeline({ booking }: { booking: Booking }) {
           <View style={[styles.dot, i === booking.timeline.length - 1 && styles.dotNow]} />
           <View style={styles.flex}>
             <Text variant="label" weight="semibold">
-              {BOOKING_STATUS_LABELS[entry.toStatus]}
+              {entry.fromStatus === entry.toStatus
+                ? 'তথ্য বদল'
+                : BOOKING_STATUS_LABELS[entry.toStatus]}
             </Text>
             <Text variant="caption" color="textMuted">
               {formatDateTime(entry.createdAt)}

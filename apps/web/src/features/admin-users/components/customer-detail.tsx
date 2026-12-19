@@ -8,7 +8,7 @@ import {
   type AdminCustomer,
   type AdminUpdateCustomerBody,
 } from '@/contracts';
-import { ArrowLeft, Pencil, Phone, UserX } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, Pencil, Phone, UserX } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
@@ -131,6 +131,14 @@ function Account({ customer }: { customer: AdminCustomer }) {
                 <Pencil className="size-4" aria-hidden />
                 তথ্য বদলান
               </Button>
+              {customer.status === 'ACTIVE' ? (
+                <Button asChild variant="outline" className="h-11 px-4">
+                  <Link href={`/admin/bookings/new?customer=${customer.id}`}>
+                    <CalendarPlus className="size-4" aria-hidden />
+                    তাঁর হয়ে বুক করুন
+                  </Link>
+                </Button>
+              ) : null}
               <BlockButton customer={customer} />
             </div>
             <dl className="grid gap-3 sm:grid-cols-2">

@@ -1,6 +1,9 @@
 import {
   STAFF_ROLES,
+  adminCompleteBookingBodySchema,
+  adminCreateBookingBodySchema,
   adminListBookingsQuerySchema,
+  adminUpdateBookingBodySchema,
   assignBookingBodySchema,
   assignCandidatesQuerySchema,
   bookingReasonBodySchema,
@@ -104,6 +107,24 @@ export function adminBookingRoutes(
   const router = Router();
   router.use(authenticate(), authorize(...STAFF_ROLES));
   router.get('/', validate({ query: adminListBookingsQuerySchema }), controller.adminList);
+  router.post('/', validate({ body: adminCreateBookingBodySchema }), controller.adminCreate);
+  router.patch('/:id', validate({ params, body: adminUpdateBookingBodySchema }), actions.update);
+  // The worker's steps, taken by the admin for a worker who answers by phone.
+  router.post(
+    '/:id/accept',
+    validate({ params, body: emptyBookingActionBodySchema }),
+    actions.accept,
+  );
+  router.post(
+    '/:id/start',
+    validate({ params, body: emptyBookingActionBodySchema }),
+    actions.startFor,
+  );
+  router.post(
+    '/:id/complete',
+    validate({ params, body: adminCompleteBookingBodySchema }),
+    actions.completeFor,
+  );
   router.get(
     '/:id/candidates',
     validate({ params, query: assignCandidatesQuerySchema }),

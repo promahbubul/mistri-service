@@ -7,10 +7,13 @@ import {
   adminListOrdersQuerySchema,
   adminOrderDetailSchema,
   adminOrderSchema,
+  adminUpdateOrderBodySchema,
   availableOrderActions,
+  calculateOrderTotals,
   cancelOrderBodySchema,
   canReviewOrderPayment,
   dataResponse,
+  editableOrderFields,
   nextOrderStatus,
   ORDER_ACTION_ROUTES,
   ORDER_ACTIONS,
@@ -25,6 +28,7 @@ import {
   type OrderAction,
 } from '@/contracts';
 
+import { MOCK_AREAS } from './catalog-data';
 import { fail, ok, page, uploadUrl, validationError, type MockResult } from './bookings';
 import type { StoredOrder } from './shop-orders';
 
@@ -114,6 +118,50 @@ function act(
   return detail(order);
 }
 
+/** PATCH: the rules of editableOrderFields; the total is counted again. */
+function update(order: StoredOrder, body: unknown, admin: Admin): MockResult {
+  const parsed = adminUpdateOrderBodySchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  const { phone, note, address, areaId, items } = parsed.data;
+  const may = editableOrderFields(order);
+  if (
+    !may.contact ||
+    (!may.address && (address !== undefined || areaId !== undefined)) ||
+    (!may.items && items !== undefined)
+  ) {
+    return refuse('ORDER_STATUS_CONFLICT');
+  }
+  const kept = order.items.flatMap((item) => {
+    const quantity = items
+      ? items.find((wanted) => wanted.productId === item.productId)?.quantity
+      : item.quantity;
+    return quantity ? [{ ...item, quantity, lineTotal: item.unitPrice * quantity }] : [];
+  });
+  const { subtotal, total } = calculateOrderTotals(kept, order.deliveryMethod, order.deliveryFee);
+  const now = new Date().toISOString();
+  Object.assign(order, {
+    phone: phone ?? order.phone,
+    note: note === undefined ? order.note : note,
+    address: address ?? order.address,
+    area: MOCK_AREAS.find((area) => area.id === areaId) ?? order.area,
+    items: kept,
+    subtotal,
+    total,
+    updatedAt: now,
+    history: [
+      ...order.history,
+      {
+        fromStatus: order.status,
+        toStatus: order.status,
+        note: 'অফিস থেকে বদলানো হয়েছে',
+        createdAt: now,
+        changedBy: admin,
+      },
+    ],
+  });
+  return detail(order);
+}
+
 function reviewPayment(order: StoredOrder, body: unknown, admin: Admin): MockResult {
   const parsed = reviewOrderPaymentBodySchema.safeParse(body);
   if (!parsed.success) return validationError(parsed.error.issues);
@@ -144,6 +192,7 @@ export function adminOrderRoute(
   const order = orders.find((o) => o.id === id);
   if (!order) return fail(404, 'ORDER_NOT_FOUND', SHOP_ERROR_MESSAGES.ORDER_NOT_FOUND);
   if (method === 'GET') return detail(order);
+  if (method === 'PATCH') return update(order, body, admin);
   if (route === 'payment') return reviewPayment(order, body, admin);
   const action = ORDER_ACTIONS.find((name) => ORDER_ACTION_ROUTES[name] === route);
   return action ? act(order, action, body, admin, products) : null;

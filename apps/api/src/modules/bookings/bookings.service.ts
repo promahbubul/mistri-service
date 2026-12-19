@@ -6,7 +6,9 @@ import {
   buildBookingNo,
   idSchema,
   scheduleProblem,
+  staffScheduleProblem,
   SCHEDULE_PROBLEM_MESSAGES,
+  type AdminCreateBookingData,
   type AdminListBookingsQuery,
   type Booking,
   type BookingSummary,
@@ -19,6 +21,7 @@ import { decodeCursor, paginate } from '../../lib/cursor.ts';
 import type { Storage } from '../../lib/storage.ts';
 import { AppError } from '../../shared/app-error.ts';
 import type { AuthContext } from '../../shared/auth-context.ts';
+import type { RequestMeta } from '../../shared/request-meta.ts';
 import type { Notifier } from '../notifications/notifier.ts';
 
 import {
@@ -102,86 +105,127 @@ export function createBookingsService({
     return prisma.booking.findFirst({ where, include: bookingDetailInclude });
   }
 
+  /** A PENDING booking for `customerId`; `staff` is set when the admin takes it by phone. */
+  async function insert(
+    auth: AuthContext,
+    customerId: string,
+    body: CreateBookingData,
+    clock: Date,
+    staff?: RequestMeta,
+  ): Promise<Booking> {
+    const [skill, area] = await Promise.all([
+      prisma.skill.findFirst({ where: { id: body.skillId, isActive: true } }),
+      prisma.area.findFirst({ where: { id: body.areaId, isActive: true } }),
+    ]);
+    if (!skill) throw invalid('body.skillId', 'এই বিভাগ পাওয়া যায়নি');
+    if (!area) throw invalid('body.areaId', 'এই এলাকা পাওয়া যায়নি');
+
+    if (body.requestedWorkerId !== undefined) {
+      const worker = await prisma.worker.findFirst({
+        where: {
+          id: body.requestedWorkerId,
+          status: 'APPROVED',
+          user: { status: 'ACTIVE' },
+          skills: { some: { skillId: body.skillId } },
+        },
+        select: { id: true },
+      });
+      if (!worker) {
+        throw invalid('body.requestedWorkerId', 'এই মিস্ত্রী এই কাজের জন্য পাওয়া যায়নি');
+      }
+    }
+    for (const [i, key] of body.mediaKeys.entries()) {
+      await storage.verifyUpload(key, 'BOOKING_REQUEST', auth.userId, `body.mediaKeys.${i}`);
+    }
+
+    const bookingNo = await nextBookingNo(clock);
+    const { id, created } = await prisma.$transaction(async (tx) => {
+      const booking = await tx.booking.create({
+        data: {
+          bookingNo,
+          customerId,
+          requestedWorkerId: body.requestedWorkerId ?? null,
+          skillId: body.skillId,
+          areaId: body.areaId,
+          address: body.address,
+          lat: body.location ? new Prisma.Decimal(body.location.lat.toFixed(6)) : null,
+          lng: body.location ? new Prisma.Decimal(body.location.lng.toFixed(6)) : null,
+          description: body.description,
+          scheduledAt: new Date(body.scheduledAt),
+        },
+      });
+      if (body.mediaKeys.length > 0) {
+        await tx.bookingMedia.createMany({
+          data: body.mediaKeys.map((mediaKey) => ({
+            bookingId: booking.id,
+            mediaKey,
+            kind: 'REQUEST' as const,
+            uploadedById: auth.userId,
+          })),
+        });
+      }
+      await tx.bookingStatusLog.create({
+        data: {
+          bookingId: booking.id,
+          fromStatus: null,
+          toStatus: 'PENDING',
+          changedById: auth.userId,
+        },
+      });
+      if (staff) {
+        await tx.auditLog.create({
+          data: {
+            actorId: auth.userId,
+            action: 'BOOKING_CREATED',
+            entity: 'Booking',
+            entityId: booking.id,
+            before: Prisma.DbNull,
+            after: { bookingNo, customerId },
+            ip: staff.ip,
+            userAgent: staff.userAgent,
+          },
+        });
+      }
+      const created = await notifier.record(tx, {
+        type: 'BOOKING_CREATED',
+        params: { bookingNo, skillName: skill.nameBn },
+        data: { bookingId: booking.id },
+        to: {},
+        actorId: auth.userId,
+      });
+      return { id: booking.id, created };
+    });
+    void notifier.dispatch(created);
+
+    const row = await findDetail({ id });
+    if (!row) throw bookingNotFound();
+    return toBooking(row, auth.role, storage);
+  }
+
   return {
     /** POST /bookings: a PENDING booking for the admin to assign. */
     async create(auth: AuthContext, body: CreateBookingData): Promise<Booking> {
       const clock = now();
       const problem = scheduleProblem(body.scheduledAt, clock);
       if (problem) throw invalid('body.scheduledAt', SCHEDULE_PROBLEM_MESSAGES[problem]);
+      return insert(auth, auth.userId, body, clock);
+    },
 
-      const [skill, area] = await Promise.all([
-        prisma.skill.findFirst({ where: { id: body.skillId, isActive: true } }),
-        prisma.area.findFirst({ where: { id: body.areaId, isActive: true } }),
-      ]);
-      if (!skill) throw invalid('body.skillId', 'এই বিভাগ পাওয়া যায়নি');
-      if (!area) throw invalid('body.areaId', 'এই এলাকা পাওয়া যায়নি');
-
-      if (body.requestedWorkerId !== undefined) {
-        const worker = await prisma.worker.findFirst({
-          where: {
-            id: body.requestedWorkerId,
-            status: 'APPROVED',
-            user: { status: 'ACTIVE' },
-            skills: { some: { skillId: body.skillId } },
-          },
-          select: { id: true },
-        });
-        if (!worker) {
-          throw invalid('body.requestedWorkerId', 'এই মিস্ত্রী এই কাজের জন্য পাওয়া যায়নি');
-        }
-      }
-      for (const [i, key] of body.mediaKeys.entries()) {
-        await storage.verifyUpload(key, 'BOOKING_REQUEST', auth.userId, `body.mediaKeys.${i}`);
-      }
-
-      const bookingNo = await nextBookingNo(clock);
-      const { id, created } = await prisma.$transaction(async (tx) => {
-        const booking = await tx.booking.create({
-          data: {
-            bookingNo,
-            customerId: auth.userId,
-            requestedWorkerId: body.requestedWorkerId ?? null,
-            skillId: body.skillId,
-            areaId: body.areaId,
-            address: body.address,
-            lat: body.location ? new Prisma.Decimal(body.location.lat.toFixed(6)) : null,
-            lng: body.location ? new Prisma.Decimal(body.location.lng.toFixed(6)) : null,
-            description: body.description,
-            scheduledAt: new Date(body.scheduledAt),
-          },
-        });
-        if (body.mediaKeys.length > 0) {
-          await tx.bookingMedia.createMany({
-            data: body.mediaKeys.map((mediaKey) => ({
-              bookingId: booking.id,
-              mediaKey,
-              kind: 'REQUEST' as const,
-              uploadedById: auth.userId,
-            })),
-          });
-        }
-        await tx.bookingStatusLog.create({
-          data: {
-            bookingId: booking.id,
-            fromStatus: null,
-            toStatus: 'PENDING',
-            changedById: auth.userId,
-          },
-        });
-        const created = await notifier.record(tx, {
-          type: 'BOOKING_CREATED',
-          params: { bookingNo, skillName: skill.nameBn },
-          data: { bookingId: booking.id },
-          to: {},
-          actorId: auth.userId,
-        });
-        return { id: booking.id, created };
+    /** POST /admin/bookings: the same booking, taken by phone for an active customer. */
+    async adminCreate(
+      auth: AuthContext,
+      { customerId, ...body }: AdminCreateBookingData,
+      meta: RequestMeta,
+    ): Promise<Booking> {
+      const clock = now();
+      const problem = staffScheduleProblem(body.scheduledAt, clock);
+      if (problem) throw invalid('body.scheduledAt', problem);
+      const customer = await prisma.user.findFirst({
+        where: { id: customerId, role: 'CUSTOMER', status: 'ACTIVE' },
+        select: { id: true },
       });
-      void notifier.dispatch(created);
-
-      const row = await findDetail({ id });
-      if (!row) throw bookingNotFound();
-      return toBooking(row, auth.role, storage);
+      if (!customer) throw invalid('body.customerId', 'এই গ্রাহক পাওয়া যায়নি বা ব্লক আছেন');
+      return insert(auth, customerId, { ...body, mediaKeys: [] }, clock, meta);
     },
 
     /** GET /bookings: the caller's own (customer) or assigned (worker) bookings. */

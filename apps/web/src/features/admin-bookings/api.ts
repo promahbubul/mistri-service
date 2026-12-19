@@ -1,9 +1,14 @@
 import {
   assignCandidateSchema,
+  bookingSchema,
   bookingSummarySchema,
   dataResponse,
+  onBehalfActionPath,
   paginatedResponse,
+  type AdminCreateBookingBody,
+  type AdminUpdateBookingBody,
   type BookingStatus,
+  type OnBehalfAction,
 } from '@/contracts';
 import { z } from 'zod';
 
@@ -39,6 +44,30 @@ export const adminBookingsApi = {
       },
       paginatedResponse(bookingSummarySchema),
     ),
+  /** A booking taken by phone, for a customer who has an account. */
+  create: async (body: AdminCreateBookingBody) =>
+    (
+      await apiRequest(
+        { url: '/admin/bookings', method: 'POST', data: body },
+        dataResponse(bookingSchema),
+      )
+    ).data,
+  /** Corrects the place, the work, the time or the bill; audited by the api. */
+  update: async (id: string, body: AdminUpdateBookingBody) =>
+    (
+      await apiRequest(
+        { url: `/admin/bookings/${encodeURIComponent(id)}`, method: 'PATCH', data: body },
+        dataResponse(bookingSchema),
+      )
+    ).data,
+  /** The worker's own step, taken for them after a phone call. */
+  actForWorker: async (id: string, action: OnBehalfAction, body: object) =>
+    (
+      await apiRequest(
+        { url: onBehalfActionPath(action, encodeURIComponent(id)), method: 'POST', data: body },
+        dataResponse(bookingSchema),
+      )
+    ).data,
   /** Approved workers with the skill, best choice first; the one the customer asked for leads. */
   candidates: async (bookingId: string, includeOtherAreas: boolean) =>
     (
