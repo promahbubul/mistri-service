@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
+import { DeleteButton } from '@/components/form/delete-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FormDialog } from '@/components/ui/dialog';
@@ -13,7 +14,7 @@ import { toApiError } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 
 import { adminAreaRows } from '../areas';
-import { useAdminAreas, useUpdateArea } from '../hooks';
+import { useAdminAreas, useDeleteArea, useUpdateArea } from '../hooks';
 
 import { ActiveSwitch } from './active-switch';
 import { AreaForm } from './area-form';
@@ -71,6 +72,7 @@ export function AreasPanel() {
 function AreaRow({ area, areas }: { area: AdminArea; areas: readonly AdminArea[] }) {
   const [editing, setEditing] = useState(false);
   const update = useUpdateArea();
+  const remove = useDeleteArea();
   const hasAreasInside = areas.some((other) => other.parentId === area.id && other.isActive);
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-card shadow-soft px-4 py-2">
@@ -98,6 +100,11 @@ function AreaRow({ area, areas }: { area: AdminArea; areas: readonly AdminArea[]
           <Pencil aria-hidden />
           <span className="max-sm:sr-only">বদলান</span>
         </Button>
+        <DeleteButton
+          name={area.nameBn}
+          note="এলাকাটা একেবারে মুছে যাবে। ভেতরে অন্য এলাকা, কোনো মিস্ত্রী, বুকিং বা অর্ডার থাকলে মোছা যায় না, শুধু বন্ধ রাখা যায়।"
+          onDelete={() => remove.mutateAsync(area.id)}
+        />
       </ActiveSwitch>
       <FormDialog
         open={editing}

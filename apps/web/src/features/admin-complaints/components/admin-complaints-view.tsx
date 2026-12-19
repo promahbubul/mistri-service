@@ -13,10 +13,13 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import { Pagination } from '@/components/data-table/pagination';
-import { StatusTabs } from '@/components/data-table/filter-bar';
+import { ANY_DAY, DateRangeFilter } from '@/components/data-table/date-range-filter';
+import { FilterBar, StatusTabs } from '@/components/data-table/filter-bar';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
+import { SearchBox } from '@/components/form/search-box';
 import { Card, CardContent } from '@/components/ui/card';
+import { searchText } from '@/features/admin-workers/actions';
 import {
   ComplaintResolution,
   ComplaintStatusBadge,
@@ -33,9 +36,14 @@ import { ComplaintActions } from './complaint-actions';
 export function AdminComplaintsView() {
   const [status, setStatus] = useState<ComplaintStatus | undefined>('OPEN');
   const [pageSize, setPageSize] = usePageSize();
-  const list = useAdminComplaints({ status }, pageSize);
-  const pager = usePager(list, [status, pageSize]);
+  const [typed, setTyped] = useState('');
+  const [q, setQ] = useState<string>();
+  const [days, setDays] = useState(ANY_DAY);
+  const filter = { status, q, ...days };
+  const list = useAdminComplaints(filter, pageSize);
+  const pager = usePager(list, [filter, pageSize]);
   const complaints = pager.rows;
+  const filtered = Boolean(q ?? (days.from || days.to));
 
   return (
     <div className="flex w-full flex-col gap-4">
@@ -47,6 +55,32 @@ export function AdminComplaintsView() {
         )}
         onChange={setStatus}
       />
+      <FilterBar
+        onClear={
+          filtered
+            ? () => {
+                setTyped('');
+                setQ(undefined);
+                setDays(ANY_DAY);
+              }
+            : undefined
+        }
+      >
+        <SearchBox
+          label="বুকিং নম্বর, নাম বা ফোন দিয়ে খুঁজুন"
+          placeholder="বুকিং নম্বর, নাম বা ফোন"
+          maxLength={50}
+          normalize={searchText}
+          value={typed}
+          onValueChange={setTyped}
+          onSearch={(next) => {
+            setQ(next);
+            // Someone looking for one complaint does not know its status.
+            if (next) setStatus(undefined);
+          }}
+        />
+        <DateRangeFilter id="complaint" value={days} onChange={setDays} />
+      </FilterBar>
 
       {list.isPending ? (
         <ul aria-busy className="grid gap-3 xl:grid-cols-2">
@@ -64,7 +98,13 @@ export function AdminComplaintsView() {
       ) : complaints.length === 0 ? (
         <EmptyState
           icon={MessageSquareWarning}
-          title={status === 'OPEN' ? 'নতুন কোনো অভিযোগ নেই' : 'এই তালিকায় কোনো অভিযোগ নেই'}
+          title={
+            filtered
+              ? 'এমন কোনো অভিযোগ পাওয়া যায়নি'
+              : status === 'OPEN'
+                ? 'নতুন কোনো অভিযোগ নেই'
+                : 'এই তালিকায় কোনো অভিযোগ নেই'
+          }
         />
       ) : (
         <>

@@ -1,6 +1,6 @@
 /**
  * Fake admin product routes for the MSW handlers: GET and POST /admin/products, PATCH
- * /admin/products/:id. Rules come from src/contracts, like the api.
+ * and DELETE /admin/products/:id. Rules come from src/contracts, like the api.
  */
 import {
   adminListProductsQuerySchema,
@@ -92,7 +92,17 @@ export function adminProductRoute(
   query: Record<string, unknown>,
   adminId: string,
   products: AdminProduct[],
+  ordered: boolean,
 ): MockResult {
+  if (method === 'DELETE') {
+    const index = products.findIndex((product) => product.id === id);
+    if (index < 0) return fail(404, 'PRODUCT_NOT_FOUND', SHOP_ERROR_MESSAGES.PRODUCT_NOT_FOUND);
+    if (ordered) {
+      return fail(409, 'CONFLICT', 'এই পণ্যের অর্ডার আছে, তাই মোছা যাবে না। চাইলে বন্ধ রাখুন।');
+    }
+    products.splice(index, 1);
+    return { status: 204, body: null };
+  }
   if (method === 'PATCH') return update(id, body, adminId, products);
   if (method === 'POST') return create(body, adminId, products);
   const parsed = adminListProductsQuerySchema.safeParse(query);

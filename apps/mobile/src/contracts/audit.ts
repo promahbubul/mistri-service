@@ -177,6 +177,7 @@ export const AUDIT_ENTITIES = [
   'Order',
   'SmsLog',
   'AccessBlock',
+  'Notification',
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 export const auditEntitySchema = z.enum(AUDIT_ENTITIES).meta({ id: 'AuditEntity' });
@@ -196,6 +197,7 @@ export const AUDIT_ENTITY_LABELS: Record<AuditEntity, string> = {
   Order: 'অর্ডার',
   SmsLog: 'SMS',
   AccessBlock: 'ব্লক তালিকা',
+  Notification: 'নোটিশ',
 };
 
 // ── Redaction ───────────────────────────────────────────────────────────

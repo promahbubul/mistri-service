@@ -15,6 +15,7 @@ import {
   Shapes,
   ShieldCheck,
   ShoppingBag,
+  Star,
   Users,
   Wrench,
 } from 'lucide-react';
@@ -66,6 +67,7 @@ export function AdminNav() {
           href: '/admin/complaints',
           ...waiting(cards?.openComplaints),
         },
+        { label: 'রিভিউ', icon: Star, href: '/admin/reviews' },
       ],
     },
     {

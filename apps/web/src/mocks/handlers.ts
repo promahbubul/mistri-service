@@ -74,6 +74,7 @@ import {
   canUploadPurpose,
   cloudinaryDeliveryType,
   type AdminProduct,
+  type AdminReview,
   type ApiErrorCode,
   type AuthUser,
   type Review,
@@ -135,6 +136,7 @@ import {
   resetMockCatalog,
 } from './catalog-data';
 import {
+  announcementRoute,
   bookingEvent,
   complaintEvent,
   notificationRoute,
@@ -151,7 +153,7 @@ import {
   productPage,
   resetMockShopSettings,
 } from './shop';
-import { reviewRoute } from './reviews';
+import { adminReviewRoute, reviewRoute, seedAdminReviews, toAdminReview } from './reviews';
 import { orderRoute, seedOrders, type StoredOrder } from './shop-orders';
 import { mockUploadUrl } from './uploads';
 
@@ -373,6 +375,8 @@ const db: {
   products: AdminProduct[];
   notifications: StoredNotification[];
   reviews: Review[];
+  /** The same ones as the staff see them, with two old ones. */
+  adminReviews: AdminReview[];
 } = {
   users: seedUsers(),
   signedInUserId: null,
@@ -388,6 +392,7 @@ const db: {
   products: [],
   notifications: [],
   reviews: [],
+  adminReviews: [],
 };
 resetMockDb();
 
@@ -402,6 +407,7 @@ export function resetMockDb(): void {
   db.orders = seedOrdersFor(db.users);
   db.products = [...MOCK_PRODUCTS];
   db.reviews = [];
+  db.adminReviews = seedAdminReviews(db.bookings);
   db.notifications = seedNotifications(db.users, db.bookings, db.orders, db.complaints);
 }
 
@@ -745,6 +751,33 @@ async function adminOrdersRequest(request: Request, path = '') {
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
+/** POST /admin/notifications: the admin only, not a manager. */
+async function announcementRequest(request: Request) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const { status, body } = announcementRoute(
+    await request.json().catch(() => ({})),
+    db.notifications,
+    db.users,
+  );
+  return HttpResponse.json(body as Record<string, unknown>, { status });
+}
+
+/** The staff's reviews; `id` is what follows /admin/reviews. */
+async function adminReviewsRequest(request: Request, id = '') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const { status, body } = adminReviewRoute(
+    id,
+    id ? await request.json().catch(() => ({})) : {},
+    Object.fromEntries(new URL(request.url).searchParams),
+    db.adminReviews,
+  );
+  return HttpResponse.json(body as Record<string, unknown>, { status });
+}
+
 /** The admin's shop products; `id` is what follows /admin/products. */
 async function adminProductsRequest(request: Request, id = '') {
   const account = signedInAccount();
@@ -758,7 +791,9 @@ async function adminProductsRequest(request: Request, id = '') {
     Object.fromEntries(new URL(request.url).searchParams),
     account.user.id,
     db.products,
+    db.orders.some((order) => order.items.some((item) => item.productId === id)),
   );
+  if (result.status === 204) return new HttpResponse(null, { status: 204 });
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
@@ -768,7 +803,15 @@ async function adminCatalogRequest(request: Request, kind: 'skills' | 'areas', i
   if (!account) return UNAUTHENTICATED();
   if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
   const body: unknown = request.method === 'GET' ? {} : await request.json().catch(() => ({}));
-  const result = adminCatalogRoute(kind, request.method, id, body);
+  const used =
+    kind === 'skills'
+      ? db.bookings.some((b) => b.skill.id === Number(id)) ||
+        db.products.some((p) => p.skills.some((skill) => skill.id === Number(id))) ||
+        MOCK_WORKERS.some((w) => w.skills.some((skill) => skill.id === Number(id)))
+      : db.bookings.some((b) => b.area?.id === Number(id)) ||
+        MOCK_WORKERS.some((w) => w.areas.some((area) => area.id === Number(id)));
+  const result = adminCatalogRoute(kind, request.method, id, body, used);
+  if (result.status === 204) return new HttpResponse(null, { status: 204 });
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
@@ -1525,6 +1568,9 @@ export function createHandlers(baseUrl: string) {
         db.reviews,
         tell,
       );
+      const review = status === 201 ? db.reviews.at(-1) : undefined;
+      const booking = db.bookings.find((b) => b.id === review?.bookingId);
+      if (review && booking) db.adminReviews.push(toAdminReview(review, booking));
       return HttpResponse.json(body as Record<string, unknown>, { status });
     }),
     http.post(url('/bookings/:id/:action'), ({ request, params }) =>
@@ -1625,6 +1671,11 @@ export function createHandlers(baseUrl: string) {
     ),
     http.get(url('/complaints'), ({ request }) => complaintsRequest(request)),
     http.post(url('/complaints'), ({ request }) => complaintsRequest(request)),
+    http.post(url('/admin/notifications'), ({ request }) => announcementRequest(request)),
+    http.get(url('/admin/reviews'), ({ request }) => adminReviewsRequest(request)),
+    http.patch(url('/admin/reviews/:id'), ({ request, params }) =>
+      adminReviewsRequest(request, String(params.id)),
+    ),
     http.get(url('/admin/complaints'), ({ request }) => adminComplaintsRequest(request)),
     http.patch(url('/admin/complaints/:id'), ({ request, params }) =>
       adminComplaintsRequest(request, String(params.id)),
@@ -1644,10 +1695,16 @@ export function createHandlers(baseUrl: string) {
     http.patch(url('/admin/products/:id'), ({ request, params }) =>
       adminProductsRequest(request, String(params.id)),
     ),
+    http.delete(url('/admin/products/:id'), ({ request, params }) =>
+      adminProductsRequest(request, String(params.id)),
+    ),
     ...(['skills', 'areas'] as const).flatMap((kind) => [
       http.get(url(`/admin/${kind}`), ({ request }) => adminCatalogRequest(request, kind)),
       http.post(url(`/admin/${kind}`), ({ request }) => adminCatalogRequest(request, kind)),
       http.patch(url(`/admin/${kind}/:id`), ({ request, params }) =>
+        adminCatalogRequest(request, kind, String(params.id)),
+      ),
+      http.delete(url(`/admin/${kind}/:id`), ({ request, params }) =>
         adminCatalogRequest(request, kind, String(params.id)),
       ),
     ]),

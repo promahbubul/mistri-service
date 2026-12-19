@@ -152,13 +152,18 @@ export function followDisputes(
 function list(store: readonly StoredComplaint[], query: unknown): MockResult {
   const parsed = adminListComplaintsQuerySchema.safeParse(query);
   if (!parsed.success) return validationError(parsed.error.issues);
-  const { status, bookingId, userId, from, to } = parsed.data;
+  const { status, bookingId, userId, from, to, q } = parsed.data;
+  const people = (c: StoredComplaint) =>
+    [c.raisedBy, c.against].flatMap((person) => (person ? [person.name ?? '', person.phone] : []));
   const rows = store
     .filter((c) => {
       const at = Date.parse(c.createdAt);
       return (
         (!status || c.status === status) &&
         (!bookingId || c.booking?.id === bookingId) &&
+        (!q ||
+          c.booking?.bookingNo.includes(q.toUpperCase()) ||
+          people(c).some((text) => text.includes(q))) &&
         (!userId || c.raisedBy.id === userId || c.against?.id === userId) &&
         (!from || at >= Date.parse(from)) &&
         (!to || at < Date.parse(to))

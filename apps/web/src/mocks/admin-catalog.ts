@@ -118,13 +118,30 @@ function updateArea(id: number, body: unknown): MockResult {
   return areaAnswer(Object.assign(area, parsed.data));
 }
 
-/** The caller checks that the user is an admin. `id` is empty for the list and a new row. */
+function remove(kind: 'skills' | 'areas', id: number, used: boolean): MockResult {
+  const rows: { id: number; parentId?: number | null }[] =
+    kind === 'skills' ? MOCK_SKILLS : MOCK_AREAS;
+  const index = rows.findIndex((row) => row.id === id);
+  if (index < 0) return fail(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  if (used || rows.some((row) => row.parentId === id)) {
+    return fail(409, 'CONFLICT', 'এটা আগে ব্যবহার হয়েছে, তাই মোছা যাবে না। চাইলে বন্ধ রাখুন।');
+  }
+  rows.splice(index, 1);
+  return { status: 204, body: null };
+}
+
+/**
+ * The caller checks that the user is an admin. `id` is empty for the list and a new row; `used`
+ * only matters for DELETE.
+ */
 export function adminCatalogRoute(
   kind: 'skills' | 'areas',
   method: string,
   id: string,
   body: unknown,
+  used: boolean,
 ): MockResult {
+  if (method === 'DELETE') return remove(kind, Number(id), used);
   if (kind === 'skills') {
     if (method === 'POST') return createSkill(body);
     if (method === 'PATCH') return updateSkill(Number(id), body);

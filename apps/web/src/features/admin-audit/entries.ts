@@ -1,5 +1,6 @@
 /** Turns an audit entry's stored JSON into lines an admin can read. */
 import {
+  ANNOUNCEMENT_AUDIENCE_LABELS,
   AREA_TYPE_LABELS,
   AUDIT_ACTIONS,
   AVAILABILITY_LABELS,
@@ -43,6 +44,7 @@ const ENTITY_OF_PREFIX: Record<string, AuditEntity> = {
   ORDER: 'Order',
   SMS: 'SmsLog',
   ACCESS: 'AccessBlock',
+  NOTIFICATION: 'Notification',
 };
 
 /** The actions to choose from once an entity is chosen; all of them without one. */
@@ -108,6 +110,12 @@ const KEY_LABELS: Labels = {
   rating: 'রেটিং',
   avgRating: 'গড় রেটিং',
   ratingCount: 'মোট রেটিং',
+  comment: 'মন্তব্য',
+  hiddenAt: 'লুকানোর সময়',
+  title: 'শিরোনাম',
+  message: 'লেখা',
+  audience: 'কাদের জন্য',
+  recipients: 'কতজন পেয়েছেন',
   id: 'আইডি',
   slug: 'লিংকের নাম',
   nameBn: 'বাংলা নাম',
@@ -146,6 +154,7 @@ const VALUE_LABELS: Partial<Record<string, Labels>> = {
   paymentStatus: PAYMENT_STATUS_LABELS,
   availability: AVAILABILITY_LABELS,
   role: ROLE_LABELS,
+  audience: ANNOUNCEMENT_AUDIENCE_LABELS,
   type: { ...AREA_TYPE_LABELS, ...MOBILE_WALLET_ACCOUNT_TYPE_LABELS },
   unit: PRODUCT_UNIT_LABELS,
 };

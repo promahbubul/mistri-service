@@ -9,12 +9,12 @@ import {
 } from '@/contracts';
 import { z } from 'zod';
 
-import { apiRequest } from '@/lib/api-client';
+import { apiClient, apiRequest } from '@/lib/api-client';
 
 const skill = dataResponse(adminSkillSchema);
 const area = dataResponse(adminAreaSchema);
 
-/** Nothing here can be deleted, only switched off: old bookings and workers point at it. */
+/** One that was used can only be switched off: old bookings and workers point at it (409). */
 export const adminCatalogApi = {
   /** In display order, switched-off ones included. */
   skills: async () =>
@@ -23,6 +23,7 @@ export const adminCatalogApi = {
     (await apiRequest({ url: '/admin/skills', method: 'POST', data }, skill)).data,
   updateSkill: async ({ id, body }: { id: number; body: UpdateSkillBody }) =>
     (await apiRequest({ url: `/admin/skills/${id}`, method: 'PATCH', data: body }, skill)).data,
+  deleteSkill: (id: number) => apiClient.delete(`/admin/skills/${id}`),
 
   areas: async () =>
     (await apiRequest({ url: '/admin/areas' }, dataResponse(z.array(adminAreaSchema)))).data,
@@ -30,4 +31,5 @@ export const adminCatalogApi = {
     (await apiRequest({ url: '/admin/areas', method: 'POST', data }, area)).data,
   updateArea: async ({ id, body }: { id: number; body: UpdateAreaBody }) =>
     (await apiRequest({ url: `/admin/areas/${id}`, method: 'PATCH', data: body }, area)).data,
+  deleteArea: (id: number) => apiClient.delete(`/admin/areas/${id}`),
 };
