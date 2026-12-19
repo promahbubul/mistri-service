@@ -411,6 +411,64 @@ export interface OrderState {
   deliveryMethod: DeliveryMethod;
 }
 
+export interface EditableOrderFields {
+  /** phone and note */
+  contact: boolean;
+  /** address and areaId, only for HOME_DELIVERY */
+  address: boolean;
+  /** quantities of the products in the order */
+  items: boolean;
+}
+
+/**
+ * What the admin may correct. Quantities change the total, so only before CONFIRM takes the stock
+ * and only for cash: a wallet payment was sent for the old total.
+ */
+export function editableOrderFields(order: {
+  status: OrderStatus;
+  deliveryMethod: DeliveryMethod;
+  paymentMethod: PaymentMethod;
+}): EditableOrderFields {
+  const open = order.status !== 'DELIVERED' && order.status !== 'CANCELLED';
+  return {
+    contact: open,
+    address: open && order.deliveryMethod === 'HOME_DELIVERY',
+    items: order.status === 'PLACED' && order.paymentMethod === 'CASH',
+  };
+}
+
+/** Admin: PATCH /admin/orders/:id. `items` is the whole new list; a product left out is removed. */
+export const adminUpdateOrderBodySchema = z
+  .object({
+    phone: bdPhoneSchema.optional(),
+    note: z
+      .string()
+      .trim()
+      .max(ORDER_NOTE_MAX_LENGTH, 'নোট অনেক লম্বা')
+      .transform((value) => value || null)
+      .optional(),
+    address: z
+      .string()
+      .trim()
+      .min(ORDER_ADDRESS_MIN_LENGTH, 'পুরো ঠিকানা লিখুন')
+      .max(ORDER_ADDRESS_MAX_LENGTH, 'ঠিকানা অনেক লম্বা')
+      .optional(),
+    areaId: catalogIdSchema.optional(),
+    items: z
+      .array(orderItemInputSchema)
+      .min(1, 'অন্তত একটা পণ্য রাখুন')
+      .max(ORDER_MAX_LINES)
+      .refine(
+        (items) => uniqueList(items.map((item) => item.productId)),
+        'একই পণ্য দুবার দেওয়া যাবে না',
+      )
+      .optional(),
+  })
+  .refine((body) => Object.values(body).some((value) => value !== undefined), 'কিছু একটা বদলান')
+  .meta({ id: 'AdminUpdateOrderBody', description: 'See editableOrderFields().' });
+export type AdminUpdateOrderBody = z.input<typeof adminUpdateOrderBodySchema>;
+export type AdminUpdateOrderData = z.output<typeof adminUpdateOrderBodySchema>;
+
 export interface OrderPaymentState {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;

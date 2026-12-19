@@ -286,7 +286,7 @@ Scope হিসেবে ব্যবহার হবে: `api`, `web`, `mobile`
 ### Phase E — বুকিং (Sprint 5–6) · সবচেয়ে গুরুত্বপূর্ণ
 
 - **অবস্থা বদলানোর নিয়ম এক জায়গায়:** `src/contracts`-এর `booking-transitions.ts`-এ (`BOOKING_TRANSITIONS`, `canTransition`, `availableActions`) লেখা আছে কোন অবস্থা থেকে কোথায় যাওয়া যায়, আর কে নিতে পারবে সেই পদক্ষেপ। ভুল পদক্ষেপে `409`।
-- **API:** `POST /bookings` · `GET /bookings` (রোল অনুযায়ী) · `GET /bookings/:id` (schema: `bookings.ts`, admin তালিকা `GET /admin/bookings`) · `/cancel` · Admin `/assign` · Worker `/accept` `/reject` `/start` (আগের ছবি) `/complete` (বিল + পরের ছবি) · Customer `/confirm` `/dispute` (body আর route: `booking-actions.ts`, বরাদ্দের তালিকা `GET /admin/bookings/:id/candidates`)
+- **API:** `POST /bookings` · `GET /bookings` (রোল অনুযায়ী) · `GET /bookings/:id` (schema: `bookings.ts`, admin তালিকা `GET /admin/bookings`) · `/cancel` · Admin `/assign` · Worker `/accept` `/reject` `/start` (আগের ছবি) `/complete` (বিল + পরের ছবি) · Customer `/confirm` `/dispute` (body আর route: `booking-actions.ts`, বরাদ্দের তালিকা `GET /admin/bookings/:id/candidates`) · ফোনে নেওয়া বুকিং আর সংশোধন: `POST /admin/bookings`, `PATCH /admin/bookings/:id`, মিস্ত্রীর হয়ে `/admin/bookings/:id/{accept,start,complete}`
 - প্রতিটা পরিবর্তনে `booking_status_logs` + `notifications` সারি একসাথে transaction-এ। transaction শেষ হলে পুশ পাঠানো (পাঠানো ব্যর্থ হলেও বুকিং বদল টিকে থাকবে)।
 - একই মিস্ত্রীকে একই সময়ে দুটো বুকিং দেওয়া ঠেকাতে assign-এর সময় সারি লক করে (`SELECT … FOR UPDATE`) যাচাই।
 - **UI:** বুকিং ফর্ম (ম্যাপে পিন, ছবি, সময়), "আমার বুকিং", বুকিংয়ের টাইমলাইন, মিস্ত্রীর "নতুন বুকিং" আর গ্রহণ/প্রত্যাখ্যান, কাজ শুরু আর শেষ করার ফ্লো, গ্রাহকের নিশ্চিত করা আর রেটিং।

@@ -56,6 +56,8 @@ export type AuditAction =
   | 'WORKER_NID_VIEWED'
   | 'WORKER_CERTIFICATE_VIEWED'
   | BookingAuditAction
+  | 'BOOKING_CREATED'
+  | 'BOOKING_UPDATED'
   | 'COMMISSION_CREATED'
   | 'COMMISSION_WAIVED'
   | 'SETTLEMENT_SUBMITTED'
@@ -76,6 +78,7 @@ export type AuditAction =
   | 'PRODUCT_CREATED'
   | 'PRODUCT_UPDATED'
   | OrderAuditAction
+  | 'ORDER_UPDATED'
   | 'ORDER_PAYMENT_VERIFIED'
   | 'ORDER_PAYMENT_REJECTED';
 
@@ -107,6 +110,8 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   BOOKING_DISPUTE: 'বিরোধ',
   BOOKING_RESOLVE: 'বিরোধ নিষ্পত্তি',
   BOOKING_CANCEL: 'বুকিং বাতিল',
+  BOOKING_CREATED: 'গ্রাহকের হয়ে বুকিং',
+  BOOKING_UPDATED: 'বুকিংয়ের তথ্য বদল',
   COMMISSION_CREATED: 'কমিশন তৈরি',
   COMMISSION_WAIVED: 'কমিশন মওকুফ',
   SETTLEMENT_SUBMITTED: 'কমিশন পরিশোধ জমা',
@@ -131,6 +136,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   ORDER_DISPATCH: 'অর্ডার পাঠানো',
   ORDER_DELIVER: 'অর্ডার পৌঁছানো',
   ORDER_CANCEL: 'অর্ডার বাতিল',
+  ORDER_UPDATED: 'অর্ডারের তথ্য বদল',
   ORDER_PAYMENT_VERIFIED: 'অর্ডারের পেমেন্ট যাচাই',
   ORDER_PAYMENT_REJECTED: 'অর্ডারের পেমেন্ট প্রত্যাখ্যান',
 };

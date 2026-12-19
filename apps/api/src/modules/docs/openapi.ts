@@ -72,6 +72,12 @@ import {
   updateCommissionSettingsBodySchema,
   waiveCommissionBodySchema,
   adminListBookingsQuerySchema,
+  ON_BEHALF_ACTIONS,
+  adminCompleteBookingBodySchema,
+  adminCreateBookingBodySchema,
+  adminUpdateBookingBodySchema,
+  adminUpdateOrderBodySchema,
+  onBehalfActionPath,
   adminListWorkersQuerySchema,
   adminCustomerSchema,
   adminListCustomersQuerySchema,
@@ -808,8 +814,46 @@ export function buildOpenApiDocument(): OpenApiDocument {
     },
   });
 
-  // Booking status changes (rules: booking-transitions.ts; 409 BOOKING_STATUS_CONFLICT otherwise)
   const bookingParams = z.object({ id: idSchema });
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/bookings',
+    tags: ['admin'],
+    summary: 'A booking taken by phone for an active customer; no lead time (ADMIN, audit logged)',
+    security: bearer,
+    request: { body: { content: json(adminCreateBookingBodySchema) } },
+    responses: { 201: ok('The booking', bookingSchema), ...errors(400, 401, 403) },
+  });
+  registry.registerPath({
+    method: 'patch',
+    path: '/admin/bookings/{id}',
+    tags: ['admin'],
+    summary:
+      'Correct the place, work, time or bill as far as the status allows; 409 WORKER_SCHEDULE_CLASH if the worker is busy then (ADMIN, audit logged)',
+    security: bearer,
+    request: { params: bookingParams, body: { content: json(adminUpdateBookingBodySchema) } },
+    responses: { 200: ok('The booking', bookingSchema), ...errors(400, 401, 403, 404, 409) },
+  });
+  for (const action of ON_BEHALF_ACTIONS) {
+    registry.registerPath({
+      method: 'post',
+      path: onBehalfActionPath(action, '{id}'),
+      tags: ['admin'],
+      summary: `${action} for a worker who answers by phone, without photos (ADMIN, audit logged)`,
+      security: bearer,
+      request: {
+        params: bookingParams,
+        body: {
+          content: json(
+            action === 'COMPLETE' ? adminCompleteBookingBodySchema : emptyBookingActionBodySchema,
+          ),
+        },
+      },
+      responses: { 200: ok('The booking', bookingSchema), ...errors(400, 401, 403, 404, 409) },
+    });
+  }
+
+  // Booking status changes (rules: booking-transitions.ts; 409 BOOKING_STATUS_CONFLICT otherwise)
   registry.registerPath({
     method: 'post',
     path: '/bookings/{id}/cancel',
@@ -1472,6 +1516,22 @@ export function buildOpenApiDocument(): OpenApiDocument {
     security: bearer,
     request: { params: z.object({ id: idSchema }) },
     responses: { 200: ok('The order', adminOrderDetailSchema), ...errors(400, 401, 403, 404) },
+  });
+  registry.registerPath({
+    method: 'patch',
+    path: '/admin/orders/{id}',
+    tags: ['admin'],
+    summary:
+      'Correct the phone, place or note while open, quantities while PLACED and cash (ADMIN, audit logged)',
+    security: bearer,
+    request: {
+      params: z.object({ id: idSchema }),
+      body: { content: json(adminUpdateOrderBodySchema) },
+    },
+    responses: {
+      200: ok('The order', adminOrderDetailSchema),
+      ...errors(400, 401, 403, 404, 409),
+    },
   });
   for (const action of ORDER_ACTIONS) {
     registry.registerPath({

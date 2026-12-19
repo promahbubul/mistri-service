@@ -282,4 +282,52 @@ describe.skipIf(!testDatabaseUrl)('admin shop orders (integration)', () => {
     expect(missing.status).toBe(404);
     expect(missing.body.error.code).toBe('ORDER_NOT_FOUND');
   });
+
+  describe('PATCH /admin/orders/:id', () => {
+    const edit = (id: string, body: object, auth = admin.auth) =>
+      request(app).patch(`/api/v1/admin/orders/${id}`).set('Authorization', auth).send(body);
+
+    it('changes the phone and the quantity of a cash order, and counts the total again', async () => {
+      const order = await placeOrder('cash-pickup', 2);
+      const res = await edit(order.id, {
+        phone: '01700007997',
+        items: [{ productId, quantity: 5 }],
+      });
+      expect(res.status).toBe(200);
+      expect(res.body.data).toMatchObject({
+        phone: '+8801700007997',
+        subtotal: PRICE * 5,
+        total: PRICE * 5,
+        items: [{ quantity: 5, lineTotal: PRICE * 5 }],
+      });
+      expect(res.body.data.history.at(-1)).toMatchObject({
+        fromStatus: 'PLACED',
+        toStatus: 'PLACED',
+      });
+      const log = await prisma.auditLog.findFirstOrThrow({ where: { action: 'ORDER_UPDATED' } });
+      expect(log.before).toMatchObject({ items: { [productId]: 2 } });
+    });
+
+    it('keeps the quantities of a wallet order, but corrects its address', async () => {
+      const order = await placeOrder('bkash-home');
+      const items = [{ productId, quantity: 1 }];
+      expect((await edit(order.id, { items })).status).toBe(409);
+      const res = await edit(order.id, { address: 'নতুন ঠিকানা, পরীক্ষা' });
+      expect(res.body.data).toMatchObject({
+        address: 'নতুন ঠিকানা, পরীক্ষা',
+        total: PRICE * 2 + FEE,
+      });
+    });
+
+    it('refuses a new product, a pickup address, a closed order and a customer', async () => {
+      const order = await placeOrder('cash-pickup');
+      const stranger = [{ productId: randomUUID(), quantity: 1 }];
+      expect((await edit(order.id, { items: stranger })).status).toBe(400);
+      expect((await edit(order.id, {})).status).toBe(400);
+      expect((await edit(order.id, { address: 'নতুন ঠিকানা' })).status).toBe(409);
+      expect((await edit(order.id, { note: 'x' }, customer.auth)).status).toBe(403);
+      expect((await act(order.id, 'cancel', { reason: 'পরীক্ষা' })).status).toBe(200);
+      expect((await edit(order.id, { phone: '01700007996' })).status).toBe(409);
+    });
+  });
 });

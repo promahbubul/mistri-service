@@ -14,14 +14,12 @@
 import { z } from 'zod';
 
 import { BOOKING_ACTIONS, type BookingAction } from './booking-transitions';
-import { BOOKING_MAX_PHOTOS } from './bookings';
+import { BOOKING_MAX_FINAL_AMOUNT, BOOKING_MAX_PHOTOS } from './bookings';
 import { idSchema, poishaSchema } from './common';
 import { customerPaymentMethodSchema } from './payments';
 import { uploadKeySchema } from './uploads';
 import { workerCardSchema } from './workers';
 
-/** ৳5,00,000 for one job: a typo guard, not a business rule. */
-export const BOOKING_MAX_FINAL_AMOUNT = 500_000 * 100;
 /**
  * How long a job is assumed to take when checking clashes. Two bookings for one worker clash
  * when their start times are closer than this.
@@ -90,6 +88,13 @@ export const completeBookingBodySchema = z
   })
   .meta({ id: 'CompleteBookingBody' });
 
+/** Admin for the worker: POST /admin/bookings/:id/complete, the bill without photos. */
+export const adminCompleteBookingBodySchema = completeBookingBodySchema
+  .pick({ finalAmount: true, note: true })
+  .meta({ id: 'AdminCompleteBookingBody' });
+export type AdminCompleteBookingBody = z.input<typeof adminCompleteBookingBodySchema>;
+export type AdminCompleteBookingData = z.output<typeof adminCompleteBookingBodySchema>;
+
 /** Customer (or admin on their behalf): how the customer paid the worker. */
 export const confirmBookingBodySchema = z
   .object({ paymentMethod: customerPaymentMethodSchema })
@@ -131,6 +136,15 @@ const ADMIN_ONLY_ACTIONS: readonly BookingAction[] = ['ASSIGN', 'UNASSIGN', 'RES
 export function bookingActionPath(action: BookingAction, bookingId = ':id'): string {
   const base = ADMIN_ONLY_ACTIONS.includes(action) ? '/admin/bookings' : '/bookings';
   return `${base}/${bookingId}/${action.toLowerCase()}`;
+}
+
+/** The worker's steps the admin may take for them: their own routes, without photos. */
+export const ON_BEHALF_ACTIONS = ['ACCEPT', 'START', 'COMPLETE'] as const;
+export type OnBehalfAction = (typeof ON_BEHALF_ACTIONS)[number];
+
+/** Route of a step taken for the worker, e.g. /admin/bookings/:id/accept. */
+export function onBehalfActionPath(action: OnBehalfAction, bookingId = ':id'): string {
+  return `/admin/bookings/${bookingId}/${action.toLowerCase()}`;
 }
 
 export const BOOKING_ACTION_PATHS = Object.fromEntries(

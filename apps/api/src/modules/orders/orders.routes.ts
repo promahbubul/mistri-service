@@ -3,6 +3,7 @@ import {
   ORDER_ACTIONS,
   ORDER_ACTION_ROUTES,
   adminListOrdersQuerySchema,
+  adminUpdateOrderBodySchema,
   orderNoteBodySchema,
   reviewOrderPaymentBodySchema,
   cancelOrderBodySchema,
@@ -53,6 +54,11 @@ export function adminOrderRoutes(
   router.use(authenticate(), authorize(...STAFF_ROLES));
   router.get('/', validate({ query: adminListOrdersQuerySchema }), controller.list);
   router.get('/:id', validate({ params: idParams }), controller.get);
+  router.patch(
+    '/:id',
+    validate({ params: idParams, body: adminUpdateOrderBodySchema }),
+    controller.update,
+  );
   // One route per action (ORDER_ACTION_ROUTES); who may take which is in shop.ts (409 otherwise).
   for (const action of ORDER_ACTIONS) {
     router.post(

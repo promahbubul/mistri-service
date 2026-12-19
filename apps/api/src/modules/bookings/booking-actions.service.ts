@@ -6,8 +6,12 @@ import {
   areaWithDescendants,
   calculateCommission,
   canTransition,
+  editableBookingFields,
   effectiveCommissionRate,
+  formatTaka,
   schedulesClash,
+  staffScheduleProblem,
+  type AdminUpdateBookingData,
   type Area,
   type AssignCandidate,
   type AssignCandidatesQuery,
@@ -100,6 +104,26 @@ async function lockBusyBookings(
     WHERE worker_id = ${workerId} AND id <> ${exceptBookingId}
       AND status IN (${Prisma.join([...BUSY_STATUSES])})
     FOR UPDATE`;
+}
+
+/** WORKER_SCHEDULE_CLASH (409) when the worker has another job too close to `scheduledAt`. */
+async function assertNoClash(
+  tx: Prisma.TransactionClient,
+  workerId: string,
+  bookingId: string,
+  scheduledAt: Date,
+  path: string,
+): Promise<void> {
+  const clashes = (await lockBusyBookings(tx, workerId, bookingId)).filter((other) =>
+    schedulesClash(other.scheduledAt, scheduledAt),
+  );
+  if (clashes.length === 0) return;
+  throw new AppError(
+    409,
+    'WORKER_SCHEDULE_CLASH',
+    'এই সময়ে মিস্ত্রীর আরেকটা কাজ আছে',
+    clashes.map((other) => ({ path, message: other.bookingNo })),
+  );
 }
 
 /** Areas that cover `areaId`: itself, the areas inside it and the areas it lies in. */
@@ -204,8 +228,24 @@ export function createBookingActionsService({
 
       const next = canTransition(booking.status, action, auth.role);
       if (!next) throw statusConflict(booking.status);
-      if (options.requireApprovedWorker && myWorker?.status !== 'APPROVED') {
-        throw new AppError(403, 'WORKER_NOT_APPROVED', 'আপনার মিস্ত্রী অ্যাকাউন্ট এখন চালু নেই');
+      if (options.requireApprovedWorker) {
+        // The admin takes the step for the booking's worker, who must be approved all the same.
+        const worker =
+          isStaff(auth.role) && booking.workerId
+            ? await tx.worker.findUnique({
+                where: { id: booking.workerId },
+                select: { status: true },
+              })
+            : myWorker;
+        if (worker?.status !== 'APPROVED') {
+          throw new AppError(
+            403,
+            'WORKER_NOT_APPROVED',
+            isStaff(auth.role)
+              ? 'এই মিস্ত্রীর অ্যাকাউন্ট এখন চালু নেই'
+              : 'আপনার মিস্ত্রী অ্যাকাউন্ট এখন চালু নেই',
+          );
+        }
       }
 
       const at = now();
@@ -458,23 +498,119 @@ export function createBookingActionsService({
               { path: 'body.workerId', message: 'এই মিস্ত্রীকে এই কাজ দেওয়া যাবে না' },
             ]);
           }
-          const clashes = (await lockBusyBookings(tx, workerId, booking.id)).filter((other) =>
-            schedulesClash(other.scheduledAt, booking.scheduledAt),
-          );
-          if (clashes.length > 0) {
-            throw new AppError(
-              409,
-              'WORKER_SCHEDULE_CLASH',
-              'এই সময়ে মিস্ত্রীর আরেকটা কাজ আছে',
-              clashes.map((other) => ({ path: 'body.workerId', message: other.bookingNo })),
-            );
-          }
+          await assertNoClash(tx, workerId, booking.id, booking.scheduledAt, 'body.workerId');
           return { workerId, assignedAt: at, acceptedAt: null };
         },
       });
     },
 
-    /** POST /bookings/:id/accept (assigned worker). */
+    /**
+     * PATCH /admin/bookings/:id: correct the place, the work, the time or the bill, as far as
+     * `editableBookingFields` allows. The timeline gets a row with the same status and a note of
+     * what changed; the old and new values go to audit_logs.
+     */
+    async update(
+      auth: AuthContext,
+      bookingId: string,
+      body: AdminUpdateBookingData,
+      meta: RequestMeta,
+    ): Promise<Booking> {
+      const invalid = (path: string, message: string) =>
+        new AppError(400, 'VALIDATION_ERROR', 'দেওয়া তথ্য সঠিক নয়', [{ path, message }]);
+      if (body.areaId !== undefined) {
+        const area = await prisma.area.findFirst({
+          where: { id: body.areaId, isActive: true },
+          select: { id: true },
+        });
+        if (!area) throw invalid('body.areaId', 'এই এলাকা পাওয়া যায়নি');
+      }
+      await prisma.$transaction(async (tx) => {
+        const booking = await lockBooking(tx, bookingId);
+        if (!booking) throw bookingNotFound();
+        const may = editableBookingFields(booking.status);
+        const { areaId, address, description, finalAmount } = body;
+        const details = [areaId, address, description].some((value) => value !== undefined);
+        if (
+          (details && !may.details) ||
+          (body.scheduledAt !== undefined && !may.scheduledAt) ||
+          (finalAmount !== undefined && !may.finalAmount)
+        ) {
+          throw statusConflict(booking.status);
+        }
+
+        const old = await tx.booking.findUniqueOrThrow({
+          where: { id: booking.id },
+          select: {
+            areaId: true,
+            address: true,
+            description: true,
+            scheduledAt: true,
+            finalAmount: true,
+          },
+        });
+        const at = now();
+        const scheduledAt = body.scheduledAt ? new Date(body.scheduledAt) : undefined;
+        const moved =
+          scheduledAt !== undefined && scheduledAt.getTime() !== old.scheduledAt.getTime();
+        if (scheduledAt && moved) {
+          const problem = staffScheduleProblem(scheduledAt, at);
+          if (problem) throw invalid('body.scheduledAt', problem);
+          if (booking.workerId) {
+            await tx.$queryRaw`SELECT id FROM workers WHERE id = ${booking.workerId} FOR UPDATE`;
+            await assertNoClash(tx, booking.workerId, booking.id, scheduledAt, 'body.scheduledAt');
+          }
+        }
+
+        const changed = [
+          ...(moved ? ['সময়'] : []),
+          ...(areaId !== undefined && areaId !== old.areaId ? ['এলাকা'] : []),
+          ...(address !== undefined && address !== old.address ? ['ঠিকানা'] : []),
+          ...(description !== undefined && description !== old.description ? ['কাজের বিবরণ'] : []),
+          ...(finalAmount !== undefined && finalAmount !== old.finalAmount
+            ? [`বিল (${formatTaka(old.finalAmount ?? 0)} থেকে ${formatTaka(finalAmount)})`]
+            : []),
+        ];
+        if (changed.length === 0) return;
+
+        const data = {
+          areaId: areaId ?? old.areaId,
+          address: address ?? old.address,
+          description: description ?? old.description,
+          scheduledAt: scheduledAt ?? old.scheduledAt,
+          finalAmount: finalAmount ?? old.finalAmount,
+        };
+        await tx.booking.update({
+          where: { id: booking.id },
+          // The map pin belongs to the old address.
+          data: { ...data, ...(data.address === old.address ? {} : { lat: null, lng: null }) },
+        });
+        await tx.bookingStatusLog.create({
+          data: {
+            bookingId: booking.id,
+            fromStatus: booking.status,
+            toStatus: booking.status,
+            changedById: auth.userId,
+            note: `অফিস থেকে বদলানো হয়েছে: ${changed.join(', ')}`,
+            createdAt: at,
+          },
+        });
+        await tx.auditLog.create({
+          data: {
+            actorId: auth.userId,
+            action: 'BOOKING_UPDATED',
+            entity: 'Booking',
+            entityId: booking.id,
+            before: { ...old, scheduledAt: old.scheduledAt.toISOString() },
+            after: { ...data, scheduledAt: data.scheduledAt.toISOString() },
+            ip: meta.ip,
+            userAgent: meta.userAgent,
+          },
+        });
+      });
+      return bookings.get(auth, bookingId);
+    },
+
+    /** POST /bookings/:id/accept (assigned worker, or the admin for them under /admin). */
     accept(auth: AuthContext, bookingId: string, meta: RequestMeta) {
       return act(auth, bookingId, 'ACCEPT', meta, {
         requireApprovedWorker: true,

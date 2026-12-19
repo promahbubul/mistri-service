@@ -28,6 +28,8 @@ import {
 import { uploadKeySchema } from './uploads.ts';
 
 export const BOOKING_MAX_PHOTOS = 5;
+/** ৳5,00,000 for one job: a typo guard, not a business rule. */
+export const BOOKING_MAX_FINAL_AMOUNT = 500_000 * 100;
 export const BOOKING_ADDRESS_MIN_LENGTH = 5;
 export const BOOKING_ADDRESS_MAX_LENGTH = 500;
 export const BOOKING_DESCRIPTION_MIN_LENGTH = 10;
@@ -74,6 +76,18 @@ export function scheduleProblem(scheduledAt: Date | string, now: Date): Schedule
 
 export function isSchedulable(scheduledAt: Date | string, now: Date): boolean {
   return scheduleProblem(scheduledAt, now) === null;
+}
+
+/** A booking taken by phone may be for right now; a few minutes pass while the admin types. */
+export const STAFF_SCHEDULE_GRACE_MINUTES = 15;
+export const STAFF_TOO_SOON_MESSAGE = 'পার হয়ে যাওয়া সময় দেওয়া যাবে না';
+
+/** Like scheduleProblem(), for the admin: no lead time, but not in the past either. */
+export function staffScheduleProblem(scheduledAt: Date | string, now: Date): string | null {
+  const at = new Date(scheduledAt).getTime();
+  if (at < now.getTime() - STAFF_SCHEDULE_GRACE_MINUTES * 60_000) return STAFF_TOO_SOON_MESSAGE;
+  const problem = scheduleProblem(scheduledAt, now);
+  return problem && problem !== 'TOO_SOON' ? SCHEDULE_PROBLEM_MESSAGES[problem] : null;
 }
 
 // ── Contact visibility ──────────────────────────────────────────────────
@@ -137,6 +151,49 @@ export const createBookingBodySchema = z
   .meta({ id: 'CreateBookingBody' });
 export type CreateBookingBody = z.input<typeof createBookingBodySchema>;
 export type CreateBookingData = z.output<typeof createBookingBodySchema>;
+
+// ── POST /admin/bookings, PATCH /admin/bookings/:id ─────────────────────
+
+/** A booking the admin takes by phone for an existing customer; no photos. */
+export const adminCreateBookingBodySchema = createBookingBodySchema
+  .omit({ mediaKeys: true })
+  .extend({ customerId: idSchema })
+  .meta({ id: 'AdminCreateBookingBody' });
+export type AdminCreateBookingBody = z.input<typeof adminCreateBookingBodySchema>;
+export type AdminCreateBookingData = z.output<typeof adminCreateBookingBodySchema>;
+
+export interface EditableBookingFields {
+  /** areaId, address, description */
+  details: boolean;
+  scheduledAt: boolean;
+  finalAmount: boolean;
+}
+
+/**
+ * What the admin may correct: the place and the work until the job is closed, the time until the
+ * work starts, the bill between COMPLETE and CONFIRM (afterwards the commission is counted).
+ */
+export function editableBookingFields(status: BookingStatus): EditableBookingFields {
+  return {
+    details: status !== 'CONFIRMED' && status !== 'CANCELLED',
+    scheduledAt: status === 'PENDING' || status === 'ASSIGNED' || status === 'ACCEPTED',
+    finalAmount: status === 'COMPLETED' || status === 'DISPUTED',
+  };
+}
+
+export const adminUpdateBookingBodySchema = createBookingBodySchema
+  .pick({ areaId: true, address: true, description: true, scheduledAt: true })
+  .partial()
+  .extend({
+    finalAmount: poishaSchema
+      .refine((value) => value > 0, 'মোট বিল লিখুন')
+      .refine((value) => value <= BOOKING_MAX_FINAL_AMOUNT, 'বিলের পরিমাণ ঠিক আছে কিনা দেখুন')
+      .optional(),
+  })
+  .refine((body) => Object.values(body).some((value) => value !== undefined), 'কিছু একটা বদলান')
+  .meta({ id: 'AdminUpdateBookingBody', description: 'See editableBookingFields().' });
+export type AdminUpdateBookingBody = z.input<typeof adminUpdateBookingBodySchema>;
+export type AdminUpdateBookingData = z.output<typeof adminUpdateBookingBodySchema>;
 
 // ── Responses ───────────────────────────────────────────────────────────
 

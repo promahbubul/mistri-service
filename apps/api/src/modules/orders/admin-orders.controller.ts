@@ -1,5 +1,6 @@
 import type {
   AdminListOrdersQuery,
+  AdminUpdateOrderData,
   OrderAction,
   ReviewOrderPaymentBody,
 } from '../../contracts/index.ts';
@@ -33,6 +34,16 @@ export function createAdminOrdersController(service: AdminOrdersService) {
       res.json({ data });
     };
 
+  const update: RequestHandler = async (req, res) => {
+    const data = await service.update(
+      requireAuth(req).userId,
+      String(req.params.id),
+      req.body as AdminUpdateOrderData,
+      requestMeta(req),
+    );
+    res.json({ data });
+  };
+
   const reviewPayment: RequestHandler = async (req, res) => {
     const data = await service.reviewPayment(
       requireAuth(req).userId,
@@ -43,7 +54,7 @@ export function createAdminOrdersController(service: AdminOrdersService) {
     res.json({ data });
   };
 
-  return { list, get, act, reviewPayment };
+  return { list, get, update, act, reviewPayment };
 }
 
 export type AdminOrdersController = ReturnType<typeof createAdminOrdersController>;

@@ -5,7 +5,8 @@
  *
  * NOT checked here (apps/api must check them in the service, inside the transaction):
  * - ownership: a WORKER acts only on bookings assigned to them, a CUSTOMER only on their own
- * - START needs BEFORE photos; COMPLETE needs finalAmount and AFTER photos
+ * - START needs BEFORE photos; COMPLETE needs finalAmount and AFTER photos (photos only from
+ *   the worker; the admin acting for them sends none)
  * - CANCEL, REJECT, UNASSIGN and DISPUTE need a reason
  * - every change writes booking_status_logs (+ audit_logs for admin actions)
  */
@@ -38,12 +39,13 @@ export interface BookingTransition {
 /** The whole state machine. Anything not listed here is refused. */
 export const BOOKING_TRANSITIONS: readonly BookingTransition[] = [
   { action: 'ASSIGN', from: ['PENDING'], to: 'ASSIGNED', roles: ['ADMIN'] },
-  { action: 'ACCEPT', from: ['ASSIGNED'], to: 'ACCEPTED', roles: ['WORKER'] },
+  // ACCEPT, START and COMPLETE by the admin: for a worker who answers by phone, not in the app.
+  { action: 'ACCEPT', from: ['ASSIGNED'], to: 'ACCEPTED', roles: ['WORKER', 'ADMIN'] },
   { action: 'REJECT', from: ['ASSIGNED'], to: 'PENDING', roles: ['WORKER'] },
   // A worker who can no longer come calls the admin; they never cancel silently.
   { action: 'UNASSIGN', from: ['ASSIGNED', 'ACCEPTED'], to: 'PENDING', roles: ['ADMIN'] },
-  { action: 'START', from: ['ACCEPTED'], to: 'IN_PROGRESS', roles: ['WORKER'] },
-  { action: 'COMPLETE', from: ['IN_PROGRESS'], to: 'COMPLETED', roles: ['WORKER'] },
+  { action: 'START', from: ['ACCEPTED'], to: 'IN_PROGRESS', roles: ['WORKER', 'ADMIN'] },
+  { action: 'COMPLETE', from: ['IN_PROGRESS'], to: 'COMPLETED', roles: ['WORKER', 'ADMIN'] },
   // Admin can confirm after talking to a customer who never opens the app.
   { action: 'CONFIRM', from: ['COMPLETED'], to: 'CONFIRMED', roles: ['CUSTOMER', 'ADMIN'] },
   { action: 'DISPUTE', from: ['COMPLETED'], to: 'DISPUTED', roles: ['CUSTOMER'] },
