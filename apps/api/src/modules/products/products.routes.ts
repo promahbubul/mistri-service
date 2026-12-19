@@ -53,6 +53,13 @@ export function adminProductRoutes(
     validate({ params: idParams, body: updateProductBodySchema }),
     controller.update,
   );
+  router.delete(
+    '/products/:id',
+    authenticate(),
+    authorize(...STAFF_ROLES),
+    validate({ params: idParams }),
+    controller.remove,
+  );
   router.patch(
     '/shop/settings',
     authenticate(),

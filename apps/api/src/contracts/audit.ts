@@ -48,8 +48,10 @@ export type AuditAction =
   | 'USER_PASSWORD_RESET_OTP'
   | 'SKILL_CREATED'
   | 'SKILL_UPDATED'
+  | 'SKILL_DELETED'
   | 'AREA_CREATED'
   | 'AREA_UPDATED'
+  | 'AREA_DELETED'
   | 'WORKER_APPLIED'
   | 'WORKER_REAPPLIED'
   | WorkerAuditAction
@@ -74,9 +76,13 @@ export type AuditAction =
   | 'ACCESS_BLOCK_CREATED'
   | 'ACCESS_BLOCK_REMOVED'
   | 'REVIEW_CREATED'
+  | 'REVIEW_HIDDEN'
+  | 'REVIEW_SHOWN'
+  | 'NOTIFICATION_SENT'
   | 'COMPLAINT_STATUS_CHANGED'
   | 'PRODUCT_CREATED'
   | 'PRODUCT_UPDATED'
+  | 'PRODUCT_DELETED'
   | OrderAuditAction
   | 'ORDER_UPDATED'
   | 'ORDER_PAYMENT_VERIFIED'
@@ -88,8 +94,10 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   USER_PASSWORD_RESET_OTP: 'পাসওয়ার্ড রিসেট (OTP)',
   SKILL_CREATED: 'বিভাগ যোগ',
   SKILL_UPDATED: 'বিভাগ বদল',
+  SKILL_DELETED: 'বিভাগ মোছা',
   AREA_CREATED: 'এলাকা যোগ',
   AREA_UPDATED: 'এলাকা বদল',
+  AREA_DELETED: 'এলাকা মোছা',
   WORKER_APPLIED: 'মিস্ত্রীর আবেদন',
   WORKER_REAPPLIED: 'মিস্ত্রীর আবার আবেদন',
   WORKER_APPROVE: 'মিস্ত্রী অনুমোদন',
@@ -128,9 +136,13 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   ACCESS_BLOCK_CREATED: 'ব্লক যোগ',
   ACCESS_BLOCK_REMOVED: 'ব্লক তোলা',
   REVIEW_CREATED: 'রিভিউ',
+  REVIEW_HIDDEN: 'রিভিউ লুকানো',
+  REVIEW_SHOWN: 'রিভিউ আবার দেখানো',
+  NOTIFICATION_SENT: 'সবাইকে নোটিশ',
   COMPLAINT_STATUS_CHANGED: 'অভিযোগের অবস্থা বদল',
   PRODUCT_CREATED: 'পণ্য যোগ',
   PRODUCT_UPDATED: 'পণ্য বদল',
+  PRODUCT_DELETED: 'পণ্য মোছা',
   ORDER_CONFIRM: 'অর্ডার নিশ্চিত',
   ORDER_MARK_READY: 'অর্ডার প্রস্তুত',
   ORDER_DISPATCH: 'অর্ডার পাঠানো',

@@ -169,6 +169,7 @@ export function createWorkerSearchService({ prisma, storage }: WorkerSearchServi
         prisma.review.findMany({
           where: {
             workerId: worker.id,
+            hiddenAt: null,
             ...(cursor && at
               ? { OR: [{ createdAt: { lt: at } }, { createdAt: at, id: { lt: cursor.id } }] }
               : {}),
@@ -179,7 +180,7 @@ export function createWorkerSearchService({ prisma, storage }: WorkerSearchServi
         }),
         prisma.review.groupBy({
           by: ['rating'],
-          where: { workerId: worker.id },
+          where: { workerId: worker.id, hiddenAt: null },
           _count: { _all: true },
         }),
       ]);

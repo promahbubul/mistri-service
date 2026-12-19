@@ -204,6 +204,16 @@ export function createComplaintsService({ prisma, notifier }: ComplaintsServiceD
       }
       if (query.from) and.push({ createdAt: { gte: new Date(query.from) } });
       if (query.to) and.push({ createdAt: { lt: new Date(query.to) } });
+      if (query.q) {
+        const person = { OR: [{ name: { contains: query.q } }, { phone: { contains: query.q } }] };
+        and.push({
+          OR: [
+            { booking: { bookingNo: { contains: query.q.toUpperCase() } } },
+            { raisedBy: person },
+            { againstUser: person },
+          ],
+        });
+      }
       const rows = await prisma.complaint.findMany({
         where: { AND: and },
         include: complaintInclude,

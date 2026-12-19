@@ -74,6 +74,42 @@ describe.skipIf(!testDatabaseUrl)('notifications and push tokens (integration)',
     admin = await createUser('ADMIN', 'অ্যাডমিন');
   });
 
+  describe('POST /admin/notifications', () => {
+    const body = { audience: 'WORKER', title: 'অফিস বন্ধ', message: 'শুক্রবার অফিস বন্ধ থাকবে।' };
+    const send = (auth: string, data: object) =>
+      request(app).post('/api/v1/admin/notifications').set('Authorization', auth).send(data);
+
+    it('reaches every active user of the audience, and is audited', async () => {
+      const toWorkers = await send(admin.auth, body);
+      expect(toWorkers.status).toBe(201);
+      expect(toWorkers.body.data).toEqual({ recipients: 1 });
+      const mine = await request(app).get('/api/v1/notifications').set('Authorization', bob.auth);
+      expect(mine.body.data).toMatchObject([
+        { type: 'ANNOUNCEMENT', title: body.title, body: body.message, data: null },
+      ]);
+
+      await prisma.user.update({ where: { id: bob.id }, data: { status: 'BLOCKED' } });
+      const toAll = await send(admin.auth, { ...body, audience: 'ALL' });
+      expect(toAll.body.data).toEqual({ recipients: 1 });
+      const log = await prisma.auditLog.findFirstOrThrow({
+        where: { action: 'NOTIFICATION_SENT', entityId: 'ALL' },
+      });
+      expect(log.after).toMatchObject({ recipients: 1, title: body.title });
+    });
+
+    it('needs a text and an admin', async () => {
+      expect((await send(admin.auth, { ...body, message: ' ' })).status).toBe(400);
+      expect((await send(admin.auth, { ...body, audience: 'ADMIN' })).status).toBe(400);
+      expect((await send(alice.auth, body)).status).toBe(403);
+      await prisma.user.update({ where: { id: admin.id }, data: { role: 'MANAGER' } });
+      const { token } = await signAccessToken(
+        { userId: admin.id, role: 'MANAGER' },
+        testEnv.JWT_ACCESS_SECRET,
+      );
+      expect((await send(`Bearer ${token}`, body)).status).toBe(403);
+    });
+  });
+
   describe('GET /notifications', () => {
     it('lists only my notifications, newest first, with cursor and unread count', async () => {
       const base = Date.now();

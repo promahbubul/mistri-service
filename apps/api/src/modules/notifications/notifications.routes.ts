@@ -3,11 +3,12 @@ import {
   listNotificationsQuerySchema,
   pushTokenParamsSchema,
   registerPushTokenBodySchema,
+  sendAnnouncementBodySchema,
 } from '../../contracts/index.ts';
 import { Router } from 'express';
 import { z } from 'zod';
 
-import type { Authenticate } from '../../middlewares/authenticate.ts';
+import { authorize, type Authenticate } from '../../middlewares/authenticate.ts';
 import { validate } from '../../middlewares/validate.ts';
 
 import type { NotificationsController } from './notifications.controller.ts';
@@ -31,6 +32,14 @@ export function notificationRoutes(
     authenticate(),
     validate({ params: z.object({ id: idSchema }) }),
     controller.markRead,
+  );
+  // To everyone at once and without a way back, so not for a MANAGER.
+  router.post(
+    '/admin/notifications',
+    authenticate(),
+    authorize('ADMIN'),
+    validate({ body: sendAnnouncementBodySchema }),
+    controller.announce,
   );
   router.post(
     '/push-tokens',

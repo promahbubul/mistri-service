@@ -1,7 +1,12 @@
-import type { ListNotificationsQuery, RegisterPushTokenBody } from '../../contracts/index.ts';
+import type {
+  ListNotificationsQuery,
+  RegisterPushTokenBody,
+  SendAnnouncementBody,
+} from '../../contracts/index.ts';
 import type { RequestHandler } from 'express';
 
 import { requireAuth } from '../../middlewares/authenticate.ts';
+import { requestMeta } from '../../shared/request-meta.ts';
 
 import type { NotificationsService } from './notifications.service.ts';
 
@@ -24,6 +29,15 @@ export function createNotificationsController(service: NotificationsService) {
     res.json({ data: await service.markAllRead(requireAuth(req).userId) });
   };
 
+  const announce: RequestHandler = async (req, res) => {
+    const data = await service.announce(
+      requireAuth(req).userId,
+      req.body as SendAnnouncementBody,
+      requestMeta(req),
+    );
+    res.status(201).json({ data });
+  };
+
   const registerPushToken: RequestHandler = async (req, res) => {
     await service.registerPushToken(requireAuth(req).userId, req.body as RegisterPushTokenBody);
     res.status(204).end();
@@ -34,7 +48,15 @@ export function createNotificationsController(service: NotificationsService) {
     res.status(204).end();
   };
 
-  return { list, unreadCount, markRead, markAllRead, registerPushToken, removePushToken };
+  return {
+    list,
+    unreadCount,
+    markRead,
+    markAllRead,
+    announce,
+    registerPushToken,
+    removePushToken,
+  };
 }
 
 export type NotificationsController = ReturnType<typeof createNotificationsController>;

@@ -30,7 +30,7 @@ describe.skipIf(!testDatabaseUrl)('POST /bookings/:id/review (integration)', () 
   let workerId: string;
   let counter = 0;
 
-  async function createUser(role: 'CUSTOMER' | 'WORKER', name: string) {
+  async function createUser(role: 'CUSTOMER' | 'WORKER' | 'MANAGER', name: string) {
     counter += 1;
     // Made-up test numbers (AGENTS.md hard rule 3).
     const phone = `+8801700000${String(700 + counter)}`;
@@ -163,5 +163,44 @@ describe.skipIf(!testDatabaseUrl)('POST /bookings/:id/review (integration)', () 
     expect(
       (await request(app).post(`/api/v1/bookings/${booking.id}/review`).send({ rating: 5 })).status,
     ).toBe(401);
+  });
+
+  it('lets the staff hide a review, which leaves the public list and the rating', async () => {
+    const manager = await createUser('MANAGER', 'ম্যানেজার');
+    const good = await createBooking();
+    await review(alice.auth, good.id, { rating: 5 });
+    const rude = await createBooking();
+    const { id } = (await review(alice.auth, rude.id, { rating: 1, comment: 'খারাপ কথা' })).body
+      .data as { id: string };
+    const set = (auth: string, hidden: unknown) =>
+      request(app).patch(`/api/v1/admin/reviews/${id}`).set('Authorization', auth).send({ hidden });
+    const rating = async () => {
+      const row = await prisma.worker.findUniqueOrThrow({ where: { id: workerId } });
+      return [row.avgRating.toNumber(), row.ratingCount];
+    };
+    expect(await rating()).toEqual([3, 2]);
+
+    const hidden = await set(manager.auth, true);
+    expect(hidden.status).toBe(200);
+    expect(hidden.body.data.hiddenAt).not.toBeNull();
+    expect(await rating()).toEqual([5, 1]);
+    const listed = await request(app).get(`/api/v1/workers/${workerId}/reviews`);
+    expect(listed.body.data).toHaveLength(1);
+    expect(listed.body.meta.breakdown['1']).toBe(0);
+
+    const list = (query: string) =>
+      request(app).get(`/api/v1/admin/reviews${query}`).set('Authorization', manager.auth);
+    expect((await list('?hidden=true')).body.data).toMatchObject([
+      { id, bookingNo: rude.bookingNo, worker: { name: 'করিম উদ্দিন' } },
+    ]);
+    expect((await list('?rating=5')).body.data).toHaveLength(1);
+
+    // Twice is not an error and not a second audit row.
+    expect((await set(manager.auth, true)).status).toBe(200);
+    expect(await prisma.auditLog.count({ where: { action: 'REVIEW_HIDDEN' } })).toBe(1);
+    expect((await set(manager.auth, false)).body.data.hiddenAt).toBeNull();
+    expect(await rating()).toEqual([3, 2]);
+    expect((await set(alice.auth, true)).status).toBe(403);
+    expect((await set(manager.auth, 'yes')).status).toBe(400);
   });
 });

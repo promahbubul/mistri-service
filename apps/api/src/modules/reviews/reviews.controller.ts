@@ -1,4 +1,8 @@
-import type { CreateReviewData } from '../../contracts/index.ts';
+import type {
+  AdminListReviewsQuery,
+  AdminUpdateReviewBody,
+  CreateReviewData,
+} from '../../contracts/index.ts';
 import type { RequestHandler } from 'express';
 
 import { requireAuth } from '../../middlewares/authenticate.ts';
@@ -17,7 +21,21 @@ export function createReviewsController(service: ReviewsService) {
     res.status(201).json({ data });
   };
 
-  return { create };
+  const adminList: RequestHandler = async (req, res) => {
+    res.json(await service.adminList(req.query as unknown as AdminListReviewsQuery));
+  };
+
+  const setHidden: RequestHandler = async (req, res) => {
+    const data = await service.setHidden(
+      requireAuth(req).userId,
+      String(req.params.id),
+      (req.body as AdminUpdateReviewBody).hidden,
+      requestMeta(req),
+    );
+    res.json({ data });
+  };
+
+  return { create, adminList, setHidden };
 }
 
 export type ReviewsController = ReturnType<typeof createReviewsController>;

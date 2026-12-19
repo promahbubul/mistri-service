@@ -254,6 +254,40 @@ describe.skipIf(!testDatabaseUrl)('catalog (integration, TEST_DATABASE_URL)', ()
     });
   });
 
+  it('deletes an unused skill or area, and keeps one that is used', async () => {
+    const remove = (path: string, auth = adminAuth) =>
+      request(app).delete(`/api/v1/admin${path}`).set('Authorization', auth);
+    const town = (await createArea({ nameBn: `পৌরসভা ${TAG}`, type: 'MUNICIPALITY' })).body
+      .data as {
+      id: number;
+    };
+    const ward = (await createArea({ nameBn: `ওয়ার্ড ${TAG}`, type: 'WARD', parentId: town.id }))
+      .body.data as { id: number };
+    // It still has a ward inside.
+    expect((await remove(`/areas/${town.id}`)).status).toBe(409);
+    expect((await remove(`/areas/${ward.id}`, customerAuth)).status).toBe(403);
+    expect((await remove(`/areas/${ward.id}`)).status).toBe(204);
+    expect((await remove(`/areas/${ward.id}`)).status).toBe(404);
+    expect((await remove(`/areas/${town.id}`)).status).toBe(204);
+
+    const skill = await prisma.skill.create({
+      data: { slug: `del-${TAG}`, nameBn: 'মোছার বিভাগ', nameEn: 'Delete' },
+    });
+    const product = await prisma.product.create({
+      data: {
+        nameBn: `পণ্য ${TAG}`,
+        price: 100,
+        unit: 'PIECE',
+        stock: 1,
+        skills: { create: [{ skillId: skill.id }] },
+      },
+    });
+    expect((await remove(`/skills/${skill.id}`)).status).toBe(409);
+    await prisma.product.delete({ where: { id: product.id } });
+    expect((await remove(`/skills/${skill.id}`)).status).toBe(204);
+    expect(await prisma.auditLog.count({ where: { action: 'SKILL_DELETED' } })).toBe(1);
+  });
+
   it('returns 401 without a token and 403 for a non-admin', async () => {
     expect((await request(app).get('/api/v1/admin/skills')).status).toBe(401);
     const res = await request(app).post('/api/v1/admin/areas').set('Authorization', customerAuth);

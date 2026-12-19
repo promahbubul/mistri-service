@@ -79,6 +79,8 @@ export const NOTIFICATION_TYPES = [
   'ORDER_DELIVERED',
   'ORDER_CANCELLED',
   'ORDER_PAYMENT_REJECTED',
+  // written by an admin
+  'ANNOUNCEMENT',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 export const notificationTypeSchema = z.enum(NOTIFICATION_TYPES).meta({ id: 'NotificationType' });
@@ -86,9 +88,11 @@ export const notificationTypeSchema = z.enum(NOTIFICATION_TYPES).meta({ id: 'Not
 /**
  * Who receives a notification. CUSTOMER / WORKER = the booking's customer / assigned worker
  * (for worker-account and money events: that worker), ADMINS = every active admin,
- * RAISER = whoever filed the complaint, BUYER = whoever placed the shop order.
+ * RAISER = whoever filed the complaint, BUYER = whoever placed the shop order,
+ * AUDIENCE = the group the admin chose (POST /admin/notifications).
  */
-export type NotificationRecipient = 'CUSTOMER' | 'WORKER' | 'ADMINS' | 'RAISER' | 'BUYER';
+export type NotificationRecipient =
+  'CUSTOMER' | 'WORKER' | 'ADMINS' | 'RAISER' | 'BUYER' | 'AUDIENCE';
 
 export const NOTIFICATION_RECIPIENTS: Record<NotificationType, readonly NotificationRecipient[]> = {
   BOOKING_CREATED: ['ADMINS'],
@@ -124,6 +128,7 @@ export const NOTIFICATION_RECIPIENTS: Record<NotificationType, readonly Notifica
   ORDER_DELIVERED: ['BUYER'],
   ORDER_CANCELLED: ['BUYER', 'ADMINS'],
   ORDER_PAYMENT_REJECTED: ['BUYER'],
+  ANNOUNCEMENT: ['AUDIENCE'],
 };
 
 /** Notification for each booking action (M11b). */
@@ -176,6 +181,9 @@ export interface NotificationParams {
   orderNo?: string;
   /** How many (e.g. workers in a summary). */
   count?: number;
+  /** ANNOUNCEMENT: the admin wrote both. */
+  title?: string;
+  message?: string;
 }
 
 const clip = (text: string, max: number) =>
@@ -301,6 +309,7 @@ const TEXTS: Record<NotificationType, (p: NotificationParams) => [string, string
     'পেমেন্ট মেলেনি',
     `${order(p)}-এর টাকা মেলানো যায়নি।${p.reason ? ` কারণ: ${p.reason}।` : ''} সঠিক TrxID আবার দিন।`,
   ],
+  ANNOUNCEMENT: (p) => [p.title ?? 'নোটিশ', p.message ?? 'মিস্ত্রী ২৪/৭ থেকে নতুন নোটিশ।'],
 };
 
 /** Bangla title and body for a notification, clipped to the column sizes. */
@@ -380,6 +389,39 @@ export const markAllReadResultSchema = z
   .object({ updated: z.number().int().nonnegative() })
   .meta({ id: 'MarkAllReadResult' });
 export type MarkAllReadResult = z.infer<typeof markAllReadResultSchema>;
+
+// ── POST /admin/notifications (ADMIN only) ──────────────────────────────
+
+export const ANNOUNCEMENT_AUDIENCES = ['ALL', 'CUSTOMER', 'WORKER'] as const;
+export const announcementAudienceSchema = z
+  .enum(ANNOUNCEMENT_AUDIENCES)
+  .meta({ id: 'AnnouncementAudience' });
+export type AnnouncementAudience = z.infer<typeof announcementAudienceSchema>;
+
+export const ANNOUNCEMENT_AUDIENCE_LABELS: Record<AnnouncementAudience, string> = {
+  ALL: 'সব গ্রাহক আর মিস্ত্রী',
+  CUSTOMER: 'শুধু গ্রাহক',
+  WORKER: 'শুধু মিস্ত্রী',
+};
+
+/** One text to every ACTIVE user of the audience. Audit NOTIFICATION_SENT. Cannot be taken back. */
+export const sendAnnouncementBodySchema = z
+  .object({
+    audience: announcementAudienceSchema,
+    title: z.string().trim().min(3, 'শিরোনাম লিখুন').max(80, 'শিরোনাম ৮০ অক্ষরের মধ্যে লিখুন'),
+    message: z
+      .string()
+      .trim()
+      .min(5, 'কী জানাতে চান, লিখুন')
+      .max(NOTIFICATION_BODY_MAX_LENGTH, `${NOTIFICATION_BODY_MAX_LENGTH} অক্ষরের মধ্যে লিখুন`),
+  })
+  .meta({ id: 'SendAnnouncementBody' });
+export type SendAnnouncementBody = z.infer<typeof sendAnnouncementBodySchema>;
+
+export const announcementResultSchema = z
+  .object({ recipients: z.number().int().nonnegative() })
+  .meta({ id: 'AnnouncementResult' });
+export type AnnouncementResult = z.infer<typeof announcementResultSchema>;
 
 // ── Push tokens: POST /push-tokens, DELETE /push-tokens/:token ──────────
 

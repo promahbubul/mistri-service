@@ -10,6 +10,8 @@
  *   plus an `audit_logs` row REVIEW_CREATED
  * - GET /workers/:id/reviews only for APPROVED workers (404 NOT_FOUND otherwise), newest first,
  *   customer name through `reviewerFirstName()`, never the phone
+ * - a hidden review (`hiddenAt`) is never public and does not count in the rating; hiding and
+ *   showing recompute the worker's rating in the same transaction, audit REVIEW_HIDDEN/REVIEW_SHOWN
  */
 import { z } from 'zod';
 
@@ -150,6 +152,39 @@ export const workerReviewsResponseSchema = z
   })
   .meta({ id: 'WorkerReviewsResponse' });
 export type WorkerReviewsResponse = z.infer<typeof workerReviewsResponseSchema>;
+
+// ── GET /admin/reviews, PATCH /admin/reviews/:id (staff) ────────────────
+
+export const adminReviewSchema = reviewSchema
+  .extend({
+    bookingNo: z.string(),
+    hiddenAt: timestampSchema.nullable(),
+    customer: z.object({ id: idSchema, name: z.string().nullable() }),
+    worker: z.object({
+      id: idSchema,
+      name: z.string().nullable(),
+      workerCode: z.string().nullable(),
+    }),
+  })
+  .meta({ id: 'AdminReview' });
+export type AdminReview = z.infer<typeof adminReviewSchema>;
+
+export const adminListReviewsQuerySchema = paginationQuerySchema
+  .extend({
+    rating: z.coerce.number().int().min(RATING_MIN).max(RATING_MAX).optional(),
+    hidden: z
+      .enum(['true', 'false'])
+      .transform((value) => value === 'true')
+      .optional(),
+    workerId: idSchema.optional(),
+  })
+  .meta({ id: 'AdminListReviewsQuery' });
+export type AdminListReviewsQuery = z.output<typeof adminListReviewsQuerySchema>;
+
+export const adminUpdateReviewBodySchema = z
+  .object({ hidden: z.boolean() })
+  .meta({ id: 'AdminUpdateReviewBody' });
+export type AdminUpdateReviewBody = z.infer<typeof adminUpdateReviewBodySchema>;
 
 // ── Messages ────────────────────────────────────────────────────────────
 
