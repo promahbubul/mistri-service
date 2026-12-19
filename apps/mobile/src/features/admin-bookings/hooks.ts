@@ -1,11 +1,11 @@
-import type { Booking, BookingActionBody } from '@/contracts';
+import type { Booking, BookingActionBody, OnBehalfAction } from '@/contracts';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { bookingsApi } from '@/features/bookings/api';
 import { bookingQueryKeys } from '@/features/bookings/hooks';
 import { toApiError } from '@/lib/api-error';
 
-import type { AdminFormAction } from './actions';
+import { isOnBehalf, type AdminFormAction, type AdminFormBody } from './actions';
 import { adminBookingsApi, type AdminBookingFilter } from './api';
 
 export const adminQueryKeys = {
@@ -42,7 +42,10 @@ export function useAssignCandidates(bookingId: string, includeOtherAreas: boolea
 
 type AdminActionRequest =
   | { action: 'ASSIGN'; body: BookingActionBody<'ASSIGN'> }
-  | { action: AdminFormAction; body: BookingActionBody<AdminFormAction> };
+  | { action: AdminFormAction; body: AdminFormBody };
+
+/** The steps with the same route for everyone, not the worker's own. */
+type OfficeAction = 'ASSIGN' | Exclude<AdminFormAction, OnBehalfAction>;
 
 /** Any admin action on one booking. */
 export function useAdminBookingAction(bookingId: string) {
@@ -51,7 +54,9 @@ export function useAdminBookingAction(bookingId: string) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.candidates });
   return useMutation({
     mutationFn: ({ action, body }: AdminActionRequest) =>
-      bookingsApi.act<AdminActionRequest['action']>(bookingId, action, body),
+      action !== 'ASSIGN' && isOnBehalf(action)
+        ? adminBookingsApi.actForWorker(bookingId, action, body)
+        : bookingsApi.act<OfficeAction>(bookingId, action, body as BookingActionBody<OfficeAction>),
     onSuccess: (booking: Booking) => {
       queryClient.setQueryData(bookingQueryKeys.detail(booking.id), booking);
       void queryClient.invalidateQueries({ queryKey: ['bookings', 'list'] });

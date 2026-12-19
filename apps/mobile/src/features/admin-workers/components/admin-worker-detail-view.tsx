@@ -7,7 +7,8 @@ import {
   type WorkerNidResponse,
 } from '@/contracts';
 import { Image } from 'expo-image';
-import { EyeOff, GraduationCap, IdCard, Phone } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { EyeOff, GraduationCap, IdCard, Pencil, Phone } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 
@@ -106,6 +107,12 @@ function Header({ worker }: { worker: AdminWorker }) {
         variant="outline"
         icon={<Phone size={16} color={colors.text} />}
         onPress={() => void Linking.openURL(`tel:${worker.phone}`)}
+      />
+      <Button
+        title="তথ্য বদলান"
+        variant="outline"
+        icon={<Pencil size={16} color={colors.text} />}
+        onPress={() => router.push({ pathname: '/admin-worker/edit', params: { id: worker.id } })}
       />
       {worker.status === 'REJECTED' && worker.rejectionReason ? (
         <View style={styles.reason}>

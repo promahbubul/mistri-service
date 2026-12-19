@@ -84,6 +84,7 @@ function RootNavigator() {
         {/* Screens opened from the tabs, full screen on top of them. */}
         <Stack.Screen name="admin-worker" />
         <Stack.Screen name="admin-customers" />
+        <Stack.Screen name="admin-customer" />
         <Stack.Screen name="admin-complaints" />
         <Stack.Screen name="admin-orders" />
         <Stack.Screen name="admin-order" />
@@ -97,6 +98,8 @@ function RootNavigator() {
         <Stack.Screen name="admin-commissions" />
         <Stack.Screen name="admin-audit" />
         <Stack.Screen name="admin-settings" />
+        <Stack.Screen name="admin-sms" />
+        <Stack.Screen name="admin-staff" />
         <Stack.Screen name="admin-reports" />
       </Stack.Protected>
       {/* One booking: the customer's own, a job given to the worker, or any for the admin. */}

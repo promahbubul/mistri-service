@@ -1,9 +1,12 @@
 import {
   assignCandidateSchema,
   bookingSummarySchema,
+  bookingSchema,
   dataResponse,
+  onBehalfActionPath,
   paginatedResponse,
   type BookingStatus,
+  type OnBehalfAction,
 } from '@/contracts';
 import { z } from 'zod';
 
@@ -32,6 +35,14 @@ export const adminBookingsApi = {
       },
       paginatedResponse(bookingSummarySchema),
     ),
+  /** The worker's own step, taken for them after a phone call. */
+  actForWorker: async (id: string, action: OnBehalfAction, body: object) =>
+    (
+      await apiRequest(
+        { url: onBehalfActionPath(action, encodeURIComponent(id)), method: 'POST', data: body },
+        dataResponse(bookingSchema),
+      )
+    ).data,
   /** Approved workers with the skill, best choice first; the one the customer asked for leads. */
   candidates: async (bookingId: string, includeOtherAreas: boolean) =>
     (

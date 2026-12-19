@@ -1,13 +1,31 @@
-import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { adminUsersApi } from './api';
 
+const customersKey = ['admin', 'customers'] as const;
+const customerKey = (id: string) => ['admin', 'customer', id] as const;
+
 export function useAdminCustomers(q: string | undefined) {
   return useInfiniteQuery({
-    queryKey: ['admin', 'customers', q ?? ''],
+    queryKey: [...customersKey, q ?? ''],
     queryFn: ({ pageParam }) => adminUsersApi.customers(q, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
+  });
+}
+
+export function useAdminCustomer(id: string) {
+  return useQuery({ queryKey: customerKey(id), queryFn: () => adminUsersApi.customer(id) });
+}
+
+export function useUpdateCustomer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminUsersApi.updateCustomer,
+    onSuccess: (customer) => {
+      queryClient.setQueryData(customerKey(customer.id), customer);
+      void queryClient.invalidateQueries({ queryKey: customersKey });
+    },
   });
 }
 
