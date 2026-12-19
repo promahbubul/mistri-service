@@ -67,7 +67,9 @@ describe.skipIf(!testDatabaseUrl)('catalog (integration, TEST_DATABASE_URL)', ()
   });
   afterEach(async () => {
     // Children before parents (areas point at their parent with ON DELETE RESTRICT).
-    for (const id of areaIds.splice(0).reverse()) await prisma.area.delete({ where: { id } });
+    for (const id of areaIds.splice(0).reverse()) {
+      await prisma.area.deleteMany({ where: { id } });
+    }
     await prisma.skill.deleteMany({ where: { id: { in: skillIds.splice(0) } } });
   });
 
