@@ -7,8 +7,8 @@ import { useParams } from 'next/navigation';
 
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
+import { DetailColumns } from '@/components/layout/detail-sheet';
 import { Card, CardContent } from '@/components/ui/card';
-import { ResetPasswordCard } from '@/features/admin-users/components/reset-password-card';
 import { Person, Photos, Timeline } from '@/features/bookings/components/booking-parts';
 import { DetailRow } from '@/features/bookings/components/detail-row';
 import { BookingStatusBadge } from '@/features/bookings/components/status-badge';
@@ -28,20 +28,18 @@ export function AdminBookingDetailPage() {
 }
 
 /** One booking for the admin: both phone numbers, who could do it, and the admin's moves. */
-export function AdminBookingDetail({ id, inDialog = false }: { id: string; inDialog?: boolean }) {
+export function AdminBookingDetail({ id }: { id: string }) {
   const query = useBooking(id);
 
   return (
     <div className="flex flex-col gap-4">
-      {inDialog ? null : (
-        <Link
-          href="/admin/bookings"
-          className="flex w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          সব বুকিং
-        </Link>
-      )}
+      <Link
+        href="/admin/bookings"
+        className="flex w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        সব বুকিং
+      </Link>
       {query.data ? (
         <Details booking={query.data} />
       ) : query.isError ? (
@@ -82,85 +80,83 @@ function Details({ booking }: { booking: Booking }) {
         বুকিং নম্বর {booking.bookingNo} · বুক করা হয়েছে {formatDateTime(booking.createdAt)}
       </p>
 
-      <div className="grid items-start gap-4 xl:grid-cols-[1fr_20rem]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <Card>
-            <CardContent className="flex flex-col gap-4">
-              <p>{STATUS_HINTS[booking.status]}</p>
-              {complaint ? (
-                <p className="rounded-lg bg-destructive/10 px-4 py-3">
-                  <span className="font-semibold">গ্রাহকের অভিযোগ: </span>
-                  {complaint}
-                </p>
-              ) : null}
-              {booking.cancelledReason ? (
-                <p className="text-muted-foreground">কারণ: {booking.cancelledReason}</p>
-              ) : null}
-              {booking.finalAmount !== null ? (
-                <p className="flex items-center justify-between">
-                  <span className="text-muted-foreground">মোট বিল</span>
-                  <span className="text-2xl font-bold text-primary">
-                    {formatTaka(booking.finalAmount)}
-                  </span>
-                </p>
-              ) : null}
-              <BookingActions booking={booking} />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="flex flex-col gap-3">
-              <h2 className="text-lg font-semibold">কাজের তথ্য</h2>
-              <dl className="grid gap-3 sm:grid-cols-2">
-                <DetailRow label="কখন" value={formatDateTime(booking.scheduledAt)} />
-                <DetailRow label="এলাকা" value={booking.area.nameBn} />
-                <DetailRow label="ঠিকানা" value={booking.address} className="sm:col-span-2" />
-                <DetailRow
-                  label="কাজের বিবরণ"
-                  value={booking.description}
-                  className="sm:col-span-2"
-                />
-                {requestedWorker ? (
-                  <DetailRow
-                    label="গ্রাহক যাঁকে চেয়েছেন"
-                    value={[requestedWorker.name, requestedWorker.workerCode]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  />
+      <DetailColumns
+        main={
+          <>
+            <Card>
+              <CardContent className="flex flex-col gap-4">
+                <p>{STATUS_HINTS[booking.status]}</p>
+                {complaint ? (
+                  <p className="rounded-lg bg-destructive/10 px-4 py-3">
+                    <span className="font-semibold">গ্রাহকের অভিযোগ: </span>
+                    {complaint}
+                  </p>
                 ) : null}
-              </dl>
-            </CardContent>
-          </Card>
+                {booking.cancelledReason ? (
+                  <p className="text-muted-foreground">কারণ: {booking.cancelledReason}</p>
+                ) : null}
+                {booking.finalAmount !== null ? (
+                  <p className="flex items-center justify-between">
+                    <span className="text-muted-foreground">মোট বিল</span>
+                    <span className="text-2xl font-bold text-primary">
+                      {formatTaka(booking.finalAmount)}
+                    </span>
+                  </p>
+                ) : null}
+                <BookingActions booking={booking} />
+              </CardContent>
+            </Card>
 
-          {booking.actions.includes('ASSIGN') ? <CandidatePicker booking={booking} /> : null}
-          <Photos booking={booking} />
-        </div>
+            <Card>
+              <CardContent className="flex flex-col gap-3">
+                <h2 className="text-lg font-semibold">কাজের তথ্য</h2>
+                <dl className="grid gap-3 sm:grid-cols-2">
+                  <DetailRow label="কখন" value={formatDateTime(booking.scheduledAt)} />
+                  <DetailRow label="এলাকা" value={booking.area.nameBn} />
+                  <DetailRow label="ঠিকানা" value={booking.address} className="sm:col-span-2" />
+                  <DetailRow
+                    label="কাজের বিবরণ"
+                    value={booking.description}
+                    className="sm:col-span-2"
+                  />
+                  {requestedWorker ? (
+                    <DetailRow
+                      label="গ্রাহক যাঁকে চেয়েছেন"
+                      value={[requestedWorker.name, requestedWorker.workerCode]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    />
+                  ) : null}
+                </dl>
+              </CardContent>
+            </Card>
 
-        <div className="flex min-w-0 flex-col gap-4">
-          <Person
-            title="গ্রাহক"
-            name={booking.customer.name}
-            phone={booking.customer.phone}
-            hiddenPhone="ফোন নম্বর নেই।"
-          />
-          {worker ? (
+            {booking.actions.includes('ASSIGN') ? <CandidatePicker booking={booking} /> : null}
+            <Photos booking={booking} />
+          </>
+        }
+        side={
+          <>
             <Person
-              title="মিস্ত্রী"
-              name={worker.name}
-              code={worker.workerCode}
-              avatarUrl={worker.avatarUrl}
-              phone={worker.phone}
+              title="গ্রাহক"
+              name={booking.customer.name}
+              phone={booking.customer.phone}
               hiddenPhone="ফোন নম্বর নেই।"
             />
-          ) : null}
-          <Timeline booking={booking} />
-          <ResetPasswordCard
-            userId={booking.customer.id}
-            name={booking.customer.name}
-            phone={booking.customer.phone}
-          />
-        </div>
-      </div>
+            {worker ? (
+              <Person
+                title="মিস্ত্রী"
+                name={worker.name}
+                code={worker.workerCode}
+                avatarUrl={worker.avatarUrl}
+                phone={worker.phone}
+                hiddenPhone="ফোন নম্বর নেই।"
+              />
+            ) : null}
+            <Timeline booking={booking} />
+          </>
+        }
+      />
     </>
   );
 }

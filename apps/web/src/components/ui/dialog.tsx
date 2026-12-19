@@ -12,14 +12,14 @@ export const DialogClose = DialogPrimitive.Close;
 
 /**
  * A centred window over a dimmed page; on a phone it fills most of the screen and scrolls.
- * `side="right"` makes it a full-height panel from the right edge, for long forms.
+ * `wide` gives a long form room for two columns.
  */
 export function DialogContent({
   className,
   children,
-  side = 'center',
+  wide = false,
   ...props
-}: ComponentProps<typeof DialogPrimitive.Content> & { side?: 'center' | 'right' }) {
+}: ComponentProps<typeof DialogPrimitive.Content> & { wide?: boolean }) {
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay
@@ -30,9 +30,8 @@ export function DialogContent({
         data-slot="dialog-content"
         className={cn(
           'fixed z-50 flex flex-col bg-card text-card-foreground shadow-raised outline-none',
-          side === 'center'
-            ? 'top-1/2 left-1/2 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95'
-            : 'inset-y-0 right-0 h-dvh w-full border-l sm:max-w-xl data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:slide-in-from-right',
+          'top-1/2 left-1/2 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
+          wide ? 'max-w-3xl' : 'max-w-lg',
           className,
         )}
         {...props}
@@ -111,19 +110,19 @@ export function FormDialog({
   onOpenChange,
   title,
   description,
-  side = 'center',
+  wide = false,
   children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: string;
-  side?: 'center' | 'right';
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent side={side}>
+      <DialogContent wide={wide}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description ? (

@@ -73,7 +73,7 @@ function AreaRow({ area, areas }: { area: AdminArea; areas: readonly AdminArea[]
   const update = useUpdateArea();
   const hasAreasInside = areas.some((other) => other.parentId === area.id && other.isActive);
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border bg-card px-4 py-2">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-card shadow-soft px-4 py-2">
       <div className={cn('flex min-w-40 flex-1 flex-col', !area.isActive && 'opacity-60')}>
         <h2 className="font-medium break-words">{area.nameBn}</h2>
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

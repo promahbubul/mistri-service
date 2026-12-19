@@ -90,7 +90,7 @@ export function ReportsView() {
                   download.reset();
                 }}
                 className={cn(
-                  'flex items-center gap-3 rounded-xl border bg-card p-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60',
+                  'flex items-center gap-3 rounded-xl bg-card shadow-soft p-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60',
                   type === value ? 'border-primary ring-1 ring-primary' : 'hover:border-primary',
                 )}
               >

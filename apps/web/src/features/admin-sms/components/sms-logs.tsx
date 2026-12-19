@@ -176,7 +176,7 @@ export function SmsLogList() {
 function SmsLogRow({ log }: { log: SmsLog }) {
   const sent = log.status === 'SENT';
   return (
-    <article className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border bg-card p-3">
+    <article className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-card shadow-soft p-3">
       <div className="flex min-w-0 flex-col gap-1">
         <p className="flex flex-wrap items-center gap-2">
           <span className="font-medium tabular-nums" title="পুরো নম্বর দিয়ে খুঁজতে পারবেন">

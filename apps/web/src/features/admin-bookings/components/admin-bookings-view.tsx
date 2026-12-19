@@ -11,7 +11,6 @@ import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { SearchBox } from '@/components/form/search-box';
 import { DatePicker } from '@/components/ui/date-picker';
-import { DetailDialog, detailHref } from '@/components/ui/detail-dialog';
 import { searchText } from '@/features/admin-workers/actions';
 import { BookingCard } from '@/features/bookings/components/booking-list';
 import { toApiError } from '@/lib/api-error';
@@ -19,7 +18,6 @@ import { usePageSize, usePager } from '@/lib/pagination';
 
 import { useAdminBookings } from '../hooks';
 
-import { AdminBookingDetail } from './admin-booking-detail';
 import { bookingColumns } from './booking-columns';
 
 /** The admin's "বুকিং": opens on the bookings that still need a worker. */
@@ -44,9 +42,6 @@ export function AdminBookingsView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <DetailDialog title="বুকিংয়ের বিস্তারিত" pageHref={(id) => `/admin/bookings/${id}`}>
-        {(id) => <AdminBookingDetail key={id} id={id} inDialog />}
-      </DetailDialog>
       <StatusTabs
         label="কোন বুকিং দেখবেন"
         value={status}
@@ -110,12 +105,12 @@ export function AdminBookingsView() {
             data={bookings}
             columns={bookingColumns}
             getRowId={(booking) => booking.id}
-            rowHref={(booking) => detailHref('/admin/bookings', booking.id)}
+            rowHref={(booking) => `/admin/bookings/${booking.id}`}
             renderCard={(booking) => (
               <BookingCard
                 booking={booking}
                 person={booking.worker?.name ?? null}
-                href={detailHref('/admin/bookings', booking.id)}
+                href={`/admin/bookings/${booking.id}`}
               />
             )}
           />

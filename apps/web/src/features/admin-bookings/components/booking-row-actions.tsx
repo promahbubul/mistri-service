@@ -2,7 +2,6 @@
 
 import type { BookingSummary } from '@/contracts';
 import { Eye, Phone, UserPlus } from 'lucide-react';
-import { detailHref } from '@/components/ui/detail-dialog';
 import { useState } from 'react';
 
 import {
@@ -29,7 +28,7 @@ export function BookingRowActions({ booking }: { booking: BookingSummary }) {
   const full = detail.data;
   const actions = full ? adminFormActions(full.actions) : [];
   const open = action !== null && actions.includes(action) ? action : null;
-  const href = detailHref('/admin/bookings', booking.id);
+  const href = `/admin/bookings/${booking.id}`;
 
   return (
     <>

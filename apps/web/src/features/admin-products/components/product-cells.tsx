@@ -38,7 +38,7 @@ export function ProductActiveSwitch({ product }: { product: AdminProduct }) {
   );
 }
 
-/** "বদলান" opens the form in a side panel, so the admin keeps their place in the list. */
+/** "বদলান" opens the form in a window, so the admin keeps their place in the list. */
 export function ProductEditButton({ product }: { product: AdminProduct }) {
   const [editing, setEditing] = useState(false);
   return (
@@ -55,7 +55,7 @@ export function ProductEditButton({ product }: { product: AdminProduct }) {
       <FormDialog
         open={editing}
         onOpenChange={setEditing}
-        side="right"
+        wide
         title="পণ্য বদলান"
         description={product.nameBn}
       >

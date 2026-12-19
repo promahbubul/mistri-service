@@ -8,6 +8,7 @@ import { useState } from 'react';
 
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
+import { DetailColumns } from '@/components/layout/detail-sheet';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -35,43 +36,41 @@ export function AdminWorkerDetailPage() {
 }
 
 /** Everything the staff need to decide on one worker, and to edit them. */
-export function AdminWorkerDetail({ id, inDialog = false }: { id: string; inDialog?: boolean }) {
+export function AdminWorkerDetail({ id }: { id: string }) {
   const query = useAdminWorker(id);
   const worker = query.data;
   const [editing, setEditing] = useState(false);
 
   return (
     <div className="flex w-full flex-col gap-4">
-      {inDialog ? null : (
-        <Link
-          href="/admin/workers"
-          className="flex w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          সব মিস্ত্রী
-        </Link>
-      )}
+      <Link
+        href="/admin/workers"
+        className="flex w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        সব মিস্ত্রী
+      </Link>
       {worker ? (
-        <div
-          className={
-            inDialog ? 'flex flex-col gap-4' : 'grid items-start gap-4 lg:grid-cols-[3fr_2fr]'
+        <DetailColumns
+          main={
+            <>
+              <Header worker={worker} onEdit={editing ? undefined : () => setEditing(true)} />
+              {editing ? (
+                <WorkerEditForm key={worker.id} worker={worker} onDone={() => setEditing(false)} />
+              ) : (
+                <Details worker={worker} />
+              )}
+              <Portfolio worker={worker} />
+            </>
           }
-        >
-          <div className="flex min-w-0 flex-col gap-4">
-            <Header worker={worker} onEdit={editing ? undefined : () => setEditing(true)} />
-            {editing ? (
-              <WorkerEditForm key={worker.id} worker={worker} onDone={() => setEditing(false)} />
-            ) : (
-              <Details worker={worker} />
-            )}
-            <Portfolio worker={worker} />
-          </div>
-          <div className="flex min-w-0 flex-col gap-4">
-            <NidPanel workerId={worker.id} workerName={worker.name} />
-            {worker.engineer ? <CertificatePanel workerId={worker.id} /> : null}
-            <ResetPasswordCard userId={worker.userId} name={worker.name} phone={worker.phone} />
-          </div>
-        </div>
+          side={
+            <>
+              <NidPanel workerId={worker.id} workerName={worker.name} />
+              {worker.engineer ? <CertificatePanel workerId={worker.id} /> : null}
+              <ResetPasswordCard userId={worker.userId} name={worker.name} phone={worker.phone} />
+            </>
+          }
+        />
       ) : query.isError ? (
         // A malformed id in the address is a 400 from the api.
         [400, 404].includes(toApiError(query.error).status) ? (

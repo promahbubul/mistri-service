@@ -93,7 +93,7 @@ function SkillRow({ skill, skills }: { skill: AdminSkill; skills: readonly Admin
   const [editing, setEditing] = useState(false);
   const update = useUpdateSkill();
   return (
-    <li className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+    <li className="flex flex-col gap-2 rounded-xl bg-card shadow-soft p-4">
       <div className={cn('flex items-center gap-3', !skill.isActive && 'opacity-60')}>
         <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary/10 text-primary">
           {skill.imageUrl ? (
