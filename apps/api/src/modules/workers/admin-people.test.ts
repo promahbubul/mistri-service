@@ -167,13 +167,13 @@ describe.skipIf(!testDatabaseUrl)('staff edit people (integration, TEST_DATABASE
       const nidFrontKey = key('nid', admin.id);
       const res = await send('patch', `/workers/${id}`, admin.auth).send({
         phone,
-        avatarKey: key('avatar', admin.id),
+        avatarKey: key('avatars', admin.id),
         nidNumber: '9876543210',
         nidFrontKey,
       });
       expect(res.status).toBe(200);
       expect(res.body.data).toMatchObject({ phone });
-      expect(res.body.data.avatarUrl).toContain('avatar/');
+      expect(res.body.data.avatarUrl).toContain('avatars/');
       const after = await prisma.worker.findUniqueOrThrow({ where: { id } });
       expect(after.nidFrontKey).toBe(nidFrontKey);
       expect(after.nidBackKey).toBe(before.nidBackKey);
@@ -189,7 +189,7 @@ describe.skipIf(!testDatabaseUrl)('staff edit people (integration, TEST_DATABASE
         expect((await send('patch', `/workers/${id}`, manager.auth).send(body)).status).toBe(403);
       }
       const photo = await send('patch', `/workers/${id}`, manager.auth).send({
-        avatarKey: key('avatar', manager.id),
+        avatarKey: key('avatars', manager.id),
       });
       expect(photo.status).toBe(200);
       const customer = await createUser('CUSTOMER');
