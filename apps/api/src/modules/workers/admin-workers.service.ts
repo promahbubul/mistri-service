@@ -4,6 +4,8 @@ import {
   areaWithDescendants,
   canChangeWorkerStatus,
   idSchema,
+  type AdminCreateWorkerData,
+  type AdminCreateWorkerResponse,
   type AdminListWorkersQuery,
   type AdminWorker,
   type Availability,
@@ -12,22 +14,28 @@ import {
   type WorkerNidResponse,
   type WorkerStatus,
 } from '../../contracts/index.ts';
+import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 
+import type { Env } from '../../config/env.ts';
 import { decodeCursor, paginate } from '../../lib/cursor.ts';
 import type { NidCrypto } from '../../lib/nid-crypto.ts';
 import type { Storage } from '../../lib/storage.ts';
 import { AppError } from '../../shared/app-error.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';
 import type { Notifier } from '../notifications/notifier.ts';
+import { generateTemporaryPassword } from '../users/users.service.ts';
 
 import { toAdminWorker, workerInclude } from './workers.mapper.ts';
+import { isDuplicatePhone, phoneTaken, type WorkersService } from './workers.service.ts';
 
 export interface AdminWorkersServiceDeps {
   prisma: PrismaClient;
   storage: Pick<Storage, 'tryPublicUrl' | 'privateUrl'>;
   nid: NidCrypto;
   notifier: Notifier;
+  env: Pick<Env, 'BCRYPT_COST'>;
+  applications: Pick<WorkersService, 'apply'>;
 }
 
 /** The actions an admin takes here; REAPPLY belongs to the worker (POST /workers/apply). */
@@ -49,6 +57,8 @@ export function createAdminWorkersService({
   storage,
   nid,
   notifier,
+  env,
+  applications,
 }: AdminWorkersServiceDeps) {
   async function findAdminWorker(id: string): Promise<AdminWorker> {
     const row = await prisma.worker.findUnique({ where: { id }, include: workerInclude });
@@ -119,6 +129,58 @@ export function createAdminWorkersService({
     get: findAdminWorker,
 
     /**
+     * POST /admin/workers: the staff apply for someone. The account comes first (the application
+     * needs its id); when the application is refused, a new account is removed again.
+     */
+    async create(
+      staffId: string,
+      { phone, name, password, ...application }: AdminCreateWorkerData,
+      meta: RequestMeta,
+    ): Promise<AdminCreateWorkerResponse> {
+      const existing = await prisma.user.findUnique({ where: { phone } });
+      if (existing && existing.role !== 'CUSTOMER') throw phoneTaken();
+      if (existing?.status === 'BLOCKED') {
+        throw new AppError(409, 'USER_BLOCKED', 'এই নম্বরের গ্রাহক ব্লক করা, আগে ব্লক তুলুন', [
+          { path: 'body.phone', message: 'এই নম্বরের গ্রাহক ব্লক করা' },
+        ]);
+      }
+      let userId = existing?.id;
+      let temporaryPassword: string | null = null;
+      if (userId === undefined) {
+        temporaryPassword = password ?? generateTemporaryPassword();
+        const passwordHash = await bcrypt.hash(temporaryPassword, env.BCRYPT_COST);
+        try {
+          const user = await prisma.user.create({
+            data: { phone, name, passwordHash, role: 'CUSTOMER', mustChangePassword: true },
+          });
+          userId = user.id;
+        } catch (err) {
+          if (isDuplicatePhone(err)) throw phoneTaken();
+          throw err;
+        }
+      }
+      try {
+        await applications.apply({ userId, role: 'CUSTOMER' }, application, meta, staffId);
+      } catch (err) {
+        if (!existing) await prisma.user.delete({ where: { id: userId } });
+        throw err;
+      }
+      if (existing) {
+        await prisma.user.update({ where: { id: userId }, data: { name } });
+        // A new role starts with a new sign-in.
+        await prisma.refreshToken.updateMany({
+          where: { userId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+      }
+      const worker = await prisma.worker.findUniqueOrThrow({
+        where: { userId },
+        include: workerInclude,
+      });
+      return { worker: toAdminWorker(worker, storage), temporaryPassword };
+    },
+
+    /**
      * Approve, reject, suspend, reinstate or block (rules: worker-status.ts). One transaction:
      * lock the worker row, check the move, apply its side effects, write audit_logs.
      */
@@ -167,6 +229,10 @@ export function createAdminWorkersService({
             where: { userId: worker.userId, revokedAt: null },
             data: { revokedAt: new Date() },
           });
+        }
+
+        if (action === 'UNBLOCK') {
+          await tx.user.update({ where: { id: worker.userId }, data: { status: 'ACTIVE' } });
         }
 
         await tx.auditLog.create({

@@ -83,6 +83,7 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
       const at = cursor ? new Date(cursor.t) : undefined;
       const filters: Prisma.UserWhereInput[] = [
         { role: 'CUSTOMER' },
+        ...(query.status ? [{ status: query.status }] : []),
         ...(query.q
           ? [{ OR: [{ name: { contains: query.q } }, { phone: { contains: query.q } }] }]
           : []),
@@ -229,35 +230,81 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
       return { temporaryPassword };
     },
 
-    /** PATCH /admin/users/:id: a customer's name (audit USER_UPDATED). */
+    /** GET /admin/users/:id: one customer. */
+    async adminGetCustomer(userId: string): Promise<AdminCustomer> {
+      const row = await prisma.user.findFirst({
+        where: { id: userId, role: 'CUSTOMER' },
+        include: { _count: { select: { bookingsAsCustomer: true, orders: true } } },
+      });
+      if (!row) throw userNotFound();
+      return toAdminCustomer(row);
+    },
+
+    /**
+     * PATCH /admin/users/:id: name, photo, block and, for an ADMIN, the phone number (audit
+     * USER_UPDATED). A block or a new phone number ends every session.
+     */
     async adminUpdateCustomer(
-      staffId: string,
+      staff: { userId: string; role: Role },
       userId: string,
       body: AdminUpdateCustomerBody,
       meta: RequestMeta,
     ): Promise<AdminCustomer> {
       const user = await findUser(userId);
       if (user.role !== 'CUSTOMER') throw userNotFound();
-      const row = await prisma.$transaction(async (tx) => {
-        const updated = await tx.user.update({
-          where: { id: userId },
-          data: { name: body.name },
-          include: { _count: { select: { bookingsAsCustomer: true, orders: true } } },
+      if (body.phone !== undefined && staff.role !== 'ADMIN') {
+        throw new AppError(403, 'FORBIDDEN', 'ফোন নম্বর শুধু অ্যাডমিন বদলাতে পারেন');
+      }
+      const newAvatar = body.avatarKey !== undefined && body.avatarKey !== user.avatarKey;
+      if (newAvatar && body.avatarKey) {
+        await storage.verifyUpload(body.avatarKey, 'AVATAR', staff.userId, 'body.avatarKey');
+      }
+      const data = {
+        name: body.name ?? user.name,
+        phone: body.phone ?? user.phone,
+        status: body.status ?? user.status,
+      };
+      let row: CustomerRow;
+      try {
+        row = await prisma.$transaction(async (tx) => {
+          const updated = await tx.user.update({
+            where: { id: userId },
+            data: { ...data, ...(body.avatarKey ? { avatarKey: body.avatarKey } : {}) },
+            include: { _count: { select: { bookingsAsCustomer: true, orders: true } } },
+          });
+          if (data.phone !== user.phone || data.status !== user.status) {
+            await tx.refreshToken.updateMany({
+              where: { userId, revokedAt: null },
+              data: { revokedAt: new Date() },
+            });
+          }
+          await tx.auditLog.create({
+            data: {
+              actorId: staff.userId,
+              action: 'USER_UPDATED',
+              entity: 'User',
+              entityId: userId,
+              before: { name: user.name, phone: user.phone, status: user.status },
+              after: { ...data, ...(newAvatar ? { fields: ['avatarKey'] } : {}) },
+              ip: meta.ip,
+              userAgent: meta.userAgent,
+            },
+          });
+          return updated;
         });
-        await tx.auditLog.create({
-          data: {
-            actorId: staffId,
-            action: 'USER_UPDATED',
-            entity: 'User',
-            entityId: userId,
-            before: { name: user.name },
-            after: { name: updated.name },
-            ip: meta.ip,
-            userAgent: meta.userAgent,
-          },
+      } catch (err) {
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+          throw new AppError(409, 'PHONE_ALREADY_REGISTERED', 'এই নম্বরে আগেই অ্যাকাউন্ট আছে', [
+            { path: 'body.phone', message: 'এই নম্বরে আগেই অ্যাকাউন্ট আছে' },
+          ]);
+        }
+        throw err;
+      }
+      if (newAvatar && user.avatarKey) {
+        await storage.destroy(user.avatarKey, 'AVATAR').catch((err: unknown) => {
+          logger.warn({ err, userId }, 'Could not delete the old avatar');
         });
-        return updated;
-      });
+      }
       return toAdminCustomer(row);
     },
 

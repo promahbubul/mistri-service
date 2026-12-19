@@ -11,11 +11,9 @@ import {
   RowActionSeparator,
 } from '@/components/data-table/row-actions';
 
-import { ACTION_TEXT, adminActions, type AdminWorkerAction } from '../actions';
+import { ACTION_TEXT, adminActions, isPositive, type AdminWorkerAction } from '../actions';
 
 import { WorkerActionDialog } from './status-actions';
-
-const POSITIVE: readonly AdminWorkerAction[] = ['APPROVE', 'REINSTATE'];
 
 /** A worker's row menu: open, call, and the status moves their status allows. */
 export function WorkerRowActions({ worker }: { worker: AdminWorker }) {
@@ -37,7 +35,7 @@ export function WorkerRowActions({ worker }: { worker: AdminWorker }) {
         {actions.map((name) => (
           <RowActionItem
             key={name}
-            destructive={!POSITIVE.includes(name)}
+            destructive={!isPositive(name)}
             onSelect={() => setAction(name)}
           >
             {ACTION_TEXT[name].button}

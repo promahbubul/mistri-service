@@ -17,10 +17,15 @@ export const ACTION_PATHS: Record<AdminWorkerAction, string> = {
   SUSPEND: 'suspend',
   REINSTATE: 'reinstate',
   BLOCK: 'block',
+  UNBLOCK: 'unblock',
 };
 
 export const needsReason = (action: AdminWorkerAction) =>
   WORKER_ACTIONS_NEEDING_REASON.includes(action);
+
+/** Actions that open a door instead of closing one: the green button. */
+export const isPositive = (action: AdminWorkerAction) =>
+  action === 'APPROVE' || action === 'REINSTATE' || action === 'UNBLOCK';
 
 /** The buttons for a worker in `status`, from the shared state machine. */
 export const adminActions = (status: WorkerStatus) =>
@@ -60,10 +65,16 @@ export const ACTION_TEXT: Record<
   },
   BLOCK: {
     button: 'ব্লক করুন',
-    confirm: 'চিরতরে ব্লক করুন',
+    confirm: 'হ্যাঁ, ব্লক করুন',
     explain:
-      'ব্লক আর কখনো ফেরানো যায় না। তিনি আর লগইনও করতে পারবেন না। হাতে চলতি কাজ থাকলে আগে ব্যবস্থা নিন।',
+      'তিনি আর লগইন করতে পারবেন না, কাজও পাবেন না। পরে ব্লক তোলা যায়, তখন আবার যাচাই লাগবে। হাতে চলতি কাজ থাকলে আগে ব্যবস্থা নিন।',
     done: 'মিস্ত্রী ব্লক হয়েছেন',
+  },
+  UNBLOCK: {
+    button: 'ব্লক তুলুন',
+    confirm: 'হ্যাঁ, ব্লক তুলুন',
+    explain: 'তিনি আবার লগইন করতে পারবেন। কাজ নেওয়ার আগে আপনাকে আবার যাচাই করে অনুমোদন দিতে হবে।',
+    done: 'মিস্ত্রীর ব্লক তোলা হয়েছে',
   },
 };
 

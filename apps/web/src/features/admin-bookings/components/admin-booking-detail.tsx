@@ -139,6 +139,7 @@ function Details({ booking }: { booking: Booking }) {
           <>
             <Person
               title="গ্রাহক"
+              href={`/admin/customers/${booking.customer.id}`}
               name={booking.customer.name}
               phone={booking.customer.phone}
               hiddenPhone="ফোন নম্বর নেই।"
@@ -146,6 +147,7 @@ function Details({ booking }: { booking: Booking }) {
             {worker ? (
               <Person
                 title="মিস্ত্রী"
+                href={`/admin/workers/${worker.id}`}
                 name={worker.name}
                 code={worker.workerCode}
                 avatarUrl={worker.avatarUrl}

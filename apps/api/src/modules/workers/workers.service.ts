@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from '../../db/index.ts';
 import {
   isStaff,
   PORTFOLIO_MAX_ITEMS,
+  canUpdateWorkerFields,
   type AdminUpdateWorkerData,
   type ApplyWorkerData,
   type Availability,
@@ -50,6 +51,21 @@ function isDuplicateNid(err: unknown): boolean {
   const meta = JSON.stringify(err.meta ?? {});
   return meta.includes('nid_number_hash') || meta.includes('nidNumberHash');
 }
+
+/** P2002 on users.phone. */
+export function isDuplicatePhone(err: unknown): boolean {
+  if (!(err instanceof Prisma.PrismaClientKnownRequestError) || err.code !== 'P2002') return false;
+  return JSON.stringify(err.meta ?? {}).includes('phone');
+}
+
+const nidTaken = () =>
+  new AppError(409, 'NID_ALREADY_REGISTERED', 'এই NID দিয়ে আগেই একজন মিস্ত্রী আছেন', [
+    { path: 'body.nidNumber', message: 'এই NID আগেই ব্যবহার হয়েছে' },
+  ]);
+export const phoneTaken = () =>
+  new AppError(409, 'PHONE_ALREADY_REGISTERED', 'এই নম্বরে আগেই অ্যাকাউন্ট আছে', [
+    { path: 'body.phone', message: 'এই নম্বরে আগেই অ্যাকাউন্ট আছে' },
+  ]);
 
 export function createWorkersService({
   prisma,
@@ -114,6 +130,20 @@ export function createWorkersService({
     ...(details.certificateKey !== undefined ? { certificateKey: details.certificateKey } : {}),
   });
 
+  /** A full set of engineer details, or null when one is missing. */
+  function newEngineer(details: Partial<EngineerFields> | undefined) {
+    if (!details?.degree || !details.institution) return null;
+    if (!details.passingYear || !details.certificateKey) return null;
+    return {
+      degree: details.degree,
+      institution: details.institution,
+      passingYear: details.passingYear,
+      membershipNo: details.membershipNo ?? null,
+      consultationFee: details.consultationFee ?? null,
+      certificateKey: details.certificateKey,
+    };
+  }
+
   async function replaceSkillsAndAreas(
     tx: Prisma.TransactionClient,
     workerId: string,
@@ -133,17 +163,20 @@ export function createWorkersService({
   /** One profile edit, shared by the worker and the staff. */
   async function saveProfile(
     worker: WorkerRow,
-    body: UpdateWorkerProfileData,
+    body: Omit<UpdateWorkerProfileData, 'engineer'> & {
+      engineer?: Partial<EngineerFields> | undefined;
+    },
     also?: (tx: Prisma.TransactionClient) => Promise<void>,
   ): Promise<void> {
     const engineerSkill =
       (await assertCatalog(body.skillIds, body.areaIds)) ??
       worker.skills.some(({ skill }) => skill.group === 'ENGINEER');
-    // Becoming an engineer needs the certificate, which only an application carries.
-    if (engineerSkill && !worker.engineerProfile) {
+    // Becoming an engineer needs the certificate: an application carries it, or the staff add it.
+    const added = engineerSkill && !worker.engineerProfile ? newEngineer(body.engineer) : null;
+    if (engineerSkill && !worker.engineerProfile && !added) {
       throw invalid(
         body.skillIds ? 'body.skillIds' : 'body.engineer',
-        'ইঞ্জিনিয়ার বিভাগের জন্য ডিগ্রির সার্টিফিকেট লাগে, আবার আবেদন করুন',
+        'ইঞ্জিনিয়ার বিভাগের জন্য ডিগ্রির তথ্য আর সার্টিফিকেট লাগে',
       );
     }
     if (body.engineer && !engineerSkill) {
@@ -158,6 +191,7 @@ export function createWorkersService({
           data: engineerData(body.engineer),
         });
       }
+      if (added) await tx.engineerProfile.create({ data: { workerId: worker.id, ...added } });
       await also?.(tx);
     });
   }
@@ -168,9 +202,11 @@ export function createWorkersService({
      * re-applies with a fixed application (REAPPLY). Everything else is 409 WORKER_ALREADY_APPLIED.
      */
     async apply(
-      auth: AuthContext,
+      auth: Pick<AuthContext, 'userId' | 'role'>,
       body: ApplyWorkerData,
       meta: RequestMeta,
+      /** The staff member who fills in the form and uploads the files; else the worker. */
+      byId: string = auth.userId,
     ): Promise<{ created: boolean; profile: MyWorkerProfile }> {
       if (isStaff(auth.role)) {
         throw new AppError(403, 'FORBIDDEN', 'স্টাফ অ্যাকাউন্ট দিয়ে মিস্ত্রী হওয়া যায় না');
@@ -180,11 +216,11 @@ export function createWorkersService({
         throw new AppError(409, 'WORKER_ALREADY_APPLIED', 'আপনার আবেদন আগেই জমা আছে');
       }
 
-      await storage.verifyUpload(body.nidFrontKey, 'NID', auth.userId, 'body.nidFrontKey');
-      await storage.verifyUpload(body.nidBackKey, 'NID', auth.userId, 'body.nidBackKey');
+      await storage.verifyUpload(body.nidFrontKey, 'NID', byId, 'body.nidFrontKey');
+      await storage.verifyUpload(body.nidBackKey, 'NID', byId, 'body.nidBackKey');
       const user = await prisma.user.findUniqueOrThrow({ where: { id: auth.userId } });
       if (body.avatarKey !== undefined && body.avatarKey !== user.avatarKey) {
-        await storage.verifyUpload(body.avatarKey, 'AVATAR', auth.userId, 'body.avatarKey');
+        await storage.verifyUpload(body.avatarKey, 'AVATAR', byId, 'body.avatarKey');
       }
       const engineerSkill = await assertCatalog(body.skillIds, body.areaIds);
       if (engineerSkill && !body.engineer) {
@@ -197,7 +233,7 @@ export function createWorkersService({
         await storage.verifyUpload(
           body.engineer.certificateKey,
           'CERTIFICATE',
-          auth.userId,
+          byId,
           'body.engineer.certificateKey',
         );
       }
@@ -251,7 +287,7 @@ export function createWorkersService({
           });
           await tx.auditLog.create({
             data: {
-              actorId: auth.userId,
+              actorId: byId,
               action: existing ? 'WORKER_REAPPLIED' : 'WORKER_APPLIED',
               entity: 'Worker',
               entityId: worker.id,
@@ -268,16 +304,14 @@ export function createWorkersService({
             params: user.name ? { workerName: user.name } : {},
             data: { workerId: worker.id },
             to: {},
-            actorId: auth.userId,
+            actorId: byId,
           });
           return worker.id;
         });
         void notifier.dispatch(created);
       } catch (err) {
         if (isDuplicateNid(err)) {
-          throw new AppError(409, 'NID_ALREADY_REGISTERED', 'এই NID দিয়ে আগেই একজন মিস্ত্রী আছেন', [
-            { path: 'body.nidNumber', message: 'এই NID আগেই ব্যবহার হয়েছে' },
-          ]);
+          throw nidTaken();
         }
         throw err;
       }
@@ -317,40 +351,110 @@ export function createWorkersService({
     },
 
     /**
-     * PATCH /admin/workers/:id: the staff edit with the worker's own rules, plus the name.
+     * PATCH /admin/workers/:id: the staff edit with the worker's own rules, plus the name, photo,
+     * certificate and, for an ADMIN, the phone number and the NID. Replaced files are deleted.
      * Audit WORKER_UPDATED with the changed fields (never the NID).
      */
     async adminUpdate(
-      staffId: string,
+      staff: AuthContext,
       workerId: string,
-      { name, ...body }: AdminUpdateWorkerData,
+      sent: AdminUpdateWorkerData,
       meta: RequestMeta,
     ): Promise<void> {
+      const { name, phone, avatarKey, nidNumber, nidFrontKey, nidBackKey, ...body } = sent;
+      const fields = Object.entries(sent)
+        .filter(([, value]) => value !== undefined)
+        .map(([key]) => key);
+      if (!canUpdateWorkerFields(staff.role, Object.fromEntries(fields.map((key) => [key, 1])))) {
+        throw new AppError(403, 'FORBIDDEN', 'ফোন নম্বর আর NID শুধু অ্যাডমিন বদলাতে পারেন');
+      }
       const worker = await prisma.worker.findUnique({
         where: { id: workerId },
         include: workerInclude,
       });
       if (!worker) throw new AppError(404, 'NOT_FOUND', 'মিস্ত্রী পাওয়া যায়নি');
-      await saveProfile(worker, body, async (tx) => {
-        if (name !== undefined) {
-          await tx.user.update({ where: { id: worker.userId }, data: { name } });
-        }
-        await tx.auditLog.create({
-          data: {
-            actorId: staffId,
-            action: 'WORKER_UPDATED',
-            entity: 'Worker',
-            entityId: worker.id,
-            after: {
-              fields: Object.entries({ name, ...body })
-                .filter(([, value]) => value !== undefined)
-                .map(([key]) => key),
+      const front = nidFrontKey ?? worker.nidFrontKey;
+      const back = nidBackKey ?? worker.nidBackKey;
+      if (front === back) throw invalid('body.nidBackKey', 'NID-এর পেছনের ছবি আলাদা দিন');
+
+      const unused: { key: string; purpose: 'NID' | 'AVATAR' | 'CERTIFICATE' }[] = [];
+      const replace = async (
+        key: string | undefined,
+        old: string | null | undefined,
+        purpose: 'NID' | 'AVATAR' | 'CERTIFICATE',
+        path: string,
+      ) => {
+        if (key === undefined || key === old) return;
+        await storage.verifyUpload(key, purpose, staff.userId, path);
+        if (old) unused.push({ key: old, purpose });
+      };
+      await replace(avatarKey, worker.user.avatarKey, 'AVATAR', 'body.avatarKey');
+      await replace(nidFrontKey, worker.nidFrontKey, 'NID', 'body.nidFrontKey');
+      await replace(nidBackKey, worker.nidBackKey, 'NID', 'body.nidBackKey');
+      await replace(
+        body.engineer?.certificateKey,
+        worker.engineerProfile?.certificateKey,
+        'CERTIFICATE',
+        'body.engineer.certificateKey',
+      );
+
+      const newPhone = phone !== undefined && phone !== worker.user.phone;
+      try {
+        await saveProfile(worker, body, async (tx) => {
+          await tx.user.update({
+            where: { id: worker.userId },
+            data: {
+              ...(name !== undefined ? { name } : {}),
+              ...(phone !== undefined ? { phone } : {}),
+              ...(avatarKey !== undefined ? { avatarKey } : {}),
             },
-            ip: meta.ip,
-            userAgent: meta.userAgent,
-          },
+          });
+          await tx.worker.update({
+            where: { id: worker.id },
+            data: {
+              nidFrontKey: front,
+              nidBackKey: back,
+              ...(nidNumber !== undefined
+                ? { nidNumberEnc: nid.encrypt(nidNumber), nidNumberHash: nid.hash(nidNumber) }
+                : {}),
+            },
+          });
+          // The phone number is the login: whoever had the old one must not stay signed in.
+          if (newPhone) {
+            await tx.refreshToken.updateMany({
+              where: { userId: worker.userId, revokedAt: null },
+              data: { revokedAt: new Date() },
+            });
+          }
+          await tx.auditLog.create({
+            data: {
+              actorId: staff.userId,
+              action: 'WORKER_UPDATED',
+              entity: 'Worker',
+              entityId: worker.id,
+              ...(newPhone ? { before: { phone: worker.user.phone } } : {}),
+              after: { fields, ...(newPhone ? { phone } : {}) },
+              ip: meta.ip,
+              userAgent: meta.userAgent,
+            },
+          });
         });
+      } catch (err) {
+        if (isDuplicateNid(err)) throw nidTaken();
+        if (isDuplicatePhone(err)) throw phoneTaken();
+        throw err;
+      }
+      await destroyQuietly(unused);
+    },
+
+    /** The worker's account id, for the staff's portfolio routes. */
+    async userIdOf(workerId: string): Promise<string> {
+      const worker = await prisma.worker.findUnique({
+        where: { id: workerId },
+        select: { userId: true },
       });
+      if (!worker) throw new AppError(404, 'NOT_FOUND', 'মিস্ত্রী পাওয়া যায়নি');
+      return worker.userId;
     },
 
     /** Only APPROVED workers can go online, busy or on leave. */
@@ -363,7 +467,11 @@ export function createWorkersService({
       return toMyWorkerProfile(await findOwn(userId), storage);
     },
 
-    async addPortfolioItem(userId: string, body: CreatePortfolioItemData): Promise<PortfolioItem> {
+    async addPortfolioItem(
+      userId: string,
+      body: CreatePortfolioItemData,
+      byId: string = userId,
+    ): Promise<PortfolioItem> {
       const worker = await findOwn(userId);
       if (worker.status === 'BLOCKED') throw blocked();
       if (worker.portfolioItems.length >= PORTFOLIO_MAX_ITEMS) {
@@ -373,7 +481,7 @@ export function createWorkersService({
           `সর্বোচ্চ ${PORTFOLIO_MAX_ITEMS}টা ছবি বা ভিডিও রাখা যায়, পুরোনো একটা মুছুন`,
         );
       }
-      const file = await storage.verifyUpload(body.mediaKey, 'PORTFOLIO', userId, 'body.mediaKey');
+      const file = await storage.verifyUpload(body.mediaKey, 'PORTFOLIO', byId, 'body.mediaKey');
       if ((file.resourceType === 'video') !== (body.mediaType === 'VIDEO')) {
         throw invalid('body.mediaType', 'ফাইলের ধরনের সাথে মিলছে না');
       }

@@ -148,6 +148,7 @@ export const WORKER_ACTION_NOTIFICATIONS: Record<WorkerAction, NotificationType>
   SUSPEND: 'WORKER_SUSPENDED',
   REINSTATE: 'WORKER_REINSTATED',
   BLOCK: 'WORKER_BLOCKED',
+  UNBLOCK: 'WORKER_REINSTATED',
 };
 
 /** Notification for each order action (M15). */

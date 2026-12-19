@@ -95,6 +95,7 @@ function Details({ order }: { order: OrderData }) {
           <>
             <Person
               title="ক্রেতা"
+              href={`/admin/customers/${order.buyer.id}`}
               name={order.buyer.name}
               // The number given for this order; the account may have another one.
               phone={order.phone}

@@ -1,6 +1,8 @@
 import type {
+  AdminCreateWorkerData,
   AdminListWorkersQuery,
   AdminUpdateWorkerData,
+  CreatePortfolioItemData,
   WorkerReasonBody,
 } from '../../contracts/index.ts';
 import type { RequestHandler } from 'express';
@@ -13,7 +15,10 @@ import type { WorkersService } from './workers.service.ts';
 
 export function createAdminWorkersController(
   service: AdminWorkersService,
-  profiles: Pick<WorkersService, 'adminUpdate'>,
+  profiles: Pick<
+    WorkersService,
+    'adminUpdate' | 'userIdOf' | 'addPortfolioItem' | 'deletePortfolioItem'
+  >,
 ) {
   const list: RequestHandler = async (req, res) => {
     const { items, nextCursor } = await service.list(req.query as unknown as AdminListWorkersQuery);
@@ -63,7 +68,7 @@ export function createAdminWorkersController(
   const update: RequestHandler = async (req, res) => {
     const id = String(req.params.id);
     await profiles.adminUpdate(
-      requireAuth(req).userId,
+      requireAuth(req),
       id,
       req.body as AdminUpdateWorkerData,
       requestMeta(req),
@@ -71,7 +76,45 @@ export function createAdminWorkersController(
     res.json({ data: await service.get(id) });
   };
 
-  return { list, get, update, changeStatus, viewNid, viewCertificate };
+  const create: RequestHandler = async (req, res) => {
+    const data = await service.create(
+      requireAuth(req).userId,
+      req.body as AdminCreateWorkerData,
+      requestMeta(req),
+    );
+    // The temporary password must not be kept by any cache.
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(201).json({ data });
+  };
+
+  const addPortfolioItem: RequestHandler = async (req, res) => {
+    const data = await profiles.addPortfolioItem(
+      await profiles.userIdOf(String(req.params.id)),
+      req.body as CreatePortfolioItemData,
+      requireAuth(req).userId,
+    );
+    res.status(201).json({ data });
+  };
+
+  const deletePortfolioItem: RequestHandler = async (req, res) => {
+    await profiles.deletePortfolioItem(
+      await profiles.userIdOf(String(req.params.id)),
+      String(req.params.itemId),
+    );
+    res.status(204).end();
+  };
+
+  return {
+    list,
+    get,
+    create,
+    update,
+    addPortfolioItem,
+    deletePortfolioItem,
+    changeStatus,
+    viewNid,
+    viewCertificate,
+  };
 }
 
 export type AdminWorkersController = ReturnType<typeof createAdminWorkersController>;

@@ -30,7 +30,13 @@ import { toApiError } from '@/lib/api-error';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { colors, radius, spacing } from '@/theme';
 
-import { ACTION_TEXT, adminActions, needsReason, type AdminWorkerAction } from '../actions';
+import {
+  ACTION_TEXT,
+  adminActions,
+  isPositive,
+  needsReason,
+  type AdminWorkerAction,
+} from '../actions';
 import { useAdminWorker, useChangeWorkerStatus, useViewCertificate, useViewNid } from '../hooks';
 
 import { WorkerStatusBadge } from './worker-status-badge';
@@ -115,7 +121,7 @@ function Header({ worker }: { worker: AdminWorker }) {
             <View key={value} style={styles.action}>
               <Button
                 title={ACTION_TEXT[value].button}
-                variant={value === 'APPROVE' || value === 'REINSTATE' ? 'primary' : 'outline'}
+                variant={isPositive(value) ? 'primary' : 'outline'}
                 fullWidth
                 onPress={() => setAction(value)}
               />
@@ -181,7 +187,7 @@ function StatusSheet({
         <View style={styles.flex}>
           <Button
             title={text.confirm}
-            variant={action === 'APPROVE' || action === 'REINSTATE' ? 'primary' : 'danger'}
+            variant={isPositive(action) ? 'primary' : 'danger'}
             fullWidth
             loading={change.isPending}
             onPress={send}

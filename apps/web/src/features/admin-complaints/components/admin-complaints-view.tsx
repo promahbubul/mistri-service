@@ -33,7 +33,7 @@ import { ComplaintActions } from './complaint-actions';
 export function AdminComplaintsView() {
   const [status, setStatus] = useState<ComplaintStatus | undefined>('OPEN');
   const [pageSize, setPageSize] = usePageSize();
-  const list = useAdminComplaints(status, pageSize);
+  const list = useAdminComplaints({ status }, pageSize);
   const pager = usePager(list, [status, pageSize]);
   const complaints = pager.rows;
 

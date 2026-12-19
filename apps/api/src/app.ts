@@ -223,7 +223,14 @@ export function createApp({
   app.use('/api/v1/workers', workerSelfRoutes(workersController, authenticate));
   app.use('/api/v1/workers', workerPublicRoutes(workersController));
   const adminWorkersController = createAdminWorkersController(
-    createAdminWorkersService({ prisma, storage, nid, notifier }),
+    createAdminWorkersService({
+      prisma,
+      storage,
+      nid,
+      notifier,
+      env,
+      applications: workersService,
+    }),
     workersService,
   );
   app.use('/api/v1/admin/workers', adminWorkerRoutes(adminWorkersController, authenticate));

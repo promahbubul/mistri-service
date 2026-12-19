@@ -21,6 +21,7 @@ import { z } from 'zod';
 import { passwordSchema } from './auth.ts';
 import { bdPhoneSchema, idSchema } from './common.ts';
 import { userStatusSchema, type Role } from './enums.ts';
+import { uploadKeySchema } from './uploads.ts';
 
 export const STAFF_ROLES = ['ADMIN', 'MANAGER'] as const satisfies readonly Role[];
 export type StaffRole = (typeof STAFF_ROLES)[number];
@@ -120,8 +121,20 @@ export const updateStaffBodySchema = z
   .meta({ id: 'UpdateStaffBody' });
 export type UpdateStaffBody = z.infer<typeof updateStaffBodySchema>;
 
-/** PATCH /admin/users/:id: a customer's own details. */
+/**
+ * PATCH /admin/users/:id: a customer's account. The phone number is the login, so only an ADMIN
+ * changes it (403 for a MANAGER; 409 PHONE_ALREADY_REGISTERED when taken). A new phone number or
+ * a block signs the customer out everywhere. `avatarKey` is the staff member's own AVATAR upload.
+ */
 export const adminUpdateCustomerBodySchema = z
-  .object({ name: nameSchema })
+  .object({
+    name: nameSchema.optional(),
+    phone: bdPhoneSchema.optional(),
+    avatarKey: uploadKeySchema.optional(),
+    status: userStatusSchema.optional(),
+  })
+  .refine((body) => Object.values(body).some((value) => value !== undefined), {
+    message: 'অন্তত একটা তথ্য বদলান',
+  })
   .meta({ id: 'AdminUpdateCustomerBody' });
 export type AdminUpdateCustomerBody = z.infer<typeof adminUpdateCustomerBodySchema>;

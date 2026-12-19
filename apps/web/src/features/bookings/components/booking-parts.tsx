@@ -7,6 +7,7 @@ import {
   type Booking,
 } from '@/contracts';
 import { Phone } from 'lucide-react';
+import Link from 'next/link';
 
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,7 @@ export function Person({
   avatarUrl = null,
   phone,
   hiddenPhone,
+  href,
 }: {
   title: string;
   name: string | null;
@@ -28,6 +30,8 @@ export function Person({
   avatarUrl?: string | null;
   phone: string | null;
   hiddenPhone: string;
+  /** The staff's page about this person. */
+  href?: string;
 }) {
   return (
     <Card>
@@ -36,7 +40,13 @@ export function Person({
         <div className="flex items-center gap-3">
           <Avatar src={avatarUrl} name={name ?? title} className="size-12 text-lg" />
           <div className="flex flex-col">
-            <span className="font-semibold">{name ?? '—'}</span>
+            {href ? (
+              <Link href={href} className="font-semibold text-primary hover:underline">
+                {name ?? 'নাম নেই'}
+              </Link>
+            ) : (
+              <span className="font-semibold">{name ?? '—'}</span>
+            )}
             {code ? <span className="text-sm text-muted-foreground">{code}</span> : null}
             {phone ? (
               <span className="text-sm text-muted-foreground">{formatPhoneLocal(phone)}</span>

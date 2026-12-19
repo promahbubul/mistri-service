@@ -10,7 +10,7 @@ import {
   type SkillGroup,
   type WorkerStatus,
 } from '@/contracts';
-import { UserSearch } from 'lucide-react';
+import { UserPlus, UserSearch } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
@@ -21,6 +21,7 @@ import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { SearchBox } from '@/components/form/search-box';
 import { Avatar } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
 import { toApiError } from '@/lib/api-error';
 import { usePageSize, usePager } from '@/lib/pagination';
 import { formatDate } from '@/lib/format';
@@ -55,6 +56,12 @@ export function AdminWorkersView() {
 
   return (
     <div className="flex flex-col gap-4">
+      <Button asChild className="h-11 w-full px-4 sm:w-fit">
+        <Link href="/admin/workers/new">
+          <UserPlus aria-hidden />
+          নতুন মিস্ত্রী
+        </Link>
+      </Button>
       <StatusTabs
         label="কোন মিস্ত্রীদের দেখবেন"
         value={status}

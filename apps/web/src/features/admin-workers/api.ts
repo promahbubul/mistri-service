@@ -1,9 +1,11 @@
 import {
+  adminCreateWorkerResponseSchema,
   adminWorkerSchema,
   dataResponse,
   paginatedResponse,
   workerCertificateResponseSchema,
   workerNidResponseSchema,
+  type AdminCreateWorkerBody,
   type AdminUpdateWorkerBody,
   type SkillGroup,
   type WorkerStatus,
@@ -48,7 +50,15 @@ export const adminWorkersApi = {
         dataResponse(workerCertificateResponseSchema),
       )
     ).data,
-  /** The staff edit the name and profile; the api applies the worker's own rules. */
+  /** The staff apply for someone; a new account's password is in the answer, once. */
+  create: async (body: AdminCreateWorkerBody) =>
+    (
+      await apiRequest(
+        { url: '/admin/workers', method: 'POST', data: body },
+        dataResponse(adminCreateWorkerResponseSchema),
+      )
+    ).data,
+  /** The staff edit the person and the profile; the api applies the worker's own rules. */
   update: async ({ id, body }: { id: string; body: AdminUpdateWorkerBody }) =>
     (
       await apiRequest(

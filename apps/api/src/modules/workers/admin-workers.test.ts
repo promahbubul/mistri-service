@@ -221,7 +221,7 @@ describe.skipIf(!testDatabaseUrl)('admin workers (integration, TEST_DATABASE_URL
       ).toBe(42);
     });
 
-    it('blocks the worker and the login for good', async () => {
+    it('blocks the worker and the login until an admin unblocks', async () => {
       const worker = await createPendingWorker();
       await prisma.refreshToken.create({
         data: {
@@ -241,6 +241,12 @@ describe.skipIf(!testDatabaseUrl)('admin workers (integration, TEST_DATABASE_URL
       ).toBe(0);
       expect((await post(worker.id, 'reinstate')).status).toBe(409);
       expect((await post(worker.id, 'block', { reason: 'আবার' })).status).toBe(409);
+
+      const open = await post(worker.id, 'unblock');
+      expect(open.status).toBe(200);
+      expect(open.body.data.status).toBe('PENDING_VERIFICATION');
+      const reopened = await prisma.user.findUniqueOrThrow({ where: { id: worker.userId } });
+      expect(reopened.status).toBe('ACTIVE');
     });
 
     it('returns 403 to a customer', async () => {

@@ -230,6 +230,7 @@ export type AdminResetPasswordResponse = z.infer<typeof adminResetPasswordRespon
 export const adminListCustomersQuerySchema = paginationQuerySchema
   .extend({
     q: z.string().trim().min(1).max(100).optional().meta({ description: 'Name or phone.' }),
+    status: userStatusSchema.optional(),
   })
   .meta({ id: 'AdminListCustomersQuery' });
 export type AdminListCustomersQuery = z.output<typeof adminListCustomersQuerySchema>;

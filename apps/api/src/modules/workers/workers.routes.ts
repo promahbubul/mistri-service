@@ -1,6 +1,7 @@
 import {
   STAFF_ROLES,
   adminUpdateWorkerBodySchema,
+  adminCreateWorkerBodySchema,
   adminListWorkersQuerySchema,
   applyWorkerBodySchema,
   createPortfolioItemBodySchema,
@@ -100,12 +101,24 @@ export function adminWorkerRoutes(
   const params = z.object({ id: idSchema });
   router.use(authenticate(), authorize(...STAFF_ROLES));
   router.get('/', validate({ query: adminListWorkersQuerySchema }), controller.list);
+  router.post('/', validate({ body: adminCreateWorkerBodySchema }), controller.create);
   router.get('/:id', validate({ params }), controller.get);
   router.patch('/:id', validate({ params, body: adminUpdateWorkerBodySchema }), controller.update);
+  router.post(
+    '/:id/portfolio',
+    validate({ params, body: createPortfolioItemBodySchema }),
+    controller.addPortfolioItem,
+  );
+  router.delete(
+    '/:id/portfolio/:itemId',
+    validate({ params: params.extend({ itemId: idSchema }) }),
+    controller.deletePortfolioItem,
+  );
   router.get('/:id/nid', validate({ params }), controller.viewNid);
   router.get('/:id/certificate', validate({ params }), controller.viewCertificate);
   router.post('/:id/approve', validate({ params }), controller.changeStatus('APPROVE'));
   router.post('/:id/reinstate', validate({ params }), controller.changeStatus('REINSTATE'));
+  router.post('/:id/unblock', validate({ params }), controller.changeStatus('UNBLOCK'));
   const withReason = validate({ params, body: workerReasonBodySchema });
   router.post('/:id/reject', withReason, controller.changeStatus('REJECT'));
   router.post('/:id/suspend', withReason, controller.changeStatus('SUSPEND'));

@@ -5,6 +5,7 @@ import { ArrowLeft, Pencil, Phone, UserX } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
+import { toast } from 'sonner';
 
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
@@ -12,21 +13,26 @@ import { DetailColumns } from '@/components/layout/detail-sheet';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import {
+  PersonBookings,
+  PersonCommissions,
+  PersonComplaints,
+} from '@/features/admin-people/components/activity';
 import { ResetPasswordCard } from '@/features/admin-users/components/reset-password-card';
 import { DetailRow } from '@/features/bookings/components/detail-row';
+import { PortfolioSection } from '@/features/worker-profile/components/portfolio-section';
 import { AvailabilityBadge } from '@/features/worker-search/components/availability-badge';
 import { EngineerInfo } from '@/features/worker-search/components/engineer-info';
-import { Portfolio } from '@/features/worker-search/components/worker-profile';
 import { dailyRateText, experienceText, ratingText } from '@/features/worker-search/format';
 import { toApiError } from '@/lib/api-error';
 import { formatDate, formatDateTime } from '@/lib/format';
 
-import { useAdminWorker } from '../hooks';
+import { useAdminWorker, useUpdateAdminWorker } from '../hooks';
 
 import { CertificatePanel } from './certificate-panel';
 import { NidPanel } from './nid-panel';
 import { StatusActions } from './status-actions';
-import { WorkerEditForm } from './worker-edit-form';
+import { WorkerForm } from './worker-form';
 import { WorkerStatusBadge } from './worker-status-badge';
 
 /** Reads the id from the URL in the browser, so the page itself stays static. */
@@ -56,11 +62,14 @@ export function AdminWorkerDetail({ id }: { id: string }) {
             <>
               <Header worker={worker} onEdit={editing ? undefined : () => setEditing(true)} />
               {editing ? (
-                <WorkerEditForm key={worker.id} worker={worker} onDone={() => setEditing(false)} />
+                <EditWorker worker={worker} onClose={() => setEditing(false)} />
               ) : (
                 <Details worker={worker} />
               )}
-              <Portfolio worker={worker} />
+              <PortfolioSection items={worker.portfolio} workerId={worker.id} />
+              <PersonBookings title="কাজ" workerId={worker.id} />
+              <PersonCommissions workerId={worker.id} />
+              <PersonComplaints userId={worker.userId} />
             </>
           }
           side={
@@ -88,6 +97,22 @@ export function AdminWorkerDetail({ id }: { id: string }) {
         </div>
       )}
     </div>
+  );
+}
+
+function EditWorker({ worker, onClose }: { worker: AdminWorker; onClose: () => void }) {
+  const update = useUpdateAdminWorker();
+  return (
+    <WorkerForm
+      worker={worker}
+      pending={update.isPending}
+      onCancel={onClose}
+      onSave={(body, callbacks) => update.mutate({ id: worker.id, body }, callbacks)}
+      onDone={() => {
+        toast.success('মিস্ত্রীর তথ্য সংরক্ষণ হয়েছে');
+        onClose();
+      }}
+    />
   );
 }
 
@@ -121,7 +146,7 @@ function Header({ worker, onEdit }: { worker: AdminWorker; onEdit?: () => void }
         ) : null}
         <div className="flex flex-wrap items-center gap-2">
           {onEdit ? (
-            <Button variant="outline" className="h-10" onClick={onEdit}>
+            <Button variant="outline" className="h-11 px-4" onClick={onEdit}>
               <Pencil className="size-4" aria-hidden />
               তথ্য বদলান
             </Button>
