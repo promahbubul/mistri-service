@@ -27,6 +27,10 @@ export function createComplaintsController(service: ComplaintsService) {
     res.json(await service.adminList(req.query as unknown as AdminListComplaintsQuery));
   };
 
+  const adminGet: RequestHandler = async (req, res) => {
+    res.json({ data: await service.adminGet(String(req.params.id)) });
+  };
+
   const update: RequestHandler = async (req, res) => {
     const data = await service.update(
       requireAuth(req).userId,
@@ -37,7 +41,7 @@ export function createComplaintsController(service: ComplaintsService) {
     res.json({ data });
   };
 
-  return { create, listMine, adminList, update };
+  return { create, listMine, adminList, adminGet, update };
 }
 
 export type ComplaintsController = ReturnType<typeof createComplaintsController>;

@@ -1677,6 +1677,12 @@ export function createHandlers(baseUrl: string) {
       adminReviewsRequest(request, String(params.id)),
     ),
     http.get(url('/admin/complaints'), ({ request }) => adminComplaintsRequest(request)),
+    http.get(url('/admin/complaints/:id'), ({ request, params }) =>
+      adminComplaintsRequest(request, String(params.id)),
+    ),
+    http.get(url('/admin/settlements/:id'), ({ request, params }) =>
+      adminMoneyRequest(request, `/admin/settlements/${String(params.id)}`),
+    ),
     http.patch(url('/admin/complaints/:id'), ({ request, params }) =>
       adminComplaintsRequest(request, String(params.id)),
     ),

@@ -51,6 +51,7 @@ describe('GET /api/v1/docs', () => {
       '/admin/settings/commission',
       '/admin/settings/payment-accounts',
       '/admin/settlements',
+      '/admin/settlements/{id}',
       '/admin/settlements/{id}/review',
       '/admin/shop/settings',
       '/admin/skills',

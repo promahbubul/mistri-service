@@ -227,6 +227,10 @@ describe.skipIf(!testDatabaseUrl)('commission settlements (integration)', () => 
         .query({ status: 'PENDING' })
         .set('Authorization', admin.auth);
       expect(listed.body.data.map((row: { id: string }) => row.id)).toEqual([id]);
+      const one = await request(app)
+        .get(`/api/v1/admin/settlements/${id}`)
+        .set('Authorization', admin.auth);
+      expect(one.body.data).toMatchObject({ id, worker: { id: workerA.workerId } });
 
       const res = await review(id, { decision: 'VERIFIED' });
       expect(res.status).toBe(200);
@@ -267,6 +271,10 @@ describe.skipIf(!testDatabaseUrl)('commission settlements (integration)', () => 
 
     it('returns 404 for an unknown settlement and 403 to a worker', async () => {
       expect((await review(randomUUID(), { decision: 'VERIFIED' })).status).toBe(404);
+      const missing = (auth: string) =>
+        request(app).get(`/api/v1/admin/settlements/${randomUUID()}`).set('Authorization', auth);
+      expect((await missing(admin.auth)).status).toBe(404);
+      expect((await missing(workerA.auth)).status).toBe(403);
       const res = await request(app)
         .get('/api/v1/admin/settlements')
         .set('Authorization', workerA.auth);

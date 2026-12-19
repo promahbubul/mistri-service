@@ -36,6 +36,13 @@ export const adminComplaintsApi = {
       },
       paginatedResponse(adminComplaintSchema),
     ),
+  get: async (id: string) =>
+    (
+      await apiRequest(
+        { url: `/admin/complaints/${encodeURIComponent(id)}` },
+        dataResponse(adminComplaintSchema),
+      )
+    ).data,
   update: async ({ id, body }: { id: string; body: UpdateComplaintBody }) =>
     (
       await apiRequest(

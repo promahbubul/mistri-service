@@ -15,7 +15,7 @@ export function notificationHref(
   { type, data }: Pick<Notification, 'type' | 'data'>,
   admin: boolean,
 ): string | null {
-  const { bookingId, orderId, workerId } = data ?? {};
+  const { bookingId, orderId, workerId, complaintId, settlementId } = data ?? {};
   switch (type) {
     case 'BOOKING_UNASSIGNED':
       // The job is not theirs any more, so its page would say "not found".
@@ -29,7 +29,7 @@ export function notificationHref(
     case 'WORKER_BLOCKED':
       return '/dashboard';
     case 'SETTLEMENT_SUBMITTED':
-      return '/admin/settlements';
+      return settlementId ? `/admin/settlements/${settlementId}` : '/admin/settlements';
     case 'COMMISSION_OVERDUE_SUMMARY':
       return '/admin/commissions';
     case 'SETTLEMENT_VERIFIED':
@@ -38,7 +38,7 @@ export function notificationHref(
     case 'COMMISSION_WAIVED':
       return '/commissions';
     case 'COMPLAINT_RECEIVED':
-      return '/admin/complaints';
+      return complaintId ? `/admin/complaints/${complaintId}` : '/admin/complaints';
     case 'COMPLAINT_RESOLVED':
       return '/complaints';
     default:

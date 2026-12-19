@@ -152,7 +152,7 @@ function Period({ label, stats }: { label: string; stats: SmsPeriodStats }) {
     ['খরচ', formatTaka(stats.cost)],
   ] as const;
   return (
-    <section className="rounded-lg border p-3">
+    <section className="rounded-lg bg-muted p-3">
       <h3 className="mb-2 font-semibold">{label}</h3>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
         {rows.map(([term, value]) => (

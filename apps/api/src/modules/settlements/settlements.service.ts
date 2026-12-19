@@ -5,6 +5,7 @@ import {
   PAYMENT_ACCOUNTS_SETTING_KEY,
   paymentAccountsSchema,
   settlementStatusSchema,
+  type AdminSettlement,
   type CreateSettlementData,
   type PaymentAccounts,
   type ReviewSettlementBody,
@@ -28,6 +29,7 @@ export interface SettlementsServiceDeps {
 
 const settlementInclude = {
   commissions: { select: { id: true }, orderBy: { createdAt: 'asc' } },
+  worker: { select: { id: true, workerCode: true, user: { select: { name: true, phone: true } } } },
 } satisfies Prisma.CommissionSettlementInclude;
 type SettlementRow = Prisma.CommissionSettlementGetPayload<{ include: typeof settlementInclude }>;
 
@@ -68,13 +70,23 @@ export function createSettlementsService({ prisma, storage, notifier }: Settleme
     };
   }
 
-  async function findSettlement(id: string): Promise<Settlement> {
+  const toAdminSettlement = (row: SettlementRow): AdminSettlement => ({
+    ...toSettlement(row),
+    worker: {
+      id: row.worker.id,
+      workerCode: row.worker.workerCode,
+      name: row.worker.user.name,
+      phone: row.worker.user.phone,
+    },
+  });
+
+  async function findRow(id: string): Promise<SettlementRow> {
     const row = await prisma.commissionSettlement.findUnique({
       where: { id },
       include: settlementInclude,
     });
     if (!row) throw notFound();
-    return toSettlement(row);
+    return row;
   }
 
   return {
@@ -182,7 +194,7 @@ export function createSettlementsService({ prisma, storage, notifier }: Settleme
         return settlement.id;
       });
       void notifier.dispatch(created);
-      return findSettlement(id);
+      return toSettlement(await findRow(id));
     },
 
     /** GET /commissions/settlements: the worker's own submissions, newest first. */
@@ -192,12 +204,17 @@ export function createSettlementsService({ prisma, storage, notifier }: Settleme
     ): Promise<{ items: Settlement[]; nextCursor: string | null }> {
       const worker = await prisma.worker.findUnique({ where: { userId }, select: { id: true } });
       if (!worker) return { items: [], nextCursor: null };
-      return list({ workerId: worker.id }, query);
+      return list({ workerId: worker.id }, query, toSettlement);
     },
 
     /** GET /admin/settlements: every submission, newest first. */
     adminList(query: ListSettlementsQuery) {
-      return list({}, query);
+      return list({}, query, toAdminSettlement);
+    },
+
+    /** GET /admin/settlements/:id. */
+    async adminGet(id: string): Promise<AdminSettlement> {
+      return toAdminSettlement(await findRow(id));
     },
 
     /**
@@ -209,7 +226,7 @@ export function createSettlementsService({ prisma, storage, notifier }: Settleme
       settlementId: string,
       body: ReviewSettlementBody,
       meta: RequestMeta,
-    ): Promise<Settlement> {
+    ): Promise<AdminSettlement> {
       const created = await prisma.$transaction(async (tx) => {
         const [row] = await tx.$queryRaw<{ status: SettlementStatus }[]>`
           SELECT status FROM commission_settlements WHERE id = ${settlementId} FOR UPDATE`;
@@ -259,7 +276,7 @@ export function createSettlementsService({ prisma, storage, notifier }: Settleme
         });
       });
       void notifier.dispatch(created);
-      return findSettlement(settlementId);
+      return toAdminSettlement(await findRow(settlementId));
     },
 
     /** GET /payment-accounts: where to send commission. An invalid stored value shows nothing. */
@@ -303,10 +320,11 @@ export function createSettlementsService({ prisma, storage, notifier }: Settleme
     },
   };
 
-  async function list(
+  async function list<T>(
     scope: Prisma.CommissionSettlementWhereInput,
     query: ListSettlementsQuery,
-  ): Promise<{ items: Settlement[]; nextCursor: string | null }> {
+    view: (row: SettlementRow) => T,
+  ): Promise<{ items: T[]; nextCursor: string | null }> {
     const cursor = decodeCursor(query.cursor, cursorSchema);
     const at = cursor ? new Date(cursor.t) : undefined;
     const rows = await prisma.commissionSettlement.findMany({
@@ -327,7 +345,7 @@ export function createSettlementsService({ prisma, storage, notifier }: Settleme
       t: row.createdAt.toISOString(),
       id: row.id,
     }));
-    return { items: page.items.map(toSettlement), nextCursor: page.nextCursor };
+    return { items: page.items.map(view), nextCursor: page.nextCursor };
   }
 }
 

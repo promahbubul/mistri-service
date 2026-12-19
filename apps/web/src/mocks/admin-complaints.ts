@@ -282,8 +282,10 @@ export function adminComplaintRoute(
 ): MockResult | null {
   followDisputes(store, bookings, accounts);
   if (!id) return method === 'GET' ? list(store, query) : null;
-  if (method !== 'PATCH') return null;
   const complaint = store.find((c) => c.id === id);
   if (!complaint) return fail(404, 'NOT_FOUND', 'অভিযোগ পাওয়া যায়নি');
+  if (method === 'GET') {
+    return ok(dataResponse(adminComplaintSchema), { data: adminComplaintSchema.parse(complaint) });
+  }
   return update(complaint, body, bookings, admin);
 }

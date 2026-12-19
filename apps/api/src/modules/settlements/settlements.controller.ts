@@ -35,6 +35,10 @@ export function createSettlementsController(service: SettlementsService) {
     res.json({ data: items, meta: { nextCursor } });
   };
 
+  const adminGet: RequestHandler = async (req, res) => {
+    res.json({ data: await service.adminGet(String(req.params.id)) });
+  };
+
   const review: RequestHandler = async (req, res) => {
     const data = await service.review(
       requireAuth(req).userId,
@@ -58,7 +62,7 @@ export function createSettlementsController(service: SettlementsService) {
     res.json({ data });
   };
 
-  return { create, listMine, adminList, review, paymentAccounts, updatePaymentAccounts };
+  return { create, listMine, adminList, adminGet, review, paymentAccounts, updatePaymentAccounts };
 }
 
 export type SettlementsController = ReturnType<typeof createSettlementsController>;

@@ -1,19 +1,30 @@
 'use client';
 
-import { SETTLEMENT_STATUSES, SETTLEMENT_STATUS_LABELS, type SettlementStatus } from '@/contracts';
+import {
+  PAYMENT_METHOD_LABELS,
+  SETTLEMENT_STATUSES,
+  SETTLEMENT_STATUS_LABELS,
+  formatTaka,
+  type AdminSettlement,
+  type SettlementStatus,
+} from '@/contracts';
 import { BadgeCheck } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 
 import { Pagination } from '@/components/data-table/pagination';
+import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
 import { StatusTabs } from '@/components/data-table/filter-bar';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { toApiError } from '@/lib/api-error';
+import { formatDateTime } from '@/lib/format';
 import { usePageSize, usePager } from '@/lib/pagination';
 
 import { useAdminSettlements } from '../hooks';
 
-import { SettlementCard } from './settlement-card';
+import { settlementColumns } from './settlement-columns';
+import { SettlementStatusBadge } from './settlement-parts';
 
 const EMPTY: Record<SettlementStatus | 'ALL', { title: string; description: string }> = {
   ALL: {
@@ -55,12 +66,7 @@ export function SettlementsView() {
       />
 
       {list.isPending ? (
-        <ul aria-busy className="grid items-start gap-3 xl:grid-cols-2">
-          {Array.from({ length: 2 }, (_, i) => (
-            <li key={i} className="h-72 animate-pulse rounded-xl bg-muted" />
-          ))}
-          <li className="sr-only">পরিশোধের তালিকা আনা হচ্ছে…</li>
-        </ul>
+        <DataTableSkeleton />
       ) : list.isError && settlements.length === 0 ? (
         <ErrorState
           message={toApiError(list.error).message}
@@ -71,16 +77,38 @@ export function SettlementsView() {
         <EmptyState icon={BadgeCheck} title={empty.title} description={empty.description} />
       ) : (
         <>
-          <ul className="grid items-start gap-3 xl:grid-cols-2">
-            {settlements.map((settlement) => (
-              <li key={settlement.id}>
-                <SettlementCard settlement={settlement} />
-              </li>
-            ))}
-          </ul>
+          <DataTable
+            label="পরিশোধ"
+            columns={settlementColumns}
+            data={settlements}
+            getRowId={(settlement) => settlement.id}
+            rowHref={(settlement) => `/admin/settlements/${settlement.id}`}
+            renderCard={(settlement) => <SettlementCard settlement={settlement} />}
+          />
           <Pagination pager={pager} pageSize={pageSize} onPageSizeChange={setPageSize} />
         </>
       )}
     </div>
+  );
+}
+
+/** One payment as a card, for phones. */
+function SettlementCard({ settlement }: { settlement: AdminSettlement }) {
+  return (
+    <Link
+      href={`/admin/settlements/${settlement.id}`}
+      className="flex flex-col gap-1 rounded-xl bg-card p-4 shadow-soft outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <span className="flex items-center justify-between gap-2">
+        <span className="text-lg font-bold">{formatTaka(settlement.amount)}</span>
+        <SettlementStatusBadge status={settlement.status} />
+      </span>
+      <span className="font-medium break-words">{settlement.worker.name ?? 'নাম দেওয়া নেই'}</span>
+      <span className="text-sm text-muted-foreground">
+        {PAYMENT_METHOD_LABELS[settlement.method]}{' '}
+        <span className="font-mono break-all">{settlement.trxId}</span>
+      </span>
+      <span className="text-sm text-muted-foreground">{formatDateTime(settlement.createdAt)}</span>
+    </Link>
   );
 }

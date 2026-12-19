@@ -22,8 +22,8 @@ export function DashboardShell({
 }) {
   const sidebar = (
     <>
-      <div className="flex-1 px-3 py-4">{nav}</div>
-      {sidebarFooter ? <div className="border-t p-3">{sidebarFooter}</div> : null}
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4">{nav}</div>
+      {sidebarFooter ? <div className="shrink-0 border-t p-3">{sidebarFooter}</div> : null}
     </>
   );
 
@@ -33,7 +33,7 @@ export function DashboardShell({
         <div className="flex h-16 shrink-0 items-center border-b px-5">
           <Brand size="sm" />
         </div>
-        <div className="flex flex-1 flex-col overflow-y-auto">{sidebar}</div>
+        <div className="flex min-h-0 flex-1 flex-col">{sidebar}</div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-40 border-b bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-backdrop-filter:bg-surface/85">
