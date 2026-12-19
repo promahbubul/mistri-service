@@ -3,6 +3,8 @@ import {
   accessSettingsSchema,
   adminCreateCustomerBodySchema,
   adminCreateCustomerResponseSchema,
+  adminCreateWorkerBodySchema,
+  adminCreateWorkerResponseSchema,
   adminListAccessBlocksQuerySchema,
   createAccessBlockBodySchema,
   supportContactSchema,
@@ -348,12 +350,25 @@ export function buildOpenApiDocument(): OpenApiDocument {
     method: 'patch',
     path: '/admin/users/{id}',
     tags: ['admin'],
-    summary: "A customer's name, audit logged (ADMIN, MANAGER)",
+    summary:
+      "A customer's name, photo, block and (ADMIN only) phone number, audit logged (ADMIN, MANAGER)",
     security: bearer,
     request: {
       params: z.object({ id: idSchema }),
       body: { content: json(adminUpdateCustomerBodySchema) },
     },
+    responses: {
+      200: ok('The customer', adminCustomerSchema),
+      ...errors(400, 401, 403, 404, 409),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/users/{id}',
+    tags: ['admin'],
+    summary: 'One customer (ADMIN, MANAGER)',
+    security: bearer,
+    request: { params: z.object({ id: idSchema }) },
     responses: { 200: ok('The customer', adminCustomerSchema), ...errors(400, 401, 403, 404) },
   });
 
@@ -649,10 +664,46 @@ export function buildOpenApiDocument(): OpenApiDocument {
     path: '/admin/workers/{id}',
     tags: ['admin'],
     summary:
-      "Edit a worker's name and profile with the worker's rules, audit logged (ADMIN, MANAGER)",
+      "Edit a worker's name, photo and profile; phone and NID for an ADMIN only. Audit logged (ADMIN, MANAGER)",
     security: bearer,
     request: { params: workerParams, body: { content: json(adminUpdateWorkerBodySchema) } },
-    responses: { 200: ok('The worker', adminWorkerSchema), ...errors(400, 401, 403, 404) },
+    responses: {
+      200: ok('The worker', adminWorkerSchema),
+      ...errors(400, 401, 403, 404, 409),
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/workers',
+    tags: ['admin'],
+    summary: 'Apply for a worker, with a new account when the phone has none (ADMIN, MANAGER)',
+    security: bearer,
+    request: { body: { content: json(adminCreateWorkerBodySchema) } },
+    responses: {
+      201: ok('The worker, waiting for approval', adminCreateWorkerResponseSchema),
+      ...errors(400, 401, 403, 409, 503),
+    },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/workers/{id}/portfolio',
+    tags: ['admin'],
+    summary: "Add a photo or video to a worker's portfolio (ADMIN, MANAGER)",
+    security: bearer,
+    request: { params: workerParams, body: { content: json(createPortfolioItemBodySchema) } },
+    responses: {
+      201: ok('The item', portfolioItemSchema),
+      ...errors(400, 401, 403, 404, 409, 503),
+    },
+  });
+  registry.registerPath({
+    method: 'delete',
+    path: '/admin/workers/{id}/portfolio/{itemId}',
+    tags: ['admin'],
+    summary: "Delete one of a worker's portfolio items (ADMIN, MANAGER)",
+    security: bearer,
+    request: { params: workerParams.extend({ itemId: idSchema }) },
+    responses: { 204: { description: 'Deleted' }, ...errors(400, 401, 403, 404) },
   });
   registry.registerPath({
     method: 'get',
@@ -680,10 +731,11 @@ export function buildOpenApiDocument(): OpenApiDocument {
   });
   const workerActions = [
     ['approve', 'Approve: sets the M247 code on first approval (ADMIN)', false],
+    ['unblock', 'Undo a block: the login works again, approval is needed again (ADMIN)', false],
     ['reinstate', 'Reinstate a suspended worker (ADMIN)', false],
     ['reject', 'Reject the application with a reason shown to the worker (ADMIN)', true],
     ['suspend', 'Suspend with a reason; the worker goes OFFLINE (ADMIN)', true],
-    ['block', 'Block for good with a reason; the login is blocked too (ADMIN)', true],
+    ['block', 'Block with a reason; the login is blocked too (ADMIN)', true],
   ] as const;
   for (const [action, summary, needsReason] of workerActions) {
     registry.registerPath({

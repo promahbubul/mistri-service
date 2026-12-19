@@ -19,20 +19,23 @@ export interface AdminBookingFilter {
   day: string;
   /** Booking number or customer phone, already through `searchText`. */
   q: string | undefined;
+  /** One person's bookings, for their own page. */
+  customerId?: string;
+  workerId?: string;
 }
 
 /** One booking and its actions go through `bookingsApi`: the api decides by role. */
 export const adminBookingsApi = {
   /** Newest first. */
   list: async (
-    { status, day, q }: AdminBookingFilter,
+    { status, day, q, customerId, workerId }: AdminBookingFilter,
     cursor: string | undefined,
     limit = PAGE_SIZE,
   ) =>
     apiRequest(
       {
         url: '/admin/bookings',
-        params: { status, q, ...dayRange(day), cursor, limit },
+        params: { status, q, customerId, workerId, ...dayRange(day), cursor, limit },
       },
       paginatedResponse(bookingSummarySchema),
     ),

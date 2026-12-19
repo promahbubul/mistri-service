@@ -11,12 +11,16 @@ import { FormDialog } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { toApiError } from '@/lib/api-error';
 
-import { ACTION_TEXT, adminActions, needsReason, type AdminWorkerAction } from '../actions';
+import {
+  ACTION_TEXT,
+  adminActions,
+  isPositive,
+  needsReason,
+  type AdminWorkerAction,
+} from '../actions';
 import { useChangeWorkerStatus } from '../hooks';
 
 const REASON_MAX_LENGTH = 255;
-
-const isPositive = (action: AdminWorkerAction) => action === 'APPROVE' || action === 'REINSTATE';
 
 /** The moves allowed from the worker's status. Each takes a second step that says what happens. */
 export function StatusActions({ worker }: { worker: AdminWorker }) {

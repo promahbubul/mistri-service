@@ -1,15 +1,21 @@
 'use client';
 
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 
-import { adminUsersApi } from './api';
+import { adminUsersApi, type AdminCustomerFilter } from './api';
 
-export function useAdminCustomers(q: string | undefined, pageSize = DEFAULT_PAGE_SIZE) {
+const detailKey = (id: string) => ['admin', 'customers', 'detail', id] as const;
+
+export function useAdminCustomer(id: string) {
+  return useQuery({ queryKey: detailKey(id), queryFn: () => adminUsersApi.customer(id) });
+}
+
+export function useAdminCustomers(filter: AdminCustomerFilter, pageSize = DEFAULT_PAGE_SIZE) {
   return useInfiniteQuery({
-    queryKey: ['admin', 'customers', { q }, pageSize],
-    queryFn: ({ pageParam }) => adminUsersApi.customers(q, pageParam, pageSize),
+    queryKey: ['admin', 'customers', 'list', filter, pageSize],
+    queryFn: ({ pageParam }) => adminUsersApi.customers(filter, pageParam, pageSize),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
   });
@@ -36,6 +42,9 @@ export function useUpdateCustomer() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: adminUsersApi.updateCustomer,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'customers'] }),
+    onSuccess: (customer) => {
+      queryClient.setQueryData(detailKey(customer.id), customer);
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'customers', 'list'] });
+    },
   });
 }

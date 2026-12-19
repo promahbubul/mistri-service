@@ -42,7 +42,7 @@ const BUSY_STATUSES: readonly BookingStatus[] = ['ASSIGNED', 'ACCEPTED', 'IN_PRO
 function list(query: unknown, viewer: BookingViewer, store: readonly StoredBooking[]): MockResult {
   const parsed = adminListBookingsQuerySchema.safeParse(query);
   if (!parsed.success) return validationError(parsed.error.issues);
-  const { status, skill, area, workerId, from, to, q } = parsed.data;
+  const { status, skill, area, workerId, customerId, from, to, q } = parsed.data;
   const areaIds = area === undefined ? null : areaWithDescendants(MOCK_AREAS, area);
   const rows = store
     .filter((b) => {
@@ -52,6 +52,7 @@ function list(query: unknown, viewer: BookingViewer, store: readonly StoredBooki
         (skill === undefined || b.skill.id === skill) &&
         (!areaIds || areaIds.includes(b.area.id)) &&
         (!workerId || b.worker?.id === workerId) &&
+        (!customerId || b.customer.id === customerId) &&
         (!from || at >= Date.parse(from)) &&
         (!to || at < Date.parse(to)) &&
         (!q || b.bookingNo.includes(q.toUpperCase()) || Boolean(b.customer.phone?.includes(q)))

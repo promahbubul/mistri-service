@@ -1,28 +1,23 @@
 'use client';
 
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
-import type { ComplaintStatus } from '@/contracts';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { bookingQueryKeys } from '@/features/bookings/hooks';
 import { toApiError } from '@/lib/api-error';
 
-import { adminComplaintsApi } from './api';
+import { adminComplaintsApi, type AdminComplaintFilter } from './api';
 
 export const adminComplaintQueryKeys = {
   all: ['admin', 'complaints'] as const,
-  list: (status: ComplaintStatus | undefined) =>
-    ['admin', 'complaints', 'list', status ?? 'ALL'] as const,
+  list: (filter: AdminComplaintFilter) => ['admin', 'complaints', 'list', filter] as const,
 };
 
 /** One filter of the admin's "অভিযোগ"; "পরের" loads the next page. */
-export function useAdminComplaints(
-  status: ComplaintStatus | undefined,
-  pageSize = DEFAULT_PAGE_SIZE,
-) {
+export function useAdminComplaints(filter: AdminComplaintFilter, pageSize = DEFAULT_PAGE_SIZE) {
   return useInfiniteQuery({
-    queryKey: [...adminComplaintQueryKeys.list(status), pageSize],
-    queryFn: ({ pageParam }) => adminComplaintsApi.list(status, pageParam, pageSize),
+    queryKey: [...adminComplaintQueryKeys.list(filter), pageSize],
+    queryFn: ({ pageParam }) => adminComplaintsApi.list(filter, pageParam, pageSize),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
   });

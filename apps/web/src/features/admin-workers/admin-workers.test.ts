@@ -27,7 +27,7 @@ describe('admin worker helpers', () => {
     expect(adminActions('PENDING_VERIFICATION')).toEqual(['APPROVE', 'REJECT', 'BLOCK']);
     expect(adminActions('APPROVED')).toEqual(['SUSPEND', 'BLOCK']);
     expect(adminActions('SUSPENDED')).toEqual(['REINSTATE', 'BLOCK']);
-    expect(adminActions('BLOCKED')).toEqual([]);
+    expect(adminActions('BLOCKED')).toEqual(['UNBLOCK']);
   });
 });
 

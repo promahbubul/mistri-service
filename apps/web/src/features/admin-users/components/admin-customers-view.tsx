@@ -1,23 +1,24 @@
 'use client';
 
-import { formatPhoneLocal, toBanglaDigits, type AdminCustomer } from '@/contracts';
+import {
+  USER_STATUSES,
+  USER_STATUS_LABELS,
+  formatPhoneLocal,
+  toBanglaDigits,
+  type AdminCustomer,
+  type UserStatus,
+} from '@/contracts';
 import { UserSearch } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useState } from 'react';
 
 import { Pagination } from '@/components/data-table/pagination';
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
-import { FilterBar } from '@/components/data-table/filter-bar';
+import { FilterBar, FilterSelect } from '@/components/data-table/filter-bar';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { SearchBox } from '@/components/form/search-box';
 import { Avatar } from '@/components/ui/avatar';
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { searchText } from '@/features/admin-workers/actions';
 import { toApiError } from '@/lib/api-error';
 import { usePageSize, usePager } from '@/lib/pagination';
@@ -26,33 +27,28 @@ import { formatDate } from '@/lib/format';
 import { useAdminCustomers } from '../hooks';
 
 import { CreateCustomerButton } from './create-customer';
-import { CustomerStatus, DetailButton, customerColumns } from './customer-columns';
-import { CustomerDetail } from './customer-detail';
+import { CustomerStatus, customerColumns, customerHref } from './customer-columns';
 
-/** The admin's "গ্রাহক": every customer account, searchable, with a password reset. */
+/** The admin's "গ্রাহক": every customer account; a row opens that customer's page. */
 export function AdminCustomersView() {
   const [typed, setTyped] = useState('');
   const [q, setQ] = useState<string>();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [status, setStatus] = useState<UserStatus>();
   const [pageSize, setPageSize] = usePageSize();
-  const list = useAdminCustomers(q, pageSize);
-  const pager = usePager(list, [q, pageSize]);
+  const list = useAdminCustomers({ q, status }, pageSize);
+  const pager = usePager(list, [q, status, pageSize]);
   const customers = pager.rows;
-  // The newest copy of the open customer, so an edit shows at once.
-  const selected = customers.find((customer) => customer.id === selectedId) ?? null;
-  const open = (customer: AdminCustomer) => setSelectedId(customer.id);
-  const columns = useMemo(() => customerColumns(open), []);
-
-  const search = setQ;
   const clear = () => {
     setTyped('');
     setQ(undefined);
+    setStatus(undefined);
   };
+  const filtered = Boolean(q || status);
 
   return (
     <div className="flex flex-col gap-4">
       <CreateCustomerButton />
-      <FilterBar onClear={q ? clear : undefined}>
+      <FilterBar onClear={filtered ? clear : undefined}>
         <SearchBox
           label="নাম বা ফোন দিয়ে খুঁজুন"
           placeholder="নাম বা ফোন নম্বর"
@@ -60,20 +56,15 @@ export function AdminCustomersView() {
           normalize={searchText}
           value={typed}
           onValueChange={setTyped}
-          onSearch={search}
+          onSearch={setQ}
+        />
+        <FilterSelect
+          label="অবস্থা"
+          value={status}
+          options={USER_STATUSES.map((value) => [value, USER_STATUS_LABELS[value]] as const)}
+          onChange={setStatus}
         />
       </FilterBar>
-
-      <Dialog open={selected !== null} onOpenChange={(next) => !next && setSelectedId(null)}>
-        <DialogContent wide aria-describedby={undefined}>
-          <DialogHeader>
-            <DialogTitle>গ্রাহকের বিস্তারিত</DialogTitle>
-          </DialogHeader>
-          <DialogBody className="bg-background">
-            {selected ? <CustomerDetail key={selected.id} customer={selected} /> : null}
-          </DialogBody>
-        </DialogContent>
-      </Dialog>
 
       {list.isPending ? (
         <DataTableSkeleton />
@@ -86,19 +77,18 @@ export function AdminCustomersView() {
       ) : customers.length === 0 ? (
         <EmptyState
           icon={UserSearch}
-          title={q ? 'কাউকে পাওয়া যায়নি' : 'এখনো কোনো গ্রাহক নেই'}
-          description={q ? 'বানান বা নম্বর মিলিয়ে দেখুন।' : undefined}
+          title={filtered ? 'কাউকে পাওয়া যায়নি' : 'এখনো কোনো গ্রাহক নেই'}
+          description={filtered ? 'বানান, নম্বর বা ফিল্টার মিলিয়ে দেখুন।' : undefined}
         />
       ) : (
         <>
           <DataTable
             label="গ্রাহক"
-            columns={columns}
+            columns={customerColumns}
             data={customers}
             getRowId={(customer) => String(customer.id)}
-            renderCard={(customer) => (
-              <CustomerCard customer={customer} onOpen={() => open(customer)} />
-            )}
+            rowHref={customerHref}
+            renderCard={(customer) => <CustomerCard customer={customer} />}
           />
           <Pagination pager={pager} pageSize={pageSize} onPageSizeChange={setPageSize} />
         </>
@@ -108,28 +98,27 @@ export function AdminCustomersView() {
 }
 
 /** One customer as a card, for phones. */
-function CustomerCard({ customer, onOpen }: { customer: AdminCustomer; onOpen: () => void }) {
+function CustomerCard({ customer }: { customer: AdminCustomer }) {
   return (
-    <article className="flex flex-col gap-3 rounded-xl bg-card shadow-soft p-4">
-      <div className="flex items-start gap-3">
-        <Avatar src={customer.avatarUrl} name={customer.name ?? ''} className="size-11" />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold break-words">{customer.name || 'নাম দেওয়া নেই'}</h2>
-            <CustomerStatus customer={customer} />
-          </div>
-          <p className="text-sm text-muted-foreground">{formatPhoneLocal(customer.phone)}</p>
-          <p className="text-sm">
-            বুকিং {toBanglaDigits(customer.bookingCount)} · অর্ডার{' '}
-            {toBanglaDigits(customer.orderCount)}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            যোগ দিয়েছেন {formatDate(customer.createdAt)} · শেষ লগইন{' '}
-            {customer.lastLoginAt ? formatDate(customer.lastLoginAt) : 'কখনো না'}
-          </p>
+    <Link
+      href={customerHref(customer)}
+      className="flex items-start gap-3 rounded-xl bg-card p-4 shadow-soft transition-shadow outline-none hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <Avatar src={customer.avatarUrl} name={customer.name ?? ''} className="size-11" />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold break-words">{customer.name || 'নাম দেওয়া নেই'}</h2>
+          <CustomerStatus customer={customer} />
         </div>
+        <p className="text-sm text-muted-foreground">{formatPhoneLocal(customer.phone)}</p>
+        <p className="text-sm">
+          বুকিং {toBanglaDigits(customer.bookingCount)} · অর্ডার {toBanglaDigits(customer.orderCount)}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          যোগ দিয়েছেন {formatDate(customer.createdAt)} · শেষ লগইন{' '}
+          {customer.lastLoginAt ? formatDate(customer.lastLoginAt) : 'কখনো না'}
+        </p>
       </div>
-      <DetailButton onClick={onOpen} />
-    </article>
+    </Link>
   );
 }

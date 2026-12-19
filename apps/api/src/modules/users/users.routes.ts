@@ -50,6 +50,7 @@ export function adminUserRoutes(controller: UsersController, authenticate: Authe
     validate({ body: adminCreateCustomerBodySchema }),
     controller.adminCreateCustomer,
   );
+  router.get('/:id', validate({ params: z.object({ id: idSchema }) }), controller.adminGetCustomer);
   router.patch(
     '/:id',
     validate({ params: z.object({ id: idSchema }), body: adminUpdateCustomerBodySchema }),

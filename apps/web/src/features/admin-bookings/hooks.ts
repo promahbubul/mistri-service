@@ -15,8 +15,7 @@ import { adminBookingsApi, type AdminBookingFilter } from './api';
 
 const queryKeys = {
   /** Under the booking lists, so every booking change refreshes it too. */
-  list: ({ status, day, q }: AdminBookingFilter) =>
-    [...bookingQueryKeys.lists, 'admin', status ?? 'ALL', day, q ?? ''] as const,
+  list: (filter: AdminBookingFilter) => [...bookingQueryKeys.lists, 'admin', filter] as const,
   candidates: ['bookings', 'candidates'] as const,
 };
 

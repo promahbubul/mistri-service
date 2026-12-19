@@ -20,6 +20,9 @@
  * Uploads are signed but never sent anywhere: lib/upload skips Cloudinary while mocking.
  */
 import {
+  adminCreateWorkerBodySchema,
+  adminCreateWorkerResponseSchema,
+  type AdminWorker,
   adminUpdateCustomerBodySchema,
   createStaffBodySchema,
   createStaffResponseSchema,
@@ -465,7 +468,8 @@ const signedInAccount = () => db.users.find((u) => u.user.id === db.signedInUser
 const UNAUTHENTICATED = () => error(401, 'UNAUTHENTICATED', 'আবার লগইন করুন');
 
 /** POST /workers/apply: a customer applies, or a REJECTED worker applies again. */
-function applyAsWorker(account: MockUser, body: unknown) {
+/** `byId` is who uploaded the files: the staff member, or the worker. */
+function applyAsWorker(account: MockUser, body: unknown, byId = account.user.id) {
   if (account.worker && account.worker.status !== 'REJECTED') {
     return error(409, 'WORKER_ALREADY_APPLIED', 'আপনার আবেদন আগেই জমা হয়েছে');
   }
@@ -479,7 +483,7 @@ function applyAsWorker(account: MockUser, body: unknown) {
     ['engineer.certificateKey', data.engineer?.certificateKey, 'CERTIFICATE'],
   ] as const;
   const bad = keys.find(
-    ([, key, purpose]) => key !== undefined && !isUploadKeyOwnedBy(key, purpose, account.user.id),
+    ([, key, purpose]) => key !== undefined && !isUploadKeyOwnedBy(key, purpose, byId),
   );
   if (bad) {
     return error(400, 'VALIDATION_ERROR', 'তথ্যে ভুল আছে', [
@@ -778,10 +782,10 @@ function adminCustomersRequest(request: Request) {
     Object.fromEntries(new URL(request.url).searchParams),
   );
   if (!query.success) return validationError(query.error.issues);
-  const { q, cursor, limit } = query.data;
+  const { q, status, cursor, limit } = query.data;
   const customers = db.users
     .map(({ user }) => user)
-    .filter((user) => user.role === 'CUSTOMER')
+    .filter((user) => user.role === 'CUSTOMER' && (!status || user.status === status))
     .filter((user) => !q || (user.name ?? '').includes(q) || user.phone.includes(q))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((user) => ({
@@ -841,7 +845,17 @@ const toCustomer = (user: AuthUser) => ({
   orderCount: db.orders.filter((o) => o.buyer.id === user.id).length,
 });
 
-/** PATCH /admin/users/:id: a customer's name. */
+/** GET /admin/users/:id */
+function customerRequest(id: string) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু স্টাফের জন্য');
+  const target = db.users.find(({ user }) => user.id === id && user.role === 'CUSTOMER');
+  if (!target) return error(404, 'NOT_FOUND', 'ইউজার পাওয়া যায়নি');
+  return json(dataResponse(adminCustomerSchema), { data: toCustomer(target.user) });
+}
+
+/** PATCH /admin/users/:id: name, photo, block and, for an ADMIN, the phone number. */
 async function updateCustomerRequest(request: Request, id: string) {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
@@ -850,7 +864,20 @@ async function updateCustomerRequest(request: Request, id: string) {
   if (!body.success) return validationError(body.error.issues);
   const target = db.users.find(({ user }) => user.id === id && user.role === 'CUSTOMER');
   if (!target) return error(404, 'NOT_FOUND', 'ইউজার পাওয়া যায়নি');
-  target.user = { ...target.user, name: body.data.name };
+  const { name, phone, avatarKey, status } = body.data;
+  if (phone && account.user.role !== 'ADMIN') {
+    return error(403, 'FORBIDDEN', 'ফোন নম্বর শুধু অ্যাডমিন বদলাতে পারেন');
+  }
+  if (phone && db.users.some((u) => u !== target && u.user.phone === phone)) {
+    return error(409, 'PHONE_ALREADY_REGISTERED', 'এই নম্বরে আগেই অ্যাকাউন্ট আছে');
+  }
+  target.user = {
+    ...target.user,
+    name: name ?? target.user.name,
+    phone: phone ?? target.user.phone,
+    status: status ?? target.user.status,
+    avatarUrl: avatarKey ? (mockUploadUrl(avatarKey) ?? null) : target.user.avatarUrl,
+  };
   return json(dataResponse(adminCustomerSchema), { data: toCustomer(target.user) });
 }
 
@@ -1080,7 +1107,49 @@ async function adminWorkersRequest(request: Request, path = '') {
     db.users,
   );
   if (!result) return error(404, 'NOT_FOUND', 'পাওয়া যায়নি');
+  if (result.status === 204) return new HttpResponse(null, { status: 204 });
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** POST /admin/workers: the staff apply for someone; a refused application leaves no account. */
+async function createWorkerRequest(request: Request) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু স্টাফের জন্য');
+  const input: unknown = await request.json().catch(() => ({}));
+  const body = adminCreateWorkerBodySchema.safeParse(input);
+  if (!body.success) return validationError(body.error.issues);
+  const existing = db.users.find(({ user }) => user.phone === body.data.phone);
+  if (existing && existing.user.role !== 'CUSTOMER') {
+    return error(409, 'PHONE_ALREADY_REGISTERED', 'এই নম্বরে আগেই অ্যাকাউন্ট আছে');
+  }
+  const temporaryPassword = existing ? null : `mock${crypto.randomUUID().slice(0, 6)}`;
+  const target: MockUser = existing ?? {
+    user: {
+      id: crypto.randomUUID(),
+      phone: body.data.phone,
+      name: body.data.name,
+      role: 'CUSTOMER',
+      status: 'ACTIVE',
+      avatarUrl: null,
+      mustChangePassword: true,
+      createdAt: new Date().toISOString(),
+    },
+    password: temporaryPassword ?? '',
+  };
+  const { name, avatarKey } = body.data;
+  const avatarUrl = avatarKey ? (mockUploadUrl(avatarKey) ?? null) : target.user.avatarUrl;
+  target.user = { ...target.user, name, avatarUrl };
+  const applied = applyAsWorker(target, input, account.user.id);
+  if (!applied.ok) return applied;
+  if (!existing) db.users.push(target);
+  const shown = adminWorkerRoute('GET', target.worker?.id ?? '', {}, {}, account.user.id, db.users);
+  const { data: worker } = shown?.body as { data: AdminWorker };
+  return json(
+    dataResponse(adminCreateWorkerResponseSchema),
+    { data: { worker, temporaryPassword } },
+    201,
+  );
 }
 
 // ── Handlers ────────────────────────────────────────────────────────────
@@ -1613,6 +1682,7 @@ export function createHandlers(baseUrl: string) {
     http.patch(url('/admin/workers/:id'), ({ request, params }) =>
       adminWorkersRequest(request, String(params.id)),
     ),
+    http.get(url('/admin/users/:id'), ({ params }) => customerRequest(String(params.id))),
     http.patch(url('/admin/users/:id'), ({ request, params }) =>
       updateCustomerRequest(request, String(params.id)),
     ),
@@ -1626,6 +1696,10 @@ export function createHandlers(baseUrl: string) {
     ),
     http.get(url('/admin/workers/:id/certificate'), ({ request, params }) =>
       adminWorkersRequest(request, `${String(params.id)}/certificate`),
+    ),
+    http.post(url('/admin/workers'), ({ request }) => createWorkerRequest(request)),
+    http.delete(url('/admin/workers/:id/portfolio/:itemId'), ({ request, params }) =>
+      adminWorkersRequest(request, `${String(params.id)}/portfolio/${String(params.itemId)}`),
     ),
     http.post(url('/admin/workers/:id/:action'), ({ request, params }) =>
       adminWorkersRequest(request, `${String(params.id)}/${String(params.action)}`),

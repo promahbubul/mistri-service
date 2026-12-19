@@ -250,6 +250,7 @@ export const adminListBookingsQuerySchema = paginationQuerySchema
     skill: catalogIdSchema.optional(),
     area: catalogIdSchema.optional(),
     workerId: idSchema.optional(),
+    customerId: idSchema.optional(),
     from: timestampSchema.optional().meta({ description: 'scheduledAt ≥ from' }),
     to: timestampSchema.optional().meta({ description: 'scheduledAt < to' }),
     q: z

@@ -24,6 +24,8 @@ export interface AdminOrderFilter {
   deliveryMethod: DeliveryMethod | undefined;
   /** A whole order number or the start of a TrxID, already through `searchText`. */
   q: string | undefined;
+  /** One customer's orders, for their own page. */
+  buyerId?: string;
 }
 
 export const adminOrdersApi = {

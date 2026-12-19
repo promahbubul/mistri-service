@@ -19,9 +19,10 @@
  */
 import { z } from 'zod';
 
+import { passwordSchema } from './auth.ts';
 import { catalogIdSchema, areaSchema, skillSchema } from './catalog.ts';
-import { idSchema, paginationQuerySchema, poishaSchema } from './common.ts';
-import { availabilitySchema, mediaTypeSchema, workerStatusSchema } from './enums.ts';
+import { bdPhoneSchema, idSchema, paginationQuerySchema, poishaSchema } from './common.ts';
+import { availabilitySchema, mediaTypeSchema, workerStatusSchema, type Role } from './enums.ts';
 import { uploadKeySchema } from './uploads.ts';
 
 export const WORKER_MAX_SKILLS = 5;
@@ -203,18 +204,40 @@ export type UpdateWorkerProfileData = z.output<typeof updateWorkerProfileBodySch
 // ── PATCH /admin/workers/:id (staff) ────────────────────────────────────
 
 /**
- * The staff edit a worker's profile with the same rules as the worker, plus the name. The NID
- * and the certificate still only change by re-applying. Audit WORKER_UPDATED.
+ * The staff edit a worker's profile with the same rules as the worker, plus the name, the photo
+ * and the certificate. The phone number and the NID are for an ADMIN only (403 for a MANAGER).
+ * Upload keys are the staff member's own uploads. A new phone number signs the worker out
+ * everywhere; a taken one is 409 PHONE_ALREADY_REGISTERED, a taken NID 409 NID_ALREADY_REGISTERED.
+ * Audit WORKER_UPDATED with the names of the changed fields, never the NID.
  */
+export const ADMIN_ONLY_WORKER_FIELDS = [
+  'phone',
+  'nidNumber',
+  'nidFrontKey',
+  'nidBackKey',
+] as const;
+
+/** May `role` send this PATCH /admin/workers/:id body? False → 403 FORBIDDEN. */
+export function canUpdateWorkerFields(role: Role, body: object): boolean {
+  return role === 'ADMIN' || !ADMIN_ONLY_WORKER_FIELDS.some((field) => field in body);
+}
+
+const workerNameSchema = z
+  .string()
+  .trim()
+  .min(2, 'নাম কমপক্ষে ২ অক্ষরের হতে হবে')
+  .max(100, 'নাম ১০০ অক্ষরের বেশি হতে পারবে না');
+
 export const adminUpdateWorkerBodySchema = z
   .object({
-    name: z
-      .string()
-      .trim()
-      .min(2, 'নাম কমপক্ষে ২ অক্ষরের হতে হবে')
-      .max(100, 'নাম ১০০ অক্ষরের বেশি হতে পারবে না'),
+    name: workerNameSchema,
+    phone: bdPhoneSchema,
+    avatarKey: uploadKeySchema.meta({ description: 'AVATAR upload key.' }),
+    nidNumber: nidNumberSchema,
+    nidFrontKey: uploadKeySchema.meta({ description: 'NID upload key (front side).' }),
+    nidBackKey: uploadKeySchema.meta({ description: 'NID upload key (back side).' }),
     ...profileFields,
-    engineer: engineerDetailsSchema.partial(),
+    engineer: engineerApplicationSchema.partial(),
   })
   .partial()
   .refine((body) => Object.values(body).some((value) => value !== undefined), {
@@ -223,6 +246,29 @@ export const adminUpdateWorkerBodySchema = z
   .meta({ id: 'AdminUpdateWorkerBody' });
 export type AdminUpdateWorkerBody = z.input<typeof adminUpdateWorkerBodySchema>;
 export type AdminUpdateWorkerData = z.output<typeof adminUpdateWorkerBodySchema>;
+
+// ── POST /admin/workers (staff) ─────────────────────────────────────────
+
+/**
+ * The staff apply for a worker who came to the office: the application of POST /workers/apply plus
+ * who it is for. The worker still waits for approval. A new phone gets an account with the typed
+ * `password`, or a generated one (shown once, mustChangePassword); an existing CUSTOMER becomes
+ * the worker and keeps their password; anyone else is 409 PHONE_ALREADY_REGISTERED.
+ */
+export const adminCreateWorkerBodySchema = z
+  .object({
+    phone: bdPhoneSchema,
+    name: workerNameSchema,
+    password: passwordSchema.optional(),
+    ...applyWorkerBodySchema.shape,
+  })
+  .refine((body) => body.nidFrontKey !== body.nidBackKey, {
+    path: ['nidBackKey'],
+    message: 'NID-এর পেছনের ছবি আলাদা দিন',
+  })
+  .meta({ id: 'AdminCreateWorkerBody' });
+export type AdminCreateWorkerBody = z.input<typeof adminCreateWorkerBodySchema>;
+export type AdminCreateWorkerData = z.output<typeof adminCreateWorkerBodySchema>;
 
 // ── PATCH /workers/me/availability (APPROVED only) ──────────────────────
 
@@ -358,6 +404,17 @@ export const adminWorkerSchema = myWorkerProfileSchema
   })
   .meta({ id: 'AdminWorker' });
 export type AdminWorker = z.infer<typeof adminWorkerSchema>;
+
+export const adminCreateWorkerResponseSchema = z
+  .object({
+    worker: adminWorkerSchema,
+    temporaryPassword: z
+      .string()
+      .nullable()
+      .meta({ description: 'null when an existing customer kept their own password.' }),
+  })
+  .meta({ id: 'AdminCreateWorkerResponse' });
+export type AdminCreateWorkerResponse = z.infer<typeof adminCreateWorkerResponseSchema>;
 
 /** GET /admin/workers/:id/nid: decrypted number + short-lived image links. Every call is audited. */
 export const workerNidResponseSchema = z

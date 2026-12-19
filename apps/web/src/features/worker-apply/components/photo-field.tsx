@@ -17,6 +17,7 @@ export function PhotoField({
   label,
   hint,
   purpose,
+  currentUrl = null,
   value,
   onChange,
   error,
@@ -25,6 +26,8 @@ export function PhotoField({
   label: string;
   hint?: string;
   purpose: UploadPurpose;
+  /** The photo saved before, shown until a new one is chosen. */
+  currentUrl?: string | null;
   value: UploadedPhoto | null;
   onChange: (photo: UploadedPhoto | null) => void;
   error?: string;
@@ -35,6 +38,7 @@ export function PhotoField({
   const inputRef = useRef<HTMLInputElement>(null);
   const upload = useUploadPhoto(purpose);
   const message = upload.error ? toApiError(upload.error).message : error;
+  const shown = value?.previewUrl ?? currentUrl;
   const messageId = `${id}-message`;
 
   return (
@@ -47,10 +51,10 @@ export function PhotoField({
           message ? 'border-destructive' : 'border-border',
         )}
       >
-        {value ? (
-          // eslint-disable-next-line @next/next/no-img-element -- a local blob: preview, not a page image
+        {shown ? (
+          // eslint-disable-next-line @next/next/no-img-element -- a local preview or a Cloudinary URL
           <img
-            src={value.previewUrl}
+            src={shown}
             alt={`${label}: দেওয়া ছবি`}
             className="absolute inset-0 size-full object-cover"
           />
@@ -92,7 +96,7 @@ export function PhotoField({
         onClick={() => inputRef.current?.click()}
       >
         <ImagePlus aria-hidden />
-        {value ? 'ছবি বদলান' : 'ছবি দিন'}
+        {shown ? 'ছবি বদলান' : 'ছবি দিন'}
       </Button>
       {message || hint ? (
         <p

@@ -291,6 +291,17 @@ export type ProfileForm = UseFormReturn<ProfileFormValues, unknown, ProfileFormD
  */
 export const asProfileForm = (form: ApplyForm) => form as unknown as ProfileForm;
 
+export const emptyProfileForm: ProfileFormValues = {
+  skillIds: [],
+  areaIds: [],
+  experienceYears: '',
+  dailyRate: '',
+  contractNote: '',
+  training: '',
+  bio: '',
+  engineer: null,
+};
+
 export function profileFormFromProfile(profile: MyWorkerProfile): ProfileFormValues {
   const form = applyFormFromProfile(profile);
   return {

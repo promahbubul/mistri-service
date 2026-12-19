@@ -63,9 +63,14 @@ export function createUsersController(service: UsersService, env: Pick<Env, 'NOD
     res.json({ data });
   };
 
+  const adminGetCustomer: RequestHandler = async (req, res) => {
+    const data: AdminCustomer = await service.adminGetCustomer(String(req.params.id));
+    res.json({ data });
+  };
+
   const adminUpdateCustomer: RequestHandler = async (req, res) => {
     const data: AdminCustomer = await service.adminUpdateCustomer(
-      requireAuth(req).userId,
+      requireAuth(req),
       String(req.params.id),
       req.body as AdminUpdateCustomerBody,
       requestMeta(req),
@@ -90,6 +95,7 @@ export function createUsersController(service: UsersService, env: Pick<Env, 'NOD
     adminListCustomers,
     adminResetPassword,
     adminCreateCustomer,
+    adminGetCustomer,
     adminUpdateCustomer,
   };
 }

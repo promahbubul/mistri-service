@@ -36,8 +36,8 @@ function Media({ url, video, label }: { url: string; video: boolean; label: stri
 }
 
 /** One photo or video; the bin asks once more before deleting. */
-function Tile({ item }: { item: PortfolioItem }) {
-  const remove = useDeletePortfolioItem();
+function Tile({ item, workerId }: { item: PortfolioItem; workerId?: string }) {
+  const remove = useDeletePortfolioItem(workerId);
   const [confirming, setConfirming] = useState(false);
   const label = item.caption ?? (item.mediaType === 'VIDEO' ? 'কাজের ভিডিও' : 'কাজের ছবি');
 
@@ -79,9 +79,18 @@ function Tile({ item }: { item: PortfolioItem }) {
   );
 }
 
-/** "কাজের ছবি ও ভিডিও": what customers see on the profile, up to PORTFOLIO_MAX_ITEMS. */
-export function PortfolioSection({ items }: { items: PortfolioItem[] }) {
-  const add = useAddPortfolioItem();
+/**
+ * "কাজের ছবি ও ভিডিও": what customers see on the profile, up to PORTFOLIO_MAX_ITEMS. The worker's
+ * own, or with `workerId` the one the staff opened.
+ */
+export function PortfolioSection({
+  items,
+  workerId,
+}: {
+  items: PortfolioItem[];
+  workerId?: string;
+}) {
+  const add = useAddPortfolioItem(workerId);
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<{ file: File; url: string } | null>(null);
@@ -121,11 +130,11 @@ export function PortfolioSection({ items }: { items: PortfolioItem[] }) {
         {items.length > 0 ? (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {items.map((item) => (
-              <Tile key={item.id} item={item} />
+              <Tile key={item.id} item={item} workerId={workerId} />
             ))}
           </ul>
         ) : (
-          <p className="text-muted-foreground">এখনো কোনো ছবি দেননি।</p>
+          <p className="text-muted-foreground">এখনো কোনো ছবি নেই।</p>
         )}
 
         <input

@@ -94,6 +94,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   WORKER_SUSPEND: 'মিস্ত্রী সাময়িক নিষ্ক্রিয়',
   WORKER_REINSTATE: 'মিস্ত্রী আবার চালু',
   WORKER_BLOCK: 'মিস্ত্রী ব্লক',
+  WORKER_UNBLOCK: 'মিস্ত্রীর ব্লক তোলা',
   WORKER_NID_VIEWED: 'NID দেখা',
   WORKER_CERTIFICATE_VIEWED: 'সার্টিফিকেট দেখা',
   BOOKING_ASSIGN: 'বুকিং বরাদ্দ',

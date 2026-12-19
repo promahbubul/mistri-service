@@ -8,8 +8,11 @@ import {
   adminWorkerSchema,
   areaWithDescendants,
   canChangeWorkerStatus,
+  canUpdateWorkerFields,
+  createPortfolioItemBodySchema,
   dataResponse,
   paginatedResponse,
+  portfolioItemSchema,
   workerCertificateResponseSchema,
   workerNidResponseSchema,
   workerReasonBodySchema,
@@ -21,6 +24,7 @@ import {
 
 import { fail, ok, page, validationError, type MockResult } from './bookings';
 import { MOCK_AREAS, MOCK_SKILLS } from './catalog-data';
+import { mockUploadUrl } from './uploads';
 
 export interface WorkerAccount {
   user: AuthUser;
@@ -34,9 +38,11 @@ const ACTIONS: Record<string, WorkerAction | undefined> = {
   suspend: 'SUSPEND',
   reinstate: 'REINSTATE',
   block: 'BLOCK',
+  unblock: 'UNBLOCK',
 };
 
 const NID_LINK_TTL_MS = 5 * 60 * 1000;
+const phoneTaken = () => fail(409, 'PHONE_ALREADY_REGISTERED', 'এই নম্বরে আগেই অ্যাকাউন্ট আছে');
 const notFound = () => fail(404, 'NOT_FOUND', 'মিস্ত্রী পাওয়া যায়নি');
 
 function view({ user, worker }: WorkerAccount, adminId: string): AdminWorker {
@@ -50,24 +56,40 @@ function view({ user, worker }: WorkerAccount, adminId: string): AdminWorker {
   });
 }
 
-/** PATCH /admin/workers/:id: the name and the plain profile fields (no engineer changes here). */
+/** The picture chosen a moment ago, or a made-up Cloudinary address. */
+const fileUrl = (key: string) => mockUploadUrl(key) ?? `https://res.cloudinary.com/mock/${key}`;
+
+/** PATCH /admin/workers/:id: the person and the plain profile fields (no engineer changes here). */
 function update(
   account: WorkerAccount,
   worker: MyWorkerProfile,
   input: unknown,
   adminId: string,
+  accounts: readonly WorkerAccount[],
 ): MockResult {
   const body = adminUpdateWorkerBodySchema.safeParse(input);
   if (!body.success) return validationError(body.error.issues);
   // Engineer details stay as they are in the fake api.
-  const { name, skillIds, areaIds, engineer, ...fields } = body.data;
-  void engineer;
+  const { name, phone, avatarKey, nidNumber, skillIds, areaIds, ...rest } = body.data;
+  const { engineer, nidFrontKey, nidBackKey, ...fields } = rest;
+  void [engineer, nidFrontKey, nidBackKey];
+  const staff = accounts.find((a) => a.user.id === adminId);
+  if (staff && !canUpdateWorkerFields(staff.user.role, JSON.parse(JSON.stringify(body.data)))) {
+    return fail(403, 'FORBIDDEN', 'ফোন নম্বর আর NID শুধু অ্যাডমিন বদলাতে পারেন');
+  }
+  if (phone && accounts.some((a) => a !== account && a.user.phone === phone)) return phoneTaken();
   const skills = skillIds && MOCK_SKILLS.filter((skill) => skillIds.includes(skill.id));
   const areas = areaIds && MOCK_AREAS.filter((area) => areaIds.includes(area.id));
   if (skills?.length !== skillIds?.length || areas?.length !== areaIds?.length) {
     return fail(400, 'VALIDATION_ERROR', 'কাজের বিভাগ বা এলাকা পাওয়া যায়নি');
   }
-  if (name !== undefined) account.user = { ...account.user, name };
+  account.user = {
+    ...account.user,
+    ...(name === undefined ? {} : { name }),
+    ...(phone === undefined ? {} : { phone }),
+    ...(avatarKey === undefined ? {} : { avatarUrl: fileUrl(avatarKey) }),
+  };
+  if (nidNumber !== undefined) account.nid = nidNumber;
   account.worker = {
     ...worker,
     ...Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)),
@@ -137,7 +159,31 @@ function changeStatus(
   if (action === 'REJECT') worker.rejectionReason = reason;
   if (action === 'SUSPEND' || action === 'BLOCK') worker.availability = 'OFFLINE';
   if (action === 'BLOCK') account.user = { ...account.user, status: 'BLOCKED' };
+  if (action === 'UNBLOCK') account.user = { ...account.user, status: 'ACTIVE' };
   return ok(dataResponse(adminWorkerSchema), { data: view(account, adminId) });
+}
+
+function portfolio(
+  worker: MyWorkerProfile,
+  method: string,
+  itemId: string | undefined,
+  input: unknown,
+): MockResult {
+  if (method === 'DELETE') {
+    worker.portfolio = worker.portfolio.filter((item) => item.id !== itemId);
+    return { status: 204, body: null };
+  }
+  const body = createPortfolioItemBodySchema.safeParse(input);
+  if (!body.success) return validationError(body.error.issues);
+  const item = portfolioItemSchema.parse({
+    id: crypto.randomUUID(),
+    url: fileUrl(body.data.mediaKey),
+    mediaType: body.data.mediaType,
+    caption: body.data.caption,
+    sortOrder: worker.portfolio.length,
+  });
+  worker.portfolio = [...worker.portfolio, item];
+  return { ...ok(dataResponse(portfolioItemSchema), { data: item }), status: 201 };
 }
 
 /** `path` is what follows /admin/workers. Null when it is not a route. */
@@ -149,7 +195,7 @@ export function adminWorkerRoute(
   adminId: string,
   accounts: readonly WorkerAccount[],
 ): MockResult | null {
-  const [id, tail] = path.split('/').filter(Boolean);
+  const [id, tail, itemId] = path.split('/').filter(Boolean);
   if (!id) return method === 'GET' ? list(accounts, query, adminId) : null;
   const account = accounts.find((a) => a.worker?.id === id);
   if (!account?.worker) return notFound();
@@ -177,7 +223,10 @@ export function adminWorkerRoute(
       },
     });
   }
-  if (method === 'PATCH' && !tail) return update(account, account.worker, body, adminId);
+  if (method === 'PATCH' && !tail) {
+    return update(account, account.worker, body, adminId, accounts);
+  }
+  if (tail === 'portfolio') return portfolio(account.worker, method, itemId, body);
   const action = tail ? ACTIONS[tail] : undefined;
   if (method !== 'POST' || !action) return null;
   return changeStatus(accounts, account, account.worker, action, body, adminId);

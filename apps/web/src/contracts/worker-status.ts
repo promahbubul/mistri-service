@@ -6,6 +6,7 @@
  * NOT checked here (apps/api must do it in the service, inside one transaction):
  * - APPROVE sets worker_code (M247-NNN from `counters`), approved_at, approved_by_id
  * - SUSPEND and BLOCK set availability to OFFLINE; BLOCK also blocks the user account
+ *   and UNBLOCK opens it again
  * - every admin action writes audit_logs (old and new status, reason)
  */
 import { z } from 'zod';
@@ -19,6 +20,7 @@ export const WORKER_ACTIONS = [
   'SUSPEND',
   'REINSTATE',
   'BLOCK',
+  'UNBLOCK',
 ] as const;
 export type WorkerAction = (typeof WORKER_ACTIONS)[number];
 export const workerActionSchema = z.enum(WORKER_ACTIONS).meta({ id: 'WorkerAction' });
@@ -39,13 +41,14 @@ export const WORKER_TRANSITIONS: readonly WorkerTransition[] = [
   // e.g. unpaid commission over the limit (decision 0004) or a complaint under review.
   { action: 'SUSPEND', from: ['APPROVED'], to: 'SUSPENDED', roles: ['ADMIN'] },
   { action: 'REINSTATE', from: ['SUSPENDED'], to: 'APPROVED', roles: ['ADMIN'] },
-  // Permanent: there is no way out of BLOCKED.
   {
     action: 'BLOCK',
     from: ['PENDING_VERIFICATION', 'APPROVED', 'REJECTED', 'SUSPENDED'],
     to: 'BLOCKED',
     roles: ['ADMIN'],
   },
+  // A block made by mistake: the login works again, but the worker is checked once more.
+  { action: 'UNBLOCK', from: ['BLOCKED'], to: 'PENDING_VERIFICATION', roles: ['ADMIN'] },
 ];
 
 /** These actions must come with a reason (shown to the worker, kept in audit_logs). */
@@ -55,8 +58,8 @@ export const WORKER_ACTIONS_NEEDING_REASON: readonly WorkerAction[] = [
   'BLOCK',
 ];
 
-/** States with no way out. */
-export const FINAL_WORKER_STATUSES: readonly WorkerStatus[] = ['BLOCKED'];
+/** States with no way out: none since UNBLOCK. */
+export const FINAL_WORKER_STATUSES: readonly WorkerStatus[] = [];
 
 /** Only these workers appear in search, can be assigned bookings and go ONLINE. */
 export const WORKABLE_WORKER_STATUSES: readonly WorkerStatus[] = ['APPROVED'];

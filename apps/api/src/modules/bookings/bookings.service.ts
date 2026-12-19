@@ -236,6 +236,7 @@ export function createBookingsService({
         ...(query.skill !== undefined ? [{ skillId: query.skill }] : []),
         ...(areaIds ? [{ areaId: { in: areaIds } }] : []),
         ...(query.workerId ? [{ workerId: query.workerId }] : []),
+        ...(query.customerId ? [{ customerId: query.customerId }] : []),
         ...(query.from ? [{ scheduledAt: { gte: new Date(query.from) } }] : []),
         ...(query.to ? [{ scheduledAt: { lt: new Date(query.to) } }] : []),
         ...(q

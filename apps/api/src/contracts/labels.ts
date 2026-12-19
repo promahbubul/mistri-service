@@ -177,6 +177,7 @@ export const WORKER_ACTION_LABELS: Record<WorkerAction, string> = {
   SUSPEND: 'সাময়িক নিষ্ক্রিয় করুন',
   REINSTATE: 'আবার চালু করুন',
   BLOCK: 'ব্লক করুন',
+  UNBLOCK: 'ব্লক তুলুন',
 };
 
 /** Sort options in the worker search filter. */

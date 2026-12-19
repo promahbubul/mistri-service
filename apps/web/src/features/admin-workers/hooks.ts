@@ -7,7 +7,7 @@ import { toApiError } from '@/lib/api-error';
 
 import { adminWorkersApi, type WorkerListFilter } from './api';
 
-const queryKeys = {
+export const adminWorkerQueryKeys = {
   all: ['admin', 'workers'] as const,
   lists: ['admin', 'workers', 'list'] as const,
   list: ({ status, group, q }: WorkerListFilter) =>
@@ -18,7 +18,7 @@ const queryKeys = {
 /** One filter of the admin's "মিস্ত্রী"; "পরের" loads the next page. */
 export function useAdminWorkers(filter: WorkerListFilter, pageSize = DEFAULT_PAGE_SIZE) {
   return useInfiniteQuery({
-    queryKey: [...queryKeys.list(filter), pageSize],
+    queryKey: [...adminWorkerQueryKeys.list(filter), pageSize],
     queryFn: ({ pageParam }) => adminWorkersApi.list(filter, pageParam, pageSize),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
@@ -26,7 +26,10 @@ export function useAdminWorkers(filter: WorkerListFilter, pageSize = DEFAULT_PAG
 }
 
 export function useAdminWorker(id: string) {
-  return useQuery({ queryKey: queryKeys.detail(id), queryFn: () => adminWorkersApi.get(id) });
+  return useQuery({
+    queryKey: adminWorkerQueryKeys.detail(id),
+    queryFn: () => adminWorkersApi.get(id),
+  });
 }
 
 /**
@@ -46,15 +49,25 @@ export function useChangeWorkerStatus() {
   return useMutation({
     mutationFn: adminWorkersApi.changeStatus,
     onSuccess: (worker) => {
-      queryClient.setQueryData(queryKeys.detail(worker.id), worker);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.lists });
+      queryClient.setQueryData(adminWorkerQueryKeys.detail(worker.id), worker);
+      void queryClient.invalidateQueries({ queryKey: adminWorkerQueryKeys.lists });
     },
     onError: (error) => {
       // Another admin was faster: show the worker as they are now.
       if (toApiError(error).code === 'CONFLICT') {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.all });
+        void queryClient.invalidateQueries({ queryKey: adminWorkerQueryKeys.all });
       }
     },
+  });
+}
+
+export function useCreateAdminWorker() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminWorkersApi.create,
+    // The answer can hold a password: do not keep it once the page has it.
+    gcTime: 0,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: adminWorkerQueryKeys.lists }),
   });
 }
 
@@ -63,8 +76,8 @@ export function useUpdateAdminWorker() {
   return useMutation({
     mutationFn: adminWorkersApi.update,
     onSuccess: (worker) => {
-      queryClient.setQueryData(queryKeys.detail(worker.id), worker);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.lists });
+      queryClient.setQueryData(adminWorkerQueryKeys.detail(worker.id), worker);
+      void queryClient.invalidateQueries({ queryKey: adminWorkerQueryKeys.lists });
     },
   });
 }

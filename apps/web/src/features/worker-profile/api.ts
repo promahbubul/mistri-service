@@ -8,6 +8,9 @@ import {
 
 import { apiClient, apiRequest } from '@/lib/api-client';
 
+const portfolioUrl = (workerId: string | undefined) =>
+  workerId ? `/admin/workers/${encodeURIComponent(workerId)}/portfolio` : '/workers/me/portfolio';
+
 export const workerProfileApi = {
   /** Skills, areas, price and text. The NID can only change by applying again. */
   update: async (body: UpdateWorkerProfileBody) =>
@@ -17,14 +20,15 @@ export const workerProfileApi = {
         dataResponse(myWorkerProfileSchema),
       )
     ).data,
-  addPortfolioItem: async (body: CreatePortfolioItemBody) =>
+  /** With `workerId` the staff change that worker's portfolio; else it is the worker's own. */
+  addPortfolioItem: async (body: CreatePortfolioItemBody, workerId?: string) =>
     (
       await apiRequest(
-        { url: '/workers/me/portfolio', method: 'POST', data: body },
+        { url: portfolioUrl(workerId), method: 'POST', data: body },
         dataResponse(portfolioItemSchema),
       )
     ).data,
-  deletePortfolioItem: async (id: string) => {
-    await apiClient.delete(`/workers/me/portfolio/${encodeURIComponent(id)}`);
+  deletePortfolioItem: async (id: string, workerId?: string) => {
+    await apiClient.delete(`${portfolioUrl(workerId)}/${encodeURIComponent(id)}`);
   },
 };
