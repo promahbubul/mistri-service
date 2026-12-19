@@ -74,6 +74,10 @@ export function useOpenNotification() {
   });
 }
 
+export function useAnnounce() {
+  return useMutation({ mutationFn: notificationsApi.announce });
+}
+
 export function useMarkAllRead() {
   const queryClient = useQueryClient();
   return useMutation({

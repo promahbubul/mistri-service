@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils';
 import type { AdminProductFilter } from '../api';
 import { useAdminProducts } from '../hooks';
 
-import { ProductActiveSwitch, ProductEditButton } from './product-cells';
+import { ProductActiveSwitch, ProductButtons } from './product-cells';
 import { ProductStock, productColumns } from './product-columns';
 import { ProductForm } from './product-form';
 
@@ -183,7 +183,7 @@ function ProductRow({ product }: { product: AdminProduct }) {
         </div>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
           <ProductActiveSwitch product={product} />
-          <ProductEditButton product={product} />
+          <ProductButtons product={product} />
         </div>
       </div>
     </article>

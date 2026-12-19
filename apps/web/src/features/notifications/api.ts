@@ -1,9 +1,11 @@
 import {
+  announcementResultSchema,
   dataResponse,
   markAllReadResultSchema,
   notificationSchema,
   notificationsResponseSchema,
   unreadCountSchema,
+  type SendAnnouncementBody,
 } from '@/contracts';
 
 import { apiRequest } from '@/lib/api-client';
@@ -32,6 +34,14 @@ export const notificationsApi = {
       await apiRequest(
         { url: '/notifications/read-all', method: 'POST' },
         dataResponse(markAllReadResultSchema),
+      )
+    ).data,
+  /** ADMIN only: one notice to every active user of the audience. */
+  announce: async (data: SendAnnouncementBody) =>
+    (
+      await apiRequest(
+        { url: '/admin/notifications', method: 'POST', data },
+        dataResponse(announcementResultSchema),
       )
     ).data,
 };

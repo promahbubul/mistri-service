@@ -38,6 +38,11 @@ export function useCreateProduct() {
   return useMutation({ mutationFn: adminProductsApi.create, onSuccess: reload });
 }
 
+export function useDeleteProduct() {
+  const reload = useReloadProducts();
+  return useMutation({ mutationFn: adminProductsApi.remove, onSuccess: reload });
+}
+
 /** Stays pending until the list is fresh, so a switch does not jump back for a moment. */
 export function useUpdateProduct() {
   const reload = useReloadProducts();

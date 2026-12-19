@@ -67,7 +67,7 @@ import { createReportsController } from './modules/reports/reports.controller.ts
 import { adminReportRoutes } from './modules/reports/reports.routes.ts';
 import { createReportsService } from './modules/reports/reports.service.ts';
 import { createReviewsController } from './modules/reviews/reviews.controller.ts';
-import { reviewRoutes } from './modules/reviews/reviews.routes.ts';
+import { adminReviewRoutes, reviewRoutes } from './modules/reviews/reviews.routes.ts';
 import { createReviewsService } from './modules/reviews/reviews.service.ts';
 import { createSettlementsController } from './modules/settlements/settlements.controller.ts';
 import {
@@ -245,10 +245,9 @@ export function createApp({
       notifier,
     }),
   );
-  app.use(
-    '/api/v1/bookings',
-    reviewRoutes(createReviewsController(createReviewsService({ prisma, notifier })), authenticate),
-  );
+  const reviewsController = createReviewsController(createReviewsService({ prisma, notifier }));
+  app.use('/api/v1/bookings', reviewRoutes(reviewsController, authenticate));
+  app.use('/api/v1/admin/reviews', adminReviewRoutes(reviewsController, authenticate));
   app.use(
     '/api/v1/bookings',
     bookingRoutes(bookingsController, bookingActionsController, authenticate),
@@ -271,7 +270,7 @@ export function createApp({
   app.use('/api/v1/admin', adminSettlementRoutes(settlementsController, authenticate));
 
   const notificationsController = createNotificationsController(
-    createNotificationsService({ prisma }),
+    createNotificationsService({ prisma, notifier }),
   );
   app.use('/api/v1', notificationRoutes(notificationsController, authenticate));
 

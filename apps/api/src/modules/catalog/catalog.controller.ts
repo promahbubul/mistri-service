@@ -59,6 +59,16 @@ export function createCatalogController(service: CatalogService) {
     res.json({ data });
   };
 
+  const deleteSkill: RequestHandler = async (req, res) => {
+    await service.deleteSkill(requireAuth(req).userId, idParam(req.params), requestMeta(req));
+    res.status(204).end();
+  };
+
+  const deleteArea: RequestHandler = async (req, res) => {
+    await service.deleteArea(requireAuth(req).userId, idParam(req.params), requestMeta(req));
+    res.status(204).end();
+  };
+
   const createArea: RequestHandler = async (req, res) => {
     const data = await service.createArea(
       requireAuth(req).userId,
@@ -85,6 +95,8 @@ export function createCatalogController(service: CatalogService) {
     adminListAreas,
     createSkill,
     updateSkill,
+    deleteSkill,
+    deleteArea,
     createArea,
     updateArea,
   };

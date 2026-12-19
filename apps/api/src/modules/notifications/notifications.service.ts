@@ -4,20 +4,26 @@ import {
   idSchema,
   notificationDataSchema,
   notificationTypeSchema,
+  type AnnouncementResult,
   type ListNotificationsQuery,
   type MarkAllReadResult,
   type Notification,
   type NotificationsResponse,
   type RegisterPushTokenBody,
+  type SendAnnouncementBody,
   type UnreadCount,
 } from '../../contracts/index.ts';
 import { z } from 'zod';
 
 import { decodeCursor, paginate } from '../../lib/cursor.ts';
 import { AppError } from '../../shared/app-error.ts';
+import type { RequestMeta } from '../../shared/request-meta.ts';
+
+import type { Notifier } from './notifier.ts';
 
 export interface NotificationsServiceDeps {
   prisma: PrismaClient;
+  notifier: Pick<Notifier, 'announce' | 'dispatch'>;
 }
 
 const notFound = () => new AppError(404, 'NOT_FOUND', 'নোটিফিকেশন পাওয়া যায়নি');
@@ -43,7 +49,7 @@ function toNotification(row: NotificationRow): Notification {
   };
 }
 
-export function createNotificationsService({ prisma }: NotificationsServiceDeps) {
+export function createNotificationsService({ prisma, notifier }: NotificationsServiceDeps) {
   const unread = (userId: string) => prisma.notification.count({ where: { userId, readAt: null } });
 
   return {
@@ -72,6 +78,45 @@ export function createNotificationsService({ prisma }: NotificationsServiceDeps)
         data: page.items.map(toNotification),
         meta: { nextCursor: page.nextCursor, unreadCount },
       };
+    },
+
+    /** POST /admin/notifications: a notice from the office to every active user of the audience. */
+    async announce(
+      adminId: string,
+      { audience, title, message }: SendAnnouncementBody,
+      meta: RequestMeta,
+    ): Promise<AnnouncementResult> {
+      const users = await prisma.user.findMany({
+        where: {
+          status: 'ACTIVE',
+          role: audience === 'ALL' ? { in: ['CUSTOMER', 'WORKER'] } : audience,
+        },
+        select: { id: true },
+      });
+      const created = await prisma.$transaction(
+        async (tx) => {
+          const rows = await notifier.announce(
+            tx,
+            users.map((user) => user.id),
+            { title, message },
+          );
+          await tx.auditLog.create({
+            data: {
+              actorId: adminId,
+              action: 'NOTIFICATION_SENT',
+              entity: 'Notification',
+              entityId: audience,
+              after: { audience, title, message, recipients: rows.length },
+              ip: meta.ip,
+              userAgent: meta.userAgent,
+            },
+          });
+          return rows;
+        },
+        { timeout: 30_000 },
+      );
+      void notifier.dispatch(created);
+      return { recipients: created.length };
     },
 
     async unreadCount(userId: string): Promise<UnreadCount> {

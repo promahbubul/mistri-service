@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from '../../db/index.ts';
+import { Prisma, type PrismaClient } from '../../db/index.ts';
 import {
   SHOP_DELIVERY_FEE_SETTING_KEY,
   SHOP_ERROR_MESSAGES,
@@ -279,6 +279,41 @@ export function createProductsService({ prisma, storage }: ProductsServiceDeps) 
         return product;
       });
       return toAdminProduct(row);
+    },
+
+    /** DELETE /admin/products/:id: only a product never ordered (409); its photos go too. */
+    async remove(adminId: string, id: string, meta: RequestMeta): Promise<void> {
+      const inUse = () =>
+        new AppError(409, 'CONFLICT', 'এই পণ্যের অর্ডার আছে, তাই মোছা যাবে না। চাইলে বন্ধ রাখুন।');
+      const keys = await prisma.$transaction(async (tx) => {
+        const row = await tx.product.findUnique({ where: { id }, include: productInclude });
+        if (!row) throw notFound();
+        if ((await tx.orderItem.count({ where: { productId: id } })) > 0) throw inUse();
+        try {
+          await tx.product.delete({ where: { id } });
+        } catch (err) {
+          // Ordered between the count and the delete.
+          if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
+            throw inUse();
+          }
+          throw err;
+        }
+        await tx.auditLog.create({
+          data: {
+            actorId: adminId,
+            action: 'PRODUCT_DELETED',
+            entity: 'Product',
+            entityId: id,
+            before: auditView(row),
+            after: Prisma.DbNull,
+            ip: meta.ip,
+            userAgent: meta.userAgent,
+          },
+        });
+        return row.images.map((image) => image.mediaKey);
+      });
+      // The product is gone already: a failed delete only leaves an orphan file behind.
+      await Promise.allSettled(keys.map((key) => storage.destroy(key, 'PRODUCT')));
     },
 
     /** GET /shop/settings */

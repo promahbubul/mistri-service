@@ -38,6 +38,7 @@ export const ADMIN_SECTIONS = [
   'workers',
   'customers',
   'complaints',
+  'reviews',
   'orders',
   'products',
   'catalog',

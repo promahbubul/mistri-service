@@ -39,6 +39,7 @@ export function adminCatalogRoutes(
     validate({ params: idParams, body: updateSkillBodySchema }),
     controller.updateSkill,
   );
+  router.delete('/skills/:id', admin, validate({ params: idParams }), controller.deleteSkill);
   router.get('/areas', admin, controller.adminListAreas);
   router.post('/areas', admin, validate({ body: createAreaBodySchema }), controller.createArea);
   router.patch(
@@ -47,5 +48,6 @@ export function adminCatalogRoutes(
     validate({ params: idParams, body: updateAreaBodySchema }),
     controller.updateArea,
   );
+  router.delete('/areas/:id', admin, validate({ params: idParams }), controller.deleteArea);
   return router;
 }

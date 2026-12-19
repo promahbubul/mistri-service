@@ -42,6 +42,16 @@ export function useUpdateSkill() {
   return useMutation({ mutationFn: adminCatalogApi.updateSkill, onSuccess: reload });
 }
 
+export function useDeleteSkill() {
+  const reload = useReload('skills');
+  return useMutation({ mutationFn: adminCatalogApi.deleteSkill, onSuccess: reload });
+}
+
+export function useDeleteArea() {
+  const reload = useReload('areas');
+  return useMutation({ mutationFn: adminCatalogApi.deleteArea, onSuccess: reload });
+}
+
 export function useCreateArea() {
   const reload = useReload('areas');
   return useMutation({ mutationFn: adminCatalogApi.createArea, onSuccess: reload });

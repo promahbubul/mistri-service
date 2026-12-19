@@ -3,6 +3,7 @@
  * complaints that write them. Texts and recipients come from src/contracts, like the api.
  */
 import {
+  announcementResultSchema,
   BOOKING_ACTION_NOTIFICATIONS,
   NOTIFICATION_RECIPIENTS,
   ORDER_ACTION_NOTIFICATIONS,
@@ -14,6 +15,7 @@ import {
   markAllReadResultSchema,
   notificationSchema,
   notificationsResponseSchema,
+  sendAnnouncementBodySchema,
   unreadCountSchema,
   type BookingAction,
   type Notification,
@@ -202,6 +204,31 @@ export function seedNotifications(
 }
 
 // ── Routes ──────────────────────────────────────────────────────────────
+
+/** POST /admin/notifications: one text to every active user of the audience. */
+export function announcementRoute(
+  body: unknown,
+  store: StoredNotification[],
+  accounts: readonly WorkerAccount[],
+): MockResult {
+  const parsed = sendAnnouncementBodySchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  const { audience, title, message } = parsed.data;
+  const people = accounts.filter(
+    ({ user }) =>
+      user.status === 'ACTIVE' &&
+      (audience === 'ALL' ? ['CUSTOMER', 'WORKER'].includes(user.role) : user.role === audience),
+  );
+  for (const { user } of people) {
+    notify(store, accounts, {
+      type: 'ANNOUNCEMENT',
+      params: { title, message },
+      data: {},
+      to: { AUDIENCE: user.id },
+    });
+  }
+  return ok(dataResponse(announcementResultSchema), { data: { recipients: people.length } }, 201);
+}
 
 /** `path` is what follows /notifications. Null when it is not a route. */
 export function notificationRoute(

@@ -76,6 +76,9 @@ const AREA_ORDER = { id: 'asc' } satisfies Prisma.AreaOrderByWithRelationInput;
 
 const skillNotFound = () => new AppError(404, 'NOT_FOUND', 'বিভাগ পাওয়া যায়নি');
 const areaNotFound = () => new AppError(404, 'NOT_FOUND', 'এলাকা পাওয়া যায়নি');
+/** Bookings, orders and profiles keep pointing at it, so it can only be hidden. */
+const inUse = () =>
+  new AppError(409, 'CONFLICT', 'এটা আগে ব্যবহার হয়েছে, তাই মোছা যাবে না। চাইলে বন্ধ রাখুন।');
 const duplicateArea = () =>
   new AppError(409, 'CONFLICT', 'এই নামে এখানে আগেই একটা এলাকা আছে', [
     { path: 'body.nameBn', message: 'এই নাম আগেই আছে' },
@@ -83,6 +86,16 @@ const duplicateArea = () =>
 
 function isUniqueViolation(err: unknown): boolean {
   return err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
+}
+
+/** Someone may start using it between the count and the delete: the foreign key says so. */
+async function deleteUnused(remove: () => Promise<unknown>): Promise<void> {
+  try {
+    await remove();
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') throw inUse();
+    throw err;
+  }
 }
 
 export function createCatalogService({ prisma, storage, logger }: CatalogServiceDeps) {
@@ -115,7 +128,7 @@ export function createCatalogService({ prisma, storage, logger }: CatalogService
       entity: 'Skill' | 'Area';
       entityId: number;
       before: object | null;
-      after: object;
+      after: object | null;
       meta: RequestMeta;
     },
   ) {
@@ -126,7 +139,7 @@ export function createCatalogService({ prisma, storage, logger }: CatalogService
         entity: data.entity,
         entityId: String(data.entityId),
         before: data.before ?? Prisma.DbNull,
-        after: data.after,
+        after: data.after ?? Prisma.DbNull,
         ip: data.meta.ip,
         userAgent: data.meta.userAgent,
       },
@@ -230,6 +243,54 @@ export function createCatalogService({ prisma, storage, logger }: CatalogService
       });
       await dropOldImage(before.imageKey, updated.imageKey);
       return toAdminSkill(updated);
+    },
+
+    /** DELETE /admin/skills/:id: only a skill nobody has used (409 otherwise). */
+    async deleteSkill(actorId: string, id: number, meta: RequestMeta): Promise<void> {
+      const imageKey = await prisma.$transaction(async (tx) => {
+        const row = await tx.skill.findUnique({
+          where: { id },
+          include: { _count: { select: { workers: true, bookings: true, products: true } } },
+        });
+        if (!row) throw skillNotFound();
+        if (Object.values(row._count).some((count) => count > 0)) throw inUse();
+        await deleteUnused(() => tx.skill.delete({ where: { id } }));
+        await audit(tx, {
+          actorId,
+          action: 'SKILL_DELETED',
+          entity: 'Skill',
+          entityId: id,
+          before: skillAuditView(row),
+          after: null,
+          meta,
+        });
+        return row.imageKey;
+      });
+      await dropOldImage(imageKey, null);
+    },
+
+    /** DELETE /admin/areas/:id: only an area nobody has used, with nothing inside it. */
+    async deleteArea(actorId: string, id: number, meta: RequestMeta): Promise<void> {
+      await prisma.$transaction(async (tx) => {
+        const row = await tx.area.findUnique({
+          where: { id },
+          include: {
+            _count: { select: { children: true, workers: true, bookings: true, orders: true } },
+          },
+        });
+        if (!row) throw areaNotFound();
+        if (Object.values(row._count).some((count) => count > 0)) throw inUse();
+        await deleteUnused(() => tx.area.delete({ where: { id } }));
+        await audit(tx, {
+          actorId,
+          action: 'AREA_DELETED',
+          entity: 'Area',
+          entityId: id,
+          before: toAdminArea(row),
+          after: null,
+          meta,
+        });
+      });
     },
 
     /** The parent must exist and be of a type AREA_PARENT_TYPES allows (the body schema checks the rest). */

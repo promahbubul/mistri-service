@@ -12,7 +12,8 @@ import { useMemo, useState } from 'react';
 
 import { Pagination } from '@/components/data-table/pagination';
 import { DataTable, DataTableSkeleton } from '@/components/data-table/data-table';
-import { StatusTabs } from '@/components/data-table/filter-bar';
+import { ANY_DAY, DateRangeFilter } from '@/components/data-table/date-range-filter';
+import { FilterBar, StatusTabs } from '@/components/data-table/filter-bar';
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { Button } from '@/components/ui/button';
@@ -37,12 +38,13 @@ const EMPTY: Record<CommissionFilter, string> = {
 export function AdminCommissionsView() {
   const [filter, setFilter] = useState<CommissionFilter>('DUE');
   const [worker, setWorker] = useState<AdminCommission['worker'] | null>(null);
+  const [days, setDays] = useState(ANY_DAY);
   const [pageSize, setPageSize] = usePageSize();
-  const list = useAdminCommissions(filter, worker?.id, pageSize);
-  const pager = usePager(list, [filter, worker?.id, pageSize]);
+  const list = useAdminCommissions(filter, worker?.id, days, pageSize);
+  const pager = usePager(list, [filter, worker?.id, days, pageSize]);
   const commissions = pager.rows;
   // The api totals only what the filter matches, so all three numbers need the unfiltered list.
-  const totals = useAdminCommissions('ALL', worker?.id).data?.pages[0]?.meta;
+  const totals = useAdminCommissions('ALL', worker?.id, days).data?.pages[0]?.meta;
   const narrowed = worker !== null;
   const onWorker = useMemo(
     () =>
@@ -79,6 +81,9 @@ export function AdminCommissionsView() {
         )}
         onChange={(next) => setFilter(next ?? 'ALL')}
       />
+      <FilterBar onClear={days.from || days.to ? () => setDays(ANY_DAY) : undefined}>
+        <DateRangeFilter id="commission" value={days} onChange={setDays} />
+      </FilterBar>
       {filter === 'OVERDUE' ? (
         <p className="text-sm text-muted-foreground">
           যেসব মিস্ত্রীর বকেয়া টাকা বা দিনের সীমা পার হয়েছে, তাদের সব বকেয়া।
@@ -94,7 +99,10 @@ export function AdminCommissionsView() {
           retrying={list.isRefetching}
         />
       ) : commissions.length === 0 ? (
-        <EmptyState icon={ReceiptText} title={EMPTY[filter]} />
+        <EmptyState
+          icon={ReceiptText}
+          title={days.from || days.to ? 'এই তারিখে কোনো কমিশন নেই' : EMPTY[filter]}
+        />
       ) : (
         <>
           <DataTable

@@ -73,6 +73,11 @@ import {
   waiveCommissionBodySchema,
   adminListBookingsQuerySchema,
   ON_BEHALF_ACTIONS,
+  adminListReviewsQuerySchema,
+  adminReviewSchema,
+  adminUpdateReviewBodySchema,
+  announcementResultSchema,
+  sendAnnouncementBodySchema,
   adminCompleteBookingBodySchema,
   adminCreateBookingBodySchema,
   adminUpdateBookingBodySchema,
@@ -462,6 +467,69 @@ export function buildOpenApiDocument(): OpenApiDocument {
     responses: {
       200: ok('The updated skill', adminSkillSchema),
       ...errors(400, 401, 403, 404),
+    },
+  });
+  registry.registerPath({
+    method: 'delete',
+    path: '/admin/skills/{id}',
+    tags: ['admin'],
+    summary: 'Delete a skill nobody has used; 409 CONFLICT otherwise, hide it then (ADMIN)',
+    security: bearer,
+    request: { params: catalogParams },
+    responses: { 204: { description: 'Deleted' }, ...errors(400, 401, 403, 404, 409) },
+  });
+  registry.registerPath({
+    method: 'delete',
+    path: '/admin/areas/{id}',
+    tags: ['admin'],
+    summary: 'Delete an unused area with nothing inside it; 409 CONFLICT otherwise (ADMIN)',
+    security: bearer,
+    request: { params: catalogParams },
+    responses: { 204: { description: 'Deleted' }, ...errors(400, 401, 403, 404, 409) },
+  });
+  registry.registerPath({
+    method: 'delete',
+    path: '/admin/products/{id}',
+    tags: ['admin'],
+    summary: 'Delete a product never ordered, with its photos; 409 CONFLICT otherwise (ADMIN)',
+    security: bearer,
+    request: { params: z.object({ id: idSchema }) },
+    responses: { 204: { description: 'Deleted' }, ...errors(400, 401, 403, 404, 409) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/reviews',
+    tags: ['admin'],
+    summary: 'Every review, newest first, hidden ones included (ADMIN)',
+    security: bearer,
+    request: { query: adminListReviewsQuerySchema },
+    responses: {
+      200: { description: 'One page', content: json(paginatedResponse(adminReviewSchema)) },
+      ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'patch',
+    path: '/admin/reviews/{id}',
+    tags: ['admin'],
+    summary: 'Hide a review from the public and the rating, or show it again (ADMIN, audit logged)',
+    security: bearer,
+    request: {
+      params: z.object({ id: idSchema }),
+      body: { content: json(adminUpdateReviewBodySchema) },
+    },
+    responses: { 200: ok('The review', adminReviewSchema), ...errors(400, 401, 403, 404) },
+  });
+  registry.registerPath({
+    method: 'post',
+    path: '/admin/notifications',
+    tags: ['admin'],
+    summary: 'A notice to every active customer, worker or both (ADMIN only, audit logged)',
+    security: bearer,
+    request: { body: { content: json(sendAnnouncementBodySchema) } },
+    responses: {
+      201: ok('How many users got it', announcementResultSchema),
+      ...errors(400, 401, 403),
     },
   });
   registry.registerPath({

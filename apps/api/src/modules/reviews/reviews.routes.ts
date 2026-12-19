@@ -1,4 +1,10 @@
-import { createReviewBodySchema, idSchema } from '../../contracts/index.ts';
+import {
+  STAFF_ROLES,
+  adminListReviewsQuerySchema,
+  adminUpdateReviewBodySchema,
+  createReviewBodySchema,
+  idSchema,
+} from '../../contracts/index.ts';
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -16,6 +22,22 @@ export function reviewRoutes(controller: ReviewsController, authenticate: Authen
     authorize('CUSTOMER'),
     validate({ params: z.object({ id: idSchema }), body: createReviewBodySchema }),
     controller.create,
+  );
+  return router;
+}
+
+/** Mounted at /api/v1/admin/reviews. */
+export function adminReviewRoutes(
+  controller: ReviewsController,
+  authenticate: Authenticate,
+): Router {
+  const router = Router();
+  router.use(authenticate(), authorize(...STAFF_ROLES));
+  router.get('/', validate({ query: adminListReviewsQuerySchema }), controller.adminList);
+  router.patch(
+    '/:id',
+    validate({ params: z.object({ id: idSchema }), body: adminUpdateReviewBodySchema }),
+    controller.setHidden,
   );
   return router;
 }

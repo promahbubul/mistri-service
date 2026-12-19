@@ -7,7 +7,7 @@ import { StockBadge } from '@/features/shop/components/stock-badge';
 import { priceText, stockLevel } from '@/features/shop/format';
 import { cn } from '@/lib/utils';
 
-import { ProductActiveSwitch, ProductEditButton } from './product-cells';
+import { ProductActiveSwitch, ProductButtons } from './product-cells';
 
 const column = createColumnHelper<AdminProduct>();
 
@@ -62,6 +62,6 @@ export const productColumns = [
     id: 'edit',
     header: () => <span className="sr-only">বদলান</span>,
     meta: { align: 'end' },
-    cell: ({ row }) => <ProductEditButton product={row.original} />,
+    cell: ({ row }) => <ProductButtons product={row.original} />,
   }),
 ];

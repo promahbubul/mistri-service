@@ -214,6 +214,31 @@ describe.skipIf(!testDatabaseUrl)('shop products and settings (integration)', ()
       expect(hidden.body.data.map((p: { nameBn: string }) => p.nameBn)).toEqual([`খ ${TAG}`]);
     });
 
+    it('deletes a product nobody ordered, and refuses one with an order', async () => {
+      const remove = (id: string) =>
+        request(app).delete(`/api/v1/admin/products/${id}`).set('Authorization', admin.auth);
+      const { id } = (await createProduct()).body.data as { id: string };
+      const order = await prisma.order.create({
+        data: {
+          orderNo: `O${TAG}`,
+          buyerId: customer.id,
+          deliveryMethod: 'PICKUP',
+          phone: '+8801700000001',
+          subtotal: 100,
+          total: 100,
+          paymentMethod: 'CASH',
+          items: {
+            create: [{ productId: id, nameBn: 'পণ্য', unitPrice: 100, quantity: 1, lineTotal: 100 }],
+          },
+        },
+      });
+      expect((await remove(id)).status).toBe(409);
+      await prisma.order.delete({ where: { id: order.id } });
+      expect((await remove(id)).status).toBe(204);
+      expect((await remove(id)).status).toBe(404);
+      expect(await prisma.auditLog.count({ where: { action: 'PRODUCT_DELETED' } })).toBe(1);
+    });
+
     it('is for admins only', async () => {
       const asCustomer = await request(app)
         .post('/api/v1/admin/products')

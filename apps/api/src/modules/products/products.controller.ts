@@ -44,6 +44,11 @@ export function createProductsController(service: ProductsService) {
     res.json({ data });
   };
 
+  const remove: RequestHandler = async (req, res) => {
+    await service.remove(requireAuth(req).userId, String(req.params.id), requestMeta(req));
+    res.status(204).end();
+  };
+
   const getSettings: RequestHandler = async (_req, res) => {
     res.json({ data: await service.getSettings() });
   };
@@ -57,7 +62,7 @@ export function createProductsController(service: ProductsService) {
     res.json({ data });
   };
 
-  return { listPublic, getPublic, adminList, create, update, getSettings, updateSettings };
+  return { listPublic, getPublic, adminList, create, update, remove, getSettings, updateSettings };
 }
 
 export type ProductsController = ReturnType<typeof createProductsController>;

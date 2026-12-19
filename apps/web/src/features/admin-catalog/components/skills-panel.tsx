@@ -12,6 +12,7 @@ import { useState } from 'react';
 
 import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
+import { DeleteButton } from '@/components/form/delete-button';
 import { Button } from '@/components/ui/button';
 import { FormDialog } from '@/components/ui/dialog';
 import { formatRate } from '@/features/commissions/format';
@@ -19,7 +20,7 @@ import { SkillIcon } from '@/features/worker-search/components/skill-icon';
 import { toApiError } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 
-import { useAdminSkills, useUpdateSkill } from '../hooks';
+import { useAdminSkills, useDeleteSkill, useUpdateSkill } from '../hooks';
 
 import { ActiveSwitch } from './active-switch';
 import { SkillForm } from './skill-form';
@@ -92,6 +93,7 @@ function GroupSection({ group, skills }: { group: SkillGroup; skills: readonly A
 function SkillRow({ skill, skills }: { skill: AdminSkill; skills: readonly AdminSkill[] }) {
   const [editing, setEditing] = useState(false);
   const update = useUpdateSkill();
+  const remove = useDeleteSkill();
   return (
     <li className="flex flex-col gap-2 rounded-xl bg-card shadow-soft p-4">
       <div className={cn('flex items-center gap-3', !skill.isActive && 'opacity-60')}>
@@ -123,15 +125,22 @@ function SkillRow({ skill, skills }: { skill: AdminSkill; skills: readonly Admin
           offNote="বন্ধ করলে মিস্ত্রী খোঁজা, বুকিং আর শপের তালিকায় এই বিভাগ দেখাবে না। আগের বুকিং আর মিস্ত্রীদের তথ্য থেকে যাবে।"
           onSave={(isActive) => update.mutateAsync({ id: skill.id, body: { isActive } })}
         >
-          <Button
-            variant="outline"
-            className="h-11 px-4"
-            aria-label={`${skill.nameBn} বদলান`}
-            onClick={() => setEditing(true)}
-          >
-            <Pencil aria-hidden />
-            বদলান
-          </Button>
+          <span className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              className="h-11 px-4"
+              aria-label={`${skill.nameBn} বদলান`}
+              onClick={() => setEditing(true)}
+            >
+              <Pencil aria-hidden />
+              বদলান
+            </Button>
+            <DeleteButton
+              name={skill.nameBn}
+              note="বিভাগটা একেবারে মুছে যাবে। কোনো মিস্ত্রী, বুকিং বা পণ্যে থাকলে মোছা যায় না, শুধু বন্ধ রাখা যায়।"
+              onDelete={() => remove.mutateAsync(skill.id)}
+            />
+          </span>
         </ActiveSwitch>
       </div>
       <FormDialog

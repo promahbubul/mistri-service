@@ -159,6 +159,13 @@ export const adminListComplaintsQuerySchema = paginationQuerySchema
     userId: idSchema.optional().meta({ description: 'Raised by OR against this user.' }),
     from: timestampSchema.optional().meta({ description: 'createdAt ≥ from' }),
     to: timestampSchema.optional().meta({ description: 'createdAt < to' }),
+    q: z
+      .string()
+      .trim()
+      .min(1)
+      .max(50)
+      .optional()
+      .meta({ description: 'Booking number, or the name or phone of either side.' }),
   })
   .refine((query) => !query.from || !query.to || Date.parse(query.from) < Date.parse(query.to), {
     path: ['to'],

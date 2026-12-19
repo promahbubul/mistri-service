@@ -614,13 +614,14 @@ model CommissionSettlement {
 // ───────────────────────────── Feedback & support ─────────────────────────────
 
 model Review {
-  id         String   @id @default(uuid(7)) @db.Char(36)
-  bookingId  String   @unique @map("booking_id") @db.Char(36)
-  customerId String   @map("customer_id") @db.Char(36)
-  workerId   String   @map("worker_id") @db.Char(36)
-  rating     Int      @db.UnsignedTinyInt // 1–5, validated in the API
-  comment    String?  @db.VarChar(1000)
-  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  id         String    @id @default(uuid(7)) @db.Char(36)
+  bookingId  String    @unique @map("booking_id") @db.Char(36)
+  customerId String    @map("customer_id") @db.Char(36)
+  workerId   String    @map("worker_id") @db.Char(36)
+  rating     Int       @db.UnsignedTinyInt // 1–5, validated in the API
+  comment    String?   @db.VarChar(1000)
+  hiddenAt   DateTime? @map("hidden_at") @db.DateTime(3) // hidden by the staff: not public, not in the rating
+  createdAt  DateTime  @default(now()) @map("created_at") @db.DateTime(3)
 
   booking  Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   customer User    @relation(fields: [customerId], references: [id], onDelete: Restrict)

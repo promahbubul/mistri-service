@@ -6,7 +6,7 @@ import {
   type UpdateProductBody,
 } from '@/contracts';
 
-import { apiRequest } from '@/lib/api-client';
+import { apiClient, apiRequest } from '@/lib/api-client';
 
 const PAGE_SIZE = 20;
 
@@ -40,4 +40,6 @@ export const adminProductsApi = {
         dataResponse(adminProductSchema),
       )
     ).data,
+  /** Only a product nobody has ordered; 409 otherwise. */
+  remove: (id: string) => apiClient.delete(`/admin/products/${id}`),
 };

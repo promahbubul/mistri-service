@@ -12,6 +12,7 @@ import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { ANY_DAY } from '@/components/data-table/date-range-filter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useAdminBookings } from '@/features/admin-bookings/hooks';
@@ -181,7 +182,7 @@ export function PersonOrders({ buyerId }: { buyerId: string }) {
 }
 
 export function PersonCommissions({ workerId }: { workerId: string }) {
-  const list = useAdminCommissions('ALL', workerId, SHOWN);
+  const list = useAdminCommissions('ALL', workerId, ANY_DAY, SHOWN);
   const due = list.data?.pages[0]?.meta.dueTotal ?? 0;
   return (
     <ActivityList<AdminCommission>

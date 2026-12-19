@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import type { Prisma, PrismaClient } from '../../db/index.ts';
 import {
   STAFF_ROLES,
@@ -47,6 +49,8 @@ export interface NotifierDeps {
   logger: Logger;
 }
 
+const ANNOUNCE_CHUNK = 500;
+
 function compactData(data: NotificationData | undefined): Record<string, string> | null {
   if (!data) return null;
   const entries = Object.entries(data).filter(
@@ -72,6 +76,8 @@ export function createNotifier({ prisma, push, logger }: NotifierDeps) {
       else if (role === 'WORKER') ids.push(to.workerUserId);
       else if (role === 'RAISER') ids.push(to.raiserId);
       else if (role === 'BUYER') ids.push(to.buyerId);
+      // AUDIENCE goes through announce().
+      else if (role === 'AUDIENCE') continue;
       else {
         const admins = await tx.user.findMany({
           where: { role: { in: [...STAFF_ROLES] }, status: 'ACTIVE' },
@@ -104,6 +110,31 @@ export function createNotifier({ prisma, push, logger }: NotifierDeps) {
     return created;
   }
 
+  /** The same text to many users: one insert for `ANNOUNCE_CHUNK` rows, not one for each. */
+  async function announce(
+    tx: Prisma.TransactionClient,
+    userIds: readonly string[],
+    text: { title: string; message: string },
+  ): Promise<CreatedNotification[]> {
+    const { title, body } = buildNotification('ANNOUNCEMENT', text);
+    const created = userIds.map((userId) => ({
+      id: randomUUID(),
+      userId,
+      type: 'ANNOUNCEMENT' as const,
+      title,
+      body,
+      data: null,
+    }));
+    for (let i = 0; i < created.length; i += ANNOUNCE_CHUNK) {
+      await tx.notification.createMany({
+        data: created
+          .slice(i, i + ANNOUNCE_CHUNK)
+          .map(({ id, userId, type }) => ({ id, userId, type, title, body })),
+      });
+    }
+    return created;
+  }
+
   async function dispatch(created: readonly CreatedNotification[]): Promise<void> {
     if (!push.enabled || created.length === 0) return;
     try {
@@ -111,15 +142,17 @@ export function createNotifier({ prisma, push, logger }: NotifierDeps) {
         where: { userId: { in: [...new Set(created.map((n) => n.userId))] } },
         select: { userId: true, token: true },
       });
+      const tokensOf = new Map<string, string[]>();
+      for (const { userId, token } of tokens) {
+        tokensOf.set(userId, [...(tokensOf.get(userId) ?? []), token]);
+      }
       const messages = created.flatMap((notification) =>
-        tokens
-          .filter((token) => token.userId === notification.userId)
-          .map((token) => ({
-            to: token.token,
-            title: notification.title,
-            body: notification.body,
-            data: pushData(notification),
-          })),
+        (tokensOf.get(notification.userId) ?? []).map((to) => ({
+          to,
+          title: notification.title,
+          body: notification.body,
+          data: pushData(notification),
+        })),
       );
       const { deadTokens } = await push.send(messages);
       if (deadTokens.length > 0) {
@@ -130,7 +163,7 @@ export function createNotifier({ prisma, push, logger }: NotifierDeps) {
     }
   }
 
-  return { record, dispatch };
+  return { record, announce, dispatch };
 }
 
 export type Notifier = ReturnType<typeof createNotifier>;
