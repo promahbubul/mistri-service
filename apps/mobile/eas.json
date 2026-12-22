@@ -15,7 +15,8 @@
       "distribution": "internal",
       "android": { "buildType": "apk" },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.mistri24seven.com/api/v1"
+        "EXPO_PUBLIC_API_URL": "https://api.mistri24seven.com/api/v1",
+        "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a"
       }
     }
   },
