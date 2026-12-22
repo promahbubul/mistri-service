@@ -14,3 +14,5 @@ pmOnFail: warn
 # Security fixes for transitive dependencies.
 overrides:
   unzipper: ^0.12.5 # exceljs pins ^0.10; 0.10.x has a high Zip Slip advisory
+  domutils: ^4.1.0 # react-native-svg → css-select pins ^3; <4.1.0 has two high advisories
+  plist: ^5.0.1 # @expo/config-plugins → xcode pins ^3; <5.0.1 has a high advisory
