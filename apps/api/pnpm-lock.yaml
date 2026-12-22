@@ -6,6 +6,8 @@ settings:
 
 overrides:
   unzipper: ^0.12.5
+  domutils: ^4.1.0
+  plist: ^5.0.1
 
 importers:
 
