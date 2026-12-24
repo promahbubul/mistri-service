@@ -22,10 +22,10 @@ export function TopWorkers() {
     <section className="container-page flex flex-col gap-8 py-16 sm:py-20">
       <SectionHeading
         title="সেরা রেটিংয়ের মিস্ত্রী"
-        text="গ্রাহকদের দেওয়া রেটিং আর কাজের সংখ্যা দেখে।"
+        text="যাচাইকৃত ও অভিজ্ঞ মিস্ত্রীদের তালিকা গ্রাহকের দেওয়া রেটিং।"
         action={
           <Button asChild variant="outline" className="h-11 px-5 text-base">
-            <Link href="/workers">সবাইকে দেখুন</Link>
+            <Link href="/workers">সকল মিস্ত্রী দেখুন</Link>
           </Button>
         }
       />
