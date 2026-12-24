@@ -113,7 +113,11 @@ export function Hero() {
 }
 
 const STEPS: readonly { title: string; text: string; image: StaticImageData }[] = [
-  { title: 'কাজের কথা জানান', text: 'কী কাজ, কোথায়, কবে দরকার লিখুন।', image: step1 },
+  {
+    title: 'সেবা নির্বাচন করুন',
+    text: 'আপনার প্রয়োজনীয় সেবা নির্বাচন করুন, যেমন রাজমিস্ত্রী, কাঠমিস্ত্রী, প্লাম্বার মিস্ত্রী।',
+    image: step1,
+  },
   {
     title: 'আমরা মিস্ত্রী ঠিক করি',
     text: 'ফাঁকা আছেন এমন যাচাই করা মিস্ত্রীকে কাজটা দিই।',
