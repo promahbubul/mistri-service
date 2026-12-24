@@ -46,8 +46,14 @@ export function SectionHeading({
 
 const HERO_FACTS = ['বুকিং দিতে টাকা লাগে না', 'কাজ দেখে তারপর টাকা', 'আসল গ্রাহকের রেটিং'];
 
-/** How a worker gets on the list: the part a customer has to trust before letting one in. */
-const VETTING = ['NID দিয়ে পরিচয় যাচাই', 'অফিসের অনুমোদন', 'প্রতি কাজের পরে রেটিং'];
+/** What a customer can count on: shown in the trust card over the hero photo. */
+const VETTING = [
+  'NID দিয়ে যাচাইকৃত মিস্ত্রী',
+  'দ্রুত সেবা',
+  'স্বচ্ছ লেনদেন',
+  'গ্রাহক সহায়তা',
+  'প্রতি কাজের পরে রেটিং',
+];
 
 export function Hero() {
   return (

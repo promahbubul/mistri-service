@@ -81,7 +81,7 @@ export function HeroSearch() {
       </label>
       <Button type="submit" variant="action" className="h-12 px-6 text-base font-semibold">
         <Search className="size-5" aria-hidden />
-        খুঁজুন
+        মিস্ত্রী খুঁজুন
       </Button>
     </form>
   );
