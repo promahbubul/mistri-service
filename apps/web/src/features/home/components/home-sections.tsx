@@ -119,8 +119,8 @@ const STEPS: readonly { title: string; text: string; image: StaticImageData }[] 
     image: step1,
   },
   {
-    title: 'আমরা মিস্ত্রী ঠিক করি',
-    text: 'ফাঁকা আছেন এমন যাচাই করা মিস্ত্রীকে কাজটা দিই।',
+    title: 'মিস্ত্রী খুঁজুন',
+    text: 'আপনার এলাকার অভিজ্ঞ ও যাচাইকৃত মিস্ত্রীদের তালিকা থেকে পছন্দের মিস্ত্রী নির্বাচন করুন।',
     image: step2,
   },
   { title: 'মিস্ত্রী এসে কাজ করেন', text: 'কাজের আগে আর পরে ছবি তোলা থাকে।', image: step3 },
