@@ -59,7 +59,7 @@ export function Hero() {
             ফুলবাড়ীয়া উপজেলা, ময়মনসিংহ
           </p>
           <h1 className="text-4xl leading-tight font-bold text-balance sm:text-5xl sm:leading-tight xl:text-[3.5rem] xl:leading-[1.15]">
-            ঘরের যেকোনো কাজে যাচাই করা মিস্ত্রী
+            আপনার নির্মাণ ও মেরামতের সব সমাধান এক ঠিকানায়
           </h1>
           <p className="max-w-xl text-lg text-muted-foreground">
             কী কাজ আর কোথায় বেছে নিন, এলাকার মিস্ত্রীদের রেটিং দেখে বুক করুন।
