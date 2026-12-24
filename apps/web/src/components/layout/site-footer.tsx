@@ -37,7 +37,7 @@ export function SiteFooter() {
         <div className="flex flex-col items-start gap-4">
           <Brand size="lg" onDark />
           <p className="max-w-sm text-white/70">
-            আপনার কাজ, আমাদের দায়িত্ব। ফুলবাড়ীয়ার যাচাই করা মিস্ত্রী, এক জায়গায়।
+            নির্মাণ জগতের নতুন সংযোগ, নতুন সম্ভাবনা এক ঠিকানায়। নির্মাণ এর পূর্ণাঙ্গ সমাধান।
           </p>
           <p className="flex items-center gap-2 text-sm text-white/70">
             <MapPin className="size-4 text-highlight" aria-hidden />

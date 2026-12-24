@@ -227,8 +227,10 @@ export function WhyUs() {
 
 const WORKER_BENEFITS = [
   'ঘরে বসেই নতুন কাজের খবর পান',
-  'কাজের টাকা সরাসরি হাতে পান',
-  'ভালো রেটিংয়ে আরও কাজ আসে',
+  'মোবাইলে দেখুন কাজের বিস্তারিত তথ্য',
+  'নিজের পছন্দ অনুযায়ী কাজ গ্রহণ করুন',
+  'কাজের পারিশ্রমিক বুঝে নিন সরাসরি',
+  'রেটিং ও সুনামের মাধ্যমে বাড়িয়ে নিন কাজের সুযোগ',
 ];
 
 /** /become-worker sends a signed-out visitor to login first, which also links to register. */
@@ -237,9 +239,12 @@ export function JoinAsWorker() {
     <section className="bg-secondary">
       <div className="container-page grid items-center gap-10 py-14 sm:py-16 lg:grid-cols-2 lg:gap-16">
         <div className="flex flex-col items-start gap-4">
-          <h2 className="text-3xl leading-snug font-bold text-foreground">আপনি কি মিস্ত্রী?</h2>
+          <h2 className="text-3xl leading-snug font-bold text-foreground">
+            আপনি কি একজন দক্ষ মিস্ত্রী?
+          </h2>
           <p className="max-w-xl text-lg text-muted-foreground">
-            NID আর কাজের তথ্য দিয়ে আবেদন করুন, যাচাই শেষে মিস্ত্রী আইডি পাবেন।
+            আপনার দক্ষতা ও কাজের অভিজ্ঞতাকে কাজে লাগিয়ে নতুন কাজের সুযোগ তৈরি করুন। প্রয়োজনীয় তথ্য: জাতীয়
+            পরিচয়পত্র, NID দিয়ে আবেদন করুন। পরে যাচাই বাছাই শেষে আপনার মিস্ত্রী প্রোফাইল আইডি তৈরি হবে।
           </p>
           <ul className="flex flex-col gap-2.5">
             {WORKER_BENEFITS.map((benefit) => (
