@@ -135,7 +135,7 @@ export function HowItWorks() {
       <div className="container-page flex flex-col gap-10 py-16 sm:py-20">
         <SectionHeading
           title="কীভাবে কাজ করে"
-          text="বুকিং থেকে টাকা দেওয়া পর্যন্ত চারটা ধাপ। কোনো লুকানো খরচ নেই।"
+          text="বুকিং থেকে টাকা পেমেন্ট পর্যন্ত চারটি সহজ ধাপ।"
           action={
             <Button asChild variant="outline" className="h-11 px-5 text-base">
               <Link href="/book">
