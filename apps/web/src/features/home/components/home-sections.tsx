@@ -129,8 +129,8 @@ const STEPS: readonly { title: string; text: string; image: StaticImageData }[] 
     image: step3,
   },
   {
-    title: 'দেখে টাকা দিন',
-    text: 'সব ঠিক থাকলে মিস্ত্রীকে সরাসরি টাকা দিন, রেটিং দিন।',
+    title: 'কাজের মূল্য পরিশোধ করুন',
+    text: 'কাজ সম্পন্ন হওয়ার পর নির্ধারিত নিয়ম অনুযায়ী বিকাশ, নগদ অথবা ক্যাশ-এ মূল্য পরিশোধ করুন, রেটিং দিন।',
     image: step4,
   },
 ];
