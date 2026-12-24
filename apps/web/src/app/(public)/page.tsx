@@ -22,7 +22,7 @@ export default function HomePage() {
           text="নির্মাণ থেকে মেরামত, সব কাজের জন্যই দক্ষ মিস্ত্রীদের তালিকা দেখুন।"
           action={
             <Button asChild variant="outline" className="h-11 px-5 text-base">
-              <Link href="/workers">সব মিস্ত্রী দেখুন</Link>
+              <Link href="/workers">সকল মিস্ত্রী দেখুন</Link>
             </Button>
           }
         />
