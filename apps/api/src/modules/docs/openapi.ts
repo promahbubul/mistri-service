@@ -6,6 +6,7 @@ import {
   adminCreateWorkerBodySchema,
   adminCreateWorkerResponseSchema,
   adminListAccessBlocksQuerySchema,
+  contactSettingsSchema,
   createAccessBlockBodySchema,
   supportContactSchema,
   ORDER_ACTIONS,
@@ -1410,8 +1411,8 @@ export function buildOpenApiDocument(): OpenApiDocument {
     method: 'get',
     path: '/support-contact',
     tags: ['auth'],
-    summary: 'The number to call when an OTP or reset limit is reached (public)',
-    responses: { 200: ok('The support number, or null', supportContactSchema) },
+    summary: 'How to reach the office: phone, WhatsApp, email, address, hours (public)',
+    responses: { 200: ok('The contact details; null fields are not set', supportContactSchema) },
   });
   registry.registerPath({
     method: 'get',
@@ -1429,6 +1430,26 @@ export function buildOpenApiDocument(): OpenApiDocument {
     security: bearer,
     request: { body: { content: json(accessSettingsSchema) } },
     responses: { 200: ok('The new settings', accessSettingsSchema), ...errors(400, 401, 403) },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/settings/contact',
+    tags: ['admin'],
+    summary: 'Contact details shown on the contact page and in the apps (ADMIN)',
+    security: bearer,
+    responses: { 200: ok('The contact details', contactSettingsSchema), ...errors(401, 403) },
+  });
+  registry.registerPath({
+    method: 'put',
+    path: '/admin/settings/contact',
+    tags: ['admin'],
+    summary: 'Save the contact details, audit logged (ADMIN)',
+    security: bearer,
+    request: { body: { content: json(contactSettingsSchema) } },
+    responses: {
+      200: ok('The new contact details', contactSettingsSchema),
+      ...errors(400, 401, 403),
+    },
   });
   registry.registerPath({
     method: 'get',

@@ -4,7 +4,8 @@
  * for OTPs and opening accounts. Signing in is never blocked by it.
  *
  * NOT checked here (apps/api must do it in the service):
- * - settings live in `app_settings` under `ACCESS_SETTINGS_KEY`; without a row the defaults apply.
+ * - settings live in `app_settings` under `ACCESS_SETTINGS_KEY` (contact details under
+ *   `CONTACT_SETTINGS_KEY`); without a row the defaults apply.
  * - POST /auth/otp and /auth/register answer 403 ACCESS_BLOCKED while an active BLOCK matches the
  *   phone, the device or the IP, unless an ALLOW matches any of them (then no limit applies
  *   either). Each refusal adds one to the block's `hits`.
@@ -60,10 +61,57 @@ export const DEFAULT_ACCESS_SETTINGS: AccessSettings = {
   maxOtpPerIpPerDay: DEFAULT_MAX_OTP_PER_IP_PER_DAY,
 };
 
+// ── Settings: app_settings key `contact` ────────────────────────────────
+// How people reach the office, edited by an admin and shown on the contact page and in the apps.
+// Every field is optional: null hides that line. Saving writes audit_logs SETTING_UPDATED.
+
+export const CONTACT_SETTINGS_KEY = 'contact';
+export const CONTACT_EMAIL_MAX_LENGTH = 254;
+export const CONTACT_ADDRESS_MAX_LENGTH = 300;
+export const CONTACT_HOURS_MAX_LENGTH = 100;
+
+export const contactSettingsSchema = z
+  .object({
+    phone: bdPhoneSchema.nullable().meta({
+      description: 'Support line. Null: the sign-up guard number (access settings) is used.',
+    }),
+    whatsapp: bdPhoneSchema.nullable(),
+    email: z
+      .email('সঠিক ইমেইল দিন')
+      .max(CONTACT_EMAIL_MAX_LENGTH)
+      .nullable()
+      .meta({ example: 'support@example.com' }),
+    address: z.string().trim().min(1).max(CONTACT_ADDRESS_MAX_LENGTH).nullable(),
+    hours: z
+      .string()
+      .trim()
+      .min(1)
+      .max(CONTACT_HOURS_MAX_LENGTH)
+      .nullable()
+      .meta({ example: 'প্রতিদিন সকাল ৯টা থেকে রাত ৯টা' }),
+  })
+  .meta({ id: 'ContactSettings' });
+export type ContactSettings = z.infer<typeof contactSettingsSchema>;
+
+export const DEFAULT_CONTACT_SETTINGS: ContactSettings = {
+  phone: null,
+  whatsapp: null,
+  email: null,
+  address: null,
+  hours: null,
+};
+
 // ── GET /support-contact (public) ───────────────────────────────────────
+// `phone` is the contact phone, else the access settings' supportPhone.
 
 export const supportContactSchema = z
-  .object({ phone: z.string().nullable().meta({ example: '+8801712345678' }) })
+  .object({
+    phone: z.string().nullable().meta({ example: '+8801712345678' }),
+    whatsapp: z.string().nullable(),
+    email: z.string().nullable(),
+    address: z.string().nullable(),
+    hours: z.string().nullable(),
+  })
   .meta({ id: 'SupportContact' });
 export type SupportContact = z.infer<typeof supportContactSchema>;
 

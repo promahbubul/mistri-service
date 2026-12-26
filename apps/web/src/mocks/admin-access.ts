@@ -52,7 +52,13 @@ let blocks: AccessBlock[] = [
   },
 ];
 
-export const supportContact = (): SupportContact => ({ phone: settings.supportPhone });
+export const supportContact = (): SupportContact => ({
+  phone: settings.supportPhone,
+  whatsapp: null,
+  email: null,
+  address: null,
+  hours: null,
+});
 
 export const adminAccessSettings = (): MockResult =>
   ok(dataResponse(accessSettingsSchema), { data: settings });

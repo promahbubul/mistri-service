@@ -76,12 +76,50 @@ describe.skipIf(!testDatabaseUrl)('sign-up guard and support contact (integratio
   });
 
   it('shows the support number to anyone once an admin sets it', async () => {
-    expect((await request(app).get('/api/v1/support-contact')).body.data).toEqual({ phone: null });
+    const none = { phone: null, whatsapp: null, email: null, address: null, hours: null };
+    expect((await request(app).get('/api/v1/support-contact')).body.data).toEqual(none);
     expect((await saveSettings({})).status).toBe(200);
     const res = await request(app).get('/api/v1/support-contact');
-    expect(res.body.data).toEqual({ phone: SUPPORT });
+    expect(res.body.data).toEqual({ ...none, phone: SUPPORT });
     const audit = await prisma.auditLog.findFirstOrThrow({ where: { entityId: 'access' } });
     expect(audit.action).toBe('SETTING_UPDATED');
+  });
+
+  it('shows the contact details an admin saves, the contact phone first', async () => {
+    await saveSettings({});
+    const contact = {
+      phone: '01700007001',
+      whatsapp: '+8801700007002',
+      email: 'support@example.com',
+      address: 'Test office, Test road',
+      hours: 'Every day, 9 am to 9 pm',
+    };
+    const saved = await request(app)
+      .put('/api/v1/admin/settings/contact')
+      .set('Authorization', admin.auth)
+      .send(contact);
+    expect(saved.status).toBe(200);
+    expect(saved.body.data.phone).toBe('+8801700007001');
+    const res = await request(app).get('/api/v1/support-contact');
+    expect(res.body.data).toEqual({ ...contact, phone: '+8801700007001' });
+    const admins = await request(app)
+      .get('/api/v1/admin/settings/contact')
+      .set('Authorization', admin.auth);
+    expect(admins.body.data.email).toBe('support@example.com');
+    const audit = await prisma.auditLog.findFirstOrThrow({ where: { entityId: 'contact' } });
+    expect(audit.action).toBe('SETTING_UPDATED');
+  });
+
+  it('refuses a bad contact email, and keeps contact settings for admins only', async () => {
+    const body = { phone: null, whatsapp: null, email: 'not-an-email', address: null, hours: null };
+    const put = (auth?: string) => {
+      const req = request(app).put('/api/v1/admin/settings/contact');
+      if (auth) req.set('Authorization', auth);
+      return req.send(body);
+    };
+    expect((await put(admin.auth)).status).toBe(400);
+    expect((await put()).status).toBe(401);
+    expect((await put(customer.auth)).status).toBe(403);
   });
 
   it('keeps the settings and blocks for admins only', async () => {
