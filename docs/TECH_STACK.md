@@ -76,6 +76,8 @@ pnpm expo install lucide-react-native react-native-svg expo-image-picker expo-ca
   expo-file-system expo-sharing
 pnpm add @tanstack/react-query axios zustand react-hook-form @hookform/resolvers zod \
   dayjs
+pnpm expo install jest-expo jest @types/jest -- --save-dev
+pnpm add -D @testing-library/react-native
 ```
 
 | প্যাকেজ                                                 | কাজ                                                         |
@@ -92,6 +94,7 @@ pnpm add @tanstack/react-query axios zustand react-hook-form @hookform/resolvers
 | expo-file-system, expo-sharing                         | অ্যাডমিনের Excel রিপোর্ট ফোনে সেভ বা শেয়ার করা                |
 | @tanstack/react-query, axios, zustand                  | API আর state                                                |
 | react-hook-form, zod                                   | ফর্ম                                                         |
+| jest-expo, @testing-library/react-native               | টেস্ট (`pnpm --filter @mistri/mobile test`)                  |
 
 ## প্রতিটা app-এর নিজের কোড (`packages/` নেই)
 

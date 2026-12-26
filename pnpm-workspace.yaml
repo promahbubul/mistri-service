@@ -7,6 +7,7 @@ sharedWorkspaceLockfile: false
 
 # Which dependencies may run install scripts (pnpm supply-chain protection).
 allowBuilds:
+  '@parcel/watcher': false # pulled in by jest (apps/mobile); prebuilt binaries come as optional deps
   '@prisma/engines': true
   '@scarf/scarf': false # telemetry postinstall of swagger-ui-dist; not needed
   esbuild: true # needed by tsx (apps/api)
