@@ -37,3 +37,9 @@ minimumReleaseAgeExclude:
   - '@expo/ui@58.1.1'
   - expo-router@58.0.35
   - expo-status-bar@58.0.6
+
+# Dependencies a package uses but forgot to declare (pnpm does not hoist them).
+packageExtensions:
+  react-native-gifted-charts:
+    dependencies:
+      tslib: '^2.8.1' # its dist imports tslib helpers
