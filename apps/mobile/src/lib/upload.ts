@@ -13,6 +13,7 @@ import {
   type UploadContentType,
   type UploadPurpose,
 } from '@/contracts';
+import { File, UploadType } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
@@ -64,6 +65,27 @@ export async function pickPhoto(
   return result.canceled ? null : (result.assets[0] ?? null);
 }
 
+/**
+ * A local file ready to send. On a phone it is read and streamed natively by expo-file-system
+ * (Expo's fetch cannot send React Native's {uri,name,type} FormData parts, and a 50 MB video
+ * should not be loaded into JS memory). The web build has no file system: there it is a Blob.
+ */
+interface LocalFile {
+  uri: string;
+  size: number;
+  blob?: Blob;
+}
+
+async function readLocal(uri: string): Promise<LocalFile> {
+  if (Platform.OS === 'web') {
+    const blob = await (await fetch(uri)).blob();
+    return { uri, size: blob.size, blob };
+  }
+  const file = new File(uri);
+  if (!file.exists) throw new Error('missing file');
+  return { uri, size: file.size };
+}
+
 /** Longest side at most CLIENT_IMAGE_MAX_DIMENSION, saved as JPEG: less data on slow networks. */
 async function shrink(asset: ImagePicker.ImagePickerAsset): Promise<string> {
   const context = ImageManipulator.manipulate(asset.uri);
@@ -86,11 +108,9 @@ export async function uploadPhoto(
   asset: ImagePicker.ImagePickerAsset,
 ): Promise<UploadedPhoto> {
   const contentType = 'image/jpeg';
-  let uri: string;
-  let file: Blob;
+  let file: LocalFile;
   try {
-    uri = await shrink(asset);
-    file = await (await fetch(uri)).blob();
+    file = await readLocal(await shrink(asset));
   } catch {
     throw failure('VALIDATION_ERROR', 'এই ছবিটা খোলা যায়নি। অন্য একটা ছবি দিন।');
   }
@@ -99,8 +119,8 @@ export async function uploadPhoto(
     throw failure('VALIDATION_ERROR', 'ছবিটা অনেক বড়। অন্য একটা ছবি দিন।');
   }
 
-  const key = await signAndSend(purpose, contentType, file.size, uri, file);
-  return { key, uri };
+  const key = await signAndSend(purpose, contentType, file);
+  return { key, uri: file.uri };
 }
 
 /** A photo (shrunk like uploadPhoto) or an mp4 video, for the portfolio. */
@@ -113,9 +133,9 @@ export async function uploadMedia(
   if (contentType !== 'video/mp4') {
     throw failure('VALIDATION_ERROR', 'শুধু mp4 ভিডিও দেওয়া যাবে।');
   }
-  let file: Blob;
+  let file: LocalFile;
   try {
-    file = await (await fetch(asset.uri)).blob();
+    file = await readLocal(asset.uri);
   } catch {
     throw failure('VALIDATION_ERROR', 'এই ভিডিওটা খোলা যায়নি। অন্য একটা দিন।');
   }
@@ -123,7 +143,7 @@ export async function uploadMedia(
   if (max === null || file.size > max) {
     throw failure('VALIDATION_ERROR', 'ভিডিওটা অনেক বড় (৫০ MB-এর বেশি)। ছোট একটা ভিডিও দিন।');
   }
-  const key = await signAndSend(purpose, contentType, file.size, asset.uri, file);
+  const key = await signAndSend(purpose, contentType, file);
   return { key, uri: asset.uri, mediaType: 'VIDEO' };
 }
 
@@ -131,37 +151,50 @@ export async function uploadMedia(
 async function signAndSend(
   purpose: UploadPurpose,
   contentType: UploadContentType,
-  sizeBytes: number,
-  uri: string,
-  file: Blob,
+  file: LocalFile,
 ): Promise<string> {
   const { data: signed } = await apiRequest(
-    { url: '/uploads/sign', method: 'POST', data: { purpose, contentType, sizeBytes } },
+    { url: '/uploads/sign', method: 'POST', data: { purpose, contentType, sizeBytes: file.size } },
     dataResponse(signUploadResponseSchema),
   );
   // While mocking there is no Cloudinary account; the fake api shows the local file instead.
   if (API_MOCKING) {
-    rememberMockUpload(signed.key, uri);
+    rememberMockUpload(signed.key, file.uri);
     return signed.key;
   }
-  const name = contentType === 'video/mp4' ? 'video.mp4' : 'photo.jpg';
-
-  const form = new FormData();
+  const fields: Record<string, string> = {};
   for (const [name, value] of Object.entries(signed.fields)) {
-    if (value !== undefined) form.append(name, value);
+    if (value !== undefined) fields[name] = String(value);
   }
-  if (Platform.OS === 'web') {
-    form.append('file', file, name);
-  } else {
-    // React Native's FormData sends a local file from its uri.
-    form.append('file', { uri, name, type: contentType } as unknown as Blob);
-  }
-  let response: Response;
+
+  let status: number;
   try {
-    response = await fetch(signed.uploadUrl, { method: signed.method, body: form });
+    status = file.blob
+      ? await sendFromWeb(signed.uploadUrl, fields, file.blob, contentType)
+      : (
+          await new File(file.uri).upload(signed.uploadUrl, {
+            httpMethod: signed.method,
+            uploadType: UploadType.MULTIPART,
+            fieldName: 'file',
+            mimeType: contentType,
+            parameters: fields,
+          })
+        ).status;
   } catch {
     throw failure('NETWORK_ERROR', UPLOAD_FAILED);
   }
-  if (!response.ok) throw failure('NETWORK_ERROR', UPLOAD_FAILED);
+  if (status < 200 || status >= 300) throw failure('NETWORK_ERROR', UPLOAD_FAILED);
   return signed.key;
+}
+
+async function sendFromWeb(
+  url: string,
+  fields: Record<string, string>,
+  blob: Blob,
+  contentType: UploadContentType,
+): Promise<number> {
+  const form = new FormData();
+  for (const [name, value] of Object.entries(fields)) form.append(name, value);
+  form.append('file', blob, contentType === 'video/mp4' ? 'video.mp4' : 'photo.jpg');
+  return (await fetch(url, { method: 'POST', body: form })).status;
 }
