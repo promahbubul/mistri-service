@@ -1,10 +1,20 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import NativeSegmentedControlClass, {
+  type SegmentedControlProps,
+} from '@react-native-segmented-control/segmented-control';
+import type { ComponentType } from 'react';
+import { StyleSheet } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme';
+import { colors, fonts } from '@/theme';
 
-import { Text } from './text';
+// The library declares its component as a class built from React Native's old typings, which
+// React 19's JSX types no longer accept. Same props, typed as a plain component.
+const NativeSegmentedControl =
+  NativeSegmentedControlClass as unknown as ComponentType<SegmentedControlProps>;
 
-/** Two or three views of one list ("চলমান" / "আগের") as one control, the chosen part raised. */
+/**
+ * Two or three views of one list ("চলমান" / "আগের") as one control, the chosen part raised
+ * (@react-native-segmented-control: the system control on iOS, the library's own on Android).
+ */
 export function SegmentedControl<T extends string>({
   options,
   value,
@@ -15,48 +25,26 @@ export function SegmentedControl<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <View style={styles.track} accessibilityRole="tablist">
-      {options.map(([option, label]) => {
-        const selected = option === value;
-        return (
-          <Pressable
-            key={option}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            onPress={() => onChange(option)}
-            style={[styles.segment, selected && styles.selected]}
-          >
-            <Text variant="label" color={selected ? 'primary' : 'textMuted'}>
-              {label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
+    <NativeSegmentedControl
+      values={options.map(([, label]) => label)}
+      selectedIndex={Math.max(
+        0,
+        options.findIndex(([option]) => option === value),
+      )}
+      onChange={(event) => {
+        const option = options[event.nativeEvent.selectedSegmentIndex]?.[0];
+        if (option !== undefined && option !== value) onChange(option);
+      }}
+      appearance="light"
+      backgroundColor={colors.muted}
+      tintColor={colors.card}
+      fontStyle={{ fontFamily: fonts.medium, fontSize: 15, color: colors.textMuted }}
+      activeFontStyle={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.primary }}
+      style={styles.control}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  track: {
-    flexDirection: 'row',
-    padding: 3,
-    borderRadius: radius.md,
-    backgroundColor: colors.muted,
-  },
-  segment: {
-    flex: 1,
-    minHeight: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.sm + 2,
-    paddingHorizontal: spacing.sm,
-  },
-  selected: {
-    backgroundColor: colors.card,
-    shadowColor: '#000',
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
-  },
+  control: { height: 44 },
 });
