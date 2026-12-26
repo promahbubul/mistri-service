@@ -135,7 +135,7 @@ export function PortfolioSection({ items }: { items: PortfolioItem[] }) {
         </Text>
       </View>
       <Text variant="caption" color="textMuted">
-        আগের কাজের ভালো ছবি দিলে গ্রাহক সহজে ভরসা পান। ভিডিও mp4, ৫০ MB পর্যন্ত।
+        ভিডিও mp4, ৫০ MB পর্যন্ত।
       </Text>
 
       {items.length > 0 ? (

@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
@@ -113,7 +112,7 @@ export function CustomerHomeView() {
 
       <QuickActions actions={actions} />
 
-      <Card>
+      <View style={styles.section}>
         <Text variant="heading">কাজের বিভাগ</Text>
         {skills.isPending ? (
           <ActivityIndicator color={colors.primary} accessibilityLabel="বিভাগ আনা হচ্ছে" />
@@ -129,36 +128,16 @@ export function CustomerHomeView() {
             onPickAll={() => openList()}
           />
         )}
-      </Card>
+      </View>
 
       {engineers.length > 0 ? (
-        <Card>
-          <Text variant="heading">ইঞ্জিনিয়ার</Text>
-          <Text variant="caption" color="textMuted">
-            বাড়ির নকশা, বিদ্যুতের লাইন, যন্ত্র বা সফটওয়্যার: ডিগ্রি যাচাই করা ইঞ্জিনিয়ার।
-          </Text>
-          <SkillGrid
-            skills={engineers}
-            onPick={(skill) => openList(skill.id)}
-            onPickAll={() => openList(undefined, 'ENGINEER')}
-          />
-        </Card>
+        <View style={styles.section}>
+          <SectionHead title="ইঞ্জিনিয়ার" onSeeAll={() => openList(undefined, 'ENGINEER')} />
+          <SkillGrid skills={engineers} onPick={(skill) => openList(skill.id)} />
+        </View>
       ) : null}
 
-      <View style={styles.sectionHead}>
-        <Text variant="heading">জনপ্রিয় মিস্ত্রী</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => openList()}
-          style={styles.seeAll}
-          hitSlop={8}
-        >
-          <Text variant="label" color="primary">
-            সব দেখুন
-          </Text>
-          <ChevronRight size={16} color={colors.primary} />
-        </Pressable>
-      </View>
+      <SectionHead title="জনপ্রিয় মিস্ত্রী" onSeeAll={() => openList()} />
       {popular.isPending ? (
         <ActivityIndicator color={colors.primary} accessibilityLabel="মিস্ত্রী আনা হচ্ছে" />
       ) : popular.isError ? (
@@ -183,7 +162,23 @@ export function CustomerHomeView() {
   );
 }
 
+/** A section title with "সব দেখুন" at the end. */
+function SectionHead({ title, onSeeAll }: { title: string; onSeeAll: () => void }) {
+  return (
+    <View style={styles.sectionHead}>
+      <Text variant="heading">{title}</Text>
+      <Pressable accessibilityRole="button" onPress={onSeeAll} style={styles.seeAll} hitSlop={8}>
+        <Text variant="label" color="primary">
+          সব দেখুন
+        </Text>
+        <ChevronRight size={16} color={colors.primary} />
+      </Pressable>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  section: { gap: spacing.sm },
   greeting: { gap: spacing.xs },
   search: {
     minHeight: MIN_TOUCH_SIZE + 4,

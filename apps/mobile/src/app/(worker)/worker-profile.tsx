@@ -39,7 +39,6 @@ export default function WorkerProfileScreen() {
         />
         <ListItem
           title="সাপোর্টে ফোন করুন"
-          subtitle="পাসওয়ার্ড ভুলে গেলে"
           icon={<Phone size={20} color={colors.primary} />}
           onPress={() => void callSupport()}
         />

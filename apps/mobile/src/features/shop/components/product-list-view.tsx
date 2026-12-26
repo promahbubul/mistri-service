@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
@@ -16,7 +16,6 @@ import {
   SheetSection,
   SwitchRow,
 } from '@/components/ui/filter-controls';
-import { Text } from '@/components/ui/text';
 import { useSkills } from '@/features/worker-search/hooks';
 import { toApiError } from '@/lib/api-error';
 import { useSession } from '@/lib/session';
@@ -50,8 +49,7 @@ export function ProductListView() {
 
   const header = (
     <View style={styles.header}>
-      <BackButton fallback="/" />
-      <Text variant="title">শপ</Text>
+      <AppBar fallback="/" title="শপ" />
       <View style={styles.toolbar}>
         <View style={styles.flex}>
           <SearchInput

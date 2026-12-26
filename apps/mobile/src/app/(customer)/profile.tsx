@@ -1,4 +1,4 @@
-import { HardHat, Info, KeyRound, Phone } from 'lucide-react-native';
+import { HardHat, KeyRound, Phone } from 'lucide-react-native';
 
 import { router } from 'expo-router';
 
@@ -11,7 +11,7 @@ import { SupportContactItems } from '@/features/auth/components/support-contact-
 import { callSupport } from '@/lib/support';
 import { colors } from '@/theme';
 
-/** Profile menu; items without onPress get their screen in later tasks. */
+/** Profile menu. */
 export default function CustomerProfileScreen() {
   return (
     <Screen title="প্রোফাইল">
@@ -32,12 +32,10 @@ export default function CustomerProfileScreen() {
         />
         <ListItem
           title="সাপোর্টে ফোন করুন"
-          subtitle="পাসওয়ার্ড ভুলে গেলে"
           icon={<Phone size={20} color={colors.primary} />}
           onPress={() => void callSupport()}
         />
         <SupportContactItems />
-        <ListItem title="অ্যাপ সম্পর্কে" icon={<Info size={20} color={colors.primary} />} />
       </Card>
       <SignOutButton />
     </Screen>

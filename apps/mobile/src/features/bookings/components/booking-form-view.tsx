@@ -14,7 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FormError } from '@/components/form/form-error';
 import { FormTextField } from '@/components/form/text-field';
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
@@ -121,8 +121,7 @@ export function BookingFormView({ start }: { start: BookingFormStart }) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <BackButton fallback="/home" />
-        <Text variant="title">মিস্ত্রী বুক করুন</Text>
+        <AppBar fallback="/home" title="মিস্ত্রী বুক করুন" />
       </View>
       <ScrollView
         ref={scrollRef}

@@ -1,11 +1,12 @@
 import { formatTaka, toBanglaDigits, type WorkerDashboard } from '@/contracts';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
+import { BellRing, CircleCheck, HandCoins, Wallet } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { StatCard } from '@/components/ui/stat-card';
-import { spacing } from '@/theme';
-import { images } from '@/theme/images';
+import { colors, spacing } from '@/theme';
+
+const ICON = 20;
 
 /**
  * The four numbers from the screenshot. Earnings are this Dhaka month, net of commission.
@@ -19,27 +20,27 @@ export function StatsGrid({ dashboard }: { dashboard: WorkerDashboard }) {
         <StatCard
           label="নতুন বুকিং"
           value={toBanglaDigits(dashboard.newBookings)}
-          icon={<StatImage source={images.worker.newJobs} />}
+          icon={<BellRing size={ICON} color={colors.primary} />}
           onPress={() => router.push('/jobs')}
         />
         <StatCard
           label="সম্পন্ন কাজ"
           value={toBanglaDigits(dashboard.completedJobs)}
-          icon={<StatImage source={images.worker.activeJobs} />}
+          icon={<CircleCheck size={ICON} color={colors.primary} />}
         />
       </View>
       <View style={styles.row}>
         <StatCard
           label="এই মাসের আয়"
           value={formatTaka(dashboard.thisMonthEarnings)}
-          icon={<StatImage source={images.worker.earnings} />}
+          icon={<Wallet size={ICON} color={colors.primary} />}
           onPress={() => router.push('/earnings')}
         />
         <StatCard
           label="কমিশন বকেয়া"
           value={formatTaka(dashboard.commission.dueTotal)}
           tone={hasDue ? 'danger' : 'primary'}
-          icon={<StatImage source={images.worker.commissionDue} />}
+          icon={<HandCoins size={ICON} color={hasDue ? colors.danger : colors.primary} />}
           onPress={() => router.push('/commissions')}
         />
       </View>
@@ -47,12 +48,7 @@ export function StatsGrid({ dashboard }: { dashboard: WorkerDashboard }) {
   );
 }
 
-function StatImage({ source }: { source: number }) {
-  return <Image source={source} style={styles.image} contentFit="contain" />;
-}
-
 const styles = StyleSheet.create({
-  image: { width: 34, height: 34 },
   grid: { gap: spacing.md },
   row: { flexDirection: 'row', gap: spacing.md },
 });

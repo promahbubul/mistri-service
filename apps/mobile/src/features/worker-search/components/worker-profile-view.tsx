@@ -6,7 +6,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/ui/avatar';
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
@@ -31,7 +31,7 @@ export function WorkerProfileView({ id }: { id: string }) {
   if (profile.isPending) {
     return (
       <Screen scroll={false}>
-        <BackButton fallback="/workers" />
+        <AppBar fallback="/workers" />
         <ActivityIndicator style={styles.loading} size="large" color={colors.primary} />
       </Screen>
     );
@@ -40,7 +40,7 @@ export function WorkerProfileView({ id }: { id: string }) {
     const notFound = toApiError(profile.error).status === 404;
     return (
       <Screen scroll={false}>
-        <BackButton fallback="/workers" />
+        <AppBar fallback="/workers" />
         <ErrorState
           message={notFound ? 'এই মিস্ত্রীকে পাওয়া যায়নি।' : toApiError(profile.error).message}
           onRetry={notFound ? undefined : () => void profile.refetch()}
@@ -53,7 +53,7 @@ export function WorkerProfileView({ id }: { id: string }) {
   return (
     <View style={styles.fill}>
       <Screen onRefresh={() => void profile.refetch()} refreshing={profile.isRefetching}>
-        <BackButton fallback="/workers" />
+        <AppBar fallback="/workers" />
         <Header worker={worker} />
         <Details worker={worker} />
         {worker.portfolio.length > 0 ? <Portfolio worker={worker} /> : null}

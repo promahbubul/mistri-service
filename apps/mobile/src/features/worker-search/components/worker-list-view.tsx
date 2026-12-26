@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
@@ -54,8 +54,7 @@ export function WorkerListView() {
 
   const header = (
     <View style={styles.filters}>
-      <BackButton fallback="/home" />
-      <Text variant="title">মিস্ত্রী খুঁজুন</Text>
+      <AppBar fallback="/home" title="মিস্ত্রী খুঁজুন" />
       <AreaPicker
         areas={areas.data ?? []}
         value={filters.area}

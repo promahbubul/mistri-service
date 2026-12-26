@@ -21,7 +21,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FormError } from '@/components/form/form-error';
 import { Avatar } from '@/components/ui/avatar';
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
@@ -33,7 +33,6 @@ import { toApiError } from '@/lib/api-error';
 import { formatDateTime } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { colors, radius, spacing } from '@/theme';
-import { images } from '@/theme/images';
 
 import { hiddenPhoneText } from '../hidden-phone';
 import { useBooking, useBookingAction } from '../hooks';
@@ -68,20 +67,6 @@ const STATUS_HINTS: Partial<Record<Role, Record<BookingStatus, string>>> = {
   ADMIN: ADMIN_STATUS_HINTS,
 };
 
-/** A picture above the hint where it helps: the booking went in, the photo steps, the work is done. */
-const STATUS_PICTURES: Partial<Record<Role, Partial<Record<BookingStatus, number>>>> = {
-  CUSTOMER: {
-    PENDING: images.status.bookingSuccess,
-    COMPLETED: images.status.workComplete,
-    CONFIRMED: images.status.ratingThanks,
-  },
-  WORKER: {
-    ACCEPTED: images.guides.beforeAfterPhoto,
-    IN_PROGRESS: images.guides.beforeAfterPhoto,
-    CONFIRMED: images.status.workComplete,
-  },
-};
-
 /** The main step of each action goes first and in orange; the way out is a plain button. */
 const PRIMARY_ACTIONS: readonly BookingAction[] = ['ACCEPT', 'START', 'COMPLETE', 'CONFIRM'];
 
@@ -97,7 +82,7 @@ export function BookingDetailView({ id }: { id: string }) {
   if (booking.isPending) {
     return (
       <Screen scroll={false}>
-        <BackButton fallback={fallback} />
+        <AppBar fallback={fallback} />
         <ActivityIndicator style={styles.loading} size="large" color={colors.primary} />
       </Screen>
     );
@@ -107,7 +92,7 @@ export function BookingDetailView({ id }: { id: string }) {
     const notFound = error.status === 404;
     return (
       <Screen scroll={false}>
-        <BackButton fallback={fallback} />
+        <AppBar fallback={fallback} />
         <ErrorState
           message={notFound ? 'এই বুকিং পাওয়া যায়নি।' : error.message}
           onRetry={notFound ? undefined : () => void booking.refetch()}
@@ -127,13 +112,11 @@ export function BookingDetailView({ id }: { id: string }) {
   return (
     <View style={styles.fill}>
       <Screen onRefresh={() => void booking.refetch()} refreshing={booking.isRefetching}>
-        <BackButton fallback={fallback} />
-        <View style={styles.titleRow}>
-          <Text variant="title" style={styles.flex}>
-            {data.skill.nameBn}
-          </Text>
-          <BookingStatusBadge status={data.status} />
-        </View>
+        <AppBar
+          fallback={fallback}
+          title={data.skill.nameBn}
+          right={<BookingStatusBadge status={data.status} />}
+        />
         <Text variant="caption" color="textMuted">
           বুকিং নম্বর {data.bookingNo}
         </Text>
@@ -218,19 +201,9 @@ export function BookingDetailView({ id }: { id: string }) {
 
 function StatusCard({ booking, role }: { booking: Booking; role: Role | null }) {
   const hint = role ? STATUS_HINTS[role]?.[booking.status] : undefined;
-  const picture = role ? STATUS_PICTURES[role]?.[booking.status] : undefined;
   if (!hint && booking.finalAmount === null) return null;
   return (
     <Card style={booking.status === 'COMPLETED' ? styles.highlight : undefined}>
-      {picture ? (
-        <Image
-          source={picture}
-          style={styles.statusPicture}
-          contentFit="contain"
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-        />
-      ) : null}
       {hint ? <Text>{hint}</Text> : null}
       {booking.finalAmount !== null ? (
         <View style={styles.bill}>
@@ -381,8 +354,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   loading: { flex: 1 },
-  statusPicture: { width: 132, height: 132, alignSelf: 'center' },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   highlight: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   bill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   person: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

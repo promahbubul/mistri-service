@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { MapPin, Pencil } from 'lucide-react-native';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
@@ -86,8 +86,7 @@ export function MyWorkView() {
       onRefresh={() => void profile.refetch()}
       refreshing={profile.isRefetching}
     >
-      <BackButton fallback="/dashboard" />
-      <Text variant="title">আমার দক্ষতা ও কাজের ছবি</Text>
+      <AppBar fallback="/dashboard" title="আমার দক্ষতা ও কাজের ছবি" />
       {profile.isPending ? (
         <ActivityIndicator color={colors.primary} style={styles.loading} />
       ) : profile.isError ? (

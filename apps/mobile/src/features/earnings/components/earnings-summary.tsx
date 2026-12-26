@@ -29,9 +29,6 @@ export function EarningsSummary({ report }: { report: EarningsResponse }) {
         <Line label="কাজের মোট বিল" value={formatTaka(summary.gross)} />
         <Line label="প্ল্যাটফর্ম কমিশন" value={`− ${formatTaka(summary.commission)}`} />
       </View>
-      <Text variant="caption" color="textMuted">
-        গ্রাহক যে কাজ নিশ্চিত করেছেন শুধু সেগুলোই ধরা হয়েছে। বকেয়া কমিশনও বাদ দেওয়া আছে।
-      </Text>
     </Card>
   );
 }

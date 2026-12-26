@@ -15,7 +15,7 @@ import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import { FormError } from '@/components/form/form-error';
 import { TextField } from '@/components/form/text-field';
 import { Avatar } from '@/components/ui/avatar';
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -52,7 +52,7 @@ export function AdminWorkerDetailView({ id }: { id: string }) {
   if (query.isPending) {
     return (
       <Screen scroll={false}>
-        <BackButton fallback={BACK} />
+        <AppBar fallback={BACK} />
         <ActivityIndicator style={styles.loading} size="large" color={colors.primary} />
       </Screen>
     );
@@ -62,7 +62,7 @@ export function AdminWorkerDetailView({ id }: { id: string }) {
     const notFound = error.status === 404 || error.status === 400;
     return (
       <Screen scroll={false}>
-        <BackButton fallback={BACK} />
+        <AppBar fallback={BACK} />
         <ErrorState
           message={notFound ? 'এই মিস্ত্রীকে পাওয়া যায়নি।' : error.message}
           onRetry={notFound ? undefined : () => void query.refetch()}
@@ -75,7 +75,7 @@ export function AdminWorkerDetailView({ id }: { id: string }) {
   const worker = query.data;
   return (
     <Screen onRefresh={() => void query.refetch()} refreshing={query.isRefetching}>
-      <BackButton fallback={BACK} />
+      <AppBar fallback={BACK} />
       <Header worker={worker} />
       <NidCard workerId={worker.id} workerName={worker.name} />
       {worker.engineer ? <CertificateCard workerId={worker.id} /> : null}

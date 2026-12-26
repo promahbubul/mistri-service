@@ -6,9 +6,8 @@ import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FormError } from '@/components/form/form-error';
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
 import { toApiError } from '@/lib/api-error';
 import { colors, spacing } from '@/theme';
 
@@ -155,8 +154,7 @@ export function WorkerApplyView({
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <BackButton fallback="/" />
-        <Text variant="title">{reapply ? 'আবার আবেদন করুন' : 'মিস্ত্রী হিসেবে যোগ দিন'}</Text>
+        <AppBar fallback="/" title={reapply ? 'আবার আবেদন করুন' : 'মিস্ত্রী হিসেবে যোগ দিন'} />
       </View>
       <ScrollView
         ref={scrollRef}
