@@ -271,7 +271,7 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
      * DELETE /me: the person deletes their own account (Play Store rule). Asks the password again.
      * Not while a booking, an order or a commission due is open (409 ACCOUNT_HAS_OPEN_WORK), and
      * never for staff. Name, phone, photo and password are wiped, sessions and push tokens end, a
-     * worker leaves the search; bookings, reviews and money records stay (audit ACCOUNT_DELETED).
+     * worker leaves the search; bookings, reviews and money records stay (audit USER_DELETED).
      */
     async deleteMe(userId: string, body: DeleteMeBody, meta: RequestMeta): Promise<void> {
       const user = await prisma.user.findUnique({
@@ -341,7 +341,7 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
         await tx.auditLog.create({
           data: {
             actorId: userId,
-            action: 'ACCOUNT_DELETED',
+            action: 'USER_DELETED',
             entity: 'User',
             entityId: userId,
             before: { role: user.role, status: user.status },

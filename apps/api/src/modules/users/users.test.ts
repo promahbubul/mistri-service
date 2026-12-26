@@ -255,7 +255,7 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
       expect(again.status).toBe(401);
 
       const audit = await prisma.auditLog.findFirstOrThrow({ where: { entityId: userId } });
-      expect(audit).toMatchObject({ actorId: userId, action: 'ACCOUNT_DELETED' });
+      expect(audit).toMatchObject({ actorId: userId, action: 'USER_DELETED' });
     });
 
     it('returns 400 for a wrong or missing password and changes nothing', async () => {
