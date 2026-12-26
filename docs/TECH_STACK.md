@@ -75,6 +75,7 @@ pnpm expo install lucide-react-native react-native-svg expo-image-picker expo-ca
   expo-image-manipulator expo-location react-native-maps expo-notifications expo-secure-store \
   @gorhom/bottom-sheet expo-haptics @expo-google-fonts/noto-sans-bengali @expo-google-fonts/anek-bangla \
   expo-file-system expo-sharing react-native-gifted-charts expo-linear-gradient
+pnpm add tslib # react-native-gifted-charts imports it without declaring it
 pnpm add @tanstack/react-query axios zustand react-hook-form @hookform/resolvers zod \
   dayjs
 pnpm expo install jest-expo jest @types/jest -- --save-dev

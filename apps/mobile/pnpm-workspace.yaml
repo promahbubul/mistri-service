@@ -25,9 +25,3 @@ overrides:
 # Same as the repo root: which dependencies may run install scripts.
 allowBuilds:
   '@parcel/watcher': false # pulled in by jest; prebuilt binaries come as optional deps
-
-# Dependencies a package uses but forgot to declare (pnpm does not hoist them).
-packageExtensions:
-  react-native-gifted-charts:
-    dependencies:
-      tslib: '^2.8.1' # its dist imports tslib helpers
