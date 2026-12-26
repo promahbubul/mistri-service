@@ -3,6 +3,7 @@ import {
   dataResponse,
   meResponseSchema,
   type ChangePasswordBody,
+  type DeleteMeBody,
   type LoginBody,
   type RegisterBody,
   type ResetPasswordBody,
@@ -32,6 +33,10 @@ export const authApi = {
   resetPassword: (body: ResetPasswordBody) => startSession('/auth/password/reset', body),
   changePassword: (body: ChangePasswordBody) => startSession('/me/password', body),
   me: async () => (await apiRequest({ url: '/me' }, dataResponse(meResponseSchema))).data,
+  /** Deletes the signed-in account (asks the password again); every session ends. */
+  deleteAccount: async (data: DeleteMeBody) => {
+    await apiClient.delete('/me', { data });
+  },
   /** Revokes the refresh token on the server. */
   logout: async (refreshToken: string) => {
     await apiClient.post('/auth/logout', { refreshToken });
