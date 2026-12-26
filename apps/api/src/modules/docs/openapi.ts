@@ -116,6 +116,7 @@ import {
   createSkillBodySchema,
   authTokensResponseSchema,
   changePasswordBodySchema,
+  deleteMeBodySchema,
   dataResponse,
   emptyBookingActionBodySchema,
   earningsQuerySchema,
@@ -313,6 +314,16 @@ export function buildOpenApiDocument(): OpenApiDocument {
     security: bearer,
     request: { headers: MOBILE_HEADER, body: { content: json(changePasswordBodySchema) } },
     responses: { 200: ok('New tokens', authTokensResponseSchema), ...errors(400, 401, 403, 429) },
+  });
+  registry.registerPath({
+    method: 'delete',
+    path: '/me',
+    tags: ['me'],
+    summary:
+      'Delete my account (asks the password): name, phone, photo and password are wiped, every session ends; bookings and money records stay. 409 ACCOUNT_HAS_OPEN_WORK while a booking, order or commission due is open; staff get 403',
+    security: bearer,
+    request: { body: { content: json(deleteMeBodySchema) } },
+    responses: { 204: { description: 'Deleted' }, ...errors(400, 401, 403, 409, 429) },
   });
 
   // Admin

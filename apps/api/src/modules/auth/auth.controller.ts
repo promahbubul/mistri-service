@@ -20,7 +20,7 @@ export const REFRESH_COOKIE = 'mistri_rt';
 /** Mobile apps send this header and get the refresh token in the body (they keep it in SecureStore). */
 const MOBILE_CLIENT_HEADER = 'x-client';
 
-function cookieOptions(env: Pick<Env, 'NODE_ENV'>): CookieOptions {
+export function cookieOptions(env: Pick<Env, 'NODE_ENV'>): CookieOptions {
   return {
     httpOnly: true,
     secure: env.NODE_ENV === 'production',

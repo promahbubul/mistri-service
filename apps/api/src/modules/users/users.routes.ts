@@ -5,6 +5,7 @@ import {
   adminCreateCustomerBodySchema,
   adminListCustomersQuerySchema,
   changePasswordBodySchema,
+  deleteMeBodySchema,
   idSchema,
   updateMeBodySchema,
 } from '../../contracts/index.ts';
@@ -32,6 +33,14 @@ export function meRoutes(controller: UsersController, authenticate: Authenticate
     rateLimitPerIp({ windowMinutes: 15, limit: 10 }),
     validate({ body: changePasswordBodySchema }),
     controller.changePassword,
+  );
+  router.delete(
+    '/',
+    authenticate(),
+    // Guessing the password with a stolen access token is limited, as for the password change.
+    rateLimitPerIp({ windowMinutes: 15, limit: 10 }),
+    validate({ body: deleteMeBodySchema }),
+    controller.deleteMe,
   );
   return router;
 }

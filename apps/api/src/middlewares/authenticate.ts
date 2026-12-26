@@ -37,7 +37,8 @@ export function createAuthenticate({ prisma, env }: AuthenticateDeps) {
         where: { id: userId },
         select: { id: true, role: true, status: true, mustChangePassword: true },
       });
-      if (!user) throw unauthenticated();
+      // A deleted account has no session left: 401, so the apps sign out.
+      if (!user || user.status === 'DELETED') throw unauthenticated();
       if (user.status === 'BLOCKED') {
         throw new AppError(
           403,

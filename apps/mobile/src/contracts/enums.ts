@@ -6,7 +6,7 @@
 import { z } from 'zod';
 
 export const ROLES = ['CUSTOMER', 'WORKER', 'ADMIN', 'MANAGER'] as const;
-export const USER_STATUSES = ['ACTIVE', 'BLOCKED'] as const;
+export const USER_STATUSES = ['ACTIVE', 'BLOCKED', 'DELETED'] as const;
 export const WORKER_STATUSES = [
   'PENDING_VERIFICATION',
   'APPROVED',

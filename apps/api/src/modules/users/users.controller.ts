@@ -7,6 +7,7 @@ import type {
   AdminResetPasswordBody,
   AdminResetPasswordResponse,
   ChangePasswordBody,
+  DeleteMeBody,
   MeResponse,
   UpdateMeBody,
 } from '../../contracts/index.ts';
@@ -15,7 +16,7 @@ import type { RequestHandler } from 'express';
 import type { Env } from '../../config/env.ts';
 import { requireAuth } from '../../middlewares/authenticate.ts';
 import { requestMeta } from '../../shared/request-meta.ts';
-import { sendSession } from '../auth/auth.controller.ts';
+import { cookieOptions, REFRESH_COOKIE, sendSession } from '../auth/auth.controller.ts';
 
 import type { UsersService } from './users.service.ts';
 
@@ -41,6 +42,13 @@ export function createUsersController(service: UsersService, env: Pick<Env, 'NOD
       requestMeta(req),
     );
     sendSession(req, res, session, 200, env);
+  };
+
+  /** 204; the web's refresh cookie is cleared too. */
+  const deleteMe: RequestHandler = async (req, res) => {
+    await service.deleteMe(requireAuth(req).userId, req.body as DeleteMeBody, requestMeta(req));
+    res.clearCookie(REFRESH_COOKIE, cookieOptions(env));
+    res.status(204).end();
   };
 
   const adminListCustomers: RequestHandler = async (req, res) => {
@@ -92,6 +100,7 @@ export function createUsersController(service: UsersService, env: Pick<Env, 'NOD
     getMe,
     updateMe,
     changePassword,
+    deleteMe,
     adminListCustomers,
     adminResetPassword,
     adminCreateCustomer,

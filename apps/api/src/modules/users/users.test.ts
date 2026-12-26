@@ -14,6 +14,8 @@ import {
   testLogger,
 } from '../../test/helpers.ts';
 
+import { deletedPhone } from './users.service.ts';
+
 // Fake numbers only (AGENTS.md hard rule 3).
 const USER_PHONE = '+8801700000011';
 const ADMIN_PHONE = '+8801700000012';
@@ -218,6 +220,94 @@ describe.skipIf(!testDatabaseUrl)('users (integration, TEST_DATABASE_URL)', () =
 
       const audit = await prisma.auditLog.findFirstOrThrow({ where: { entityId: userId } });
       expect(audit).toMatchObject({ actorId: userId, action: 'USER_PASSWORD_CHANGED' });
+    });
+  });
+
+  describe('DELETE /me', () => {
+    const remove = (tokens: Tokens | null, body: object) => {
+      const req = request(app).delete('/api/v1/me');
+      return (tokens ? req.set(bearer(tokens)) : req).send(body);
+    };
+
+    it('wipes the account, ends every session and frees the phone', async () => {
+      const phone = await login(USER_PHONE);
+      const laptop = await login(USER_PHONE);
+
+      const res = await remove(phone, { password: PASSWORD });
+      expect(res.status).toBe(204);
+
+      const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+      expect(user).toMatchObject({
+        status: 'DELETED',
+        name: null,
+        passwordHash: null,
+        avatarKey: null,
+        phone: deletedPhone(userId),
+      });
+      expect(user.phone.length).toBeLessThanOrEqual(20);
+      expect(await prisma.user.findUnique({ where: { phone: USER_PHONE } })).toBeNull();
+
+      expect((await refresh(laptop)).status).toBe(401);
+      expect((await request(app).get('/api/v1/me').set(bearer(phone))).status).toBe(401);
+      const again = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ phone: USER_PHONE, password: PASSWORD });
+      expect(again.status).toBe(401);
+
+      const audit = await prisma.auditLog.findFirstOrThrow({ where: { entityId: userId } });
+      expect(audit).toMatchObject({ actorId: userId, action: 'ACCOUNT_DELETED' });
+    });
+
+    it('returns 400 for a wrong or missing password and changes nothing', async () => {
+      const tokens = await login(USER_PHONE);
+      const wrong = await remove(tokens, { password: 'wrong-password' });
+      expect(wrong.status).toBe(400);
+      expect(wrong.body.error.details).toEqual([
+        { path: 'body.password', message: expect.any(String) },
+      ]);
+      expect((await remove(tokens, {})).status).toBe(400);
+      const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+      expect(user.status).toBe('ACTIVE');
+    });
+
+    it('returns 401 without a token and 403 for staff', async () => {
+      expect((await remove(null, { password: PASSWORD })).status).toBe(401);
+      const res = await remove(await login(ADMIN_PHONE), { password: PASSWORD });
+      expect(res.status).toBe(403);
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: adminId } })).status).toBe(
+        'ACTIVE',
+      );
+    });
+
+    it('returns 409 while a booking is open', async () => {
+      const tag = Date.now().toString(36);
+      const skill = await prisma.skill.create({
+        data: { slug: `del-${tag}`, nameBn: 'প্লাম্বার', nameEn: 'P' },
+      });
+      const area = await prisma.area.create({ data: { nameBn: `ক ${tag}`, type: 'UNION' } });
+      try {
+        await prisma.booking.create({
+          data: {
+            bookingNo: `D${tag.slice(-2)}-000001`,
+            customerId: userId,
+            skillId: skill.id,
+            areaId: area.id,
+            address: 'পরীক্ষার ঠিকানা',
+            description: 'পরীক্ষার কাজের বিবরণ',
+            scheduledAt: new Date(Date.now() + 24 * 3_600_000),
+          },
+        });
+        const res = await remove(await login(USER_PHONE), { password: PASSWORD });
+        expect(res.status).toBe(409);
+        expect(res.body.error.code).toBe('ACCOUNT_HAS_OPEN_WORK');
+        expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).status).toBe(
+          'ACTIVE',
+        );
+      } finally {
+        await prisma.booking.deleteMany({ where: { customerId: userId } });
+        await prisma.skill.delete({ where: { id: skill.id } });
+        await prisma.area.delete({ where: { id: area.id } });
+      }
     });
   });
 
