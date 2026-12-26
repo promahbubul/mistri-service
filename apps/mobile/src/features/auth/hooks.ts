@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useSession } from '@/lib/session';
 
 import { authApi } from './api';
+import { markJustRegistered } from './just-registered';
 
 /** Each of these ends with a new session (tokens saved, user known); the route guards do the rest. */
 export function useLogin() {
@@ -16,7 +17,11 @@ export function useLogin() {
 export function useRegister() {
   const { startSession } = useSession();
   return useMutation({
-    mutationFn: async (body: RegisterBody) => startSession(await authApi.register(body)),
+    mutationFn: async (body: RegisterBody) => {
+      const session = await authApi.register(body);
+      markJustRegistered();
+      return startSession(session);
+    },
   });
 }
 

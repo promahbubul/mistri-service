@@ -3,6 +3,7 @@ import { Redirect } from 'expo-router';
 
 import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
+import { isJustRegistered } from '@/features/auth/just-registered';
 import { useOnboardingSeen } from '@/features/onboarding/seen';
 import { useSession } from '@/lib/session';
 
@@ -25,7 +26,7 @@ export default function Index() {
     );
   }
   if (user?.mustChangePassword) return <Redirect href="/change-password" />;
-  if (role === 'CUSTOMER') return <Redirect href="/home" />;
+  if (role === 'CUSTOMER') return <Redirect href={isJustRegistered() ? '/welcome' : '/home'} />;
   if (role === 'WORKER') return <Redirect href="/dashboard" />;
   if (isStaff(role)) return <Redirect href="/admin" />;
   if (!onboardingSeen) return <Redirect href="/onboarding" />;
