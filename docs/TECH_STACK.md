@@ -74,7 +74,8 @@ pnpm dlx shadcn@latest init
 pnpm expo install lucide-react-native react-native-svg expo-image-picker expo-camera \
   expo-image-manipulator expo-location react-native-maps expo-notifications expo-secure-store \
   @gorhom/bottom-sheet expo-haptics @expo-google-fonts/noto-sans-bengali @expo-google-fonts/anek-bangla \
-  expo-file-system expo-sharing react-native-gifted-charts expo-linear-gradient
+  expo-file-system expo-sharing react-native-gifted-charts expo-linear-gradient \
+  @react-native-community/datetimepicker
 pnpm add tslib # react-native-gifted-charts imports it without declaring it
 pnpm add @tanstack/react-query axios zustand react-hook-form @hookform/resolvers zod \
   dayjs
@@ -95,6 +96,7 @@ pnpm add -D @testing-library/react-native
 | @expo-google-fonts/noto-sans-bengali, anek-bangla      | বাংলা ফন্ট (লেখা আর শিরোনাম, ওয়েবের মতো)                     |
 | expo-file-system, expo-sharing                         | অ্যাডমিনের Excel রিপোর্ট ফোনে সেভ বা শেয়ার করা                |
 | react-native-gifted-charts, expo-linear-gradient       | অ্যাডমিন ড্যাশবোর্ডের চার্ট (react-native-svg দিয়ে আঁকে)         |
+| @react-native-community/datetimepicker                 | তারিখ বাছাই (ফোনের নিজের ক্যালেন্ডার)                         |
 | @tanstack/react-query, axios, zustand                  | API আর state                                                |
 | react-hook-form, zod                                   | ফর্ম                                                         |
 | jest-expo, @testing-library/react-native               | টেস্ট (`pnpm --filter @mistri/mobile test`)                  |

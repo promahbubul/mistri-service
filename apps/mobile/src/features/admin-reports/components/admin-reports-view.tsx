@@ -1,10 +1,4 @@
-import {
-  REPORT_COLUMNS,
-  REPORT_TYPE_LABELS,
-  REPORT_TYPES,
-  toBanglaDigits,
-  type ReportType,
-} from '@/contracts';
+import { REPORT_COLUMNS, REPORT_TYPE_LABELS, REPORT_TYPES, type ReportType } from '@/contracts';
 import {
   CalendarCheck,
   ChartColumn,
@@ -17,7 +11,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FormError } from '@/components/form/form-error';
-import { TextField } from '@/components/form/text-field';
+import { DateField } from '@/components/form/date-field';
 import { AppBar } from '@/components/ui/app-bar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -25,7 +19,6 @@ import { Chip } from '@/components/ui/chip';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { toApiError } from '@/lib/api-error';
-import { toAsciiDigits } from '@/lib/search';
 import { colors, radius, spacing } from '@/theme';
 
 import { useDownloadReport } from '../hooks';
@@ -44,10 +37,6 @@ const REPORTS: Record<ReportType, { icon: LucideIcon; covers: string }> = {
   workers: { icon: Wrench, covers: 'এই সময়ে যেসব মিস্ত্রী অনুমোদন পেয়েছেন' },
   earnings: { icon: ChartColumn, covers: 'এই সময়ে নিশ্চিত হওয়া কাজের হিসাব, প্রতি মাসে এক সারি' },
 };
-
-/** Dates are shown in Bangla digits and may be typed in either. */
-const shown = (date: string) => toBanglaDigits(date);
-const typed = (text: string) => toAsciiDigits(text).trim();
 
 /** The admin's "রিপোর্ট": choose a report and its dates, then save or share it as Excel. */
 export function AdminReportsView() {
@@ -117,31 +106,24 @@ export function AdminReportsView() {
       </View>
       <View style={styles.dates}>
         <View style={styles.flex}>
-          <TextField
+          <DateField
             label="শুরুর তারিখ"
-            placeholder="২০২৬-১২-০১"
-            keyboardType="numbers-and-punctuation"
-            value={shown(range.from)}
+            value={range.from}
             error={errors.from}
-            editable={!download.isPending}
-            onChangeText={(text) => changeRange({ ...range, from: typed(text) })}
+            disabled={download.isPending}
+            onChange={(from) => changeRange({ ...range, from })}
           />
         </View>
         <View style={styles.flex}>
-          <TextField
+          <DateField
             label="শেষের তারিখ"
-            placeholder="২০২৬-১২-৩১"
-            keyboardType="numbers-and-punctuation"
-            value={shown(range.to)}
+            value={range.to}
             error={errors.to}
-            editable={!download.isPending}
-            onChangeText={(text) => changeRange({ ...range, to: typed(text) })}
+            disabled={download.isPending}
+            onChange={(to) => changeRange({ ...range, to })}
           />
         </View>
       </View>
-      <Text variant="caption" color="textMuted">
-        তারিখ বছর-মাস-দিন করে লিখুন।
-      </Text>
 
       <Card>
         <Text variant="heading">ফাইলে যা থাকবে</Text>
