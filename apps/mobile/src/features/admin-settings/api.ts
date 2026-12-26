@@ -1,8 +1,10 @@
 import {
   commissionSettingsSchema,
+  contactSettingsSchema,
   dataResponse,
   paymentAccountsSchema,
   shopSettingsSchema,
+  type ContactSettings,
   type PaymentAccounts,
   type UpdateCommissionSettingsBody,
   type UpdateShopSettingsBody,
@@ -12,7 +14,19 @@ import { apiRequest } from '@/lib/api-client';
 
 const URL = '/admin/settings/commission';
 
+const CONTACT_URL = '/admin/settings/contact';
+
 export const adminSettingsApi = {
+  contact: async () =>
+    (await apiRequest({ url: CONTACT_URL }, dataResponse(contactSettingsSchema))).data,
+  /** Replaces every contact detail; null hides that line. */
+  updateContact: async (body: ContactSettings) =>
+    (
+      await apiRequest(
+        { url: CONTACT_URL, method: 'PUT', data: body },
+        dataResponse(contactSettingsSchema),
+      )
+    ).data,
   commission: async () =>
     (await apiRequest({ url: URL }, dataResponse(commissionSettingsSchema))).data,
   /** Writes only the sent fields. Commissions that already exist keep their rate. */

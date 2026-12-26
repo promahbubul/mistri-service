@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import { CommissionSettingsCard } from '@/features/admin-settings/components/commission-settings';
+import { ContactSettingsCard } from '@/features/admin-settings/components/contact-settings';
 import { PaymentAccountsCard } from '@/features/admin-settings/components/payment-accounts';
 import { ShopSettingsCard } from '@/features/admin-settings/components/shop-settings';
 
@@ -15,8 +16,9 @@ export default function AdminSettingsPage() {
           <CommissionSettingsCard />
           <ShopSettingsCard />
         </div>
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-col gap-4">
           <PaymentAccountsCard />
+          <ContactSettingsCard />
         </div>
       </div>
     </section>

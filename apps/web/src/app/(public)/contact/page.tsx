@@ -1,10 +1,8 @@
-import { Clock, Mail, MapPin, Phone, type LucideIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 
-import { formatPhoneLocal, toBanglaDigits } from '@/lib/format';
-import { OFFICE_ADDRESS, SUPPORT_EMAIL, SUPPORT_HOURS, SUPPORT_PHONE } from '@/lib/site-info';
+import { ContactDetails } from '@/features/auth/components/contact-details';
 
 import contactImage from '../../../../public/images/pages/contact.webp';
 
@@ -53,17 +51,7 @@ export default function ContactPage() {
           className="aspect-[3/2] w-full rounded-lg object-cover"
         />
       </div>
-      <dl className="grid gap-3 sm:grid-cols-2">
-        <Row
-          icon={Phone}
-          label="ফোন"
-          value={SUPPORT_PHONE && toBanglaDigits(formatPhoneLocal(SUPPORT_PHONE))}
-          href={`tel:${SUPPORT_PHONE}`}
-        />
-        <Row icon={Mail} label="ইমেইল" value={SUPPORT_EMAIL} href={`mailto:${SUPPORT_EMAIL}`} />
-        <Row icon={Clock} label="কখন ফোন করবেন" value={SUPPORT_HOURS} />
-        <Row icon={MapPin} label="ঠিকানা" value={OFFICE_ADDRESS} />
-      </dl>
+      <ContactDetails />
       <section className="flex flex-col gap-4">
         <h2 className="text-xl font-semibold">ফোন করার আগে</h2>
         <ul className="flex flex-col gap-4">
@@ -81,42 +69,6 @@ export default function ContactPage() {
           ))}
         </ul>
       </section>
-    </div>
-  );
-}
-
-/** `href` only counts when there is a value. */
-function Row({
-  icon: Icon,
-  label,
-  value,
-  href,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string | undefined;
-  href?: string;
-}) {
-  return (
-    <div className="flex items-start gap-3 rounded-xl border bg-card p-4">
-      <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <dt className="text-sm text-muted-foreground">{label}</dt>
-        <dd className="break-words">
-          {!value ? (
-            <span className="text-muted-foreground">শীঘ্রই আসছে</span>
-          ) : href ? (
-            <a
-              href={href}
-              className="font-semibold text-primary underline-offset-4 hover:underline"
-            >
-              {value}
-            </a>
-          ) : (
-            <span className="font-semibold">{value}</span>
-          )}
-        </dd>
-      </div>
     </div>
   );
 }

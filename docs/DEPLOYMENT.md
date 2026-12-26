@@ -120,7 +120,7 @@ curl -fsS -X POST -H "X-Cron-Secret: <CRON_SECRET>" https://api.mistri24seven.co
 
   শেষ হলে APK-র লিংক terminal-এ আর expo.dev → Builds-এ আসে। ফোনে খুলে install করুন ("অজানা উৎস" অনুমতি লাগে)।
 
-- **profile** (`apps/mobile/eas.json`): `preview` = APK, `production` = Play Store-এর AAB (versionCode EAS নিজে বাড়ায়)। দুটোতেই `EXPO_PUBLIC_API_URL` live API। support নম্বর দিতে `env`-এ `EXPO_PUBLIC_SUPPORT_PHONE` যোগ করে নতুন build দিন।
+- **profile** (`apps/mobile/eas.json`): `preview` = APK, `production` = Play Store-এর AAB (versionCode EAS নিজে বাড়ায়)। দুটোতেই `EXPO_PUBLIC_API_URL` live API। support নম্বর, ইমেইল, ঠিকানা build-এ নয়, admin-এর সেটিং → "যোগাযোগের তথ্য" থেকে বসে।
 - **upload ছোট রাখা:** EAS repo-র root থেকে ফাইল তোলে, `.gitignore`-এর বদলে root-এর `.easignore` মানে। ওখানে secret (`.env`, key) আর সব build ফাইল (`.next`, `node_modules`…) বাদ। নতুন কোনো secret বা বড় build ফোল্ডার এলে `.easignore`-এও যোগ করুন।
 
 ## পরে যা হবে (Phase J)

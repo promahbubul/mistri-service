@@ -10,11 +10,12 @@ import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { OFFICE_ADDRESS } from '@/lib/site-info';
+import { useSupportContact } from '@/features/auth/hooks';
 
 /** The order number and what happens next. */
 export function OrderPlaced({ order }: { order: Order }) {
   const phone = toBanglaDigits(formatPhoneLocal(order.phone));
+  const officeAddress = useSupportContact().data?.address;
   return (
     <Card>
       <CardContent role="status" className="flex flex-col items-center gap-3 py-6 text-center">
@@ -32,7 +33,7 @@ export function OrderPlaced({ order }: { order: Order }) {
         <p className="max-w-md text-muted-foreground">
           {order.deliveryMethod === 'HOME_DELIVERY'
             ? `আপনার ঠিকানায় পৌঁছে দেওয়া হবে। দরকার হলে ${phone} নম্বরে ফোন করা হবে।`
-            : `নেওয়ার জন্য তৈরি হলে ${phone} নম্বরে জানানো হবে।${OFFICE_ADDRESS ? ` ঠিকানা: ${OFFICE_ADDRESS}।` : ''}`}
+            : `নেওয়ার জন্য তৈরি হলে ${phone} নম্বরে জানানো হবে।${officeAddress ? ` ঠিকানা: ${officeAddress}।` : ''}`}
         </p>
         <div className="flex flex-wrap justify-center gap-2">
           <Button asChild className="h-11 px-5">
