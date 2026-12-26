@@ -13,6 +13,7 @@ import {
   type Role,
   type AuthUser,
   type ChangePasswordBody,
+  type DeleteMeBody,
   type UpdateMeBody,
 } from '../../contracts/index.ts';
 import bcrypt from 'bcryptjs';
@@ -49,6 +50,31 @@ export function generateTemporaryPassword(): string {
 
 /** Keyset of the customer list: newest first, id breaks ties. */
 const customerCursorSchema = z.object({ t: z.iso.datetime(), id: idSchema });
+
+/** Bookings and orders that are still running; an account cannot be deleted in the middle of one. */
+const OPEN_BOOKING_STATUSES = [
+  'PENDING',
+  'ASSIGNED',
+  'ACCEPTED',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'DISPUTED',
+] as const;
+const OPEN_ORDER_STATUSES = [
+  'PLACED',
+  'CONFIRMED',
+  'READY_FOR_PICKUP',
+  'OUT_FOR_DELIVERY',
+] as const;
+
+/**
+ * Stands in for the phone of a deleted account: phone is unique and required, and the number is
+ * freed so the person can register again. 20 chars, the column size; never a valid E.164 number.
+ */
+export const deletedPhone = (userId: string) => `deleted-${userId.replace(/-/g, '').slice(-12)}`;
+
+const accountDeleted = () =>
+  new AppError(409, 'CONFLICT', 'এই অ্যাকাউন্টটা মুছে ফেলা হয়েছে, বদলানো যাবে না');
 
 const userNotFound = () => new AppError(404, 'NOT_FOUND', 'ইউজার পাওয়া যায়নি');
 
@@ -194,6 +220,7 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
         throw new AppError(400, 'VALIDATION_ERROR', 'নিজের পাসওয়ার্ড প্রোফাইল থেকে বদলান');
       }
       const user = await findUser(userId);
+      if (user.status === 'DELETED') throw accountDeleted();
       // A manager must not take over a staff account.
       if (actor.role !== 'ADMIN' && isStaff(user.role)) {
         throw new AppError(403, 'FORBIDDEN', 'স্টাফের পাসওয়ার্ড শুধু অ্যাডমিন রিসেট করতে পারেন');
@@ -241,6 +268,98 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
     },
 
     /**
+     * DELETE /me: the person deletes their own account (Play Store rule). Asks the password again.
+     * Not while a booking, an order or a commission due is open (409 ACCOUNT_HAS_OPEN_WORK), and
+     * never for staff. Name, phone, photo and password are wiped, sessions and push tokens end, a
+     * worker leaves the search; bookings, reviews and money records stay (audit USER_DELETED).
+     */
+    async deleteMe(userId: string, body: DeleteMeBody, meta: RequestMeta): Promise<void> {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        include: { worker: true },
+      });
+      if (!user || user.status === 'DELETED') throw userNotFound();
+      if (!user.passwordHash || !(await bcrypt.compare(body.password, user.passwordHash))) {
+        // 400, not 401: a 401 would make the apps drop the session and refresh.
+        throw new AppError(400, 'VALIDATION_ERROR', 'দেওয়া তথ্য সঠিক নয়', [
+          { path: 'body.password', message: 'পাসওয়ার্ড ভুল' },
+        ]);
+      }
+      if (isStaff(user.role)) {
+        throw new AppError(403, 'FORBIDDEN', 'স্টাফ অ্যাকাউন্ট অ্যাডমিন বন্ধ করবেন');
+      }
+      const workerId = user.worker?.id;
+      const [openBookings, openOrders, dues] = await Promise.all([
+        prisma.booking.count({
+          where: {
+            status: { in: [...OPEN_BOOKING_STATUSES] },
+            OR: [{ customerId: userId }, ...(workerId ? [{ workerId }] : [])],
+          },
+        }),
+        prisma.order.count({
+          where: { buyerId: userId, status: { in: [...OPEN_ORDER_STATUSES] } },
+        }),
+        workerId ? prisma.commission.count({ where: { workerId, status: 'DUE' } }) : 0,
+      ]);
+      if (openBookings + openOrders + dues > 0) {
+        throw new AppError(
+          409,
+          'ACCOUNT_HAS_OPEN_WORK',
+          dues > 0
+            ? 'কমিশন বকেয়া আছে। আগে বকেয়া পরিশোধ করুন, তারপর অ্যাকাউন্ট মুছতে পারবেন।'
+            : 'চলমান বুকিং বা অর্ডার আছে। সেগুলো শেষ বা বাতিল হলে অ্যাকাউন্ট মুছতে পারবেন।',
+        );
+      }
+
+      await prisma.$transaction(async (tx) => {
+        const now = new Date();
+        await tx.refreshToken.updateMany({
+          where: { userId, revokedAt: null },
+          data: { revokedAt: now },
+        });
+        await tx.pushToken.deleteMany({ where: { userId } });
+        await tx.otpCode.deleteMany({ where: { phone: user.phone } });
+        if (workerId) {
+          await tx.worker.update({
+            where: { id: workerId },
+            data: { availability: 'OFFLINE', status: 'BLOCKED' },
+          });
+        }
+        await tx.user.update({
+          where: { id: userId },
+          data: {
+            status: 'DELETED',
+            name: null,
+            phone: deletedPhone(userId),
+            avatarKey: null,
+            passwordHash: null,
+            mustChangePassword: false,
+            signupDeviceId: null,
+            signupIp: null,
+          },
+        });
+        await tx.auditLog.create({
+          data: {
+            actorId: userId,
+            action: 'USER_DELETED',
+            entity: 'User',
+            entityId: userId,
+            before: { role: user.role, status: user.status },
+            after: { status: 'DELETED' },
+            ip: meta.ip,
+            userAgent: meta.userAgent,
+          },
+        });
+      });
+      if (user.avatarKey) {
+        // The photo is personal data too; a failed delete is only logged.
+        await storage.destroy(user.avatarKey, 'AVATAR').catch((err: unknown) => {
+          logger.warn({ err, userId }, 'avatar delete failed after account deletion');
+        });
+      }
+    },
+
+    /**
      * PATCH /admin/users/:id: name, photo, block and, for an ADMIN, the phone number (audit
      * USER_UPDATED). A block or a new phone number ends every session.
      */
@@ -252,6 +371,7 @@ export function createUsersService({ prisma, env, auth, storage, logger }: Users
     ): Promise<AdminCustomer> {
       const user = await findUser(userId);
       if (user.role !== 'CUSTOMER') throw userNotFound();
+      if (user.status === 'DELETED') throw accountDeleted();
       if (body.phone !== undefined && staff.role !== 'ADMIN') {
         throw new AppError(403, 'FORBIDDEN', 'ফোন নম্বর শুধু অ্যাডমিন বদলাতে পারেন');
       }

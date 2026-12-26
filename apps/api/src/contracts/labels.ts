@@ -37,6 +37,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const USER_STATUS_LABELS: Record<UserStatus, string> = {
   ACTIVE: 'সক্রিয়',
   BLOCKED: 'ব্লক করা',
+  DELETED: 'মুছে ফেলা',
 };
 
 export const WORKER_STATUS_LABELS: Record<WorkerStatus, string> = {

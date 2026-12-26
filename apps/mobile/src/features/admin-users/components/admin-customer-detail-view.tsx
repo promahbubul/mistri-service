@@ -39,8 +39,13 @@ export function AdminCustomerDetailView({ id }: { id: string }) {
       {(data) => (
         <>
           <Profile customer={data} />
-          <StatusCard customer={data} />
-          <ResetPasswordCard userId={data.id} name={data.name} phone={data.phone} />
+          {/* A deleted account keeps its records only; nothing about it can be changed. */}
+          {data.status === 'DELETED' ? null : (
+            <>
+              <StatusCard customer={data} />
+              <ResetPasswordCard userId={data.id} name={data.name} phone={data.phone} />
+            </>
+          )}
         </>
       )}
     </DetailScreen>
@@ -71,20 +76,24 @@ function Profile({ customer }: { customer: AdminCustomer }) {
         label="শেষ লগইন"
         value={customer.lastLoginAt ? formatDate(customer.lastLoginAt) : 'কখনো না'}
       />
-      <Button
-        title={formatPhoneLocal(customer.phone)}
-        variant="outline"
-        fullWidth
-        icon={<Phone size={16} color={colors.text} />}
-        onPress={() => void Linking.openURL(`tel:${customer.phone}`)}
-      />
-      <Button
-        title="তথ্য বদলান"
-        variant="outline"
-        fullWidth
-        icon={<Pencil size={16} color={colors.text} />}
-        onPress={() => setEditing(true)}
-      />
+      {customer.status === 'DELETED' ? null : (
+        <>
+          <Button
+            title={formatPhoneLocal(customer.phone)}
+            variant="outline"
+            fullWidth
+            icon={<Phone size={16} color={colors.text} />}
+            onPress={() => void Linking.openURL(`tel:${customer.phone}`)}
+          />
+          <Button
+            title="তথ্য বদলান"
+            variant="outline"
+            fullWidth
+            icon={<Pencil size={16} color={colors.text} />}
+            onPress={() => setEditing(true)}
+          />
+        </>
+      )}
     </Card>
   );
 }

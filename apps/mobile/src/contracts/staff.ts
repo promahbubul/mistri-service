@@ -107,13 +107,16 @@ export const createStaffResponseSchema = z
   .meta({ id: 'CreateStaffResponse' });
 export type CreateStaffResponse = z.infer<typeof createStaffResponseSchema>;
 
+/** Staff can block and unblock; only the person can delete their own account (DELETE /me). */
+export const STAFF_SETTABLE_STATUSES = ['ACTIVE', 'BLOCKED'] as const;
+
 /** CUSTOMER takes staff access away; the account stays. */
 export const STAFF_ROLE_CHOICES = ['ADMIN', 'MANAGER', 'CUSTOMER'] as const;
 
 export const updateStaffBodySchema = z
   .object({
     role: z.enum(STAFF_ROLE_CHOICES).optional(),
-    status: userStatusSchema.optional(),
+    status: z.enum(STAFF_SETTABLE_STATUSES).optional(),
     name: nameSchema.optional(),
   })
   .refine((body) => Object.values(body).some((value) => value !== undefined), {
@@ -132,7 +135,7 @@ export const adminUpdateCustomerBodySchema = z
     name: nameSchema.optional(),
     phone: bdPhoneSchema.optional(),
     avatarKey: uploadKeySchema.optional(),
-    status: userStatusSchema.optional(),
+    status: z.enum(STAFF_SETTABLE_STATUSES).optional(),
   })
   .refine((body) => Object.values(body).some((value) => value !== undefined), {
     message: 'অন্তত একটা তথ্য বদলান',

@@ -29,6 +29,7 @@ import {
   signUploadResponseSchema,
   authTokensResponseSchema,
   changePasswordBodySchema,
+  deleteMeBodySchema,
   dataResponse,
   earningsQuerySchema,
   earningsResponseSchema,
@@ -674,6 +675,15 @@ function route(
       account.password = parsed.data.newPassword;
       account.user = { ...account.user, mustChangePassword: false };
       return issueTokens(account);
+    }
+    case 'DELETE /me': {
+      const parsed = deleteMeBodySchema.safeParse(body);
+      if (!parsed.success) return validationError(parsed.error.issues);
+      if (parsed.data.password !== account.password) {
+        return fail(400, 'VALIDATION_ERROR', 'পাসওয়ার্ড ভুল');
+      }
+      accounts.splice(accounts.indexOf(account), 1);
+      return { status: 204 };
     }
   }
 

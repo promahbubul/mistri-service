@@ -64,6 +64,10 @@ function RootNavigator() {
       <Stack.Protected guard={role !== null}>
         <Stack.Screen name="change-password" />
       </Stack.Protected>
+      {/* Customers and workers delete their own account; staff accounts are closed by an admin. */}
+      <Stack.Protected guard={(role === 'CUSTOMER' || role === 'WORKER') && !mustChangePassword}>
+        <Stack.Screen name="delete-account" />
+      </Stack.Protected>
       <Stack.Protected guard={role === 'CUSTOMER' && !mustChangePassword}>
         <Stack.Screen name="(customer)" />
         {/* Asked once right after registering: book a worker or apply to work as one. */}

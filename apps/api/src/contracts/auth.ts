@@ -204,6 +204,18 @@ export const changePasswordBodySchema = z
   .meta({ id: 'ChangePasswordBody' });
 export type ChangePasswordBody = z.infer<typeof changePasswordBodySchema>;
 
+// ── DELETE /me ──────────────────────────────────────────────────────────
+
+/**
+ * Deletes the caller's own account (Play Store rule). The password is asked again so a stolen
+ * access token alone cannot do it. Name, phone, photo and password are wiped and every session
+ * ends; bookings, reviews and money records stay for the accounts.
+ */
+export const deleteMeBodySchema = z
+  .object({ password: z.string().min(1, 'পাসওয়ার্ড দিন').max(200) })
+  .meta({ id: 'DeleteMeBody' });
+export type DeleteMeBody = z.infer<typeof deleteMeBodySchema>;
+
 // ── POST /admin/users/:id/reset-password ────────────────────────────────
 
 /**

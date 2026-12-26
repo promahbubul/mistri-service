@@ -65,6 +65,9 @@ enum AccessBlockReason {
 enum UserStatus {
   ACTIVE
   BLOCKED
+  /// The person deleted the account from the app: name, phone and password are wiped,
+  /// bookings and money records stay (Play Store account deletion).
+  DELETED
 }
 
 enum WorkerStatus {

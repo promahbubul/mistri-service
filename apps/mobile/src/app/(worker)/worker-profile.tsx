@@ -1,4 +1,4 @@
-import { Images, KeyRound, MapPin, Phone, Wrench } from 'lucide-react-native';
+import { Images, KeyRound, MapPin, Phone, Trash2, Wrench } from 'lucide-react-native';
 
 import { router } from 'expo-router';
 
@@ -43,6 +43,11 @@ export default function WorkerProfileScreen() {
           onPress={() => void callSupport()}
         />
         <SupportContactItems />
+        <ListItem
+          title="অ্যাকাউন্ট মুছে ফেলুন"
+          icon={<Trash2 size={20} color={colors.danger} />}
+          onPress={() => router.push('/delete-account')}
+        />
       </Card>
       <SignOutButton />
     </Screen>

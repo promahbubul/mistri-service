@@ -1,6 +1,13 @@
-import type { ChangePasswordBody, LoginBody, RegisterBody, ResetPasswordBody } from '@/contracts';
+import type {
+  ChangePasswordBody,
+  DeleteMeBody,
+  LoginBody,
+  RegisterBody,
+  ResetPasswordBody,
+} from '@/contracts';
 import { useMutation } from '@tanstack/react-query';
 
+import { savedLogin } from '@/lib/saved-login';
 import { useSession } from '@/lib/session';
 
 import { authApi } from './api';
@@ -43,5 +50,17 @@ export function useChangePassword() {
   return useMutation({
     mutationFn: async (body: ChangePasswordBody) =>
       startSession(await authApi.changePassword(body)),
+  });
+}
+
+/** Deletes the account, forgets a saved login and signs this phone out. */
+export function useDeleteAccount() {
+  const { signOut } = useSession();
+  return useMutation({
+    mutationFn: async (body: DeleteMeBody) => {
+      await authApi.deleteAccount(body);
+      await savedLogin.clear();
+      await signOut();
+    },
   });
 }

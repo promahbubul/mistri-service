@@ -74,7 +74,14 @@ function CustomerDetail({ id }: { id: string }) {
             </>
           }
           side={
-            <ResetPasswordCard userId={customer.id} name={customer.name} phone={customer.phone} />
+            // A deleted account keeps its records only; nothing about it can be changed.
+            customer.status === 'DELETED' ? (
+              <p className="text-sm text-muted-foreground">
+                গ্রাহক নিজে অ্যাকাউন্টটা মুছে ফেলেছেন। শুধু পুরোনো বুকিং আর হিসাব রাখা আছে।
+              </p>
+            ) : (
+              <ResetPasswordCard userId={customer.id} name={customer.name} phone={customer.phone} />
+            )
           }
         />
       ) : query.isError ? (
@@ -126,7 +133,7 @@ function Account({ customer }: { customer: AdminCustomer }) {
           <EditForm customer={customer} onDone={() => setEditing(false)} />
         ) : (
           <>
-            <div className="flex flex-wrap gap-2">
+            <div className={customer.status === 'DELETED' ? 'hidden' : 'flex flex-wrap gap-2'}>
               <Button variant="outline" className="h-11 px-4" onClick={() => setEditing(true)}>
                 <Pencil className="size-4" aria-hidden />
                 তথ্য বদলান
