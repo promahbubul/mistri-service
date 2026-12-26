@@ -22,7 +22,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { FormError } from '@/components/form/form-error';
 import { FormTextField } from '@/components/form/text-field';
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
@@ -66,10 +66,7 @@ export function SettlementView() {
 
   const header = (
     <>
-      <BackButton fallback="/commissions" />
-      <Text variant="title" accessibilityRole="header">
-        বকেয়া পরিশোধ
-      </Text>
+      <AppBar fallback="/commissions" title="বকেয়া পরিশোধ" />
     </>
   );
 

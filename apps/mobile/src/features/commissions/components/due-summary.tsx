@@ -49,9 +49,6 @@ export function DueSummary({ meta }: { meta: CommissionsResponse['meta'] }) {
           onPress={() => router.push('/commissions/pay')}
         />
       ) : null}
-      <Text variant="caption" color="textMuted">
-        গ্রাহক টাকা আপনাকে সরাসরি দেন, তাই প্রতিটা নিশ্চিত কাজের কমিশন বকেয়া হিসেবে জমা হয়।
-      </Text>
     </Card>
   );
 }

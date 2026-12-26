@@ -14,7 +14,7 @@ import { MapPinned, Pencil, Plus, Shapes, type LucideIcon } from 'lucide-react-n
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -53,8 +53,7 @@ export function AdminCatalogView() {
 
   return (
     <Screen>
-      <BackButton fallback="/admin-more" />
-      <Text variant="title">বিভাগ ও এলাকা</Text>
+      <AppBar fallback="/admin-more" title="বিভাগ ও এলাকা" />
       <SegmentedControl
         options={TABS}
         value={tab}

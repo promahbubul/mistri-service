@@ -8,6 +8,7 @@ import type { z } from 'zod';
 import { FormError } from '@/components/form/form-error';
 import { FormTextField } from '@/components/form/text-field';
 import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
 
 import { applyApiError, authErrorMessage, needsSupport } from '../errors';
 import { useRegister, useSendOtp } from '../hooks';
@@ -89,6 +90,7 @@ export function RegisterForm() {
   if (step === 'otp') {
     return (
       <>
+        <Text variant="title">OTP দিন</Text>
         <FormError message={formError} />
         {support ? <SupportCallButton /> : null}
         <OtpField
@@ -107,7 +109,7 @@ export function RegisterForm() {
           onPress={() => void onSubmit()}
         />
         <Button
-          title="নম্বর বা তথ্য বদলান"
+          title="নম্বর বদলান"
           variant="ghost"
           fullWidth
           disabled={registerUser.isPending}
@@ -122,6 +124,7 @@ export function RegisterForm() {
 
   return (
     <>
+      <Text variant="title">নতুন অ্যাকাউন্ট</Text>
       <FormError message={formError} />
       {support ? <SupportCallButton /> : null}
       <FormTextField

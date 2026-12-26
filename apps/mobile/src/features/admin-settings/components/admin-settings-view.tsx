@@ -1,6 +1,5 @@
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { Screen } from '@/components/ui/screen';
-import { Text } from '@/components/ui/text';
 import { AccessSettingsCard } from '@/features/admin-access/components/access-settings-card';
 
 import { ContactSettingsCard } from './contact-settings-card';
@@ -11,8 +10,7 @@ import { CommissionSettingsCard, ShopSettingsCard } from './settings-forms';
 export function AdminSettingsView() {
   return (
     <Screen>
-      <BackButton fallback="/admin-more" />
-      <Text variant="title">সেটিংস</Text>
+      <AppBar fallback="/admin-more" title="সেটিংস" />
       <CommissionSettingsCard />
       <PaymentAccountsCard />
       <ShopSettingsCard />

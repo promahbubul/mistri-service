@@ -23,7 +23,6 @@ const styles = StyleSheet.create({
     width: MIN_TOUCH_SIZE,
     height: MIN_TOUCH_SIZE,
     marginLeft: -spacing.sm,
-    marginBottom: -spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },

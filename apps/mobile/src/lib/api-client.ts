@@ -112,9 +112,14 @@ export function createApiClient({
 
     try {
       await refreshSession();
-    } catch {
-      tokenStore.clear();
-      onSessionExpired?.();
+    } catch (refreshError) {
+      // Only an answer that the refresh token is no good ends the session. No network, a timeout
+      // or a server error keeps the tokens, so a weak signal never signs the user out.
+      const status = toApiError(refreshError).status;
+      if (status === 400 || status === 401 || status === 403) {
+        tokenStore.clear();
+        onSessionExpired?.();
+      }
       throw apiError;
     }
     config._retried = true;

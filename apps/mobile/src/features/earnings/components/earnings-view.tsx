@@ -2,12 +2,11 @@ import { Wallet } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
 
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
-import { Text } from '@/components/ui/text';
 import { toApiError } from '@/lib/api-error';
 import { colors, spacing } from '@/theme';
 import { images } from '@/theme/images';
@@ -30,10 +29,7 @@ export function EarningsView() {
       onRefresh={() => void earnings.refetch()}
       refreshing={earnings.isRefetching && !earnings.isError}
     >
-      <BackButton fallback="/dashboard" />
-      <Text variant="title" accessibilityRole="header">
-        আয় ও পেমেন্ট হিসাব
-      </Text>
+      <AppBar fallback="/dashboard" title="আয় ও পেমেন্ট হিসাব" />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

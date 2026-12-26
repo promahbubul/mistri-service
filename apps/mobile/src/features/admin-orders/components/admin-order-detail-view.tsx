@@ -22,7 +22,7 @@ import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmSheet } from '@/components/confirm-sheet';
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
@@ -53,7 +53,7 @@ export function AdminOrderDetailView({ id }: { id: string }) {
   if (query.isPending) {
     return (
       <Screen scroll={false}>
-        <BackButton fallback={BACK} />
+        <AppBar fallback={BACK} />
         <ActivityIndicator style={styles.loading} size="large" color={colors.primary} />
       </Screen>
     );
@@ -63,7 +63,7 @@ export function AdminOrderDetailView({ id }: { id: string }) {
     const notFound = error.status === 404 || error.status === 400;
     return (
       <Screen scroll={false}>
-        <BackButton fallback={BACK} />
+        <AppBar fallback={BACK} />
         <ErrorState
           message={notFound ? 'এই অর্ডার পাওয়া যায়নি।' : error.message}
           onRetry={notFound ? undefined : () => void query.refetch()}
@@ -77,13 +77,11 @@ export function AdminOrderDetailView({ id }: { id: string }) {
   return (
     <View style={styles.fill}>
       <Screen onRefresh={() => void query.refetch()} refreshing={query.isRefetching}>
-        <BackButton fallback={BACK} />
-        <View style={styles.row}>
-          <Text variant="title" style={styles.flex}>
-            {order.orderNo}
-          </Text>
-          <OrderStatusBadge status={order.status} />
-        </View>
+        <AppBar
+          fallback={BACK}
+          title={order.orderNo}
+          right={<OrderStatusBadge status={order.status} />}
+        />
         <Text variant="caption" color="textMuted">
           অর্ডার দেওয়া হয়েছে {formatDateTime(order.createdAt)}
         </Text>

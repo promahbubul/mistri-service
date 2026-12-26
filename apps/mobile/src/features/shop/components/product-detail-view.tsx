@@ -4,7 +4,7 @@ import { PackageX } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -29,7 +29,7 @@ export function ProductDetailView({ id }: { id: string }) {
   if (product.isPending) {
     return (
       <Screen scroll={false}>
-        <BackButton fallback="/shop" />
+        <AppBar fallback="/shop" />
         <ActivityIndicator style={styles.loading} size="large" color={colors.primary} />
       </Screen>
     );
@@ -38,7 +38,7 @@ export function ProductDetailView({ id }: { id: string }) {
     const error = toApiError(product.error);
     return (
       <Screen scroll={false}>
-        <BackButton fallback="/shop" />
+        <AppBar fallback="/shop" />
         {error.status === 404 ? (
           <EmptyState
             illustration={images.empty.results}
@@ -64,7 +64,7 @@ export function ProductDetailView({ id }: { id: string }) {
       onRefresh={() => void product.refetch()}
       refreshing={product.isRefetching}
     >
-      <BackButton fallback="/shop" />
+      <AppBar fallback="/shop" />
       <Gallery product={data} />
       <Card>
         <Text variant="title">{data.nameBn}</Text>

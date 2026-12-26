@@ -594,12 +594,12 @@ function route(
         : fail(401, 'INVALID_CREDENTIALS', 'ফোন নম্বর বা পাসওয়ার্ড ভুল');
     }
     case 'GET /support-contact':
-      // Made-up number (AGENTS.md hard rule 3).
+      // The public support number (also on the website), not personal data.
       return {
         status: 200,
         body: {
           data: {
-            phone: '+8801300000999',
+            phone: '+8801326266399',
             whatsapp: null,
             email: null,
             address: null,

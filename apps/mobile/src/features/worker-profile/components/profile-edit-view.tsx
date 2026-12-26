@@ -6,11 +6,10 @@ import { useForm } from 'react-hook-form';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
 import { FormError } from '@/components/form/form-error';
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
-import { Text } from '@/components/ui/text';
 import { DetailsStep } from '@/features/worker-apply/components/details-step';
 import { WorkStep } from '@/features/worker-apply/components/work-step';
 import {
@@ -107,8 +106,7 @@ export function ProfileEditView() {
   const profile = useMyWorkerProfile();
   return (
     <Screen edges={['top', 'bottom']}>
-      <BackButton fallback="/my-work" />
-      <Text variant="title">তথ্য বদলান</Text>
+      <AppBar fallback="/my-work" title="তথ্য বদলান" />
       {profile.isPending ? (
         <ActivityIndicator color={colors.primary} style={styles.loading} />
       ) : profile.isError ? (

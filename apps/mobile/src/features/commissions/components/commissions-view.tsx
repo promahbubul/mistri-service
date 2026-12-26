@@ -4,11 +4,10 @@ import { useState } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
-import { Text } from '@/components/ui/text';
 import { toApiError } from '@/lib/api-error';
 import { colors, spacing } from '@/theme';
 import { images } from '@/theme/images';
@@ -52,10 +51,7 @@ export function CommissionsView() {
         renderItem={({ item }) => <CommissionCard commission={item} />}
         ListHeaderComponent={
           <View style={styles.header}>
-            <BackButton fallback="/dashboard" />
-            <Text variant="title" accessibilityRole="header">
-              কমিশন ও বকেয়া
-            </Text>
+            <AppBar fallback="/dashboard" title="কমিশন ও বকেয়া" />
             {meta ? <DueSummary meta={meta} /> : null}
             <ScrollView
               horizontal

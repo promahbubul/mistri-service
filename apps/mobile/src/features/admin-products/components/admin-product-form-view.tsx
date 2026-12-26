@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FormError } from '@/components/form/form-error';
 import { FormTextField } from '@/components/form/text-field';
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
@@ -50,7 +50,7 @@ export function AdminProductFormView({ id }: { id: string }) {
     // Opened without the list behind it (an old link): there is no GET for one product.
     return (
       <Screen scroll={false}>
-        <BackButton fallback={BACK} />
+        <AppBar fallback={BACK} />
         <EmptyState
           icon={Package}
           title="পণ্যটা পাওয়া যায়নি"
@@ -110,8 +110,7 @@ function ProductForm({ saved }: { saved: AdminProduct | undefined }) {
   return (
     <View style={styles.fill}>
       <Screen>
-        <BackButton fallback={BACK} />
-        <Text variant="title">{saved ? 'পণ্য বদলান' : 'নতুন পণ্য'}</Text>
+        <AppBar fallback={BACK} title={saved ? 'পণ্য বদলান' : 'নতুন পণ্য'} />
         <Card>
           <FormTextField
             control={control}

@@ -1,6 +1,5 @@
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { Screen } from '@/components/ui/screen';
-import { Text } from '@/components/ui/text';
 
 import { useSmsSummary } from '../hooks';
 
@@ -17,8 +16,7 @@ export function AdminSmsView() {
       onRefresh={() => void summary.refetch()}
       refreshing={summary.isRefetching}
     >
-      <BackButton fallback="/admin-more" />
-      <Text variant="title">SMS</Text>
+      <AppBar fallback="/admin-more" title="SMS" />
       <SmsSummaryCard query={summary} />
       <SmsSettingsCard />
       <SmsTestCard />

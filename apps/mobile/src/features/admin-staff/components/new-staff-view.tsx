@@ -15,7 +15,7 @@ import { z } from 'zod';
 
 import { FormError } from '@/components/form/form-error';
 import { FormTextField } from '@/components/form/text-field';
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Screen } from '@/components/ui/screen';
@@ -43,8 +43,7 @@ export function NewStaffView() {
   const [created, setCreated] = useState<CreateStaffResponse | null>(null);
   return (
     <Screen edges={['top', 'bottom']}>
-      <BackButton fallback="/admin-staff" />
-      <Text variant="title">নতুন স্টাফ</Text>
+      <AppBar fallback="/admin-staff" title="নতুন স্টাফ" />
       {created ? <Created created={created} /> : <AddForm onCreated={setCreated} />}
     </Screen>
   );

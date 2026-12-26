@@ -24,7 +24,7 @@ const HOUR = 60 * 60 * 1000;
 const uuid = (end: number) => `0193b3c4-0000-7000-8000-${String(end).padStart(12, '0')}`;
 
 // Made-up values (AGENTS.md hard rule 3).
-let settings: AccessSettings = { ...DEFAULT_ACCESS_SETTINGS, supportPhone: '+8801300000999' };
+let settings: AccessSettings = { ...DEFAULT_ACCESS_SETTINGS, supportPhone: '+8801326266399' };
 let contact: ContactSettings = {
   ...DEFAULT_CONTACT_SETTINGS,
   email: 'support@example.com',

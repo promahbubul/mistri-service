@@ -1,7 +1,6 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components/ui/text';
 import { spacing } from '@/theme';
 import { images } from '@/theme/images';
 
@@ -15,13 +14,12 @@ export function BrandHeader() {
         contentFit="contain"
         accessibilityLabel="মিস্ত্রী ২৪/৭"
       />
-      <Text color="textMuted">যাচাই করা মিস্ত্রী, ঘরে বসেই</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  brand: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.lg },
+  brand: { alignItems: 'center', paddingTop: spacing.xl, paddingBottom: spacing.md },
   // The picture is 714 x 391.
-  logo: { width: 220, height: 120, marginBottom: spacing.sm },
+  logo: { width: 160, height: 88 },
 });

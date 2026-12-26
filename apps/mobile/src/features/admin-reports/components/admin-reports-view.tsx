@@ -18,7 +18,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FormError } from '@/components/form/form-error';
 import { TextField } from '@/components/form/text-field';
-import { BackButton } from '@/components/ui/back-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
@@ -66,8 +66,7 @@ export function AdminReportsView() {
 
   return (
     <Screen>
-      <BackButton fallback="/admin-more" />
-      <Text variant="title">রিপোর্ট</Text>
+      <AppBar fallback="/admin-more" title="রিপোর্ট" />
 
       <Text variant="heading">কোন রিপোর্ট</Text>
       {REPORT_TYPES.map((value) => {
