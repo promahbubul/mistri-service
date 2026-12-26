@@ -1,33 +1,41 @@
-import { dataResponse, formatPhoneLocal, supportContactSchema, toBanglaDigits } from '@/contracts';
+import {
+  dataResponse,
+  formatPhoneLocal,
+  supportContactSchema,
+  toBanglaDigits,
+  type SupportContact,
+} from '@/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Linking } from 'react-native';
 
 import { apiRequest } from './api-client';
-
-/** E.164, e.g. +8801…, built into the app; the admin's number (GET /support-contact) wins. */
-const BUILT_IN_PHONE = process.env.EXPO_PUBLIC_SUPPORT_PHONE || null;
 
 export const SUPPORT_SOON_MESSAGE = 'সাপোর্ট নম্বর শীঘ্রই দেওয়া হবে।';
 
 /** The number as people read it (Bangla digits). */
 export const phoneLabel = (phone: string) => toBanglaDigits(formatPhoneLocal(phone));
 
-const fetchSupportPhone = async () =>
-  (await apiRequest({ url: '/support-contact' }, dataResponse(supportContactSchema))).data.phone;
+const fetchSupportContact = async () =>
+  (await apiRequest({ url: '/support-contact' }, dataResponse(supportContactSchema))).data;
 
-/** The support number, the admin's when set; null while none is known. */
-export function useSupportPhone(): string | null {
+/** What the admin set in the settings (GET /support-contact): phone, WhatsApp, email, address. */
+export function useSupportContact(): SupportContact | undefined {
   const contact = useQuery({
     queryKey: ['support-contact'],
-    queryFn: fetchSupportPhone,
+    queryFn: fetchSupportContact,
     staleTime: 60 * 60_000,
   });
-  return contact.data ?? BUILT_IN_PHONE;
+  return contact.data;
 }
 
-/** Opens the phone dialer with the support number (the admin's, else the built-in one). */
+/** The support number; null while none is known. */
+export function useSupportPhone(): string | null {
+  return useSupportContact()?.phone ?? null;
+}
+
+/** Opens the phone dialer with the support number the admin set. */
 export async function callSupport(): Promise<void> {
-  const phone = (await fetchSupportPhone().catch(() => null)) ?? BUILT_IN_PHONE;
+  const phone = (await fetchSupportContact().catch(() => null))?.phone;
   if (!phone) {
     Alert.alert('সাপোর্ট', SUPPORT_SOON_MESSAGE);
     return;

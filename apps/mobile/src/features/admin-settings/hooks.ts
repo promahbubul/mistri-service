@@ -9,6 +9,7 @@ import { withAccount } from './payment-accounts';
 
 const queryKeys = {
   commission: ['admin', 'settings', 'commission'] as const,
+  contact: ['admin', 'settings', 'contact'] as const,
   shop: ['shop', 'settings'] as const,
 };
 
@@ -24,6 +25,22 @@ export function useUpdateCommissionSettings() {
       queryClient.setQueryData(queryKeys.commission, settings);
       // New limits change which workers are overdue.
       void queryClient.invalidateQueries({ queryKey: ['admin', 'commissions'] });
+    },
+  });
+}
+
+export function useContactSettings() {
+  return useQuery({ queryKey: queryKeys.contact, queryFn: adminSettingsApi.contact });
+}
+
+export function useUpdateContactSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminSettingsApi.updateContact,
+    onSuccess: (settings) => {
+      queryClient.setQueryData(queryKeys.contact, settings);
+      // The support buttons read GET /support-contact.
+      void queryClient.invalidateQueries({ queryKey: ['support-contact'] });
     },
   });
 }

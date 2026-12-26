@@ -88,10 +88,12 @@ import { SESSION_COOKIE } from '@/server/session-cookies';
 import {
   adminAccessBlocks,
   adminAccessSettings,
+  adminContactSettings,
   createAdminAccessBlock,
   removeAdminAccessBlock,
   supportContact,
   updateAdminAccessSettings,
+  updateAdminContactSettings,
 } from './admin-access';
 import { adminAuditRoute } from './admin-audit';
 import {
@@ -1060,7 +1062,11 @@ async function createCustomerRequest(request: Request) {
 }
 
 /** The sign-up guard on the admin's SMS page: support number, limits and the block list. */
-async function adminAccessRequest(request: Request, path: 'settings' | 'blocks', id?: string) {
+async function adminAccessRequest(
+  request: Request,
+  path: 'settings' | 'contact' | 'blocks',
+  id?: string,
+) {
   const account = signedInAccount();
   if (!account) return UNAUTHENTICATED();
   if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
@@ -1074,16 +1080,20 @@ async function adminAccessRequest(request: Request, path: 'settings' | 'blocks',
     return HttpResponse.json(failed.body as Record<string, unknown>, { status: failed.status });
   }
   const result =
-    path === 'settings'
+    path === 'contact'
       ? request.method === 'PUT'
-        ? updateAdminAccessSettings(body)
-        : adminAccessSettings()
-      : request.method === 'POST'
-        ? createAdminAccessBlock(body, {
-            id: account.user.id,
-            name: account.user.name ?? 'অ্যাডমিন',
-          })
-        : adminAccessBlocks(new URL(request.url).searchParams);
+        ? updateAdminContactSettings(body)
+        : adminContactSettings()
+      : path === 'settings'
+        ? request.method === 'PUT'
+          ? updateAdminAccessSettings(body)
+          : adminAccessSettings()
+        : request.method === 'POST'
+          ? createAdminAccessBlock(body, {
+              id: account.user.id,
+              name: account.user.name ?? 'অ্যাডমিন',
+            })
+          : adminAccessBlocks(new URL(request.url).searchParams);
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
@@ -1722,6 +1732,12 @@ export function createHandlers(baseUrl: string) {
     ),
     http.put(url('/admin/settings/access'), ({ request }) =>
       adminAccessRequest(request, 'settings'),
+    ),
+    http.get(url('/admin/settings/contact'), ({ request }) =>
+      adminAccessRequest(request, 'contact'),
+    ),
+    http.put(url('/admin/settings/contact'), ({ request }) =>
+      adminAccessRequest(request, 'contact'),
     ),
     http.get(url('/admin/access-blocks'), ({ request }) => adminAccessRequest(request, 'blocks')),
     http.post(url('/admin/access-blocks'), ({ request }) => adminAccessRequest(request, 'blocks')),

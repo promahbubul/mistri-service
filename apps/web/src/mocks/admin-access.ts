@@ -6,12 +6,15 @@ import {
   accessBlockSchema,
   accessSettingsSchema,
   adminListAccessBlocksQuerySchema,
+  contactSettingsSchema,
   createAccessBlockBodySchema,
   dataResponse,
   DEFAULT_ACCESS_SETTINGS,
+  DEFAULT_CONTACT_SETTINGS,
   paginatedResponse,
   type AccessBlock,
   type AccessSettings,
+  type ContactSettings,
   type SupportContact,
 } from '@/contracts';
 
@@ -22,6 +25,11 @@ const uuid = (end: number) => `0193b3c4-0000-7000-8000-${String(end).padStart(12
 
 // Made-up values (AGENTS.md hard rule 3).
 let settings: AccessSettings = { ...DEFAULT_ACCESS_SETTINGS, supportPhone: '+8801300000999' };
+let contact: ContactSettings = {
+  ...DEFAULT_CONTACT_SETTINGS,
+  email: 'support@example.com',
+  hours: 'প্রতিদিন সকাল ৯টা থেকে রাত ৯টা',
+};
 let nextId = 9_800;
 let blocks: AccessBlock[] = [
   {
@@ -53,12 +61,19 @@ let blocks: AccessBlock[] = [
 ];
 
 export const supportContact = (): SupportContact => ({
-  phone: settings.supportPhone,
-  whatsapp: null,
-  email: null,
-  address: null,
-  hours: null,
+  ...contact,
+  phone: contact.phone ?? settings.supportPhone,
 });
+
+export const adminContactSettings = (): MockResult =>
+  ok(dataResponse(contactSettingsSchema), { data: contact });
+
+export function updateAdminContactSettings(body: unknown): MockResult {
+  const parsed = contactSettingsSchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  contact = parsed.data;
+  return adminContactSettings();
+}
 
 export const adminAccessSettings = (): MockResult =>
   ok(dataResponse(accessSettingsSchema), { data: settings });

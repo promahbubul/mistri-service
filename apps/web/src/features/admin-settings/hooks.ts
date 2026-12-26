@@ -32,6 +32,24 @@ export function useUpdateCommissionSettings() {
   });
 }
 
+const contactSettingsQueryKey = ['admin', 'settings', 'contact'] as const;
+
+export function useContactSettings() {
+  return useQuery({ queryKey: contactSettingsQueryKey, queryFn: adminSettingsApi.contact });
+}
+
+export function useUpdateContactSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminSettingsApi.updateContact,
+    onSuccess: (settings) => {
+      queryClient.setQueryData(contactSettingsQueryKey, settings);
+      // The contact page, footer and support buttons read GET /support-contact.
+      void queryClient.invalidateQueries({ queryKey: ['support-contact'] });
+    },
+  });
+}
+
 export function useUpdateShopSettings() {
   const queryClient = useQueryClient();
   return useMutation({

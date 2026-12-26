@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DetailRow } from '@/features/bookings/components/detail-row';
 import { toApiError } from '@/lib/api-error';
-import { OFFICE_ADDRESS } from '@/lib/site-info';
+import { useSupportContact } from '@/features/auth/hooks';
 
 import { useOrder } from '../hooks';
 import { mayNeedRefund, orderHint, paymentText } from '../orders';
@@ -80,6 +80,7 @@ function OrderDetail({ id }: { id: string }) {
 }
 
 function OrderView({ order }: { order: OrderData }) {
+  const officeAddress = useSupportContact().data?.address;
   const [cancelling, setCancelling] = useState(false);
   const hint = orderHint(order);
   const canCancel = order.actions.includes('CANCEL');
@@ -109,8 +110,8 @@ function OrderView({ order }: { order: OrderData }) {
                   ।
                 </p>
               ) : null}
-              {order.status === 'READY_FOR_PICKUP' && OFFICE_ADDRESS ? (
-                <p className="text-muted-foreground">ঠিকানা: {OFFICE_ADDRESS}</p>
+              {order.status === 'READY_FOR_PICKUP' && officeAddress ? (
+                <p className="text-muted-foreground">ঠিকানা: {officeAddress}</p>
               ) : null}
             </Section>
           ) : null}

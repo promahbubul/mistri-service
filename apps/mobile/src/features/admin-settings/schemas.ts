@@ -1,7 +1,14 @@
 import {
+  bdPhoneSchema,
+  CONTACT_ADDRESS_MAX_LENGTH,
+  CONTACT_EMAIL_MAX_LENGTH,
+  CONTACT_HOURS_MAX_LENGTH,
   commissionSettingsSchema,
+  formatPhoneLocal,
+  toBanglaDigits,
   updateShopSettingsBodySchema,
   type CommissionSettings,
+  type ContactSettings,
   type ShopSettings,
   type UpdateCommissionSettingsBody,
 } from '@/contracts';
@@ -70,3 +77,41 @@ export function changedSettings(
   }
   return Object.keys(body).length > 0 ? body : null;
 }
+
+/** Empty means not set (null). Phones accept Bangla digits. */
+const optionalPhone = z
+  .string()
+  .transform((value) => toAsciiDigits(value).trim())
+  .pipe(z.union([z.literal('').transform(() => null), bdPhoneSchema]));
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `${toBanglaDigits(max)} অক্ষরের বেশি নয়`)
+    .transform((value) => value || null);
+
+export const contactSettingsFormSchema = z.object({
+  phone: optionalPhone,
+  whatsapp: optionalPhone,
+  email: z
+    .string()
+    .trim()
+    .pipe(
+      z.union([
+        z.literal('').transform(() => null),
+        z.email('সঠিক ইমেইল দিন').max(CONTACT_EMAIL_MAX_LENGTH),
+      ]),
+    ),
+  address: optionalText(CONTACT_ADDRESS_MAX_LENGTH),
+  hours: optionalText(CONTACT_HOURS_MAX_LENGTH),
+}) satisfies z.ZodType<ContactSettings, Record<keyof ContactSettings, string>>;
+export type ContactSettingsFormValues = z.input<typeof contactSettingsFormSchema>;
+
+export const toContactForm = (settings: ContactSettings): ContactSettingsFormValues => ({
+  phone: settings.phone ? formatPhoneLocal(settings.phone) : '',
+  whatsapp: settings.whatsapp ? formatPhoneLocal(settings.whatsapp) : '',
+  email: settings.email ?? '',
+  address: settings.address ?? '',
+  hours: settings.hours ?? '',
+});

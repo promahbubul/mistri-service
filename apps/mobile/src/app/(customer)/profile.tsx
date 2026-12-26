@@ -7,6 +7,7 @@ import { SignOutButton } from '@/components/sign-out-button';
 import { Card } from '@/components/ui/card';
 import { ListItem } from '@/components/ui/list-item';
 import { Screen } from '@/components/ui/screen';
+import { SupportContactItems } from '@/features/auth/components/support-contact-items';
 import { callSupport } from '@/lib/support';
 import { colors } from '@/theme';
 
@@ -35,6 +36,7 @@ export default function CustomerProfileScreen() {
           icon={<Phone size={20} color={colors.primary} />}
           onPress={() => void callSupport()}
         />
+        <SupportContactItems />
         <ListItem title="অ্যাপ সম্পর্কে" icon={<Info size={20} color={colors.primary} />} />
       </Card>
       <SignOutButton />

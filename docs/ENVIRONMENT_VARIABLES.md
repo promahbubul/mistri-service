@@ -42,21 +42,19 @@ node -e "console.log(crypto.randomBytes(32).toString('base64url'))"   # NID_ENCR
 
 ## `apps/web` (সাকিব)
 
-| নাম                         | কী                                                          | উদাহরণ                                      |
-| --------------------------- | ----------------------------------------------------------- | ------------------------------------------- |
-| `API_URL`                   | শুধু server-এ: Next.js-এর BFF (`/api/v1/*`) কোন API-তে পাঠাবে | production: `https://api.mistri24seven.com` |
-| `NEXT_PUBLIC_API_BASE_URL`  | ব্রাউজার কোথায় API ডাকবে। সাধারণত নিজের BFF                  | `/api/v1`                                   |
-| `NEXT_PUBLIC_API_MOCKING`   | `enabled` হলে নকল API (MSW), API ছাড়াই স্ক্রিন চলে            | production-এ খালি                           |
-| `NEXT_PUBLIC_SUPPORT_PHONE` | "পাসওয়ার্ড ভুলে গেছি"-তে দেখানো নম্বর, E.164                   | খালি = "নম্বর শীঘ্রই"                         |
+| নাম                        | কী                                                          | উদাহরণ                                      |
+| -------------------------- | ----------------------------------------------------------- | ------------------------------------------- |
+| `API_URL`                  | শুধু server-এ: Next.js-এর BFF (`/api/v1/*`) কোন API-তে পাঠাবে | production: `https://api.mistri24seven.com` |
+| `NEXT_PUBLIC_API_BASE_URL` | ব্রাউজার কোথায় API ডাকবে। সাধারণত নিজের BFF                  | `/api/v1`                                   |
+| `NEXT_PUBLIC_API_MOCKING`  | `enabled` হলে নকল API (MSW), API ছাড়াই স্ক্রিন চলে            | production-এ খালি                           |
 
 `NEXT_PUBLIC_*` ব্রাউজারে চলে যায়, এখানে কখনো গোপন কিছু না। এগুলো build-এর সময় বসে, তাই বদলালে নতুন build লাগে।
 
 ## `apps/mobile` (সাকিব)
 
-| নাম                         | কী                                       | উদাহরণ                                             |
-| --------------------------- | ---------------------------------------- | -------------------------------------------------- |
-| `EXPO_PUBLIC_API_URL`       | API-র ঠিকানা। আসল ফোনে কম্পিউটারের LAN IP | production: `https://api.mistri24seven.com/api/v1` |
-| `EXPO_PUBLIC_SUPPORT_PHONE` | সাপোর্ট নম্বর, E.164                       | খালি = "নম্বর শীঘ্রই"                                |
-| `EXPO_PUBLIC_API_MOCKING`   | `enabled` হলে নকল API                    | production-এ খালি                                  |
+| নাম                       | কী                                       | উদাহরণ                                             |
+| ------------------------- | ---------------------------------------- | -------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL`     | API-র ঠিকানা। আসল ফোনে কম্পিউটারের LAN IP | production: `https://api.mistri24seven.com/api/v1` |
+| `EXPO_PUBLIC_API_MOCKING` | `enabled` হলে নকল API                    | production-এ খালি                                  |
 
 `EXPO_PUBLIC_*` অ্যাপের ভেতরে চলে যায়, এখানে কখনো গোপন কিছু না।
