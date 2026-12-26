@@ -20,8 +20,9 @@ import {
   Wrench,
 } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { BarChart } from 'react-native-gifted-charts';
 
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
@@ -31,7 +32,7 @@ import { Text } from '@/components/ui/text';
 import { toApiError } from '@/lib/api-error';
 import { formatDate, formatTime } from '@/lib/format';
 import { useSession } from '@/lib/session';
-import { colors, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing } from '@/theme';
 
 import { useAdminStats } from '../hooks';
 
@@ -208,13 +209,23 @@ function Pair({ children }: { children: ReactNode }) {
   return <View style={styles.row}>{children}</View>;
 }
 
-/** Bookings per day as plain bars; the busiest day fills the height. */
+const CHART_HEIGHT = 120;
+const Y_SECTIONS = 4;
+const BAR_GAP = 3;
+const Y_AXIS_WIDTH = 24;
+
+/** Bookings per day (react-native-gifted-charts). Tapping a bar shows its day and count. */
 function BookingsChart({ days }: { days: AdminStats['charts']['bookingsPerDay'] }) {
+  const [width, setWidth] = useState(0);
   if (days.length === 0) return null;
-  const highest = Math.max(1, ...days.map((day) => day.count));
   const total = days.reduce((sum, day) => sum + day.count, 0);
+  const plotWidth = Math.max(0, width - Y_AXIS_WIDTH);
+  const barWidth = Math.max(2, (plotWidth - BAR_GAP * days.length) / days.length);
+  const data = days.map((day) => ({ value: day.count, date: day.date }));
+  // Whole-number steps: the top line is a multiple of the number of sections.
+  const step = Math.max(1, Math.ceil(Math.max(...days.map((day) => day.count)) / Y_SECTIONS));
   const first = days[0];
-  const last = days[days.length - 1];
+
   return (
     <Card>
       <View style={styles.chartHead}>
@@ -224,23 +235,49 @@ function BookingsChart({ days }: { days: AdminStats['charts']['bookingsPerDay'] 
         </Text>
       </View>
       <View
-        style={styles.bars}
+        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
         accessible
         accessibilityLabel={`গত ${toBanglaDigits(days.length)} দিনে মোট ${count(total)}টি বুকিং`}
       >
-        {days.map((day) => (
-          <View key={day.date} style={styles.barSlot}>
-            <View
-              style={[
-                styles.bar,
-                { height: `${Math.max(2, (day.count / highest) * 100)}%` },
-                day.count === 0 && styles.barEmpty,
-              ]}
-            />
-          </View>
-        ))}
+        {width > 0 ? (
+          <BarChart
+            data={data}
+            width={plotWidth}
+            height={CHART_HEIGHT}
+            barWidth={barWidth}
+            spacing={BAR_GAP}
+            initialSpacing={BAR_GAP / 2}
+            endSpacing={0}
+            frontColor={colors.primary}
+            barBorderTopLeftRadius={radius.sm}
+            barBorderTopRightRadius={radius.sm}
+            noOfSections={Y_SECTIONS}
+            maxValue={step * Y_SECTIONS}
+            stepValue={step}
+            yAxisLabelWidth={Y_AXIS_WIDTH}
+            yAxisThickness={0}
+            xAxisThickness={1}
+            xAxisColor={colors.border}
+            xAxisLabelsHeight={0}
+            rulesType="dashed"
+            rulesColor={colors.border}
+            formatYLabel={(label) => toBanglaDigits(Math.round(Number(label)))}
+            yAxisTextStyle={styles.axisText}
+            disableScroll
+            isAnimated
+            renderTooltip={(item: { value: number; date: string }) => (
+              <View style={styles.tooltip}>
+                <Text variant="caption" color="card">
+                  {`${formatDate(`${item.date}T00:00:00Z`)}: ${count(item.value)}টি`}
+                </Text>
+              </View>
+            )}
+          />
+        ) : (
+          <View style={{ height: CHART_HEIGHT }} />
+        )}
       </View>
-      {first && last ? (
+      {first ? (
         <View style={styles.chartHead}>
           <Text variant="caption" color="textMuted">
             {formatDate(`${first.date}T00:00:00Z`)}
@@ -259,8 +296,12 @@ const styles = StyleSheet.create({
   section: { gap: spacing.md },
   row: { flexDirection: 'row', gap: spacing.md },
   chartHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  bars: { height: 96, flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
-  barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end' },
-  bar: { borderRadius: radius.sm, backgroundColor: colors.primary },
-  barEmpty: { backgroundColor: colors.muted },
+  axisText: { fontFamily: fonts.regular, fontSize: 11, color: colors.textMuted },
+  tooltip: {
+    backgroundColor: colors.text,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    marginBottom: spacing.xs,
+  },
 });
