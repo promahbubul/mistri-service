@@ -1,26 +1,39 @@
-import { OTP_TTL_MINUTES, toBanglaDigits, type SendOtpResponse } from '@/contracts';
+import { bdPhoneSchema, OTP_TTL_MINUTES, toBanglaDigits, type SendOtpResponse } from '@/contracts';
 import { useEffect, useState } from 'react';
 import { Controller, type Control, type FieldValues, type Path } from 'react-hook-form';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 import { TextField } from '@/components/form/text-field';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { toAsciiDigits } from '@/lib/search';
+import { phoneLabel } from '@/lib/support';
 
+/** The number the user typed, as people read it (০১৭১২-৩৪৫৬৭৮); as typed when it is not valid. */
+const readablePhone = (typed: string) => {
+  const parsed = bdPhoneSchema.safeParse(typed);
+  return parsed.success ? phoneLabel(parsed.data) : typed;
+};
+
+/** Decision 0009 (SMS on): where the code went and how long it works. */
+const smsSent = (phone: string) =>
+  `${readablePhone(phone)} নম্বরে SMS-এ ৬ সংখ্যার কোড পাঠানো হয়েছে। কোডটা ${toBanglaDigits(OTP_TTL_MINUTES)} মিনিট চলবে।`;
 /** Decision 0007 (SMS off): no SMS goes out; the user types the default OTP they were given. */
-export const OTP_HINT = 'এখন কোনো SMS যাবে না। আপনাকে দেওয়া টেস্টের OTP লিখুন।';
-/** Decision 0009 (SMS on). */
-export const SMS_OTP_HINT = `SMS-এ পাঠানো ৬ সংখ্যার কোড লিখুন। কোডটা ${toBanglaDigits(OTP_TTL_MINUTES)} মিনিট চলবে।`;
+const smsOff = (phone: string) =>
+  `${readablePhone(phone)} নম্বরের জন্য এখন কোনো SMS যাবে না। আপনাকে দেওয়া টেস্টের OTP লিখুন।`;
 
 /** The last POST /auth/otp answer and when it came (a new time restarts the wait). */
 export type OtpReply = (SendOtpResponse & { at: number }) | null;
 
-/** "২:০০": minutes and seconds left, in Bangla digits. */
+/** "১ মিনিট ৩৫ সেকেন্ড": the wait in words, in Bangla digits. */
 export function formatWait(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
-  const rest = String(seconds % 60).padStart(2, '0');
-  return toBanglaDigits(`${minutes}:${rest}`);
+  const rest = seconds % 60;
+  const parts = [
+    minutes > 0 ? `${toBanglaDigits(minutes)} মিনিট` : '',
+    rest > 0 ? `${toBanglaDigits(rest)} সেকেন্ড` : '',
+  ];
+  return parts.filter(Boolean).join(' ');
 }
 
 /** Android offers the code from the SMS above the keyboard; iOS does the same with oneTimeCode. */
@@ -50,13 +63,13 @@ export function OtpField<T extends FieldValues, TOutput>({
 }) {
   return (
     <>
+      <Text color="textMuted">{reply?.sent ? smsSent(phone) : smsOff(phone)}</Text>
       <Controller
         control={control}
         name={name}
         render={({ field, fieldState }) => (
           <TextField
-            label={`${phone} নম্বরের OTP`}
-            hint={reply?.sent ? SMS_OTP_HINT : OTP_HINT}
+            label="OTP কোড"
             placeholder="৬ সংখ্যার কোড"
             keyboardType="number-pad"
             autoComplete={OTP_AUTOCOMPLETE}
@@ -78,23 +91,16 @@ export function OtpField<T extends FieldValues, TOutput>({
         )}
       />
       {reply?.sent && reply.sendsLeft === 0 ? (
-        <Text variant="caption" color="textMuted">
+        <Text variant="caption" color="textMuted" style={styles.center}>
           আজ এই নম্বরে আর নতুন OTP চাওয়া যাবে না। কোড না পেলে সাপোর্টে যোগাযোগ করুন।
         </Text>
       ) : reply?.sent ? (
-        <>
-          <ResendButton
-            key={reply.at}
-            wait={reply.resendAfterSeconds ?? 0}
-            onResend={onResend}
-            resending={resending}
-          />
-          {reply.sendsLeft !== undefined ? (
-            <Text variant="caption" color="textMuted">
-              আজ আর {toBanglaDigits(reply.sendsLeft)} বার নতুন OTP চাওয়া যাবে
-            </Text>
-          ) : null}
-        </>
+        <ResendButton
+          key={reply.at}
+          wait={reply.resendAfterSeconds ?? 0}
+          onResend={onResend}
+          resending={resending}
+        />
       ) : null}
     </>
   );
@@ -115,13 +121,16 @@ function ResendButton({
     const timer = setTimeout(() => setLeft((value) => value - 1), 1000);
     return () => clearTimeout(timer);
   }, [left]);
+  if (left > 0) {
+    return (
+      <Text variant="caption" color="textMuted" style={styles.center}>
+        কোড পাননি? {formatWait(left)} পরে আবার পাঠাতে পারবেন
+      </Text>
+    );
+  }
   return (
-    <Button
-      title={left > 0 ? `${formatWait(left)} পর আবার OTP চাইতে পারবেন` : 'আবার OTP পাঠান'}
-      variant="ghost"
-      disabled={left > 0}
-      loading={resending}
-      onPress={onResend}
-    />
+    <Button title="কোড পাননি? আবার পাঠান" variant="ghost" loading={resending} onPress={onResend} />
   );
 }
+
+const styles = StyleSheet.create({ center: { textAlign: 'center' } });

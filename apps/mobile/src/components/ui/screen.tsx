@@ -20,6 +20,8 @@ export interface ScreenProps {
   /** Pull-to-refresh (scrolling screens only). */
   onRefresh?: () => void;
   refreshing?: boolean;
+  /** White background without cards, for simple form screens such as login and register. */
+  plain?: boolean;
 }
 
 /**
@@ -34,6 +36,7 @@ export function Screen({
   edges = ['top'],
   onRefresh,
   refreshing = false,
+  plain = false,
 }: ScreenProps) {
   const body = (
     <>
@@ -43,11 +46,11 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={edges}>
+    <SafeAreaView style={[styles.safeArea, plain && styles.plain]} edges={edges}>
       <KeyboardAvoidingView style={styles.fill} behavior="padding">
         {scroll ? (
           <ScrollView
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, plain && styles.grow]}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             refreshControl={
@@ -75,4 +78,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.md, gap: spacing.md },
   fill: { flex: 1 },
+  plain: { backgroundColor: colors.card },
+  // Lets a footer sit at the bottom with marginTop: 'auto'.
+  grow: { flexGrow: 1 },
 });
