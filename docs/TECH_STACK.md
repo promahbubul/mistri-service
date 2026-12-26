@@ -72,7 +72,8 @@ pnpm dlx shadcn@latest init
 ```bash
 pnpm expo install lucide-react-native react-native-svg expo-image-picker expo-camera \
   expo-image-manipulator expo-location react-native-maps expo-notifications expo-secure-store \
-  @gorhom/bottom-sheet expo-haptics @expo-google-fonts/hind-siliguri expo-file-system expo-sharing
+  @gorhom/bottom-sheet expo-haptics @expo-google-fonts/noto-sans-bengali @expo-google-fonts/anek-bangla \
+  expo-file-system expo-sharing
 pnpm add @tanstack/react-query axios zustand react-hook-form @hookform/resolvers zod \
   dayjs
 ```
@@ -87,7 +88,7 @@ pnpm add @tanstack/react-query axios zustand react-hook-form @hookform/resolvers
 | expo-notifications                                     | পুশ নোটিফিকেশন                                               |
 | expo-secure-store                                      | টোকেন নিরাপদে রাখা                                          |
 | @gorhom/bottom-sheet                                   | ফিল্টার আর অ্যাকশন শিট                                        |
-| @expo-google-fonts/hind-siliguri                       | বাংলা ফন্ট                                                   |
+| @expo-google-fonts/noto-sans-bengali, anek-bangla      | বাংলা ফন্ট (লেখা আর শিরোনাম, ওয়েবের মতো)                     |
 | expo-file-system, expo-sharing                         | অ্যাডমিনের Excel রিপোর্ট ফোনে সেভ বা শেয়ার করা                |
 | @tanstack/react-query, axios, zustand                  | API আর state                                                |
 | react-hook-form, zod                                   | ফর্ম                                                         |

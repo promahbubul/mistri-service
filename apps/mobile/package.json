@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@expo-google-fonts/hind-siliguri": "^0.4.1",
+    "@expo-google-fonts/anek-bangla": "^0.4.1",
+    "@expo-google-fonts/noto-sans-bengali": "^0.4.4",
     "@expo/ui": "~58.1.1",
     "@hookform/resolvers": "^7.0.13",
     "@tanstack/react-query": "^5.108.7",

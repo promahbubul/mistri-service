@@ -22,7 +22,7 @@ export function AppBar({ fallback, title, right }: AppBarProps) {
       <BackButton fallback={fallback} />
       <Text
         variant="heading"
-        weight="bold"
+
         accessibilityRole="header"
         numberOfLines={1}
         style={styles.title}

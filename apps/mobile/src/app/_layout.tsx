@@ -1,4 +1,4 @@
-import { useFonts } from '@expo-google-fonts/hind-siliguri';
+import { useFonts } from 'expo-font';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { isStaff } from '@/contracts';
 import { Stack } from 'expo-router';
@@ -66,6 +66,8 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={role === 'CUSTOMER' && !mustChangePassword}>
         <Stack.Screen name="(customer)" />
+        {/* Asked once right after registering: book a worker or apply to work as one. */}
+        <Stack.Screen name="welcome" />
         {/* Worker list and profile, and the booking form, full screen on top of the tabs. */}
         <Stack.Screen name="workers" />
         <Stack.Screen name="book" />
