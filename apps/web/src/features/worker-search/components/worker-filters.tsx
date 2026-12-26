@@ -40,7 +40,7 @@ export function WorkerFiltersBar({
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="area" className="flex items-center gap-1">
             <MapPin className="size-4 text-primary" aria-hidden />
-            এলাকা
+            আপনার এলাকা নির্বাচন করুন
           </Label>
           <select
             id="area"

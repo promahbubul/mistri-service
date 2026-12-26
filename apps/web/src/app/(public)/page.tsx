@@ -19,10 +19,10 @@ export default function HomePage() {
       <section className="container-page flex flex-col gap-8 py-16 sm:py-20">
         <SectionHeading
           title="কোন কাজের মিস্ত্রী লাগবে?"
-          text="বিভাগ বেছে নিন, ওই কাজের যাচাই করা মিস্ত্রীদের তালিকা দেখুন।"
+          text="নির্মাণ থেকে মেরামত, সব কাজের জন্যই দক্ষ মিস্ত্রীদের তালিকা দেখুন।"
           action={
             <Button asChild variant="outline" className="h-11 px-5 text-base">
-              <Link href="/workers">সব মিস্ত্রী দেখুন</Link>
+              <Link href="/workers">সকল মিস্ত্রী দেখুন</Link>
             </Button>
           }
         />
