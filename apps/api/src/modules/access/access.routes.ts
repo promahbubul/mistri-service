@@ -1,6 +1,7 @@
 import {
   accessSettingsSchema,
   adminListAccessBlocksQuerySchema,
+  contactSettingsSchema,
   createAccessBlockBodySchema,
   idSchema,
 } from '../../contracts/index.ts';
@@ -32,6 +33,13 @@ export function adminAccessRoutes(
     admin,
     validate({ body: accessSettingsSchema }),
     controller.updateSettings,
+  );
+  router.get('/settings/contact', admin, controller.getContactSettings);
+  router.put(
+    '/settings/contact',
+    admin,
+    validate({ body: contactSettingsSchema }),
+    controller.updateContactSettings,
   );
   router.get(
     '/access-blocks',

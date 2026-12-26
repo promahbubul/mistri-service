@@ -595,7 +595,18 @@ function route(
     }
     case 'GET /support-contact':
       // Made-up number (AGENTS.md hard rule 3).
-      return { status: 200, body: { data: { phone: '+8801300000999' } } };
+      return {
+        status: 200,
+        body: {
+          data: {
+            phone: '+8801300000999',
+            whatsapp: null,
+            email: null,
+            address: null,
+            hours: null,
+          },
+        },
+      };
     case 'POST /auth/otp': {
       const parsed = sendOtpBodySchema.safeParse(body);
       if (!parsed.success) return validationError(parsed.error.issues);

@@ -2,14 +2,18 @@ import { Prisma, type PrismaClient } from '../../db/index.ts';
 import {
   ACCESS_AUTO_BLOCK_HOURS,
   ACCESS_SETTINGS_KEY,
+  CONTACT_SETTINGS_KEY,
   DEFAULT_ACCESS_SETTINGS,
+  DEFAULT_CONTACT_SETTINGS,
   accessSettingsSchema,
+  contactSettingsSchema,
   idSchema,
   type AccessBlock,
   type AccessBlockKind,
   type AccessBlockReason,
   type AccessSettings,
   type AdminListAccessBlocksQuery,
+  type ContactSettings,
   type CreateAccessBlockBody,
   type SupportContact,
 } from '../../contracts/index.ts';
@@ -70,6 +74,41 @@ export function createAccessService({ prisma, now = () => new Date() }: AccessSe
     return parsed.success ? parsed.data : DEFAULT_ACCESS_SETTINGS;
   }
 
+  async function getContactSettings(): Promise<ContactSettings> {
+    const row = await prisma.appSetting.findUnique({ where: { key: CONTACT_SETTINGS_KEY } });
+    const parsed = contactSettingsSchema.safeParse(row?.value);
+    return parsed.success ? parsed.data : DEFAULT_CONTACT_SETTINGS;
+  }
+
+  /** Replaces one app_settings row and writes audit_logs SETTING_UPDATED, in one transaction. */
+  async function saveSetting(
+    key: string,
+    value: AccessSettings | ContactSettings,
+    adminId: string,
+    meta: RequestMeta,
+  ): Promise<void> {
+    const before = await prisma.appSetting.findUnique({ where: { key } });
+    await prisma.$transaction(async (tx) => {
+      await tx.appSetting.upsert({
+        where: { key },
+        update: { value, updatedById: adminId },
+        create: { key, value, updatedById: adminId },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: adminId,
+          action: 'SETTING_UPDATED',
+          entity: 'AppSetting',
+          entityId: key,
+          before: before?.value ?? Prisma.DbNull,
+          after: value,
+          ip: meta.ip,
+          userAgent: meta.userAgent,
+        },
+      });
+    });
+  }
+
   /** The active rows matching the requester, by kind. */
   async function matches(who: AccessRequester) {
     const or: Prisma.AccessBlockWhereInput[] = [{ kind: 'PHONE', value: who.phone }];
@@ -128,32 +167,26 @@ export function createAccessService({ prisma, now = () => new Date() }: AccessSe
       body: AccessSettings,
       meta: RequestMeta,
     ): Promise<AccessSettings> {
-      const before = await prisma.appSetting.findUnique({ where: { key: ACCESS_SETTINGS_KEY } });
-      await prisma.$transaction(async (tx) => {
-        await tx.appSetting.upsert({
-          where: { key: ACCESS_SETTINGS_KEY },
-          update: { value: body, updatedById: adminId },
-          create: { key: ACCESS_SETTINGS_KEY, value: body, updatedById: adminId },
-        });
-        await tx.auditLog.create({
-          data: {
-            actorId: adminId,
-            action: 'SETTING_UPDATED',
-            entity: 'AppSetting',
-            entityId: ACCESS_SETTINGS_KEY,
-            before: before?.value ?? Prisma.DbNull,
-            after: body,
-            ip: meta.ip,
-            userAgent: meta.userAgent,
-          },
-        });
-      });
+      await saveSetting(ACCESS_SETTINGS_KEY, body, adminId, meta);
       return body;
     },
 
-    /** GET /support-contact: the number shown when a limit is reached. */
+    getContactSettings,
+
+    /** PUT /admin/settings/contact: replaces the contact details, audit logged. */
+    async updateContactSettings(
+      adminId: string,
+      body: ContactSettings,
+      meta: RequestMeta,
+    ): Promise<ContactSettings> {
+      await saveSetting(CONTACT_SETTINGS_KEY, body, adminId, meta);
+      return body;
+    },
+
+    /** GET /support-contact: how to reach the office; the phone falls back to the access one. */
     async supportContact(): Promise<SupportContact> {
-      return { phone: (await getSettings()).supportPhone };
+      const [contact, access] = await Promise.all([getContactSettings(), getSettings()]);
+      return { ...contact, phone: contact.phone ?? access.supportPhone };
     },
 
     /**

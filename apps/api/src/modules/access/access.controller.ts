@@ -1,6 +1,7 @@
 import type {
   AccessSettings,
   AdminListAccessBlocksQuery,
+  ContactSettings,
   CreateAccessBlockBody,
 } from '../../contracts/index.ts';
 import type { RequestHandler } from 'express';
@@ -28,6 +29,19 @@ export function createAccessController(service: AccessService) {
     res.json({ data });
   };
 
+  const getContactSettings: RequestHandler = async (_req, res) => {
+    res.json({ data: await service.getContactSettings() });
+  };
+
+  const updateContactSettings: RequestHandler = async (req, res) => {
+    const data = await service.updateContactSettings(
+      requireAuth(req).userId,
+      req.body as ContactSettings,
+      requestMeta(req),
+    );
+    res.json({ data });
+  };
+
   const list: RequestHandler = async (req, res) => {
     res.json(await service.list(req.query as unknown as AdminListAccessBlocksQuery));
   };
@@ -46,7 +60,16 @@ export function createAccessController(service: AccessService) {
     res.status(204).end();
   };
 
-  return { supportContact, getSettings, updateSettings, list, create, remove };
+  return {
+    supportContact,
+    getSettings,
+    updateSettings,
+    getContactSettings,
+    updateContactSettings,
+    list,
+    create,
+    remove,
+  };
 }
 
 export type AccessController = ReturnType<typeof createAccessController>;
