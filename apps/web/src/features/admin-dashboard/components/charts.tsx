@@ -1,14 +1,17 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { Bar as ChartBar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from 'recharts';
 
 import { Card, CardContent } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from '@/components/ui/chart';
 
 import { axisTicks } from '../chart';
-
-/** With more bars than this, an axis label is wider than its column. */
-const MAX_WIDE_BARS = 12;
 
 export interface Bar {
   key: string;
@@ -80,7 +83,26 @@ export function ChartCard({
   );
 }
 
-/** Upright bars over time. Pointing at (or tapping) a column names it and its value above. */
+/** Every chart draws one series, in the brand green. */
+const config = { value: { label: '', color: 'var(--chart-1)' } } satisfies ChartConfig;
+
+/** Tooltip: the bar's full name, then its formatted value. */
+function BarTooltip({ format }: { format: (value: number) => string }) {
+  return (
+    <ChartTooltip
+      cursor={{ fill: 'var(--muted)' }}
+      content={
+        <ChartTooltipContent
+          hideIndicator
+          labelFormatter={(_, payload) => (payload[0]?.payload as Bar | undefined)?.label}
+          formatter={(value) => <span className="font-semibold">{format(Number(value))}</span>}
+        />
+      }
+    />
+  );
+}
+
+/** Upright bars over time. Pointing at (or tapping) a column names it and its value. */
 export function TimeBars({
   bars,
   format,
@@ -90,89 +112,40 @@ export function TimeBars({
   format: (value: number) => string;
   unit?: number;
 }) {
-  const [activeKey, setActiveKey] = useState<string | null>(null);
   const ticks = axisTicks(Math.max(0, ...bars.map((bar) => bar.value)), unit);
-  const top = ticks.at(-1) ?? 1;
-  const activeIndex = bars.findIndex((bar) => bar.key === activeKey);
-  const active = bars[activeIndex];
-  const middle = ((activeIndex + 0.5) / bars.length) * 100;
+  const axisLabels = new Map(bars.map((bar) => [bar.key, bar.axisLabel ?? '']));
 
   // Hidden from screen readers: the table under the chart says the same.
   return (
-    <div aria-hidden className="flex gap-2 text-xs text-muted-foreground">
-      <div className="mt-9 flex h-44 flex-col-reverse justify-between">
-        {ticks.map((tick) => (
-          <span key={tick} className="flex h-0 items-center justify-end whitespace-nowrap">
-            {format(tick)}
-          </span>
-        ))}
-      </div>
-      <div
-        className="min-w-0 flex-1"
-        onPointerLeave={(event) => {
-          // A finger "leaves" as soon as it is lifted; keep what was tapped.
-          if (event.pointerType === 'mouse') setActiveKey(null);
-        }}
-      >
-        <div className="relative h-9">
-          {active ? (
-            <p
-              className="absolute top-0 rounded-md bg-foreground px-2 py-1 whitespace-nowrap text-background"
-              // Slides from its left edge to its right edge, so it never leaves the chart.
-              style={{ left: `${middle}%`, transform: `translateX(-${middle}%)` }}
-            >
-              {active.label}: <span className="font-semibold">{format(active.value)}</span>
-            </p>
-          ) : null}
-        </div>
-        <div className="relative h-44">
-          {ticks.map((tick) => (
-            <div
-              key={tick}
-              className="absolute inset-x-0 border-t border-border"
-              style={{ bottom: `${(tick / top) * 100}%` }}
-            />
-          ))}
-          <div className="absolute inset-0 flex">
-            {bars.map((bar) => (
-              <div
-                key={bar.key}
-                data-bar={bar.key}
-                className={cn(
-                  'flex h-full min-w-0 flex-1 items-end justify-center px-px',
-                  bar.key === activeKey && 'bg-foreground/5',
-                )}
-                onPointerEnter={() => setActiveKey(bar.key)}
-                onPointerDown={() => setActiveKey(bar.key)}
-              >
-                <div
-                  className="w-full max-w-6 rounded-t-sm bg-primary"
-                  style={{ height: `${(bar.value / top) * 100}%` }}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="flex h-6 items-end">
-          {bars.map((bar, i) => (
-            <span
-              key={bar.key}
-              className={cn(
-                'flex min-w-0 flex-1 justify-center',
-                // Narrow columns: the last label would stick out of the chart.
-                bars.length > MAX_WIDE_BARS && i === bars.length - 1 && 'justify-end',
-              )}
-            >
-              <span className="whitespace-nowrap">{bar.axisLabel}</span>
-            </span>
-          ))}
-        </div>
-      </div>
-    </div>
+    <ChartContainer aria-hidden config={config} className="aspect-auto h-56 w-full">
+      <BarChart accessibilityLayer={false} data={[...bars]} margin={{ top: 8, left: 0, right: 20 }}>
+        <CartesianGrid vertical={false} />
+        <XAxis
+          dataKey="key"
+          interval={0}
+          tickLine={false}
+          axisLine={false}
+          tickFormatter={(key: string) => axisLabels.get(key) ?? ''}
+        />
+        <YAxis
+          ticks={ticks}
+          domain={[0, ticks.at(-1) ?? 1]}
+          tickFormatter={format}
+          tickLine={false}
+          axisLine={false}
+          width="auto"
+        />
+        <BarTooltip format={format} />
+        <ChartBar dataKey="value" fill="var(--color-value)" radius={[4, 4, 0, 0]} maxBarSize={24} />
+      </BarChart>
+    </ChartContainer>
   );
 }
 
-/** Lying bars for named things, each with its value beside the name. */
+/** Height of one lying bar's row. */
+const NAMED_ROW_HEIGHT = 40;
+
+/** Lying bars for named things, each with its value at the end of the bar. */
 export function NamedBars({
   bars,
   format,
@@ -180,21 +153,38 @@ export function NamedBars({
   bars: readonly Bar[];
   format: (value: number) => string;
 }) {
-  const top = Math.max(1, ...bars.map((bar) => bar.value));
   return (
-    <ul aria-hidden className="flex flex-col gap-3">
-      {bars.map((bar) => (
-        <li key={bar.key} className="flex flex-col gap-1">
-          <div className="flex items-baseline justify-between gap-2 text-sm">
-            <span>{bar.label}</span>
-            <span className="font-semibold">{format(bar.value)}</span>
-          </div>
-          <div
-            className="h-2.5 rounded-r-sm bg-primary"
-            style={{ width: `${(bar.value / top) * 100}%` }}
+    <ChartContainer
+      aria-hidden
+      config={config}
+      className="aspect-auto w-full"
+      style={{ height: bars.length * NAMED_ROW_HEIGHT }}
+    >
+      <BarChart
+        accessibilityLayer={false}
+        data={[...bars]}
+        layout="vertical"
+        margin={{ left: 0, right: 48 }}
+      >
+        <XAxis type="number" dataKey="value" hide />
+        <YAxis
+          type="category"
+          dataKey="label"
+          tickLine={false}
+          axisLine={false}
+          width="auto"
+          className="text-sm"
+        />
+        <BarTooltip format={format} />
+        <ChartBar dataKey="value" fill="var(--color-value)" radius={[0, 4, 4, 0]} maxBarSize={20}>
+          <LabelList
+            dataKey="value"
+            position="right"
+            className="fill-foreground font-semibold"
+            formatter={(value) => format(Number(value))}
           />
-        </li>
-      ))}
-    </ul>
+        </ChartBar>
+      </BarChart>
+    </ChartContainer>
   );
 }
