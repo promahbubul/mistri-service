@@ -256,7 +256,7 @@ describe.skipIf(!testDatabaseUrl)('shop stores (integration)', () => {
       await request(app)
         .post('/api/v1/admin/products')
         .set('Authorization', manager.auth)
-        .send(productBody())
+        .send(productBody({ imageKeys: [buildUploadKey('PRODUCT', manager.id, randomUUID())] }))
         .expect(201);
     });
   });
