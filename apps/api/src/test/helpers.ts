@@ -61,3 +61,12 @@ export async function resetAuthTables(prisma: PrismaClient): Promise<void> {
   await prisma.worker.deleteMany();
   await prisma.user.deleteMany();
 }
+
+/** Our own store (made by the migration): where test products live unless a test needs another. */
+export async function ownStoreId(prisma: PrismaClient): Promise<number> {
+  const store = await prisma.store.findFirstOrThrow({
+    where: { isOwn: true },
+    select: { id: true },
+  });
+  return store.id;
+}

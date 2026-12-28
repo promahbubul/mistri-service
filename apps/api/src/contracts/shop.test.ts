@@ -97,6 +97,15 @@ describe('product bodies', () => {
     });
   });
 
+  it('takes an optional store and a whole-poisha cost price', () => {
+    expect(createProductBodySchema.parse({ ...product, storeId: 3, costPrice: 900 })).toMatchObject(
+      { storeId: 3, costPrice: 900 },
+    );
+    expect(createProductBodySchema.safeParse({ ...product, costPrice: 9.5 }).success).toBe(false);
+    expect(createProductBodySchema.safeParse({ ...product, costPrice: -1 }).success).toBe(false);
+    expect(createProductBodySchema.safeParse({ ...product, storeId: 0 }).success).toBe(false);
+  });
+
   it('needs a price, a category and 1–5 distinct images', () => {
     expect(createProductBodySchema.safeParse({ ...product, price: 0 }).success).toBe(false);
     expect(createProductBodySchema.safeParse({ ...product, price: 10.5 }).success).toBe(false);

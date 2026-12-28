@@ -58,6 +58,9 @@ const picture = (name: string, index: number) =>
 const ADMIN_ID = '0193b3c4-0000-7000-8000-000000000100';
 const ADDED_AT = '2026-12-01T04:00:00.000Z';
 
+/** Every fake product comes from our own shop. */
+export const MOCK_OWN_STORE: AdminProduct['store'] = { id: 1, nameBn: 'নিজের দোকান', isOwn: true };
+
 /** The products as they start. The handlers keep their own copy, which the admin can change. */
 export const MOCK_PRODUCTS: readonly AdminProduct[] = SEEDS.map(
   ([nameBn, taka, unit, stock, skillIds, pictures, description], index) => ({
@@ -76,6 +79,7 @@ export const MOCK_PRODUCTS: readonly AdminProduct[] = SEEDS.map(
       url: picture(nameBn, n),
     })),
     skills: MOCK_SKILLS.filter((skill) => skillIds.includes(skill.id)),
+    store: MOCK_OWN_STORE,
     isActive: true,
     sortOrder: (index + 1) * 10,
     createdAt: ADDED_AT,

@@ -22,12 +22,19 @@ export function createProductsController(service: ProductsService) {
   };
 
   const adminList: RequestHandler = async (req, res) => {
-    res.json(await service.adminList(req.query as unknown as AdminListProductsQuery));
+    res.json(
+      await service.adminList(
+        req.query as unknown as AdminListProductsQuery,
+        requireAuth(req).role,
+      ),
+    );
   };
 
   const create: RequestHandler = async (req, res) => {
+    const { userId, role } = requireAuth(req);
     const data = await service.create(
-      requireAuth(req).userId,
+      userId,
+      role,
       req.body as CreateProductData,
       requestMeta(req),
     );
@@ -35,8 +42,10 @@ export function createProductsController(service: ProductsService) {
   };
 
   const update: RequestHandler = async (req, res) => {
+    const { userId, role } = requireAuth(req);
     const data = await service.update(
-      requireAuth(req).userId,
+      userId,
+      role,
       String(req.params.id),
       req.body as UpdateProductData,
       requestMeta(req),

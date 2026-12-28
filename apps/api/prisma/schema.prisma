@@ -695,7 +695,9 @@ model Product {
   id          String      @id @default(uuid(7)) @db.Char(36)
   nameBn      String      @map("name_bn") @db.VarChar(150)
   description String?     @db.Text
-  price       Int         @db.UnsignedInt // poisha
+  price       Int         @db.UnsignedInt // poisha, the selling price
+  costPrice   Int?        @map("cost_price") @db.UnsignedInt // poisha, what the store charges us; ADMIN only
+  storeId     Int         @map("store_id")
   unit        ProductUnit
   stock       Int         @default(0) @db.UnsignedInt
   isActive    Boolean     @default(true) @map("is_active")
@@ -703,12 +705,35 @@ model Product {
   createdAt   DateTime    @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt   DateTime    @updatedAt @map("updated_at") @db.DateTime(3)
 
+  store      Store          @relation(fields: [storeId], references: [id], onDelete: Restrict)
   images     ProductImage[]
   skills     ProductSkill[]
   orderItems OrderItem[]
 
   @@index([isActive, sortOrder])
+  @@index([storeId])
   @@map("products")
+}
+
+/// A shop the products come from, ours (isOwn) or another one. Only staff manage them; stores
+/// never log in. Products name their store, and each order line keeps the store and cost price
+/// it had when ordered, for the sales and profit report.
+model Store {
+  id        Int      @id @default(autoincrement())
+  nameBn    String   @unique @map("name_bn") @db.VarChar(100)
+  ownerName String?  @map("owner_name") @db.VarChar(100)
+  phone     String?  @db.VarChar(20) // E.164
+  address   String?  @db.VarChar(255)
+  note      String?  @db.VarChar(255)
+  isOwn     Boolean  @default(false) @map("is_own")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  products   Product[]
+  orderItems OrderItem[]
+
+  @@map("stores")
 }
 
 model ProductImage {
@@ -776,21 +801,25 @@ model Order {
   @@map("orders")
 }
 
-/// Product name and price copied at order time.
+/// Product name, price, store and cost price copied at order time.
 model OrderItem {
   id        String @id @default(uuid(7)) @db.Char(36)
   orderId   String @map("order_id") @db.Char(36)
   productId String @map("product_id") @db.Char(36)
+  storeId   Int    @map("store_id")
   nameBn    String @map("name_bn") @db.VarChar(150)
   unitPrice Int    @map("unit_price") @db.UnsignedInt // poisha
+  unitCost  Int?   @map("unit_cost") @db.UnsignedInt // poisha; null = no cost price was set
   quantity  Int    @db.UnsignedInt
   lineTotal Int    @map("line_total") @db.UnsignedInt // poisha
 
   order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  store   Store   @relation(fields: [storeId], references: [id], onDelete: Restrict)
 
   @@index([orderId])
   @@index([productId])
+  @@index([storeId])
   @@map("order_items")
 }
 

@@ -15,6 +15,7 @@ import {
   testDatabaseUrl,
   testEnv,
   testLogger,
+  ownStoreId,
 } from '../../test/helpers.ts';
 
 const TAG = randomUUID().slice(0, 8);
@@ -125,6 +126,7 @@ describe.skipIf(!testDatabaseUrl)('admin shop orders (integration)', () => {
       await prisma.product.create({
         data: {
           nameBn: `কল ${TAG}`,
+          storeId: await ownStoreId(prisma),
           price: PRICE,
           unit: 'PIECE',
           stock: 10,

@@ -456,12 +456,16 @@ async function main() {
 
   // ── Shop products ──
   const products = [];
+  // Every demo product is ours (the migration makes our store), bought at about 80% of its price.
+  const { id: ownStoreId } = await prisma.store.findFirstOrThrow({ where: { isOwn: true } });
   for (const [i, p] of PRODUCTS.entries()) {
     const existing = await prisma.product.findFirst({ where: { nameBn: p.nameBn } });
     const data = {
       nameBn: p.nameBn,
       description: p.description,
       price: taka(p.price),
+      costPrice: Math.round(taka(p.price) * 0.8),
+      storeId: ownStoreId,
       unit: p.unit,
       stock: p.stock,
       sortOrder: i,
@@ -826,7 +830,13 @@ async function createBookings(ctx: {
 async function createOrders(ctx: {
   adminId: string;
   customers: { id: string; phone: string }[];
-  products: { id: string; nameBn: string; price: number }[];
+  products: {
+    id: string;
+    nameBn: string;
+    price: number;
+    costPrice: number | null;
+    storeId: number;
+  }[];
   areas: { id: number; nameBn: string }[];
 }) {
   const { adminId, customers, products, areas } = ctx;
@@ -867,8 +877,10 @@ async function createOrders(ctx: {
       const product = products[p]!;
       return {
         productId: product.id,
+        storeId: product.storeId,
         nameBn: product.nameBn,
         unitPrice: product.price,
+        unitCost: product.costPrice,
         quantity: qty,
         lineTotal: product.price * qty,
       };

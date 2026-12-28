@@ -15,6 +15,7 @@ import {
   testDatabaseUrl,
   testEnv,
   testLogger,
+  ownStoreId,
 } from '../../test/helpers.ts';
 
 // The test database may hold seeded skills and areas that workers point at, so these tests only
@@ -278,6 +279,7 @@ describe.skipIf(!testDatabaseUrl)('catalog (integration, TEST_DATABASE_URL)', ()
     const product = await prisma.product.create({
       data: {
         nameBn: `পণ্য ${TAG}`,
+        storeId: await ownStoreId(prisma),
         price: 100,
         unit: 'PIECE',
         stock: 1,

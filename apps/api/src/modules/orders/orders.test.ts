@@ -15,6 +15,7 @@ import {
   testDatabaseUrl,
   testEnv,
   testLogger,
+  ownStoreId,
 } from '../../test/helpers.ts';
 
 const TAG = randomUUID().slice(0, 8);
@@ -29,8 +30,9 @@ describe.skipIf(!testDatabaseUrl)('shop orders (integration)', () => {
   let admin: Account;
   let customer: Account;
   let worker: Account;
-  let wire: { id: string; price: number };
-  let pipe: { id: string; price: number };
+  type TestProduct = { id: string; price: number; storeId: number };
+  let wire: TestProduct;
+  let pipe: TestProduct;
   let counter = 0;
   let trx = 0;
 
@@ -52,7 +54,9 @@ describe.skipIf(!testDatabaseUrl)('shop orders (integration)', () => {
     const product = await prisma.product.create({
       data: {
         nameBn,
+        storeId: await ownStoreId(prisma),
         price,
+        costPrice: 9_000,
         unit: 'PIECE',
         stock: 10,
         isActive,
@@ -60,7 +64,7 @@ describe.skipIf(!testDatabaseUrl)('shop orders (integration)', () => {
         images: { create: [{ mediaKey: buildUploadKey('PRODUCT', admin.id, randomUUID()) }] },
       },
     });
-    return { id: product.id, price };
+    return { id: product.id, price, storeId: product.storeId };
   }
 
   const nextTrx = () => {
@@ -168,6 +172,9 @@ describe.skipIf(!testDatabaseUrl)('shop orders (integration)', () => {
         { nameBn: `তার ${TAG}`, unitPrice: 12_050, quantity: 2, lineTotal: 24_100 },
       );
       expect(order.items[0].imageUrl).toContain('demo-cloud');
+      // Each line keeps the product's store and cost price as they were when ordered.
+      const lines = await prisma.orderItem.findMany({ where: { orderId: order.id } });
+      expect(lines.every((l) => l.storeId === wire.storeId && l.unitCost === 9_000)).toBe(true);
       expect(order.history).toEqual([
         expect.objectContaining({ fromStatus: null, toStatus: 'PLACED', note: null }),
       ]);
