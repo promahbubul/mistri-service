@@ -3,6 +3,7 @@ import {
   SHOP_DELIVERY_FEE_SETTING_KEY,
   SHOP_ERROR_MESSAGES,
   type AdminListProductsQuery,
+  type Role,
   type AdminProduct,
   type CreateProductData,
   type ListProductsQuery,
@@ -26,6 +27,7 @@ export interface ProductsServiceDeps {
 }
 
 const productInclude = {
+  store: { select: { id: true, nameBn: true, isOwn: true } },
   images: { orderBy: { sortOrder: 'asc' } },
   skills: { include: { skill: true }, orderBy: { skillId: 'asc' } },
 } as const satisfies Prisma.ProductInclude;
@@ -73,9 +75,12 @@ export function createProductsService({ prisma, storage }: ProductsServiceDeps) 
     };
   }
 
-  function toAdminProduct(row: ProductRow): AdminProduct {
+  /** The cost price only reaches an ADMIN. */
+  function toAdminProduct(row: ProductRow, role: Role): AdminProduct {
     return {
       ...toProduct(row),
+      store: row.store,
+      ...(role === 'ADMIN' ? { costPrice: row.costPrice } : {}),
       isActive: row.isActive,
       sortOrder: row.sortOrder,
       createdAt: row.createdAt.toISOString(),
@@ -134,11 +139,37 @@ export function createProductsService({ prisma, storage }: ProductsServiceDeps) 
     }
   }
 
+  /** The store exists and is active, else 400 at body.storeId. */
+  async function checkStore(storeId: number): Promise<void> {
+    const store = await prisma.store.findUnique({ where: { id: storeId } });
+    if (!store?.isActive) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'দেওয়া তথ্য সঠিক নয়', [
+        { path: 'body.storeId', message: 'দোকানটি পাওয়া যায়নি বা বন্ধ আছে' },
+      ]);
+    }
+  }
+
+  /** Only an ADMIN may set the cost price (403 for a MANAGER). */
+  function checkCostPrice(role: Role, body: { costPrice?: number | null }): void {
+    if (body.costPrice !== undefined && role !== 'ADMIN') {
+      throw new AppError(403, 'FORBIDDEN', 'কেনা দাম শুধু অ্যাডমিন দিতে পারেন');
+    }
+  }
+
+  /** Our own store, where a product goes when none is chosen. */
+  async function ownStoreId(): Promise<number> {
+    const own = await prisma.store.findFirst({ where: { isOwn: true }, select: { id: true } });
+    if (!own) throw new Error('The own store is missing: run the migrations');
+    return own.id;
+  }
+
   /** The fields an audit row records (no image URLs). */
   function auditView(row: ProductRow) {
     return {
       nameBn: row.nameBn,
       price: row.price,
+      costPrice: row.costPrice,
+      storeId: row.storeId,
       unit: row.unit,
       stock: row.stock,
       isActive: row.isActive,
@@ -164,21 +195,28 @@ export function createProductsService({ prisma, storage }: ProductsServiceDeps) 
       return toProduct(row);
     },
 
-    /** GET /admin/products: every product, optionally by isActive. */
-    adminList(query: AdminListProductsQuery): Promise<Paginated<AdminProduct>> {
+    /** GET /admin/products: every product, optionally by isActive and store. */
+    adminList(query: AdminListProductsQuery, role: Role): Promise<Paginated<AdminProduct>> {
       return list(
         query,
-        query.isActive !== undefined ? [{ isActive: query.isActive }] : [],
-        toAdminProduct,
+        [
+          ...(query.isActive !== undefined ? [{ isActive: query.isActive }] : []),
+          ...(query.storeId !== undefined ? [{ storeId: query.storeId }] : []),
+        ],
+        (row) => toAdminProduct(row, role),
       );
     },
 
     /** POST /admin/products */
     async create(
       adminId: string,
+      role: Role,
       body: CreateProductData,
       meta: RequestMeta,
     ): Promise<AdminProduct> {
+      if (body.costPrice != null) checkCostPrice(role, body);
+      const storeId = body.storeId ?? (await ownStoreId());
+      if (body.storeId !== undefined) await checkStore(body.storeId);
       await checkSkills(body.skillIds);
       await checkImages(body.imageKeys, adminId);
       const row = await prisma.$transaction(async (tx) => {
@@ -187,6 +225,8 @@ export function createProductsService({ prisma, storage }: ProductsServiceDeps) 
             nameBn: body.nameBn,
             description: body.description,
             price: body.price,
+            costPrice: body.costPrice ?? null,
+            storeId,
             unit: body.unit,
             stock: body.stock,
             isActive: body.isActive,
@@ -211,18 +251,23 @@ export function createProductsService({ prisma, storage }: ProductsServiceDeps) 
         });
         return product;
       });
-      return toAdminProduct(row);
+      return toAdminProduct(row, role);
     },
 
     /** PATCH /admin/products/:id: imageKeys and skillIds replace the whole list. */
     async update(
       adminId: string,
+      role: Role,
       id: string,
       body: UpdateProductData,
       meta: RequestMeta,
     ): Promise<AdminProduct> {
+      checkCostPrice(role, body);
       const current = await prisma.product.findUnique({ where: { id }, include: productInclude });
       if (!current) throw notFound();
+      if (body.storeId !== undefined && body.storeId !== current.storeId) {
+        await checkStore(body.storeId);
+      }
       if (body.skillIds) await checkSkills(body.skillIds);
       if (body.imageKeys) {
         const existing = new Set(current.images.map((image) => image.mediaKey));
@@ -252,6 +297,8 @@ export function createProductsService({ prisma, storage }: ProductsServiceDeps) 
             ...(body.nameBn !== undefined ? { nameBn: body.nameBn } : {}),
             ...(body.description !== undefined ? { description: body.description } : {}),
             ...(body.price !== undefined ? { price: body.price } : {}),
+            ...(body.costPrice !== undefined ? { costPrice: body.costPrice } : {}),
+            ...(body.storeId !== undefined ? { storeId: body.storeId } : {}),
             ...(body.unit !== undefined ? { unit: body.unit } : {}),
             ...(body.stock !== undefined ? { stock: body.stock } : {}),
             ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
@@ -278,7 +325,7 @@ export function createProductsService({ prisma, storage }: ProductsServiceDeps) 
         });
         return product;
       });
-      return toAdminProduct(row);
+      return toAdminProduct(row, role);
     },
 
     /** DELETE /admin/products/:id: only a product never ordered (409); its photos go too. */

@@ -8,7 +8,8 @@
  *   skillId exists. Write `audit_logs` PRODUCT_CREATED / PRODUCT_UPDATED.
  * - POST /orders (CUSTOMER or WORKER; ADMIN gets 403), in one transaction:
  *   every product exists and is active, else 409 PRODUCT_UNAVAILABLE. Prices and names come from
- *   the database, never the client. `calculateOrderTotals` with `app_settings.shop_delivery_fee`;
+ *   the database, never the client; each line also keeps the product's store and cost price
+ *   (stores.ts). `calculateOrderTotals` with `app_settings.shop_delivery_fee`;
  *   when the result differs from `expectedTotal` → 409 ORDER_PRICE_CHANGED (the app reloads).
  *   Stock is NOT reserved here (0006 §9): low stock is only a warning in the app.
  *   Wallet payments: same method + TrxID never used before in `orders` or
@@ -57,6 +58,7 @@ import {
   trxIdSchema,
   walletNumberSchema,
 } from './payments';
+import { storeRefSchema } from './stores';
 import { uploadKeySchema } from './uploads';
 
 /** app_settings key for the one home delivery fee (poisha), seeded at ৳50. */
@@ -125,6 +127,10 @@ export type Product = z.infer<typeof productSchema>;
 
 export const adminProductSchema = productSchema
   .extend({
+    store: storeRefSchema,
+    costPrice: poishaSchema.nullable().optional().meta({
+      description: 'What the store charges us, poisha. Only for ADMIN (absent for MANAGER).',
+    }),
     isActive: z.boolean(),
     sortOrder: z.number().int(),
     createdAt: timestampSchema,
@@ -148,7 +154,10 @@ export const listProductsQuerySchema = paginationQuerySchema
 export type ListProductsQuery = z.output<typeof listProductsQuerySchema>;
 
 export const adminListProductsQuerySchema = listProductsQuerySchema
-  .extend({ isActive: booleanQuery.optional() })
+  .extend({
+    isActive: booleanQuery.optional(),
+    storeId: catalogIdSchema.optional().meta({ description: 'Products of this store.' }),
+  })
   .meta({ id: 'AdminListProductsQuery' });
 export type AdminListProductsQuery = z.output<typeof adminListProductsQuerySchema>;
 
@@ -167,6 +176,11 @@ const productFields = {
   price: poishaSchema
     .refine((value) => value > 0, 'দাম দিন')
     .refine((value) => value <= PRODUCT_MAX_PRICE, 'দাম অনেক বেশি'),
+  costPrice: poishaSchema
+    .refine((value) => value <= PRODUCT_MAX_PRICE, 'দাম অনেক বেশি')
+    .nullable()
+    .meta({ description: 'ADMIN only. null = not known.' }),
+  storeId: catalogIdSchema,
   unit: productUnitSchema,
   stock: z
     .number()
@@ -192,6 +206,10 @@ export const createProductBodySchema = z
   .object({
     ...productFields,
     description: productFields.description.optional().default(null),
+    costPrice: productFields.costPrice
+      .optional()
+      .meta({ description: 'Left out: none. ADMIN only.' }),
+    storeId: productFields.storeId.optional().meta({ description: 'Left out: our own store.' }),
     stock: productFields.stock.default(0),
     isActive: productFields.isActive.default(true),
     sortOrder: productFields.sortOrder.default(0),

@@ -19,6 +19,7 @@ import {
   testDatabaseUrl,
   testEnv,
   testLogger,
+  ownStoreId,
 } from '../../test/helpers.ts';
 
 const TAG = randomUUID().slice(0, 8);
@@ -228,7 +229,16 @@ describe.skipIf(!testDatabaseUrl)('shop products and settings (integration)', ()
           total: 100,
           paymentMethod: 'CASH',
           items: {
-            create: [{ productId: id, nameBn: 'পণ্য', unitPrice: 100, quantity: 1, lineTotal: 100 }],
+            create: [
+              {
+                productId: id,
+                storeId: await ownStoreId(prisma),
+                nameBn: 'পণ্য',
+                unitPrice: 100,
+                quantity: 1,
+                lineTotal: 100,
+              },
+            ],
           },
         },
       });

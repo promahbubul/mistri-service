@@ -17,6 +17,7 @@ export * from './payments';
 export * from './reports';
 export * from './reviews';
 export * from './shop';
+export * from './stores';
 export * from './sms';
 export * from './staff';
 export * from './system';

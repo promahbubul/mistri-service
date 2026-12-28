@@ -16,7 +16,7 @@ import {
 
 import { fail, ok, page, uploadUrl, validationError, type MockResult } from './bookings';
 import { MOCK_SKILLS } from './catalog-data';
-import { matchingProducts } from './shop';
+import { matchingProducts, MOCK_OWN_STORE } from './shop';
 
 type Issues = Parameters<typeof validationError>[0];
 const issue = (path: (string | number)[], message: string): Issues => [
@@ -56,6 +56,7 @@ function create(body: unknown, adminId: string, products: AdminProduct[]): MockR
     id: crypto.randomUUID(),
     ...fields,
     skills: skillsOf(skillIds),
+    store: MOCK_OWN_STORE,
     images: imagesOf(imageKeys, []),
     createdAt: now,
     updatedAt: now,

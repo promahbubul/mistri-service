@@ -60,6 +60,9 @@ import { createOrdersService } from './modules/orders/orders.service.ts';
 import { createProductsController } from './modules/products/products.controller.ts';
 import { adminProductRoutes, productRoutes } from './modules/products/products.routes.ts';
 import { createProductsService } from './modules/products/products.service.ts';
+import { createStoresController } from './modules/stores/stores.controller.ts';
+import { adminStoreRoutes } from './modules/stores/stores.routes.ts';
+import { createStoresService } from './modules/stores/stores.service.ts';
 import { createSmsController } from './modules/sms/sms.controller.ts';
 import { adminSmsRoutes } from './modules/sms/sms.routes.ts';
 import { createSmsService } from './modules/sms/sms.service.ts';
@@ -299,6 +302,10 @@ export function createApp({
   const productsController = createProductsController(createProductsService({ prisma, storage }));
   app.use('/api/v1', productRoutes(productsController));
   app.use('/api/v1/admin', adminProductRoutes(productsController, authenticate));
+  app.use(
+    '/api/v1/admin',
+    adminStoreRoutes(createStoresController(createStoresService({ prisma })), authenticate),
+  );
   app.use(
     '/api/v1/orders',
     orderRoutes(

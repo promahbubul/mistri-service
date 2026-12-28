@@ -98,6 +98,11 @@ export const API_ERROR_CODES = [
   'ORDER_PAYMENT_NOT_VERIFIED',
   'ORDER_PAYMENT_ALREADY_REVIEWED',
   'OUT_OF_STOCK',
+  // shop stores (where products come from)
+  'STORE_NOT_FOUND',
+  'STORE_NAME_TAKEN',
+  'STORE_IN_USE',
+  'OWN_STORE_LOCKED',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

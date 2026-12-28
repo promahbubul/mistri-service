@@ -43,6 +43,7 @@ const ENTITY_OF_PREFIX: Record<string, AuditEntity> = {
   COMPLAINT: 'Complaint',
   SETTING: 'AppSetting',
   PRODUCT: 'Product',
+  STORE: 'Store',
   ORDER: 'Order',
   SMS: 'SmsLog',
   ACCESS: 'AccessBlock',

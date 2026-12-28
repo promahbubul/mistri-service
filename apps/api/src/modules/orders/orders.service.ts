@@ -104,7 +104,7 @@ export function createOrdersService({
         const productIds = body.items.map((item) => item.productId);
         const products = await tx.product.findMany({
           where: { id: { in: productIds }, isActive: true },
-          select: { id: true, nameBn: true, price: true },
+          select: { id: true, nameBn: true, price: true, costPrice: true, storeId: true },
         });
         const byId = new Map(products.map((product) => [product.id, product]));
         const lines = body.items.map((item) => {
@@ -146,8 +146,11 @@ export function createOrdersService({
             items: {
               create: lines.map((line, i) => ({
                 productId: line.product.id,
+                // Store and cost price as they are now, so later edits never change this sale.
+                storeId: line.product.storeId,
                 nameBn: line.product.nameBn,
                 unitPrice: line.product.price,
+                unitCost: line.product.costPrice,
                 quantity: line.quantity,
                 lineTotal: totals.lineTotals[i] ?? 0,
               })),
