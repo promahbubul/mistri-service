@@ -28,6 +28,8 @@ const valid = {
   ...NEW_PRODUCT,
   nameBn: ' তার ',
   price: '৩৫.৫',
+  costPrice: '২৮',
+  storeId: '1',
   stock: '১,০০০',
   skillIds: [1],
   images: [photo('a')],
@@ -40,10 +42,12 @@ describe('product form', () => {
     );
 
   it('turns taka and Bangla digits into the api body', () => {
-    expect(toProductBody(productFormSchema.parse(valid))).toEqual({
+    expect(toProductBody(productFormSchema.parse(valid), true)).toEqual({
       nameBn: 'তার',
       description: null,
       price: 3_550,
+      costPrice: 2_800,
+      storeId: 1,
       unit: 'PIECE',
       stock: 1_000,
       sortOrder: 0,
@@ -55,7 +59,16 @@ describe('product form', () => {
 
   it('asks for every required field of an empty form', () => {
     const fields = productFormSchema.safeParse(NEW_PRODUCT).error?.issues.map((i) => i.path[0]);
-    expect(new Set(fields)).toEqual(new Set(['nameBn', 'price', 'stock', 'skillIds', 'images']));
+    expect(new Set(fields)).toEqual(
+      new Set(['nameBn', 'price', 'storeId', 'stock', 'skillIds', 'images']),
+    );
+  });
+
+  it('leaves the cost price out for a manager and blank as none', () => {
+    const data = productFormSchema.parse({ ...valid, costPrice: ' ' });
+    expect(data.costPrice).toBeNull();
+    expect(toProductBody(data, false)).not.toHaveProperty('costPrice');
+    expect(errorFields({ costPrice: '২৮.৫০৫' })).toEqual(['costPrice']);
   });
 
   it('keeps the api limits', () => {
@@ -70,16 +83,20 @@ describe('product form', () => {
   });
 
   it('sends only what changed', () => {
-    const same = toProductBody(productFormSchema.parse(toFormValues(wire)));
+    const same = toProductBody(productFormSchema.parse(toFormValues(wire)), true);
     expect(changedProduct(wire, same)).toBeNull();
     expect(changedProduct(wire, { ...same, price: 4_000 })).toEqual({ price: 4_000 });
+    expect(changedProduct(wire, { ...same, storeId: 2, costPrice: null })).toEqual({
+      storeId: 2,
+      costPrice: null,
+    });
     const reordered = [...same.imageKeys].reverse();
     expect(changedProduct(wire, { ...same, imageKeys: reordered })).toEqual({
       imageKeys: reordered,
     });
     // Categories have no order.
     const two = MOCK_PRODUCTS[1]!;
-    const body = toProductBody(productFormSchema.parse(toFormValues(two)));
+    const body = toProductBody(productFormSchema.parse(toFormValues(two)), true);
     expect(changedProduct(two, { ...body, skillIds: [...body.skillIds].reverse() })).toBeNull();
   });
 
@@ -126,7 +143,7 @@ describe('admin products (fake api)', () => {
       client,
     );
   const newBody = (key: string) =>
-    toProductBody(productFormSchema.parse({ ...valid, images: [photo(key)] }));
+    toProductBody(productFormSchema.parse({ ...valid, images: [photo(key)] }), true);
 
   beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
   beforeEach(() => signIn('01300000100'));

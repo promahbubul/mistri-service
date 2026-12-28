@@ -6,6 +6,7 @@ import {
   PRODUCT_UNIT_LABELS,
   PRODUCT_UNITS,
   type AdminProduct,
+  type Store,
 } from '@/contracts';
 import { useId, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -16,8 +17,11 @@ import { FormError } from '@/components/form/form-error';
 import { describedBy, FormField } from '@/components/form/form-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { useStores } from '@/features/admin-stores/hooks';
+import { useMe } from '@/features/auth/hooks';
 import { Chip } from '@/features/bookings/components/chip';
 import { useSkills } from '@/features/worker-search/hooks';
 import { toApiError } from '@/lib/api-error';
@@ -36,8 +40,48 @@ import {
 
 import { ImagesField } from './images-field';
 
-/** A new product, or every field of one that exists. */
+/** A new product, or every field of one that exists. Waits for the stores to choose from. */
 export function ProductForm({ product, onClose }: { product?: AdminProduct; onClose: () => void }) {
+  const stores = useStores();
+  const me = useMe();
+  if (stores.isPending || me.isPending) {
+    return (
+      <div aria-busy className="h-96 animate-pulse rounded-xl bg-muted">
+        <span className="sr-only">দোকানের তালিকা আনা হচ্ছে…</span>
+      </div>
+    );
+  }
+  if (stores.isError) {
+    return (
+      <ErrorState
+        message={toApiError(stores.error).message}
+        onRetry={() => void stores.refetch()}
+        retrying={stores.isRefetching}
+      />
+    );
+  }
+  return (
+    <ProductFields
+      product={product}
+      onClose={onClose}
+      stores={stores.data}
+      isAdmin={me.data?.role === 'ADMIN'}
+    />
+  );
+}
+
+function ProductFields({
+  product,
+  onClose,
+  stores,
+  isAdmin,
+}: {
+  product?: AdminProduct;
+  onClose: () => void;
+  stores: readonly Store[];
+  /** Only an admin sees and sets the cost price. */
+  isAdmin: boolean;
+}) {
   const prefix = useId();
   // As it was when the form opened: the list may be read again meanwhile.
   const [saved] = useState(product);
@@ -49,7 +93,9 @@ export function ProductForm({ product, onClose }: { product?: AdminProduct; onCl
   const pending = create.isPending || update.isPending;
   const form = useForm<ProductFormValues, unknown, ProductFormData>({
     resolver: zodResolver(productFormSchema),
-    defaultValues: saved ? toFormValues(saved) : NEW_PRODUCT,
+    defaultValues: saved
+      ? toFormValues(saved)
+      : { ...NEW_PRODUCT, storeId: String(stores.find((store) => store.isOwn)?.id ?? '') },
     mode: 'onTouched',
   });
   const { control, register, formState } = form;
@@ -75,7 +121,7 @@ export function ProductForm({ product, onClose }: { product?: AdminProduct; onCl
 
   const submit = form.handleSubmit((data) => {
     setFormError(null);
-    const body = toProductBody(data);
+    const body = toProductBody(data, isAdmin);
     if (!saved) {
       create.mutate(body, options);
       return;
@@ -86,7 +132,7 @@ export function ProductForm({ product, onClose }: { product?: AdminProduct; onCl
   });
 
   const textField = (
-    name: 'nameBn' | 'price' | 'stock' | 'sortOrder',
+    name: 'nameBn' | 'price' | 'costPrice' | 'stock' | 'sortOrder',
     label: string,
     {
       hint,
@@ -110,6 +156,9 @@ export function ProductForm({ product, onClose }: { product?: AdminProduct; onCl
     );
   };
   const descriptionId = `${prefix}-description`;
+  const storeFieldId = `${prefix}-store`;
+  // Open stores, and the product's own store even when it is switched off.
+  const storeChoices = stores.filter((store) => store.isActive || store.id === saved?.store.id);
 
   return (
     <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
@@ -146,6 +195,30 @@ export function ProductForm({ product, onClose }: { product?: AdminProduct; onCl
           </div>
         )}
       />
+      <div className="grid items-start gap-4 sm:grid-cols-2">
+        <FormField id={storeFieldId} label="কোন দোকানের পণ্য" error={errors.storeId?.message}>
+          <Select
+            id={storeFieldId}
+            aria-invalid={Boolean(errors.storeId)}
+            aria-describedby={describedBy(storeFieldId, errors.storeId?.message)}
+            {...register('storeId')}
+          >
+            {storeChoices.map((store) => (
+              <option key={store.id} value={store.id}>
+                {store.nameBn}
+                {store.isActive ? '' : ' (বন্ধ)'}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+        {isAdmin
+          ? textField('costPrice', 'কেনা দাম, এক একক (টাকা, ইচ্ছা হলে)', {
+              inputMode: 'decimal',
+              placeholder: 'যেমন: ২৮',
+              hint: 'শুধু অ্যাডমিন দেখেন। লাভের হিসাবে লাগে।',
+            })
+          : null}
+      </div>
       <div className="grid items-start gap-4 sm:grid-cols-3">
         {textField('price', 'এক এককের দাম (টাকা)', {
           inputMode: 'decimal',

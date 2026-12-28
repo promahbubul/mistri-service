@@ -26,9 +26,16 @@ export const PROTECTED: { prefix: string; roles: Role[] | null }[] = [
   { prefix: '/commissions', roles: ['WORKER'] },
   { prefix: '/earnings', roles: ['WORKER'] },
   // Money, settings, reports, the audit log and the staff: the admin only (contracts/staff.ts).
-  ...['commissions', 'settlements', 'reports', 'sms', 'settings', 'audit-logs', 'staff'].map(
-    (section) => ({ prefix: `/admin/${section}`, roles: ['ADMIN'] as Role[] }),
-  ),
+  ...[
+    'commissions',
+    'settlements',
+    'reports',
+    'store-sales',
+    'sms',
+    'settings',
+    'audit-logs',
+    'staff',
+  ].map((section) => ({ prefix: `/admin/${section}`, roles: ['ADMIN'] as Role[] })),
   { prefix: '/admin', roles: ['ADMIN', 'MANAGER'] },
   { prefix: '/welcome', roles: null },
   { prefix: '/change-password', roles: null },

@@ -16,6 +16,8 @@ import {
   ShieldCheck,
   ShoppingBag,
   Star,
+  Store,
+  TrendingUp,
   Users,
   Wrench,
 } from 'lucide-react';
@@ -93,6 +95,8 @@ export function AdminNav() {
           ...waiting(stats?.shop?.pendingOrders),
         },
         { label: 'পণ্য', icon: Package, href: '/admin/products' },
+        { label: 'দোকান', icon: Store, href: '/admin/stores' },
+        { label: 'বিক্রি ও লাভ', icon: TrendingUp, href: '/admin/store-sales' },
       ],
     },
     {
