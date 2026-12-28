@@ -3,6 +3,7 @@ import {
   adminListStoresQuerySchema,
   catalogIdSchema,
   createStoreBodySchema,
+  storeSalesQuerySchema,
   updateStoreBodySchema,
 } from '../../contracts/index.ts';
 import { Router } from 'express';
@@ -20,6 +21,14 @@ export function adminStoreRoutes(controller: StoresController, authenticate: Aut
   const router = Router();
   const staff = [authenticate(), authorize(...STAFF_ROLES)];
   router.get('/stores', ...staff, validate({ query: adminListStoresQuerySchema }), controller.list);
+  // Before /stores/:id. Cost and profit: ADMIN only.
+  router.get(
+    '/stores/sales',
+    authenticate(),
+    authorize('ADMIN'),
+    validate({ query: storeSalesQuerySchema }),
+    controller.sales,
+  );
   router.post('/stores', ...staff, validate({ body: createStoreBodySchema }), controller.create);
   router.patch(
     '/stores/:id',

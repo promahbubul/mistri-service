@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { PrismaClient } from '../../db/index.ts';
 import { buildUploadKey } from '../../contracts/index.ts';
+import ExcelJS from 'exceljs';
 import type { Express } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -87,16 +88,17 @@ describe.skipIf(!testDatabaseUrl)('shop stores (integration)', () => {
     });
   });
 
+  // Orders go first (resetAuthTables): their lines point at products and stores.
   afterAll(async () => {
-    await cleanup();
     await resetAuthTables(prisma);
+    await cleanup();
     await prisma.skill.deleteMany({ where: { id: skillId } });
     await prisma.$disconnect();
   });
 
   beforeEach(async () => {
-    await cleanup();
     await resetAuthTables(prisma);
+    await cleanup();
     admin = await createUser('ADMIN');
     manager = await createUser('MANAGER');
     customer = await createUser('CUSTOMER');
@@ -258,6 +260,174 @@ describe.skipIf(!testDatabaseUrl)('shop stores (integration)', () => {
         .set('Authorization', manager.auth)
         .send(productBody({ imageKeys: [buildUploadKey('PRODUCT', manager.id, randomUUID())] }))
         .expect(201);
+    });
+  });
+
+  describe('sales and profit', () => {
+    let other: number;
+    let orderCount = 0;
+
+    async function product(
+      nameBn: string,
+      storeId: number,
+      price: number,
+      costPrice: number | null,
+    ) {
+      const row = await prisma.product.create({
+        data: {
+          nameBn: `${nameBn} ${TAG}`,
+          storeId,
+          price,
+          costPrice,
+          unit: 'PIECE',
+          stock: 10,
+          skills: { create: [{ skillId }] },
+          images: { create: [{ mediaKey: buildUploadKey('PRODUCT', admin.id, randomUUID()) }] },
+        },
+      });
+      return row;
+    }
+
+    type Line = { product: Awaited<ReturnType<typeof product>>; quantity: number };
+
+    /** An order straight in the database, its lines saved like orders.service does. */
+    async function order(
+      status: 'DELIVERED' | 'CANCELLED',
+      deliveredAt: Date | null,
+      lines: Line[],
+    ) {
+      orderCount += 1;
+      const subtotal = lines.reduce((sum, l) => sum + l.product.price * l.quantity, 0);
+      await prisma.order.create({
+        data: {
+          orderNo: `S${TAG.slice(0, 4)}-${String(orderCount).padStart(6, '0')}`,
+          buyerId: customer.id,
+          status,
+          deliveryMethod: 'HOME_DELIVERY',
+          address: 'পরীক্ষার ঠিকানা',
+          phone: '+8801700006999',
+          subtotal,
+          deliveryFee: 3_000,
+          total: subtotal + 3_000,
+          paymentMethod: 'CASH',
+          deliveredAt,
+          items: {
+            create: lines.map((l) => ({
+              productId: l.product.id,
+              storeId: l.product.storeId,
+              nameBn: l.product.nameBn,
+              unitPrice: l.product.price,
+              unitCost: l.product.costPrice,
+              quantity: l.quantity,
+              lineTotal: l.product.price * l.quantity,
+            })),
+          },
+        },
+      });
+    }
+
+    beforeEach(async () => {
+      other = (await prisma.store.create({ data: { nameBn: storeName('sales') } })).id;
+      const fan = await product('ফ্যান', ownId, 10_000, 8_000);
+      const pipe = await product('পাইপ', other, 7_000, 5_000);
+      const tape = await product('টেপ', other, 4_000, null);
+      // 2026-11-10 in Dhaka: counted.
+      await order('DELIVERED', new Date('2026-11-10T06:00:00.000Z'), [
+        { product: fan, quantity: 2 },
+        { product: pipe, quantity: 3 },
+        { product: tape, quantity: 1 },
+      ]);
+      // 2026-10-31 23:59 in Dhaka: the day before the range.
+      await order('DELIVERED', new Date('2026-10-31T17:59:00.000Z'), [
+        { product: fan, quantity: 5 },
+      ]);
+      // Never delivered: not a sale.
+      await order('CANCELLED', null, [{ product: pipe, quantity: 4 }]);
+    });
+
+    const sales = (query: string, auth = admin.auth) =>
+      request(app).get(`/api/v1/admin/stores/sales?${query}`).set('Authorization', auth);
+
+    it('sums delivered lines per store and product, without the delivery fee', async () => {
+      const res = await sales('from=2026-11-01&to=2026-11-30').expect(200);
+      expect(res.body.data.totals).toEqual({
+        quantity: 6,
+        revenue: 45_000,
+        cost: 31_000,
+        profit: 10_000,
+        unpricedQuantity: 1,
+        payable: 15_000,
+      });
+      expect(res.body.data.stores).toEqual([
+        expect.objectContaining({
+          store: { id: ownId, nameBn: expect.any(String), isOwn: true },
+          quantity: 2,
+          revenue: 20_000,
+          cost: 16_000,
+          profit: 4_000,
+          unpricedQuantity: 0,
+          payable: 0,
+        }),
+        expect.objectContaining({
+          store: { id: other, nameBn: storeName('sales'), isOwn: false },
+          quantity: 4,
+          revenue: 25_000,
+          cost: 15_000,
+          profit: 6_000,
+          unpricedQuantity: 1,
+          payable: 15_000,
+        }),
+      ]);
+      expect(
+        res.body.data.products.map((p: { nameBn: string; revenue: number }) => [
+          p.nameBn,
+          p.revenue,
+        ]),
+      ).toEqual([
+        [`পাইপ ${TAG}`, 21_000],
+        [`ফ্যান ${TAG}`, 20_000],
+        [`টেপ ${TAG}`, 4_000],
+      ]);
+    });
+
+    it('filters by store', async () => {
+      const res = await sales(`from=2026-11-01&to=2026-11-30&storeId=${other}`).expect(200);
+      expect(res.body.data.stores).toHaveLength(1);
+      expect(res.body.data.totals).toMatchObject({ revenue: 25_000, payable: 15_000 });
+    });
+
+    it('downloads the same figures as an Excel file', async () => {
+      const response = await request(app)
+        .get('/api/v1/admin/reports/store-sales?from=2026-11-01&to=2026-11-30')
+        .set('Authorization', admin.auth)
+        .buffer(true)
+        .parse((res, callback) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (chunk: Buffer) => chunks.push(chunk));
+          res.on('end', () => callback(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(Uint8Array.from(response.body as Buffer).buffer);
+      const rows: ExcelJS.CellValue[][] = [];
+      workbook.worksheets[0]?.eachRow((row) => {
+        rows.push((row.values as ExcelJS.CellValue[]).slice(1));
+      });
+      expect(rows.slice(1)).toEqual([
+        [storeName('sales'), `পাইপ ${TAG}`, 3, 210, 150, 60, 0],
+        [expect.any(String), `ফ্যান ${TAG}`, 2, 200, 160, 40, 0],
+        [storeName('sales'), `টেপ ${TAG}`, 1, 40, 0, 0, 1],
+      ]);
+    });
+
+    it('is for ADMIN only and checks the range', async () => {
+      await request(app)
+        .get('/api/v1/admin/stores/sales?from=2026-11-01&to=2026-11-30')
+        .expect(401);
+      await sales('from=2026-11-01&to=2026-11-30', manager.auth).expect(403);
+      await sales('from=2026-11-01&to=2026-11-30', customer.auth).expect(403);
+      const bad = await sales('from=2026-11-30&to=2026-11-01').expect(400);
+      expect(bad.body.error.details[0].path).toBe('query.to');
     });
   });
 });

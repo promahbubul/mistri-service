@@ -1,6 +1,7 @@
 import type {
   AdminListStoresQuery,
   CreateStoreData,
+  StoreSalesQuery,
   UpdateStoreData,
 } from '../../contracts/index.ts';
 import type { RequestHandler } from 'express';
@@ -39,7 +40,11 @@ export function createStoresController(service: StoresService) {
     res.status(204).end();
   };
 
-  return { list, create, update, remove };
+  const sales: RequestHandler = async (req, res) => {
+    res.json({ data: await service.sales(req.query as unknown as StoreSalesQuery) });
+  };
+
+  return { list, create, update, remove, sales };
 }
 
 export type StoresController = ReturnType<typeof createStoresController>;

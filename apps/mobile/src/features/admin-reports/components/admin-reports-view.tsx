@@ -4,6 +4,7 @@ import {
   ChartColumn,
   Download,
   HandCoins,
+  Store,
   Wrench,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -36,6 +37,10 @@ const REPORTS: Record<ReportType, { icon: LucideIcon; covers: string }> = {
   commissions: { icon: HandCoins, covers: 'এই সময়ে যেসব কমিশন হিসাবে উঠেছে' },
   workers: { icon: Wrench, covers: 'এই সময়ে যেসব মিস্ত্রী অনুমোদন পেয়েছেন' },
   earnings: { icon: ChartColumn, covers: 'এই সময়ে নিশ্চিত হওয়া কাজের হিসাব, প্রতি মাসে এক সারি' },
+  'store-sales': {
+    icon: Store,
+    covers: 'এই সময়ে ডেলিভারি হওয়া অর্ডারের পণ্য, প্রতি পণ্য ও দোকানে এক সারি',
+  },
 };
 
 /** The admin's "রিপোর্ট": choose a report and its dates, then save or share it as Excel. */
