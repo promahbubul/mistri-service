@@ -12,11 +12,18 @@
  *   create, the product is ours. `costPrice` is for ADMIN only: a MANAGER who sends it gets 403,
  *   and products reach a MANAGER without it.
  * - customers and workers never see the store or the cost price.
+ * - GET /admin/stores/sales is ADMIN only. It counts the lines of DELIVERED orders whose
+ *   `deliveredAt` falls in the Dhaka days `from`..`to` (`dhakaDayRangeToUtc()`), using each
+ *   line's saved store and cost price. The delivery fee is not part of any figure. A line with no
+ *   cost price counts in `quantity` and `revenue` and in `unpricedQuantity`, never in `cost` or
+ *   `profit`. `payable` (what we owe the store) is `cost` for other stores and 0 for our own.
  */
 import { z } from 'zod';
 
 import { catalogIdSchema } from './catalog';
-import { bdPhoneSchema, type ApiErrorCode } from './common';
+import { bdPhoneSchema, idSchema, poishaSchema, type ApiErrorCode } from './common';
+import { checkReportRange } from './reports';
+import { dhakaDateSchema } from './worker-dashboard';
 
 export const STORE_NAME_MAX_LENGTH = 100;
 export const STORE_OWNER_MAX_LENGTH = 100;
@@ -106,6 +113,64 @@ export const updateStoreBodySchema = z
   .meta({ id: 'UpdateStoreBody' });
 export type UpdateStoreBody = z.input<typeof updateStoreBodySchema>;
 export type UpdateStoreData = z.output<typeof updateStoreBodySchema>;
+
+// ── GET /admin/stores/sales ─────────────────────────────────────────────
+
+export const storeSalesQuerySchema = z
+  .object({
+    from: dhakaDateSchema,
+    to: dhakaDateSchema,
+    storeId: catalogIdSchema.optional().meta({ description: 'Only this store.' }),
+  })
+  .superRefine(checkReportRange)
+  .meta({ id: 'StoreSalesQuery' });
+export type StoreSalesQuery = z.output<typeof storeSalesQuerySchema>;
+
+/** Sums over order lines. Money in poisha. */
+export const salesFiguresSchema = z
+  .object({
+    quantity: z.number().int().nonnegative().meta({ description: 'Units sold.' }),
+    revenue: poishaSchema.meta({ description: 'Sum of line totals (no delivery fee).' }),
+    cost: poishaSchema.meta({ description: 'Cost of the lines that have a cost price.' }),
+    profit: z
+      .number()
+      .int()
+      .meta({ description: 'Revenue minus cost, lines with a cost price only. May be < 0.' }),
+    unpricedQuantity: z
+      .number()
+      .int()
+      .nonnegative()
+      .meta({ description: 'Units sold with no cost price: not in cost or profit.' }),
+  })
+  .meta({ id: 'SalesFigures' });
+export type SalesFigures = z.infer<typeof salesFiguresSchema>;
+
+export const storeSalesRowSchema = salesFiguresSchema
+  .extend({
+    store: storeRefSchema,
+    payable: poishaSchema.meta({ description: 'What we owe this store: 0 for our own.' }),
+  })
+  .meta({ id: 'StoreSalesRow' });
+export type StoreSalesRow = z.infer<typeof storeSalesRowSchema>;
+
+/** One product as sold from one store (a product moved to another store has two rows). */
+export const productSalesRowSchema = salesFiguresSchema
+  .extend({
+    productId: idSchema,
+    nameBn: z.string().meta({ description: 'The product name today.' }),
+    store: storeRefSchema,
+  })
+  .meta({ id: 'ProductSalesRow' });
+export type ProductSalesRow = z.infer<typeof productSalesRowSchema>;
+
+export const storeSalesSchema = z
+  .object({
+    totals: salesFiguresSchema.extend({ payable: poishaSchema }),
+    stores: z.array(storeSalesRowSchema).meta({ description: 'Ours first, then by revenue.' }),
+    products: z.array(productSalesRowSchema).meta({ description: 'Most revenue first.' }),
+  })
+  .meta({ id: 'StoreSales' });
+export type StoreSales = z.infer<typeof storeSalesSchema>;
 
 export const STORE_ERROR_MESSAGES = {
   STORE_NOT_FOUND: 'দোকানটি পাওয়া যায়নি',

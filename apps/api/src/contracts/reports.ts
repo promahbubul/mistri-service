@@ -21,7 +21,13 @@ import { EARNINGS_MAX_RANGE_DAYS, daysInRange, dhakaDateSchema } from './worker-
 export const REPORT_MAX_ROWS = 10_000;
 export const REPORT_MAX_RANGE_DAYS = EARNINGS_MAX_RANGE_DAYS;
 
-export const REPORT_TYPES = ['bookings', 'commissions', 'workers', 'earnings'] as const;
+export const REPORT_TYPES = [
+  'bookings',
+  'commissions',
+  'workers',
+  'earnings',
+  'store-sales',
+] as const;
 export type ReportType = (typeof REPORT_TYPES)[number];
 export const reportTypeSchema = z.enum(REPORT_TYPES).meta({ id: 'ReportType' });
 
@@ -38,6 +44,7 @@ export const REPORT_TYPE_LABELS: Record<ReportType, string> = {
   commissions: 'কমিশন',
   workers: 'মিস্ত্রী',
   earnings: 'মাসিক আয়',
+  'store-sales': 'দোকানের বিক্রি ও লাভ',
 };
 
 // ── Columns ─────────────────────────────────────────────────────────────
@@ -102,18 +109,28 @@ export const REPORT_COLUMNS: Record<ReportType, readonly ReportColumn[]> = {
     col('waived', 'মওকুফ', 'taka'),
     col('due', 'বকেয়া', 'taka'),
   ],
+  'store-sales': [
+    col('store', 'দোকান'),
+    col('product', 'পণ্য'),
+    col('quantity', 'বিক্রি (সংখ্যা)', 'number'),
+    col('revenue', 'বিক্রির টাকা', 'taka'),
+    col('cost', 'কেনা দাম', 'taka'),
+    col('profit', 'লাভ', 'taka'),
+    col('unpricedQuantity', 'কেনা দাম ছাড়া বিক্রি (সংখ্যা)', 'number'),
+  ],
 };
 
 /**
  * What each report covers in the date range: bookings by createdAt, commissions by createdAt,
  * workers by approvedAt (all approved workers when they joined in the range), earnings by the
- * booking's confirmedAt month.
+ * booking's confirmedAt month, store-sales by the order's deliveredAt (DELIVERED orders only).
  */
 export const REPORT_DATE_FIELDS: Record<ReportType, string> = {
   bookings: 'createdAt',
   commissions: 'createdAt',
   workers: 'approvedAt',
   earnings: 'confirmedAt',
+  'store-sales': 'deliveredAt',
 };
 
 /** Poisha → taka for an Excel number cell (display only; never use the result for sums). */
@@ -138,6 +155,22 @@ export function reportFileName(
 
 // ── GET /admin/reports/:type ────────────────────────────────────────────
 
+/** `to` is not before `from`, and the range is at most REPORT_MAX_RANGE_DAYS days. */
+export function checkReportRange(
+  query: { from: string; to: string },
+  ctx: { addIssue: (issue: { code: 'custom'; path: string[]; message: string }) => void },
+): void {
+  if (query.from > query.to) {
+    ctx.addIssue({ code: 'custom', path: ['to'], message: 'শেষের তারিখ শুরুর পরে হতে হবে' });
+  } else if (daysInRange(query.from, query.to) > REPORT_MAX_RANGE_DAYS) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['to'],
+      message: `সর্বোচ্চ ${REPORT_MAX_RANGE_DAYS} দিনের রিপোর্ট একবারে নেওয়া যায়`,
+    });
+  }
+}
+
 export const reportParamsSchema = z.object({ type: reportTypeSchema });
 
 export const reportQuerySchema = z
@@ -146,17 +179,7 @@ export const reportQuerySchema = z
     to: dhakaDateSchema,
     format: z.enum(REPORT_FORMATS).default('xlsx'),
   })
-  .superRefine((query, ctx) => {
-    if (query.from > query.to) {
-      ctx.addIssue({ code: 'custom', path: ['to'], message: 'শেষের তারিখ শুরুর পরে হতে হবে' });
-    } else if (daysInRange(query.from, query.to) > REPORT_MAX_RANGE_DAYS) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['to'],
-        message: `সর্বোচ্চ ${REPORT_MAX_RANGE_DAYS} দিনের রিপোর্ট একবারে নেওয়া যায়`,
-      });
-    }
-  })
+  .superRefine(checkReportRange)
   .meta({ id: 'ReportQuery' });
 export type ReportQuery = z.output<typeof reportQuerySchema>;
 

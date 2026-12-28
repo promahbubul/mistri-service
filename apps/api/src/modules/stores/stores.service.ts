@@ -4,11 +4,15 @@ import {
   type AdminListStoresQuery,
   type CreateStoreData,
   type Store,
+  type StoreSales,
+  type StoreSalesQuery,
   type UpdateStoreData,
 } from '../../contracts/index.ts';
 
 import { AppError } from '../../shared/app-error.ts';
 import type { RequestMeta } from '../../shared/request-meta.ts';
+
+import { loadStoreSales } from './store-sales.ts';
 
 export interface StoresServiceDeps {
   prisma: PrismaClient;
@@ -66,6 +70,11 @@ export function createStoresService({ prisma }: StoresServiceDeps) {
         include: storeInclude,
       });
       return rows.map(toStore);
+    },
+
+    /** GET /admin/stores/sales: sales and profit per store and product (ADMIN). */
+    sales(query: StoreSalesQuery): Promise<StoreSales> {
+      return loadStoreSales(prisma, query);
     },
 
     /** POST /admin/stores */

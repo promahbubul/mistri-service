@@ -17,6 +17,7 @@ import {
 
 import type { ReportRow, ReportSheet } from '../../lib/xlsx.ts';
 import { AppError } from '../../shared/app-error.ts';
+import { loadStoreSales } from '../stores/store-sales.ts';
 
 export interface ReportsServiceDeps {
   prisma: PrismaClient;
@@ -192,6 +193,20 @@ export function createReportsService({ prisma }: ReportsServiceDeps) {
     });
   }
 
+  /** One row per product and store, most revenue first; the delivery fee is left out. */
+  async function storeSalesRows(query: ReportQuery): Promise<ReportRow[]> {
+    const sales = await loadStoreSales(prisma, { from: query.from, to: query.to });
+    return sales.products.map((row) => ({
+      store: row.store.nameBn,
+      product: row.nameBn,
+      quantity: row.quantity,
+      revenue: row.revenue,
+      cost: row.cost,
+      profit: row.profit,
+      unpricedQuantity: row.unpricedQuantity,
+    }));
+  }
+
   return {
     /** GET /admin/reports/:type: the rows and file name; `from`/`to` are whole Dhaka days. */
     async build(type: ReportType, query: ReportQuery): Promise<Report> {
@@ -203,7 +218,9 @@ export function createReportsService({ prisma }: ReportsServiceDeps) {
             ? await commissionRows(range)
             : type === 'workers'
               ? await workerRows(range)
-              : await earningRows(range, query);
+              : type === 'earnings'
+                ? await earningRows(range, query)
+                : await storeSalesRows(query);
       return {
         fileName: reportFileName(type, query.from, query.to, query.format),
         sheetName: REPORT_TYPE_LABELS[type],
