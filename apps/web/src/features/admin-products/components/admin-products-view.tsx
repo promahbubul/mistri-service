@@ -15,6 +15,7 @@ import { FormDialog } from '@/components/ui/dialog';
 import { ProductImage } from '@/features/shop/components/product-image';
 import { SEARCH_MAX_LENGTH } from '@/features/shop/filters';
 import { priceText } from '@/features/shop/format';
+import { useStores } from '@/features/admin-stores/hooks';
 import { useSkills } from '@/features/worker-search/hooks';
 import { toApiError } from '@/lib/api-error';
 import { usePageSize, usePager } from '@/lib/pagination';
@@ -32,6 +33,7 @@ const NO_FILTER: AdminProductFilter = {
   skill: undefined,
   isActive: undefined,
   inStock: undefined,
+  storeId: undefined,
 };
 
 const ACTIVE_CHOICES = [
@@ -49,6 +51,7 @@ export function AdminProductsView() {
   const [typed, setTyped] = useState('');
   const [adding, setAdding] = useState(false);
   const skills = useSkills();
+  const stores = useStores();
   const [pageSize, setPageSize] = usePageSize();
   const list = useAdminProducts(filter, pageSize);
   const pager = usePager(list, [filter, pageSize]);
@@ -108,6 +111,14 @@ export function AdminProductsView() {
               value={filter.skill}
               options={skills.data.map((skill) => [skill.id, skill.nameBn] as const)}
               onChange={(skill) => change({ skill })}
+            />
+          ) : null}
+          {stores.data ? (
+            <FilterSelect
+              label="দোকান"
+              value={filter.storeId}
+              options={stores.data.map((store) => [store.id, store.nameBn] as const)}
+              onChange={(storeId) => change({ storeId })}
             />
           ) : null}
         </FilterBar>
@@ -175,6 +186,7 @@ function ProductRow({ product }: { product: AdminProduct }) {
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h2 className="font-semibold break-words">{product.nameBn}</h2>
         <p className="font-medium text-primary">{priceText(product)}</p>
+        <p className="text-sm">{product.store.nameBn}</p>
         <p className="text-sm text-muted-foreground">
           {product.skills.map((skill) => skill.nameBn).join(', ')}
         </p>

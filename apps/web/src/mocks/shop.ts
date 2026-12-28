@@ -58,8 +58,16 @@ const picture = (name: string, index: number) =>
 const ADMIN_ID = '0193b3c4-0000-7000-8000-000000000100';
 const ADDED_AT = '2026-12-01T04:00:00.000Z';
 
-/** Every fake product comes from our own shop. */
+/** Our own shop, and one other shop that the plumbing and paint products come from. */
 export const MOCK_OWN_STORE: AdminProduct['store'] = { id: 1, nameBn: 'নিজের দোকান', isOwn: true };
+export const MOCK_OTHER_STORE: AdminProduct['store'] = {
+  id: 2,
+  nameBn: 'রহিম হার্ডওয়্যার',
+  isOwn: false,
+};
+const FROM_OTHER_STORE = new Set([6, 7, 8, 14, 15]);
+/** The electric tape has no cost price, like a product added before cost prices existed. */
+const NO_COST_PRICE = 5;
 
 /** The products as they start. The handlers keep their own copy, which the admin can change. */
 export const MOCK_PRODUCTS: readonly AdminProduct[] = SEEDS.map(
@@ -68,6 +76,7 @@ export const MOCK_PRODUCTS: readonly AdminProduct[] = SEEDS.map(
     nameBn,
     description: description ?? null,
     price: taka * 100,
+    costPrice: index === NO_COST_PRICE ? null : taka * 80,
     unit,
     stock,
     images: Array.from({ length: pictures }, (_, n) => ({
@@ -79,7 +88,7 @@ export const MOCK_PRODUCTS: readonly AdminProduct[] = SEEDS.map(
       url: picture(nameBn, n),
     })),
     skills: MOCK_SKILLS.filter((skill) => skillIds.includes(skill.id)),
-    store: MOCK_OWN_STORE,
+    store: FROM_OTHER_STORE.has(index) ? MOCK_OTHER_STORE : MOCK_OWN_STORE,
     isActive: true,
     sortOrder: (index + 1) * 10,
     createdAt: ADDED_AT,

@@ -16,6 +16,7 @@ export interface AdminProductFilter {
   skill: number | undefined;
   isActive: boolean | undefined;
   inStock: boolean | undefined;
+  storeId: number | undefined;
 }
 
 /** There is no GET for one product, so the list is where products are read and changed. */

@@ -43,6 +43,11 @@ export const productColumns = [
       <span className="font-medium whitespace-nowrap text-primary">{priceText(row.original)}</span>
     ),
   }),
+  column.accessor((product) => product.store.nameBn, {
+    id: 'store',
+    header: 'দোকান',
+    cell: ({ getValue }) => <span className="text-muted-foreground">{getValue()}</span>,
+  }),
   column.accessor((product) => product.skills.map((skill) => skill.nameBn).join(', '), {
     id: 'skills',
     header: 'বিভাগ',

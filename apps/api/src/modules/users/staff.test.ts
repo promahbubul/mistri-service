@@ -27,6 +27,8 @@ describe('canOpenAdminSection', () => {
     expect(canOpenAdminSection('MANAGER', 'workers')).toBe(true);
     expect(canOpenAdminSection('MANAGER', 'settings')).toBe(false);
     expect(canOpenAdminSection('MANAGER', 'staff')).toBe(false);
+    expect(canOpenAdminSection('MANAGER', 'stores')).toBe(true);
+    expect(canOpenAdminSection('MANAGER', 'store-sales')).toBe(false);
     expect(canOpenAdminSection('ADMIN', 'staff')).toBe(true);
     expect(canOpenAdminSection('CUSTOMER', 'dashboard')).toBe(false);
   });

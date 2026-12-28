@@ -117,6 +117,7 @@ import { adminMoneyRoute } from './admin-money';
 import { adminOrderRoute } from './admin-orders';
 import { adminProductRoute } from './admin-products';
 import { adminReportRoute } from './admin-reports';
+import { adminStoreRoute, resetMockStores, storeSalesRoute } from './admin-stores';
 import { adminStats } from './admin-stats';
 import { adminWorkerRoute } from './admin-workers';
 import { adminBookingRoute } from './admin-bookings';
@@ -401,6 +402,7 @@ resetMockDb();
 export function resetMockDb(): void {
   resetMockCatalog();
   resetMockShopSettings();
+  resetMockStores();
   db.users = seedUsers();
   db.signedInUserId = null;
   db.bookings = seedBookingsFor(db.users);
@@ -792,10 +794,42 @@ async function adminProductsRequest(request: Request, id = '') {
     body,
     Object.fromEntries(new URL(request.url).searchParams),
     account.user.id,
+    account.user.role,
     db.products,
     db.orders.some((order) => order.items.some((item) => item.productId === id)),
   );
   if (result.status === 204) return new HttpResponse(null, { status: 204 });
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** The stores the shop's products come from; `id` is what follows /admin/stores. */
+async function adminStoresRequest(request: Request, id = '') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body: unknown = request.method === 'GET' ? {} : await request.json().catch(() => ({}));
+  const result = adminStoreRoute(
+    request.method,
+    id,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    db.products,
+    db.orders,
+  );
+  if (result.status === 204) return new HttpResponse(null, { status: 204 });
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** Sales and profit per store: the admin only. */
+function storeSalesRequest(request: Request) {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (account.user.role !== 'ADMIN') return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const result = storeSalesRoute(
+    Object.fromEntries(new URL(request.url).searchParams),
+    db.products,
+    db.orders,
+  );
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
@@ -1713,6 +1747,15 @@ export function createHandlers(baseUrl: string) {
     ),
     http.delete(url('/admin/products/:id'), ({ request, params }) =>
       adminProductsRequest(request, String(params.id)),
+    ),
+    http.get(url('/admin/stores/sales'), ({ request }) => storeSalesRequest(request)),
+    http.get(url('/admin/stores'), ({ request }) => adminStoresRequest(request)),
+    http.post(url('/admin/stores'), ({ request }) => adminStoresRequest(request)),
+    http.patch(url('/admin/stores/:id'), ({ request, params }) =>
+      adminStoresRequest(request, String(params.id)),
+    ),
+    http.delete(url('/admin/stores/:id'), ({ request, params }) =>
+      adminStoresRequest(request, String(params.id)),
     ),
     ...(['skills', 'areas'] as const).flatMap((kind) => [
       http.get(url(`/admin/${kind}`), ({ request }) => adminCatalogRequest(request, kind)),
