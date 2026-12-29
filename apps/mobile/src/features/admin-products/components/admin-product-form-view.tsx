@@ -5,6 +5,7 @@ import {
   PRODUCT_UNITS,
   PRODUCT_UNIT_LABELS,
   type AdminProduct,
+  type Store,
 } from '@/contracts';
 import { router } from 'expo-router';
 import { Package } from 'lucide-react-native';
@@ -24,9 +25,11 @@ import { ErrorState } from '@/components/ui/error-state';
 import { SwitchRow } from '@/components/ui/filter-controls';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
+import { useStores } from '@/features/admin-stores/hooks';
 import { PhotoListField } from '@/features/bookings/components/photo-list-field';
 import { useSkills } from '@/features/worker-search/hooks';
 import { toApiError } from '@/lib/api-error';
+import { useSession } from '@/lib/session';
 import { colors, spacing } from '@/theme';
 
 import { useCachedAdminProduct, useCreateProduct, useUpdateProduct } from '../hooks';
@@ -61,21 +64,60 @@ export function AdminProductFormView({ id }: { id: string }) {
       </Screen>
     );
   }
-  return <ProductForm saved={saved} />;
+  return <ProductFormLoader saved={saved} />;
 }
 
-function ProductForm({ saved }: { saved: AdminProduct | undefined }) {
+/** The store list comes first: a new product starts in our own store. */
+function ProductFormLoader({ saved }: { saved: AdminProduct | undefined }) {
+  const stores = useStores();
+  const isAdmin = useSession().role === 'ADMIN';
+  if (stores.isPending) {
+    return (
+      <Screen scroll={false}>
+        <AppBar fallback={BACK} />
+        <ActivityIndicator color={colors.primary} accessibilityLabel="দোকান আনা হচ্ছে" />
+      </Screen>
+    );
+  }
+  if (!stores.data) {
+    return (
+      <Screen scroll={false}>
+        <AppBar fallback={BACK} />
+        <ErrorState
+          message={toApiError(stores.error).message}
+          onRetry={() => void stores.refetch()}
+          retrying={stores.isRefetching}
+        />
+      </Screen>
+    );
+  }
+  return <ProductForm saved={saved} stores={stores.data} isAdmin={isAdmin} />;
+}
+
+function ProductForm({
+  saved,
+  stores,
+  isAdmin,
+}: {
+  saved: AdminProduct | undefined;
+  stores: readonly Store[];
+  isAdmin: boolean;
+}) {
   const create = useCreateProduct();
   const update = useUpdateProduct();
   const skills = useSkills();
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<ProductFormValues, unknown, ProductFormData>({
     resolver: zodResolver(productFormSchema),
-    defaultValues: saved ? toFormValues(saved) : NEW_PRODUCT,
+    defaultValues: saved
+      ? toFormValues(saved)
+      : { ...NEW_PRODUCT, storeId: String(stores.find((store) => store.isOwn)?.id ?? '') },
     mode: 'onTouched',
   });
   const { control, formState } = form;
   const pending = create.isPending || update.isPending;
+  // Open stores, and the product's own store even if it was switched off since.
+  const choices = stores.filter((store) => store.isActive || store.id === saved?.store.id);
 
   const leave = () => {
     if (router.canGoBack()) router.back();
@@ -97,7 +139,7 @@ function ProductForm({ saved }: { saved: AdminProduct | undefined }) {
   };
   const submit = form.handleSubmit((data) => {
     setFormError(null);
-    const body = toProductBody(data);
+    const body = toProductBody(data, isAdmin);
     if (!saved) {
       create.mutate(body, options);
       return;
@@ -130,6 +172,35 @@ function ProductForm({ saved }: { saved: AdminProduct | undefined }) {
         <Card>
           <Controller
             control={control}
+            name="storeId"
+            render={({ field, fieldState }) => (
+              <View style={styles.field}>
+                <Text variant="label">কোন দোকানের পণ্য</Text>
+                <View style={styles.wrap}>
+                  {choices.map((store) => (
+                    <Chip
+                      key={store.id}
+                      label={store.nameBn}
+                      selected={field.value === String(store.id)}
+                      onPress={() => field.onChange(String(store.id))}
+                    />
+                  ))}
+                </View>
+                <Text variant="caption" color="textMuted">
+                  ক্রেতারা দোকানের নাম দেখবেন না।
+                </Text>
+                {fieldState.error?.message ? (
+                  <Text variant="caption" color="danger">
+                    {fieldState.error.message}
+                  </Text>
+                ) : null}
+              </View>
+            )}
+          />
+        </Card>
+        <Card>
+          <Controller
+            control={control}
             name="unit"
             render={({ field }) => (
               <View style={styles.field}>
@@ -154,6 +225,16 @@ function ProductForm({ saved }: { saved: AdminProduct | undefined }) {
             placeholder="যেমন: ৩৫"
             keyboardType="decimal-pad"
           />
+          {isAdmin ? (
+            <FormTextField
+              control={control}
+              name="costPrice"
+              label="এক এককের কেনা দাম (টাকা, ইচ্ছা হলে)"
+              placeholder="যেমন: ২৮"
+              hint="লাভের হিসাবে লাগে। শুধু অ্যাডমিন দেখেন।"
+              keyboardType="decimal-pad"
+            />
+          ) : null}
           <FormTextField
             control={control}
             name="stock"

@@ -12,6 +12,7 @@ import { z } from 'zod';
 
 import type { FormPhoto } from '@/features/bookings/schemas';
 import { hundredths, typed, UP_TO_2_DECIMALS } from '@/features/admin-settings/schemas';
+import { toAsciiDigits } from '@/lib/search';
 
 const api = createProductBodySchema.shape;
 
@@ -30,6 +31,29 @@ export const productFormSchema = z.object({
   price: typed(UP_TO_2_DECIMALS, 'দাম সংখ্যায় লিখুন, যেমন ৩৫ বা ৩৫.৫০')
     .transform(hundredths)
     .pipe(api.price),
+  /** Blank: no cost price (only an admin sees this field). */
+  costPrice: z
+    .string()
+    .transform((value) => toAsciiDigits(value).replaceAll(',', '').trim())
+    .pipe(
+      z.union([
+        z.literal('').transform(() => null),
+        z
+          .string()
+          .regex(UP_TO_2_DECIMALS, 'কেনা দাম সংখ্যায় লিখুন, যেমন ২৮ বা ২৮.৫০')
+          .transform(hundredths)
+          .pipe(api.costPrice.unwrap().unwrap()),
+      ]),
+    ),
+  storeId: z
+    .string()
+    .min(1, 'দোকান বাছুন')
+    .transform((value, ctx) => {
+      const parsed = api.storeId.unwrap().safeParse(value);
+      if (parsed.success) return parsed.data;
+      ctx.addIssue({ code: 'custom', message: 'দোকান বাছুন' });
+      return z.NEVER;
+    }),
   unit: api.unit,
   stock: wholeNumber(PRODUCT_MAX_STOCK, 'স্টক'),
   sortOrder: wholeNumber(SORT_ORDER_MAX, 'ক্রম'),
@@ -46,10 +70,13 @@ export const productFormSchema = z.object({
 export type ProductFormValues = z.input<typeof productFormSchema>;
 export type ProductFormData = z.output<typeof productFormSchema>;
 
+/** A new product; `storeId` is filled with our own store when the form opens. */
 export const NEW_PRODUCT: ProductFormValues = {
   nameBn: '',
   description: '',
   price: '',
+  costPrice: '',
+  storeId: '',
   unit: 'PIECE',
   stock: '',
   sortOrder: '0',
@@ -62,6 +89,8 @@ export const toFormValues = (product: AdminProduct): ProductFormValues => ({
   nameBn: product.nameBn,
   description: product.description ?? '',
   price: String(product.price / 100),
+  costPrice: product.costPrice == null ? '' : String(product.costPrice / 100),
+  storeId: String(product.store.id),
   unit: product.unit,
   stock: String(product.stock),
   sortOrder: String(product.sortOrder),
@@ -70,8 +99,13 @@ export const toFormValues = (product: AdminProduct): ProductFormValues => ({
   images: product.images.map(({ key, url }) => ({ key, uri: url })),
 });
 
-export const toProductBody = ({ images, ...fields }: ProductFormData): CreateProductData => ({
+/** `withCost`: only an admin sends a cost price (the api refuses one from a manager). */
+export const toProductBody = (
+  { images, costPrice, ...fields }: ProductFormData,
+  withCost: boolean,
+): CreateProductData => ({
   ...fields,
+  ...(withCost && { costPrice }),
   imageKeys: images.map((image) => image.key),
 });
 
@@ -87,6 +121,8 @@ export function changedProduct(
     nameBn: saved.nameBn,
     description: saved.description,
     price: saved.price,
+    ...(next.costPrice !== undefined && { costPrice: saved.costPrice ?? null }),
+    storeId: saved.store.id,
     unit: saved.unit,
     stock: saved.stock,
     sortOrder: saved.sortOrder,

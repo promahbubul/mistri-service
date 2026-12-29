@@ -8,6 +8,7 @@ import { AdminFilterSheet, AdminList, AdminRow } from '@/components/admin-list';
 import { Button } from '@/components/ui/button';
 import { OptionRow, SheetSection } from '@/components/ui/filter-controls';
 import { Text } from '@/components/ui/text';
+import { useStores } from '@/features/admin-stores/hooks';
 import { ProductImage } from '@/features/shop/components/product-image';
 import { SEARCH_MAX_LENGTH } from '@/features/shop/filters';
 import { priceText, stockText } from '@/features/shop/format';
@@ -32,6 +33,7 @@ const NO_FILTER: AdminProductFilter = {
   skill: undefined,
   isActive: undefined,
   inStock: undefined,
+  storeId: undefined,
 };
 
 /** The shop's products for the admin, switched-off ones included. */
@@ -40,11 +42,13 @@ export function AdminProductListView() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const list = useAdminProducts(filter);
   const skills = useSkills();
+  const stores = useStores();
   const change = (next: Partial<AdminProductFilter>) =>
     setFilter((current) => ({ ...current, ...next }));
-  const filterCount = [filter.skill, filter.isActive, filter.inStock].filter(
+  const filterCount = [filter.skill, filter.isActive, filter.inStock, filter.storeId].filter(
     (value) => value !== undefined,
   ).length;
+  const storeName = stores.data?.find((store) => store.id === filter.storeId)?.nameBn;
   const skillName = skills.data?.find((skill) => skill.id === filter.skill)?.nameBn;
   const label = (choices: typeof ACTIVE_CHOICES | typeof STOCK_CHOICES, value?: boolean) =>
     choices.find(([choice]) => choice === value)?.[1];
@@ -69,6 +73,7 @@ export function AdminProductListView() {
               label(ACTIVE_CHOICES, filter.isActive),
               label(STOCK_CHOICES, filter.inStock),
               skillName,
+              storeName,
             ]
               .filter(Boolean)
               .join(' · ')
@@ -85,7 +90,14 @@ export function AdminProductListView() {
         <AdminFilterSheet
           visible={sheetOpen}
           onClose={() => setSheetOpen(false)}
-          onReset={() => change({ skill: undefined, isActive: undefined, inStock: undefined })}
+          onReset={() =>
+            change({
+              skill: undefined,
+              isActive: undefined,
+              inStock: undefined,
+              storeId: undefined,
+            })
+          }
           active={filterCount > 0}
         >
           <SheetSection title="শপে">
@@ -118,6 +130,23 @@ export function AdminProductListView() {
               />
             ))}
           </SheetSection>
+          {stores.data && stores.data.length > 1 ? (
+            <SheetSection title="দোকান">
+              <OptionRow
+                label="সব"
+                selected={filter.storeId === undefined}
+                onPress={() => change({ storeId: undefined })}
+              />
+              {stores.data.map((store) => (
+                <OptionRow
+                  key={store.id}
+                  label={store.nameBn}
+                  selected={filter.storeId === store.id}
+                  onPress={() => change({ storeId: store.id })}
+                />
+              ))}
+            </SheetSection>
+          ) : null}
           {skills.data ? (
             <SheetSection title="বিভাগ">
               <OptionRow
@@ -168,6 +197,9 @@ function ProductRow({ product }: { product: AdminProduct }) {
           </Text>
           <Text variant="caption" color={product.stock === 0 ? 'danger' : 'textMuted'}>
             {stockText(product)}
+          </Text>
+          <Text variant="caption" color="textMuted" numberOfLines={1}>
+            {product.store.nameBn}
           </Text>
         </View>
         <View style={styles.toggle}>

@@ -97,6 +97,7 @@ function RootNavigator() {
         <Stack.Screen name="admin-products" />
         <Stack.Screen name="admin-product" />
         <Stack.Screen name="admin-catalog" />
+        <Stack.Screen name="admin-stores" />
       </Stack.Protected>
       {/* Money, settings, reports and the audit log: the admin only, not the manager (decision 0010). */}
       <Stack.Protected guard={role === 'ADMIN' && !mustChangePassword}>
@@ -107,6 +108,7 @@ function RootNavigator() {
         <Stack.Screen name="admin-sms" />
         <Stack.Screen name="admin-staff" />
         <Stack.Screen name="admin-reports" />
+        <Stack.Screen name="admin-store-sales" />
       </Stack.Protected>
       {/* One booking: the customer's own, a job given to the worker, or any for the admin. */}
       <Stack.Protected guard={role !== null && !mustChangePassword}>

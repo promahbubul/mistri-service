@@ -13,6 +13,8 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
+  Store,
+  TrendingUp,
   Users,
 } from 'lucide-react-native';
 
@@ -75,6 +77,20 @@ export default function AdminMoreScreen() {
           icon={<Package size={20} color={colors.primary} />}
           onPress={() => router.push('/admin-products')}
         />
+        <ListItem
+          title="দোকান"
+          subtitle="পণ্য কোন দোকানের, নিজের আর অন্যদের"
+          icon={<Store size={20} color={colors.primary} />}
+          onPress={() => router.push('/admin-stores')}
+        />
+        {canOpenAdminSection(role, 'store-sales') ? (
+          <ListItem
+            title="বিক্রি ও লাভ"
+            subtitle="দোকান আর পণ্য অনুযায়ী বিক্রি, লাভ, পাওনা"
+            icon={<TrendingUp size={20} color={colors.primary} />}
+            onPress={() => router.push('/admin-store-sales')}
+          />
+        ) : null}
       </Card>
       <Card>
         <ListItem
