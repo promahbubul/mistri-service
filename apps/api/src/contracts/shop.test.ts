@@ -18,6 +18,7 @@ import {
   SHOP_ERROR_MESSAGES,
   UPLOAD_RULES,
   adminOrderDetailSchema,
+  adminOrderSchema,
   adminStatsSchema,
   availableOrderActions,
   buildNotification,
@@ -464,9 +465,11 @@ describe('responses', () => {
 
   it('parse an order and the admin detail', () => {
     expect(orderSchema.parse(order)).toEqual(order);
+    const store = { id: 1, nameBn: 'নিজের দোকান', isOwn: true };
     expect(
       adminOrderDetailSchema.safeParse({
         ...order,
+        items: order.items.map((item) => ({ ...item, store })),
         buyer: { id: ID2, name: 'রহিম', phone: '+8801712345678', role: 'WORKER' },
         proofUrl: null,
         paymentVerifiedBy: null,
@@ -476,6 +479,23 @@ describe('responses', () => {
         ],
       }).success,
     ).toBe(true);
+  });
+
+  it('gives staff the store of each order line', () => {
+    const admin = {
+      ...order,
+      buyer: { id: ID2, name: 'রহিম', phone: '+8801712345678', role: 'WORKER' },
+      proofUrl: null,
+      paymentVerifiedBy: null,
+      paymentVerifiedAt: null,
+    };
+    expect(adminOrderSchema.safeParse(admin).success).toBe(false);
+    const store = { id: 2, nameBn: 'রহিম হার্ডওয়্যার', isOwn: false };
+    const parsed = adminOrderSchema.parse({
+      ...admin,
+      items: order.items.map((item) => ({ ...item, store })),
+    });
+    expect(parsed.items[0]?.store).toEqual(store);
   });
 
   it('a product never shows admin fields to the public', () => {

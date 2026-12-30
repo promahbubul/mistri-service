@@ -172,6 +172,8 @@ describe.skipIf(!testDatabaseUrl)('shop orders (integration)', () => {
         { nameBn: `তার ${TAG}`, unitPrice: 12_050, quantity: 2, lineTotal: 24_100 },
       );
       expect(order.items[0].imageUrl).toContain('demo-cloud');
+      // Customers never see the store.
+      expect(order.items[0]).not.toHaveProperty('store');
       // Each line keeps the product's store and cost price as they were when ordered.
       const lines = await prisma.orderItem.findMany({ where: { orderId: order.id } });
       expect(lines.every((l) => l.storeId === wire.storeId && l.unitCost === 9_000)).toBe(true);

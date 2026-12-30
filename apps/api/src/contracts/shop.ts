@@ -675,8 +675,15 @@ export const orderDetailSchema = orderSchema
   .meta({ id: 'OrderDetail' });
 export type OrderDetail = z.infer<typeof orderDetailSchema>;
 
+/** An order line as staff see it: also the store it was sold from (customers never see it). */
+export const adminOrderItemSchema = orderItemSchema
+  .extend({ store: storeRefSchema.meta({ description: 'Copied at order time.' }) })
+  .meta({ id: 'AdminOrderItem' });
+export type AdminOrderItem = z.infer<typeof adminOrderItemSchema>;
+
 export const adminOrderSchema = orderSchema
   .extend({
+    items: z.array(adminOrderItemSchema),
     buyer: z.object({
       id: idSchema,
       name: z.string().nullable(),

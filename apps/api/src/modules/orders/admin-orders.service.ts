@@ -39,6 +39,13 @@ export interface AdminOrdersServiceDeps {
 
 const adminOrderInclude = {
   ...orderInclude,
+  items: {
+    ...orderInclude.items,
+    include: {
+      ...orderInclude.items.include,
+      store: { select: { id: true, nameBn: true, isOwn: true } },
+    },
+  },
   buyer: { select: { id: true, name: true, phone: true, role: true } },
   paymentVerifiedBy: { select: { id: true, name: true } },
 } as const satisfies Prisma.OrderInclude;
@@ -63,8 +70,11 @@ export function createAdminOrdersService({
   now = () => new Date(),
 }: AdminOrdersServiceDeps) {
   function toAdminOrder(row: AdminOrderRow): AdminOrder {
+    // toOrder keeps the lines in the same order as the rows.
+    const order = toOrder(row, 'ADMIN', storage);
     return {
-      ...toOrder(row, 'ADMIN', storage),
+      ...order,
+      items: order.items.map((item, index) => ({ ...item, store: row.items[index]!.store })),
       buyer: row.buyer,
       proofUrl: row.proofKey ? storage.tryPrivateUrl(row.proofKey, 'PAYMENT_PROOF') : null,
       paymentVerifiedBy: row.paymentVerifiedBy,

@@ -164,6 +164,10 @@ describe('admin orders (fake api)', () => {
       client,
     );
     expect(data.history.map((h) => h.note)).toContain('সন্ধ্যা ৭টার মধ্যে আসুন');
+    // The buyer never sees the store; staff do.
+    const raw = await client.get(`/orders/${order.id}`);
+    expect(raw.data.data.items[0]).not.toHaveProperty('store');
+    expect(done.items[0]?.store.nameBn).toBeTruthy();
   });
 
   it('confirms a wallet order only after the money is checked, and only with stock', async () => {

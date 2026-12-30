@@ -148,6 +148,12 @@ describe.skipIf(!testDatabaseUrl)('admin shop orders (integration)', () => {
     });
     expect(confirmed.body.data.confirmedAt).not.toBeNull();
     expect(await stockNow()).toBe(7);
+    // Staff see the store each line was sold from.
+    expect(confirmed.body.data.items[0].store).toEqual({
+      id: await ownStoreId(prisma),
+      nameBn: 'নিজের দোকান',
+      isOwn: true,
+    });
 
     expect((await act(order.id, 'dispatch')).body.error.code).toBe('ORDER_STATUS_CONFLICT');
     expect((await act(order.id, 'ready')).body.data.status).toBe('READY_FOR_PICKUP');
