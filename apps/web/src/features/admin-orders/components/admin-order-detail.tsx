@@ -16,6 +16,7 @@ import { EmptyState } from '@/components/feedback/empty-state';
 import { ErrorState } from '@/components/feedback/error-state';
 import { DetailColumns } from '@/components/layout/detail-sheet';
 import { Button } from '@/components/ui/button';
+import { StoreName } from '@/features/admin-stores/components/store-parts';
 import { Person } from '@/features/bookings/components/booking-parts';
 import { DetailRow } from '@/features/bookings/components/detail-row';
 import { OrderHistory, OrderItems, Section } from '@/features/shop/components/order-parts';
@@ -26,6 +27,7 @@ import { formatDateTime } from '@/lib/format';
 
 import { adminOrderHint } from '../actions';
 import { useAdminOrder } from '../hooks';
+import { itemsByStore } from '../store-groups';
 
 import { OrderActions } from './order-actions';
 import { OrderEditForm } from './order-edit-form';
@@ -110,7 +112,14 @@ function Details({ order }: { order: OrderData }) {
               </Section>
             ) : null}
             {isMobileWallet(order.paymentMethod) ? <PaymentCard order={order} /> : null}
-            <OrderItems order={order} />
+            <OrderItems
+              order={order}
+              groups={itemsByStore(order.items).map(({ store, items }) => ({
+                key: String(store.id),
+                title: <StoreName store={store} />,
+                items,
+              }))}
+            />
           </>
         }
         side={

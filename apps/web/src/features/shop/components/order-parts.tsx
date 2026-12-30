@@ -3,6 +3,7 @@ import {
   ORDER_STATUS_LABELS,
   toBanglaDigits,
   type Order,
+  type OrderItem,
   type OrderStatusLog,
 } from '@/contracts';
 import Link from 'next/link';
@@ -14,33 +15,60 @@ import { cn } from '@/lib/utils';
 
 import { ProductImage } from './product-image';
 
-/** What was bought and what it costs. */
-export function OrderItems({ order }: { order: Order }) {
+/** Some of the lines under a heading, e.g. the store they come from (staff only). */
+export interface OrderItemGroup {
+  key: string;
+  title: ReactNode;
+  items: OrderItem[];
+}
+
+function ItemList({ items }: { items: OrderItem[] }) {
+  return (
+    <ul className="flex flex-col gap-3">
+      {items.map((item) => (
+        <li key={item.id} className="flex items-center gap-3">
+          <ProductImage
+            src={item.imageUrl ?? undefined}
+            alt=""
+            className="size-14 shrink-0 rounded-lg"
+          />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <Link
+              href={`/shop/${item.productId}`}
+              className="font-medium underline-offset-4 hover:underline"
+            >
+              {item.nameBn}
+            </Link>
+            <span className="text-sm text-muted-foreground">
+              {formatTaka(item.unitPrice)} × {toBanglaDigits(item.quantity)}
+            </span>
+          </span>
+          <span className="font-medium">{formatTaka(item.lineTotal)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What was bought and what it costs; `groups` splits the lines under headings. */
+export function OrderItems({ order, groups }: { order: Order; groups?: OrderItemGroup[] }) {
   return (
     <Section title="জিনিসপত্র">
-      <ul className="flex flex-col gap-3">
-        {order.items.map((item) => (
-          <li key={item.id} className="flex items-center gap-3">
-            <ProductImage
-              src={item.imageUrl ?? undefined}
-              alt=""
-              className="size-14 shrink-0 rounded-lg"
-            />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <Link
-                href={`/shop/${item.productId}`}
-                className="font-medium underline-offset-4 hover:underline"
-              >
-                {item.nameBn}
-              </Link>
+      {groups ? (
+        groups.map((group) => (
+          <section key={group.key} className="flex flex-col gap-3">
+            <div className="flex items-baseline justify-between gap-3 border-b pb-1">
+              <h3 className="font-semibold">{group.title}</h3>
               <span className="text-sm text-muted-foreground">
-                {formatTaka(item.unitPrice)} × {toBanglaDigits(item.quantity)}
+                {formatTaka(group.items.reduce((sum, item) => sum + item.lineTotal, 0))}
               </span>
-            </span>
-            <span className="font-medium">{formatTaka(item.lineTotal)}</span>
-          </li>
-        ))}
-      </ul>
+            </div>
+            <ItemList items={group.items} />
+          </section>
+        ))
+      ) : (
+        <ItemList items={order.items} />
+      )}
       <dl className="flex flex-col gap-1 border-t pt-3">
         <Amount label="পণ্যের দাম" amount={formatTaka(order.subtotal)} />
         <Amount

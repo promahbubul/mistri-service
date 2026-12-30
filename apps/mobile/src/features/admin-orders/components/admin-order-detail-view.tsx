@@ -23,6 +23,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmSheet } from '@/components/confirm-sheet';
 import { AppBar } from '@/components/ui/app-bar';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
@@ -41,6 +42,8 @@ import {
   useAdminOrderAction,
   useReviewOrderPayment,
 } from '../hooks';
+
+import { itemsByStore } from '../store-groups';
 
 import { OrderStatusBadge } from './order-status-badge';
 
@@ -373,22 +376,37 @@ function Items({ order }: { order: AdminOrderDetail }) {
   return (
     <Card>
       <Text variant="heading">জিনিসপত্র</Text>
-      {order.items.map((item) => (
-        <View key={item.id} style={styles.item}>
-          {item.imageUrl ? (
-            <Image source={{ uri: item.imageUrl }} style={styles.thumb} contentFit="cover" />
-          ) : (
-            <View style={styles.thumb} />
-          )}
-          <View style={styles.flex}>
-            <Text variant="label">{item.nameBn}</Text>
+      {itemsByStore(order.items).map(({ store, items }) => (
+        <View key={store.id} style={styles.group}>
+          <View style={styles.storeHead}>
+            <View style={styles.storeName}>
+              <Text variant="label" weight="semibold">
+                {store.nameBn}
+              </Text>
+              {store.isOwn ? <Badge label="নিজের" tone="success" /> : null}
+            </View>
             <Text variant="caption" color="textMuted">
-              {formatTaka(item.unitPrice)} × {toBanglaDigits(item.quantity)}
+              {formatTaka(items.reduce((sum, item) => sum + item.lineTotal, 0))}
             </Text>
           </View>
-          <Text variant="label" weight="semibold">
-            {formatTaka(item.lineTotal)}
-          </Text>
+          {items.map((item) => (
+            <View key={item.id} style={styles.item}>
+              {item.imageUrl ? (
+                <Image source={{ uri: item.imageUrl }} style={styles.thumb} contentFit="cover" />
+              ) : (
+                <View style={styles.thumb} />
+              )}
+              <View style={styles.flex}>
+                <Text variant="label">{item.nameBn}</Text>
+                <Text variant="caption" color="textMuted">
+                  {formatTaka(item.unitPrice)} × {toBanglaDigits(item.quantity)}
+                </Text>
+              </View>
+              <Text variant="label" weight="semibold">
+                {formatTaka(item.lineTotal)}
+              </Text>
+            </View>
+          ))}
         </View>
       ))}
       <View style={styles.divider} />
@@ -463,6 +481,23 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   item: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  group: { gap: spacing.sm },
+  storeHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingBottom: spacing.xs,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  storeName: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   thumb: { width: 44, height: 44, borderRadius: radius.sm, backgroundColor: colors.muted },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
   entry: { flexDirection: 'row', gap: spacing.sm },
