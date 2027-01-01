@@ -11,6 +11,7 @@ import {
   MessageSquareWarning,
   Package,
   Phone,
+  ScrollText,
   ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
@@ -48,6 +49,7 @@ const HELP: MenuItem[] = [
   { href: '/contact', title: 'সাপোর্টে যোগাযোগ', icon: Phone },
   { href: '/privacy', title: 'গোপনীয়তা নীতি', icon: ShieldCheck },
   { href: '/terms', title: 'ব্যবহারের শর্ত', icon: FileText },
+  { href: '/policies', title: 'নীতিমালা', icon: ScrollText },
 ];
 
 /** "আমার প্রোফাইল" of a customer or worker, and the way out. */

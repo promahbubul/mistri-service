@@ -11,7 +11,7 @@ const PAGES = [
   '/workers',
   '/shop',
   '/contact',
-  ...(APPROVED_ON ? ['/privacy', '/terms'] : []),
+  ...(APPROVED_ON ? ['/privacy', '/terms', '/policies'] : []),
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

@@ -25,6 +25,7 @@ const GROUPS = [
       { href: '/contact', label: 'যোগাযোগ' },
       { href: '/privacy', label: 'গোপনীয়তা নীতি' },
       { href: '/terms', label: 'ব্যবহারের শর্ত' },
+      { href: '/policies', label: 'নীতিমালা' },
     ],
   },
 ] as const;
