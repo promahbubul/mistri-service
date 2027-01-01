@@ -92,6 +92,7 @@ function RootNavigator() {
         <Stack.Screen name="admin-customers" />
         <Stack.Screen name="admin-customer" />
         <Stack.Screen name="admin-complaints" />
+        <Stack.Screen name="admin-contact-messages" />
         <Stack.Screen name="admin-orders" />
         <Stack.Screen name="admin-order" />
         <Stack.Screen name="admin-products" />
