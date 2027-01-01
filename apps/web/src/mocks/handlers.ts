@@ -118,6 +118,11 @@ import { adminOrderRoute } from './admin-orders';
 import { adminProductRoute } from './admin-products';
 import { adminReportRoute } from './admin-reports';
 import { adminStoreRoute, resetMockStores, storeSalesRoute } from './admin-stores';
+import {
+  adminContactMessageRoute,
+  resetMockContactMessages,
+  sendContactMessageRoute,
+} from './contact-messages';
 import { adminStats } from './admin-stats';
 import { adminWorkerRoute } from './admin-workers';
 import { adminBookingRoute } from './admin-bookings';
@@ -403,6 +408,7 @@ export function resetMockDb(): void {
   resetMockCatalog();
   resetMockShopSettings();
   resetMockStores();
+  resetMockContactMessages();
   db.users = seedUsers();
   db.signedInUserId = null;
   db.bookings = seedBookingsFor(db.users);
@@ -817,6 +823,28 @@ async function adminStoresRequest(request: Request, id = '') {
     db.orders,
   );
   if (result.status === 204) return new HttpResponse(null, { status: 204 });
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** The public contact form: no login. */
+async function sendContactMessageRequest(request: Request) {
+  const result = sendContactMessageRoute(await request.json().catch(() => ({})));
+  return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
+}
+
+/** Contact form messages for staff; `id` is what follows /admin/contact-messages. */
+async function adminContactMessagesRequest(request: Request, id = '') {
+  const account = signedInAccount();
+  if (!account) return UNAUTHENTICATED();
+  if (!isStaff(account.user.role)) return error(403, 'FORBIDDEN', 'শুধু অ্যাডমিনের জন্য');
+  const body: unknown = request.method === 'GET' ? {} : await request.json().catch(() => ({}));
+  const result = adminContactMessageRoute(
+    request.method,
+    id,
+    body,
+    Object.fromEntries(new URL(request.url).searchParams),
+    { id: account.user.id, name: account.user.name },
+  );
   return HttpResponse.json(result.body as Record<string, unknown>, { status: result.status });
 }
 
@@ -1749,6 +1777,11 @@ export function createHandlers(baseUrl: string) {
       adminProductsRequest(request, String(params.id)),
     ),
     http.get(url('/admin/stores/sales'), ({ request }) => storeSalesRequest(request)),
+    http.post(url('/contact-messages'), ({ request }) => sendContactMessageRequest(request)),
+    http.get(url('/admin/contact-messages'), ({ request }) => adminContactMessagesRequest(request)),
+    http.patch(url('/admin/contact-messages/:id'), ({ request, params }) =>
+      adminContactMessagesRequest(request, String(params.id)),
+    ),
     http.get(url('/admin/stores'), ({ request }) => adminStoresRequest(request)),
     http.post(url('/admin/stores'), ({ request }) => adminStoresRequest(request)),
     http.patch(url('/admin/stores/:id'), ({ request, params }) =>
