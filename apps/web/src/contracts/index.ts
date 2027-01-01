@@ -9,6 +9,7 @@ export * from './catalog';
 export * from './commissions';
 export * from './common';
 export * from './complaints';
+export * from './contact-messages';
 export * from './enums';
 export * from './format';
 export * from './labels';

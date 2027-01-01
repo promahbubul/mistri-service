@@ -46,6 +46,12 @@ import { createCronService } from './modules/cron/cron.service.ts';
 import { createComplaintsController } from './modules/complaints/complaints.controller.ts';
 import { adminComplaintRoutes, complaintRoutes } from './modules/complaints/complaints.routes.ts';
 import { createComplaintsService } from './modules/complaints/complaints.service.ts';
+import { createContactMessagesController } from './modules/contact-messages/contact-messages.controller.ts';
+import {
+  adminContactMessageRoutes,
+  contactMessageRoutes,
+} from './modules/contact-messages/contact-messages.routes.ts';
+import { createContactMessagesService } from './modules/contact-messages/contact-messages.service.ts';
 import { docsRoutes } from './modules/docs/docs.routes.ts';
 import { healthRoutes } from './modules/health/health.routes.ts';
 import { createNotificationsController } from './modules/notifications/notifications.controller.ts';
@@ -282,6 +288,14 @@ export function createApp({
   );
   app.use('/api/v1/complaints', complaintRoutes(complaintsController, authenticate));
   app.use('/api/v1/admin/complaints', adminComplaintRoutes(complaintsController, authenticate));
+  const contactMessagesController = createContactMessagesController(
+    createContactMessagesService({ prisma }),
+  );
+  app.use('/api/v1/contact-messages', contactMessageRoutes(contactMessagesController));
+  app.use(
+    '/api/v1/admin/contact-messages',
+    adminContactMessageRoutes(contactMessagesController, authenticate),
+  );
 
   app.use(
     '/api/v1/admin/stats',

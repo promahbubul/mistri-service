@@ -87,6 +87,7 @@ export type AuditAction =
   | 'STORE_CREATED'
   | 'STORE_UPDATED'
   | 'STORE_DELETED'
+  | 'CONTACT_MESSAGE_UPDATED'
   | OrderAuditAction
   | 'ORDER_UPDATED'
   | 'ORDER_PAYMENT_VERIFIED'
@@ -151,6 +152,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   STORE_CREATED: 'দোকান যোগ',
   STORE_UPDATED: 'দোকান বদল',
   STORE_DELETED: 'দোকান মোছা',
+  CONTACT_MESSAGE_UPDATED: 'যোগাযোগের বার্তার অবস্থা বদল',
   ORDER_CONFIRM: 'অর্ডার নিশ্চিত',
   ORDER_MARK_READY: 'অর্ডার প্রস্তুত',
   ORDER_DISPATCH: 'অর্ডার পাঠানো',
@@ -183,6 +185,7 @@ export const AUDIT_ENTITIES = [
   'AppSetting',
   'Product',
   'Store',
+  'ContactMessage',
   'Order',
   'SmsLog',
   'AccessBlock',
@@ -204,6 +207,7 @@ export const AUDIT_ENTITY_LABELS: Record<AuditEntity, string> = {
   AppSetting: 'সেটিং',
   Product: 'পণ্য',
   Store: 'দোকান',
+  ContactMessage: 'যোগাযোগের বার্তা',
   Order: 'অর্ডার',
   SmsLog: 'SMS',
   AccessBlock: 'ব্লক তালিকা',
