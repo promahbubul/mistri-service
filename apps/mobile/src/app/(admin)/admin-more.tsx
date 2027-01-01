@@ -4,6 +4,7 @@ import {
   FileSpreadsheet,
   HandCoins,
   History,
+  Inbox,
   KeyRound,
   MapPinned,
   MessageSquareText,
@@ -62,6 +63,12 @@ export default function AdminMoreScreen() {
           title="অভিযোগ"
           icon={<MessageSquareWarning size={20} color={colors.primary} />}
           onPress={() => router.push('/admin-complaints')}
+        />
+        <ListItem
+          title="যোগাযোগের বার্তা"
+          subtitle="ওয়েবসাইটের যোগাযোগ ফর্ম থেকে"
+          icon={<Inbox size={20} color={colors.primary} />}
+          onPress={() => router.push('/admin-contact-messages')}
         />
       </Card>
       <Card>
