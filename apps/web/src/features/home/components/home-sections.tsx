@@ -68,7 +68,7 @@ export function Hero() {
             আপনার নির্মাণ ও মেরামতের সব সমাধান এক ঠিকানায়
           </h1>
           <p className="max-w-xl text-lg text-muted-foreground">
-            কী কাজ আর কোথায় বেছে নিন, এলাকার মিস্ত্রীদের রেটিং দেখে বুক করুন।
+            দক্ষ মিস্ত্রী খুঁজুন, নির্মাণ সামগ্রী কিনুন এবং সহজেই সার্ভিস বুক করুন।
           </p>
           <HeroSearch />
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
@@ -178,7 +178,7 @@ export function HowItWorks() {
 const PROMISES: readonly { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: HandCoins,
-    title: 'আগাম টাকা লাগে না',
+    title: 'অগ্রিম টাকা লাগে না',
     text: 'কাজ শুরু করার আগে কোনো অগ্রিম টাকা দিতে হবে না। কাজ সম্পন্ন হওয়ার পর নির্ধারিত নিয়ম অনুযায়ী বিল পরিশোধ করুন।',
   },
   {

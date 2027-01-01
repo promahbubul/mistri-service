@@ -50,7 +50,7 @@ export function HeroSearch() {
           disabled={!skills.data}
           onChange={(e) => setSkill(e.target.value)}
         >
-          <option value="">সব ধরনের কাজ</option>
+          <option value="">কোন মিস্ত্রী বা সেবা প্রয়োজন</option>
           {skills.data?.map((s) => (
             <option key={s.id} value={s.id}>
               {s.nameBn}
@@ -70,7 +70,7 @@ export function HeroSearch() {
           disabled={!areas.data}
           onChange={(e) => setArea(e.target.value)}
         >
-          <option value="">সব এলাকা</option>
+          <option value="">আপনার এলাকা নির্বাচন করুন</option>
           {rows.map(({ area: a, depth }) => (
             <option key={a.id} value={a.id}>
               {'   '.repeat(depth)}
