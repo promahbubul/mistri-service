@@ -22,6 +22,8 @@ const pairs: [name: string, prismaEnum: Record<string, string>, sharedValues: re
     ['CommissionStatus', prisma.CommissionStatus, shared.COMMISSION_STATUSES],
     ['SettlementStatus', prisma.SettlementStatus, shared.SETTLEMENT_STATUSES],
     ['ComplaintStatus', prisma.ComplaintStatus, shared.COMPLAINT_STATUSES],
+    ['ContactTopic', prisma.ContactTopic, shared.CONTACT_TOPICS],
+    ['ContactMessageStatus', prisma.ContactMessageStatus, shared.CONTACT_MESSAGE_STATUSES],
     ['DevicePlatform', prisma.DevicePlatform, shared.DEVICE_PLATFORMS],
     ['OrderStatus', prisma.OrderStatus, shared.ORDER_STATUSES],
     ['DeliveryMethod', prisma.DeliveryMethod, shared.DELIVERY_METHODS],

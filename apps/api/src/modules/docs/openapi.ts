@@ -47,6 +47,11 @@ import {
   adminStatsSchema,
   auditLogSchema,
   adminComplaintSchema,
+  adminListContactMessagesQuerySchema,
+  contactMessageReceiptSchema,
+  contactMessageSchema,
+  createContactMessageBodySchema,
+  updateContactMessageBodySchema,
   adminListComplaintsQuerySchema,
   complaintSchema,
   createComplaintBodySchema,
@@ -1321,6 +1326,46 @@ export function buildOpenApiDocument(): OpenApiDocument {
     responses: {
       200: ok('The complaint', adminComplaintSchema),
       ...errors(400, 401, 403, 404, 409),
+    },
+  });
+
+  // Contact form: anyone may send; staff read and mark them.
+  registry.registerPath({
+    method: 'post',
+    path: '/contact-messages',
+    tags: ['contact'],
+    summary: 'Send a message from the public contact form (no login, 5 per hour per IP)',
+    request: { body: { content: json(createContactMessageBodySchema) } },
+    responses: {
+      201: ok('Received', contactMessageReceiptSchema),
+      ...errors(400, 429),
+    },
+  });
+  registry.registerPath({
+    method: 'get',
+    path: '/admin/contact-messages',
+    tags: ['admin'],
+    summary: 'Contact form messages, newest first (ADMIN, MANAGER)',
+    security: bearer,
+    request: { query: adminListContactMessagesQuerySchema },
+    responses: {
+      200: { description: 'One page', content: json(paginatedResponse(contactMessageSchema)) },
+      ...errors(400, 401, 403),
+    },
+  });
+  registry.registerPath({
+    method: 'patch',
+    path: '/admin/contact-messages/{id}',
+    tags: ['admin'],
+    summary: 'Set NEW, READ or DONE; DONE records who and when (ADMIN, MANAGER, audit logged)',
+    security: bearer,
+    request: {
+      params: z.object({ id: idSchema }),
+      body: { content: json(updateContactMessageBodySchema) },
+    },
+    responses: {
+      200: ok('The message', contactMessageSchema),
+      ...errors(400, 401, 403, 404),
     },
   });
 

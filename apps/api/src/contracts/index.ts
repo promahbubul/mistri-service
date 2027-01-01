@@ -9,6 +9,7 @@ export * from './catalog.ts';
 export * from './commissions.ts';
 export * from './common.ts';
 export * from './complaints.ts';
+export * from './contact-messages.ts';
 export * from './enums.ts';
 export * from './format.ts';
 export * from './labels.ts';

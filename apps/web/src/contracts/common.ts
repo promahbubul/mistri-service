@@ -103,6 +103,8 @@ export const API_ERROR_CODES = [
   'STORE_NAME_TAKEN',
   'STORE_IN_USE',
   'OWN_STORE_LOCKED',
+  // contact form messages
+  'CONTACT_MESSAGE_NOT_FOUND',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
