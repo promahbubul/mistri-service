@@ -7,6 +7,7 @@ import {
   FileSpreadsheet,
   HandCoins,
   History,
+  Inbox,
   LayoutDashboard,
   MessageSquareText,
   MessageSquareWarning,
@@ -70,6 +71,7 @@ export function AdminNav() {
           ...waiting(cards?.openComplaints),
         },
         { label: 'রিভিউ', icon: Star, href: '/admin/reviews' },
+        { label: 'যোগাযোগের বার্তা', icon: Inbox, href: '/admin/contact-messages' },
       ],
     },
     {
