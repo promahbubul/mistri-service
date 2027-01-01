@@ -10,6 +10,7 @@
 import { z } from 'zod';
 
 import { bdPhoneSchema, idSchema, paginationQuerySchema, type ApiErrorCode } from './common.ts';
+import { toBanglaDigits } from './format.ts';
 
 export const CONTACT_NAME_MAX_LENGTH = 100;
 export const CONTACT_AREA_MAX_LENGTH = 100;
@@ -64,7 +65,10 @@ export const createContactMessageBodySchema = z
     message: z
       .string()
       .trim()
-      .min(CONTACT_MESSAGE_MIN_LENGTH, `বার্তা অন্তত ${CONTACT_MESSAGE_MIN_LENGTH} অক্ষরের লিখুন`)
+      .min(
+        CONTACT_MESSAGE_MIN_LENGTH,
+        `বার্তা অন্তত ${toBanglaDigits(CONTACT_MESSAGE_MIN_LENGTH)} অক্ষরের লিখুন`,
+      )
       .max(CONTACT_MESSAGE_MAX_LENGTH, 'বার্তা অনেক লম্বা'),
   })
   .strict()
